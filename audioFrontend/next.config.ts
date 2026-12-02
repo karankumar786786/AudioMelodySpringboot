@@ -81,7 +81,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Cache and allow seeking for static media chunks (HLS/DASH/video/audio)
+        // Media chunks (HLS / DASH / video / audio) cache ho aur seek chale
         source: "/(.*)\\.(m3u8|ts|mpd|m4s|mp4|webm|mp3|m4a|ogg|wav)",
         headers: [
           {
