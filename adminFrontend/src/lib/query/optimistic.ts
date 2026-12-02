@@ -4,8 +4,8 @@ import type { Page } from "@/lib/http";
 export type Snapshot = Array<[QueryKey, unknown]>;
 
 /**
- * Applies `update` to every cached page under `prefix` and returns a snapshot for rollback.
- * Cancels in-flight fetches first so a stale response cannot overwrite the optimistic state.
+ * `prefix` ke har cache page pe `update` lagao aur rollback ke liye snapshot lautao.
+ * Pehle chal rahi fetches cancel - purana jawab optimistic state ko na mitaye.
  */
 export async function patchPages<T>(
   qc: QueryClient,

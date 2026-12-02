@@ -12,7 +12,7 @@ export type ImageTransformation = {
 };
 
 /**
- * Generates a full ImageKit URL with optimized transformations.
+ * Key se poora ImageKit URL (size / quality ke saath).
  */
 export function getImageUrl(
   key: string | undefined | null,
@@ -20,10 +20,10 @@ export function getImageUrl(
 ) {
   if (!key) return "";
 
-  // If key is already a full URL, return it
+  // Poora URL pehle se ho to wahi
   if (key.startsWith("http")) return key;
 
-  // Ensure key starts with /
+  // Shuru me / ho
   const path = key.startsWith("/") ? key : `/${key}`;
 
   const {
@@ -43,10 +43,10 @@ export function getImageUrl(
   if (width) tr.push(`w-${width}`);
   if (height) tr.push(`h-${height}`);
 
-  // Crop & Fit mode
+  // Crop / fit mode
   if (crop === "pad_resize") {
     tr.push("cm-pad_resize");
-    tr.push("bg-000000"); // Black background for padding
+    tr.push("bg-000000"); // padding me kaala background
   } else if (crop) {
     tr.push(`c-${crop}`);
   }
@@ -57,7 +57,7 @@ export function getImageUrl(
   // Aspect Ratio
   if (aspectRatio) tr.push(`ar-${aspectRatio}`);
 
-  // Quality & Format
+  // Quality aur format
   if (quality) tr.push(`q-${quality}`);
   if (format) tr.push(`f-${format}`);
 

@@ -351,8 +351,8 @@ export const adminClient = {
       return { data: { token: data.tempToken } };
     },
     verifyOtp: async (token: string, otp: string, email: string) => {
-      // 1. Verify OTP with the real backend. It sets the HttpOnly session cookies and,
-      //    because of X-Admin-Client: web, leaves the session IDs out of the body.
+      // 1. Backend se OTP verify. Wo HttpOnly session cookies lagata hai aur,
+      //    X-Admin-Client: web ki wajah se body me session IDs nahi bhejta.
       const verifyRes = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
         method: "POST",
         headers: withAdminHeaders({
@@ -371,7 +371,7 @@ export const adminClient = {
         throw new Error(msg);
       }
 
-      // 2. Fetch user profile using the session cookie
+      // 2. Session cookie se profile lao
       const profileRes = await fetch(`${API_BASE_URL}/api/user/profile`, {
         headers: withAdminHeaders(),
         credentials: "include",

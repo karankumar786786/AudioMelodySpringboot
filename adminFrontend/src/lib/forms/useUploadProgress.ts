@@ -20,11 +20,11 @@ const IDLE: UploadProgressState = {
   retrying: false,
 };
 
-/** Progress, speed and retry status for a sequence of media uploads. */
+/** Kai media uploads ka progress, speed aur retry haalat. */
 export function useUploadProgress() {
   const [state, setState] = useState<UploadProgressState>(IDLE);
 
-  /** Starts a new step; pass `file` for a byte upload, or a percent for a server step. */
+  /** Naya step shuru; byte upload ke liye `file` do, server step ke liye percent. */
   const step = useCallback((text: string, fileOrPercent?: File | number) => {
     setState({
       ...IDLE,

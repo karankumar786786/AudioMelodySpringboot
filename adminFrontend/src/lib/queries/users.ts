@@ -67,7 +67,7 @@ function applyAction(
   });
 }
 
-/** Promote, demote, block, unblock or delete an account, applied optimistically. */
+/** Account promote / demote / block / unblock / delete - UI turant (optimistic). */
 export function useUserAction() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -88,7 +88,7 @@ export function useUserAction() {
         },
       );
     },
-    // Every account action sets a target state, so repeating one is harmless.
+    // Har action ek pakki haalat set karta hai, isliye dohrana nuksaan nahi.
     retry: retryIdempotent,
     onMutate: async ({ user, action }) => ({
       snapshot: await patchPages<UserItem>(

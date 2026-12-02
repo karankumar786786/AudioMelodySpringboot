@@ -42,7 +42,7 @@ export function usePlaylist(id: string) {
   });
 }
 
-/** All tracks of a playlist (up to 500), filtered on the client like before. */
+/** Playlist ke saare gaane (500 tak), filter browser me (pehle jaisa). */
 export function usePlaylistSongs(id: string) {
   return useQuery({
     queryKey: queryKeys.playlists.songs(id),
@@ -80,7 +80,7 @@ export function useCreatePlaylist() {
   });
 }
 
-/** PUT /admin/playlist/:id with an optimistic update of the detail view. */
+/** PUT /admin/playlist/:id - detail view turant (optimistic) update. */
 export function useUpdatePlaylist(id: string) {
   const qc = useQueryClient();
   const key = queryKeys.playlists.detail(id);
@@ -164,7 +164,7 @@ export function useAddSongToPlaylist() {
         body: { songId },
         errorMessage: "Failed to add track to playlist",
       }),
-    // Adding is get-or-create on the server, so a retry cannot duplicate the track.
+    // Server pe jodna get-or-create hai, isliye retry se duplicate nahi banta.
     retry: retryIdempotent,
     onSettled: (_d, _e, { playlistId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.playlists.songs(playlistId) });

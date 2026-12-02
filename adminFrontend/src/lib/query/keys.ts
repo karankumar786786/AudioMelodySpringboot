@@ -1,7 +1,7 @@
 /**
- * Query key factory. Every key starts with its domain so a mutation can invalidate or
- * patch a whole domain (`queryKeys.songs.all`). New domains (analytics, audit log,
- * pipeline monitor) add an entry here.
+ * Query keys banane wala. Har key apne domain se shuru, taaki mutation
+ * poora domain invalidate / patch kar sake (`queryKeys.songs.all`). Naye domains (analytics, audit log,
+ * pipeline monitor) yahan jodo.
  */
 type Params = Record<string, unknown>;
 

@@ -1,22 +1,22 @@
 /**
- * HLS chunk inspection for the song page: parse a song's master and media playlists,
- * fetch every segment with timings (time to first byte, total), and check the result.
- * Runs in the admin's browser against the public media bucket.
+ * Song page ke liye HLS chunks ki jaanch: gaane ki master aur media playlists padho,
+ * har chunk time naap ke lao (pehla byte kab aaya, kul kitna), aur result check karo.
+ * Admin ke browser me public media bucket pe chalta hai.
  *
- * Layout written by audioProcessing:
+ * audioProcessing ye folder layout banata hai:
  *   {songKey}/master.m3u8
  *   {songKey}/audio/{128kbps|240kbps|320kbps}/playlist.m3u8, init.mp4, {label}_NNNNN.m4s
- * The bucket sends no Timing-Allow-Origin header, so Resource Timing is useless here:
- * timings come from fetch() and a streaming reader with performance.now().
+ * Bucket Timing-Allow-Origin header nahi bhejta, isliye Resource Timing kaam ka nahi:
+ * time fetch() aur stream reader + performance.now() se naapte hain.
  */
 
 export const S3_BASE_URL =
   process.env.NEXT_PUBLIC_S3_BASE_URL ||
   "https://audiomelodyspringboot.s3.ap-south-1.amazonaws.com";
 
-/** Segment length audioProcessing packages (seconds). */
+/** audioProcessing ke chunk ki lambai (second). */
 export const SEGMENT_SECONDS = 4;
-/** Measured bitrate may differ this much from the rendition's nominal bitrate. */
+/** Naapa gaya bitrate likhe hue bitrate se itna alag ho sakta hai. */
 export const BITRATE_TOLERANCE = 0.2;
 
 export function masterUrl(songKey: string): string {
@@ -33,7 +33,7 @@ export interface Variant {
 export interface Segment {
   index: number;
   url: string;
-  start: number; // seconds into the track
+  start: number; // gaane me kitne second pe
   duration: number;
 }
 
@@ -62,7 +62,7 @@ function attrs(line: string): Record<string, string> {
   return out;
 }
 
-/** The rendition label from its path (…/audio/320kbps/playlist.m3u8), else from bandwidth. */
+/** Quality ka naam path se (…/audio/320kbps/playlist.m3u8), warna bandwidth se. */
 export function variantLabel(uri: string, bandwidth?: number): string {
   const m = uri.match(/(\d+)\s*kbps/i);
   if (m) return `${m[1]}kbps`;
@@ -89,7 +89,7 @@ export function parseMaster(text: string, baseUrl: string): Variant[] {
         codecs: a.CODECS,
       });
     } else if (line.startsWith("#EXT-X-MEDIA") && /TYPE=AUDIO/.test(line)) {
-      // Audio-only masters may list renditions as alternate audio instead.
+      // Sirf-audio masters qualities ko alternate audio ki tarah likh sakte hain.
       const a = attrs(line);
       if (a.URI && !variants.some((v) => v.url === resolve(a.URI, baseUrl))) {
         variants.push({
@@ -99,7 +99,7 @@ export function parseMaster(text: string, baseUrl: string): Variant[] {
       }
     }
   }
-  // Highest quality last, like the picker.
+  // Sabse achhi quality aakhir me (picker jaisa).
   return variants.sort((a, b) => nominalKbps(a) - nominalKbps(b));
 }
 
@@ -146,7 +146,7 @@ export function nominalKbps(v: { label: string; bandwidth?: number }): number {
   return v.bandwidth ? v.bandwidth / 1000 : 0;
 }
 
-// ---- timed fetches ---------------------------------------------------------------------
+// ---- time naap ke fetch ----------------------------------------------------------------
 
 export interface FetchTiming {
   url: string;
@@ -164,7 +164,7 @@ export async function timedFetch(
 ): Promise<FetchTiming> {
   const t0 = performance.now();
   try {
-    // no-store: measure the network, not the browser cache.
+    // no-store: network naapo, browser cache nahi.
     const res = await fetch(url, { cache: "no-store", signal });
     const headersAt = performance.now();
     let ttfb: number | null = null;
@@ -204,7 +204,7 @@ export async function timedFetch(
   }
 }
 
-/** Runs fn over items with at most `concurrency` in flight; results keep item order. */
+/** Items pe fn chalao, ek saath zyada se zyada `concurrency`; result items ke order me. */
 export async function runPool<T, R>(
   items: T[],
   concurrency: number,
@@ -226,14 +226,14 @@ export async function runPool<T, R>(
   return out;
 }
 
-// ---- results and checks ---------------------------------------------------------------
+// ---- result aur checks ---------------------------------------------------------------
 
 export interface ChunkResult extends FetchTiming {
   quality: string;
   index: number; // -1 = init segment
   start: number;
   duration: number;
-  kbps: number | null; // measured media bitrate
+  kbps: number | null; // naapa gaya bitrate
 }
 
 export function chunkKbps(bytes: number, durationSec: number): number | null {

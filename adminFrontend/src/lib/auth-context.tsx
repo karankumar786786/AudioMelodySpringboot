@@ -43,7 +43,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-/** Clears cached client state. The session itself lives in HttpOnly cookies. */
+/** Browser ki cache state saaf. Session khud HttpOnly cookies me hai. */
 function clearStorage() {
   if (typeof window === "undefined") return;
   clearLegacyAdminTokens();
@@ -71,12 +71,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  // Cached admin data belongs to the signed-in session; drop it when the session ends.
+  // Cache ka admin data login session ka hai; session khatam to hatao.
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    // Session IDs from older builds are no longer kept in localStorage; the backend's
-    // HttpOnly cookies (already set at login) carry the session.
+    // Purane versions ki session IDs ab localStorage me nahi; backend ki
+    // HttpOnly cookies (login pe lagi) session rakhti hain.
     clearLegacyAdminTokens();
 
     const goToLogin = () => {
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Validate the cookie session against the backend, refreshing it once if needed
+    // Backend se cookie session check karo, zaroorat ho to ek baar refresh
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
     const fetchProfile = () =>
       fetch(`${apiBase}/api/user/profile`, {
@@ -135,14 +135,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(updatedUser));
         setUser(updatedUser);
       } catch {
-        // Network error — keep the cached profile
+        // Network error - cache wala profile rakho
       }
     })();
 
     setLoading(false);
   }, [router]);
 
-  // Listen for session-expired events from adminFetch
+  // adminFetch ke session-expired events suno
   useEffect(() => {
     const handleSessionExpired = () => {
       console.warn(
@@ -217,7 +217,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-    // Revokes the session and clears the HttpOnly cookies server-side
+    // Session band aur server se HttpOnly cookies saaf
     fetch(`${apiBase}/auth/logout`, {
       method: "POST",
       headers: withAdminHeaders(),

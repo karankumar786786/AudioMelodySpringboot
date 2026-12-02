@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 /**
- * Zod rules shared by the admin forms. They follow what the adminBackend views accept:
- * required fields are the ones a view rejects or ignores when blank, and number fields
- * are the minute/second pairs the views combine into seconds.
+ * Admin forms ke Zod niyam. Ye wahi hain jo adminBackend views maante hain:
+ * zaroori fields wo jinhe view khaali hone pe mana / ignore karta hai, aur number fields
+ * minute / second ke jode hain jinhe view seconds me jodta hai.
  */
 
-/** An optional whole number typed into an <input type="number">; "" means not set. */
+/** <input type="number"> me likha optional poora number; "" = set nahi. */
 export const optionalWhole = (max?: number) =>
   z
     .union([
@@ -22,7 +22,7 @@ export const seconds = optionalWhole(59);
 
 export type OptionalWhole = z.infer<ReturnType<typeof optionalWhole>>;
 
-/** min/sec pair to total seconds, or null when both are blank. */
+/** min / sec jode se kul second; dono khaali = null. */
 export function toSeconds(
   min: OptionalWhole,
   sec: OptionalWhole,
@@ -43,7 +43,7 @@ export function fromSeconds(total: number | null | undefined): {
 export const requiredText = (label: string) =>
   z.string().trim().min(1, `${label} is required`);
 
-/** LRCLIB ids are numeric; the backend treats 0 or blank as "no lyrics". */
+/** LRCLIB id number hai; backend 0 ya khaali ko "lyrics nahi" maanta hai. */
 export const lrclibId = z
   .string()
   .trim()

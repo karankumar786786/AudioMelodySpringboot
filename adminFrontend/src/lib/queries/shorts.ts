@@ -41,7 +41,7 @@ export function useShorts(params: ShortListParams) {
         signal,
       ),
     placeholderData: keepPreviousData,
-    // Keep processing shorts moving without a manual refresh, only while the tab is visible.
+    // Processing wale shorts bina refresh ke update - sirf tab dikhne tak.
     refetchInterval: (query) =>
       query.state.data?.rows.some(
         (s) => s.status === "PROCESSING" || s.status === "UPLOADING",
@@ -171,7 +171,7 @@ export interface SongOption {
   artistName?: string;
 }
 
-/** Song picker for linking a short to a catalog song. */
+/** Short ko catalog gaane se jodne ka song picker. */
 export function useSongSearch(search: string) {
   return useQuery({
     queryKey: ["songs", "picker", search],

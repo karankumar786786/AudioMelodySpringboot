@@ -1,6 +1,6 @@
 import { adminFetch } from "./adminFetch";
 
-/** An HTTP error from the admin backend, carrying the status and the server's message. */
+/** Admin API ka HTTP error - status aur server ka message ke saath. */
 export class ApiError extends Error {
   readonly status: number;
   readonly body: unknown;
@@ -38,13 +38,13 @@ export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
-  /** Message used when the server gives none. */
+  /** Server message na de to ye message. */
   errorMessage?: string;
 }
 
 /**
- * Calls the admin backend through `adminFetch` (HttpOnly cookie session, refresh on 401/403)
- * and returns the parsed JSON body, or throws an `ApiError`.
+ * `adminFetch` se admin API call karo (cookie session, 401 / 403 pe refresh)
+ * aur JSON body lautao, warna `ApiError` phenko.
  */
 export async function apiRequest<T = unknown>(
   path: string,
@@ -71,7 +71,7 @@ export async function apiRequest<T = unknown>(
 export const apiGet = <T>(path: string, signal?: AbortSignal) =>
   apiRequest<T>(path, { signal });
 
-/** Builds `path?a=1&b=2`, dropping empty values. Every list view treats "ALL" as no filter. */
+/** `path?a=1&b=2` banao, khaali values chhod ke. Har list view "ALL" ko 'koi filter nahi' maanta hai. */
 export function withQuery(
   path: string,
   params: Record<string, string | number | boolean | null | undefined>,
@@ -85,7 +85,7 @@ export function withQuery(
   return s ? `${path}?${s}` : path;
 }
 
-/** One page of a list endpoint, normalised from the backend's `format_paginated_response`. */
+/** List endpoint ka ek page (backend ke `format_paginated_response` se ek jaisa shape). */
 export interface Page<T> {
   rows: T[];
   total: number;
@@ -126,13 +126,13 @@ export function toPage<T>(data: unknown, page: number, size: number): Page<T> {
   } else if (rows.length < size) {
     total = page * size + rows.length;
   } else {
-    // Unknown total and a full page: allow one more page.
+    // Total pata nahi aur page bhara hai - ek aur page ho sakta hai.
     total = (page + 2) * size;
   }
   return { rows, total, page, size, meta };
 }
 
-/** Fetches one page of a list endpoint. */
+/** List endpoint ka ek page lao. */
 export async function fetchPage<T>(
   path: string,
   params: Record<string, string | number | boolean | null | undefined>,

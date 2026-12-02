@@ -28,7 +28,7 @@ export interface SongListParams {
   preset: SongPreset;
 }
 
-/** Maps the UI filters to the query parameters `SongListView` reads. */
+/** UI filters ko `SongListView` ke query params me badlo. */
 export function songListQuery({
   page,
   size,
@@ -65,7 +65,7 @@ export function useSong(id: string | null | undefined) {
   });
 }
 
-/** Writes an edited song into every cached list page and its detail entry. */
+/** Badla gaana har cache list page aur detail me likho. */
 export function useMergeSong() {
   const qc = useQueryClient();
   return (song: Partial<Song> & { id: string }) => {
@@ -88,14 +88,14 @@ export function useMergeSong() {
   };
 }
 
-/** Promote to or remove from the featured hero ("publish" to the app's home hero). */
+/** Featured hero me daalo / hatao (app ke home hero pe "publish"). */
 export function useToggleFeatured() {
   const qc = useQueryClient();
   const toast = useToast();
   return useMutation({
     mutationFn: ({ song, featured }: { song: Song; featured: boolean }) =>
-      // `featured` sets an explicit value (the endpoint toggles when it is absent), which
-      // makes the call idempotent and safe to retry.
+      // `featured` saaf value deta hai (na ho to endpoint ulta kar deta), jisse
+      // call idempotent aur retry ke liye safe.
       apiRequest<Song>(`/admin/song/${song.id}/featured`, {
         method: "PATCH",
         body: { featured, isFeatured: featured },
@@ -196,7 +196,7 @@ export function useBulkDeleteSongs() {
   });
 }
 
-/** POST /admin/jobs/sync-metadata (SUPER_ADMIN): reconciles counts and resyncs search and recommendations. */
+/** POST /admin/jobs/sync-metadata (SUPER_ADMIN): counts milao, search aur recommendations dobara sync. */
 export function useSyncMetadata() {
   const qc = useQueryClient();
   return useMutation({

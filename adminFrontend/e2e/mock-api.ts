@@ -82,8 +82,8 @@ interface Call {
 }
 
 /**
- * In-memory stand-in for adminBackend, S3 and ImageKit. Records every call so a test
- * can assert what the app sent.
+ * adminBackend, S3 aur ImageKit ka nakli (memory) version. Har call record karta hai taaki test
+ * check kar sake app ne kya bheja.
  */
 export class MockApi {
   readonly calls: Call[] = [];
@@ -130,12 +130,12 @@ export class MockApi {
     await this.page.route(`${API}/**`, (route, request) =>
       this.handleApi(route, request),
     );
-    // Presigned S3 PUTs and ImageKit uploads.
+    // Presigned S3 PUTs aur ImageKit uploads.
     await this.page.route("http://s3.test/**", (route) =>
       route.fulfill({ status: 200, body: "" }),
     );
-    // A 12 s song in three 4 s chunks per quality; 240kbps chunk 2 is missing (404).
-    // Registered after the catch-all above, so it wins for these paths.
+    // 12 s ka gaana, har quality me 4 s ke 3 chunks; 240kbps ka chunk 2 nahi (404).
+    // Upar wale catch-all ke baad register - isliye in paths pe yahi chalta hai.
     await this.page.route(`${S3}/${HLS_KEY}/**`, (route, request) =>
       fulfillHls(route, new URL(request.url()).pathname),
     );
@@ -149,7 +149,7 @@ export class MockApi {
     );
   }
 
-  /** Signs the browser in as `role` without the OTP flow. */
+  /** Browser ko OTP ke bina `role` ki tarah login karo. */
   async signIn(role: Role = "SUPER_ADMIN"): Promise<void> {
     this.role = role;
     const user = { ...ADMIN_USER, role };
@@ -312,7 +312,7 @@ export class MockApi {
       });
     }
 
-    // --- everything else the screens touch: empty lists and summaries ---
+    // --- baaki sab jo screens chhooti hain: khaali lists aur summaries ---
     if (/^\/admin\/(artist|playlist|account|jobs|delete-jobs)$/.test(p))
       return json(200, emptyPage(page, size));
     if (p.endsWith("/summary")) {
@@ -351,7 +351,7 @@ function cors(): Record<string, string> {
   };
 }
 
-// ---- HLS + analytics fixtures ----------------------------------------------------------
+// ---- HLS + analytics ka nakli data ----------------------------------------------------
 
 export const S3 = "http://s3.test";
 export const HLS_KEY = "songs/hls-test";
@@ -392,7 +392,7 @@ function fulfillHls(route: Route, path: string) {
   }
   if (file === "init.mp4") return route.fulfill({ status: 200, headers, body: Buffer.alloc(800) });
   if (q === "240kbps" && file.endsWith("_00002.m4s")) return route.fulfill({ status: 404, headers, body: "" });
-  // Bytes for exactly the nominal bitrate over 4 s.
+  // 4 s me bilkul likhe bitrate jitne bytes.
   return route.fulfill({ status: 200, headers, body: Buffer.alloc((Number.parseInt(q, 10) * 1000 * 4) / 8) });
 }
 

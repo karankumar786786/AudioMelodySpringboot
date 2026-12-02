@@ -17,10 +17,10 @@ import { queryKeys } from "@/lib/query/keys";
 import { patchPages, restore } from "@/lib/query/optimistic";
 
 /**
- * The jobs screen refreshes every 15 s while the tab is visible. Each refresh is three
- * calls and each call renews the admin session in Redis (Upstash bills per command), so
- * polling pauses while the tab is hidden and resumes, with an immediate refetch, when it
- * becomes visible again (TanStack's focus manager listens to `visibilitychange`).
+ * Jobs screen tab dikhne tak har 15 s refresh hoti hai. Har refresh me teen
+ * calls hain aur har call Redis me admin session renew karti hai (Upstash har command ka paisa leta hai), isliye
+ * tab chhupa ho to polling rukti hai, aur tab wapas dikhne pe turant refetch ke saath chalu
+ * hoti hai (TanStack ka focus manager `visibilitychange` sunta hai).
  */
 export const JOBS_REFRESH_MS = 15_000;
 
@@ -115,7 +115,7 @@ const BASE: Record<Pipeline, string> = {
   deletion: "/admin/delete-jobs",
 };
 
-/** Replaces one job in the cached list pages and the active list. */
+/** Cache ke list pages aur active list me ek job badlo. */
 function useWriteJob(pipeline: Pipeline) {
   const qc = useQueryClient();
   return (job: { id: string }) => {
@@ -158,7 +158,7 @@ export function useRetryJob<T extends { id: string }>(pipeline: Pipeline) {
   });
 }
 
-/** Call after a job's media was recovered, with the updated job. */
+/** Job ka media recover hone ke baad naye job ke saath call karo. */
 export function useJobUpdated() {
   const qc = useQueryClient();
   const write = useWriteJob("ingestion");

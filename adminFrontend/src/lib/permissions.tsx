@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 import { useAuth } from "./auth-context";
 
 /**
- * Admin roles and what each may do. This mirrors the adminBackend permission classes:
- * `IsAdminUserPermission` (ADMIN and SUPER_ADMIN) and `IsSuperAdminUserPermission`
- * (SUPER_ADMIN only). The backend stays the authority; this only hides actions a role
- * would be refused. Finer roles add an entry to ROLE_PERMISSIONS.
+ * Admin roles aur har role kya kar sakta hai. Ye adminBackend ki permission classes jaisa hai:
+ * `IsAdminUserPermission` (ADMIN aur SUPER_ADMIN) aur `IsSuperAdminUserPermission`
+ * (sirf SUPER_ADMIN). Asli faisla backend ka; ye sirf wo buttons chhupata hai jo role ko
+ * mana ho jaate. Naye roles ROLE_PERMISSIONS me jodo.
  */
 export type AdminRole = "SUPER_ADMIN" | "ADMIN";
 
@@ -24,7 +24,7 @@ export type Permission =
   | "playlist.delete"
   | "user.sessions"
   | "user.block"
-  /** Block or unblock an account that is itself an ADMIN. */
+  /** Aise account ko block / unblock jo khud ADMIN hai. */
   | "user.blockAdmin"
   | "user.promote"
   | "user.demote"
@@ -34,13 +34,13 @@ export type Permission =
   | "job.delete"
   | "job.purgeFailed"
   | "catalog.resync"
-  /** Upload a short as One Melody. */
+  /** One Melody ki taraf se short upload. */
   | "short.create"
-  /** Hide, unhide or delete shorts, and resolve reports. */
+  /** Shorts chhupao / dikhao / delete, aur reports sambhalo. */
   | "short.moderate"
-  /** Stop an account from posting shorts. */
+  /** Kisi account ko shorts post karne se roko. */
   | "short.ban"
-  /** POST /admin/jobs/sync-metadata: reconcile counts and resync search/recommendations. */
+  /** POST /admin/jobs/sync-metadata: counts milao aur search / recommendations dobara sync. */
   | "system.syncMetadata";
 
 const ADMIN_PERMISSIONS: Permission[] = [
@@ -106,7 +106,7 @@ export function usePermissions() {
   };
 }
 
-/** Renders `children` only when the current role has `permission`. */
+/** `children` sirf tab dikhao jab role ke paas `permission` ho. */
 export function Can({
   permission,
   children,
