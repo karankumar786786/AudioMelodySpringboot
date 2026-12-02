@@ -1,13 +1,16 @@
+/** Right panel: gaane ke baare me. */
 "use client";
 
 import React from "react";
 import { ExternalLink, Music } from "lucide-react";
 
+/** RightInfoSongBioSection ke props. */
 interface RightInfoSongBioSectionProps {
   description?: string | null;
   source?: string | null;
 }
 
+/** RightInfoSongBioSection component (kaam upar file header me). */
 export function RightInfoSongBioSection({
   description,
   source,

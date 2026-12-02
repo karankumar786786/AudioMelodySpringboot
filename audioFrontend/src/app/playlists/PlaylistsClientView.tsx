@@ -1,3 +1,4 @@
+/** Playlists list (browser side). */
 "use client";
 
 import { useCuratedPlaylists } from "@/hooks/queries";
@@ -6,10 +7,12 @@ import { PlaylistCard } from "../../components/PlaylistCard";
 import { motion } from "framer-motion";
 import { ServerErrorPage, SomethingWentWrongPage } from "@/components/ErrorPages";
 
+/** PlaylistsClientView ke props. */
 interface PlaylistsClientViewProps {
   initialPlaylists?: Playlist[];
 }
 
+/** PlaylistsClientView component (kaam upar file header me). */
 export function PlaylistsClientView({
   initialPlaylists = [],
 }: PlaylistsClientViewProps) {

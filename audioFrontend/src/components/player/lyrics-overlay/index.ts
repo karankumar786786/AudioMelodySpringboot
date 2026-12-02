@@ -1,3 +1,4 @@
+/** player/lyrics-overlay folder ke exports. */
 export * from "./types";
 export * from "./AudioVisualizerFallback";
 export * from "./LyricsLoadingState";

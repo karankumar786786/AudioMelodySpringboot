@@ -1,3 +1,4 @@
+/** Home: explore feed (infinite). */
 "use client";
 
 import { motion } from "framer-motion";
@@ -5,6 +6,7 @@ import type React from "react";
 import { SongCard } from "@/components/SongCard";
 import type { Song } from "@/lib/api/types";
 
+/** ExploreFeedSection ke props. */
 interface ExploreFeedSectionProps {
   sectionRef: React.RefObject<HTMLElement | null>;
   triggerRef: React.RefObject<HTMLDivElement | null>;
@@ -66,7 +68,7 @@ export const ExploreFeedSection: React.FC<ExploreFeedSectionProps> = ({
         </motion.div>
       )}
 
-      {/* Loader / Infinite Scroll Trigger */}
+      {/* Loader / neeche aane pe aur lao */}
       <div
         ref={triggerRef}
         id="infinite-scroll-trigger"

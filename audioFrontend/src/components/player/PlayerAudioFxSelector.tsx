@@ -1,3 +1,4 @@
+/** Audio effects (3D spatial, bass boost) chunna. */
 "use client";
 
 import React from "react";
@@ -13,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+/** PlayerAudioFxSelector ke props. */
 interface PlayerAudioFxSelectorProps {
   isBassBoostEnabled: boolean;
   toggleBassBoost: () => void;
@@ -28,6 +30,7 @@ export const PlayerAudioFxSelector: React.FC<PlayerAudioFxSelectorProps> = ({
 }) => {
   const isAnyActive = isBassBoostEnabled || isSpatialAudioEnabled;
 
+  /** Bass boost on / off. */
   const handleBassClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     toggleBassBoost();
@@ -43,6 +46,7 @@ export const PlayerAudioFxSelector: React.FC<PlayerAudioFxSelectorProps> = ({
     );
   };
 
+  /** 3D spatial audio on / off. */
   const handleSpatialClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     toggleSpatialAudio();
@@ -97,7 +101,7 @@ export const PlayerAudioFxSelector: React.FC<PlayerAudioFxSelectorProps> = ({
 
         <DropdownMenuSeparator className="bg-white/10" />
 
-        {/* 3D Spatial Audio Toggle */}
+        {/* 3D spatial audio on / off */}
         <DropdownMenuItem
           onClick={handleSpatialClick}
           className={`justify-between text-xs cursor-pointer ${
@@ -118,7 +122,7 @@ export const PlayerAudioFxSelector: React.FC<PlayerAudioFxSelectorProps> = ({
           )}
         </DropdownMenuItem>
 
-        {/* Sub-Bass Boost Toggle */}
+        {/* Sub-bass boost on / off */}
         <DropdownMenuItem
           onClick={handleBassClick}
           className={`justify-between text-xs cursor-pointer ${

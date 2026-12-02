@@ -1,3 +1,4 @@
+/** Login / signup ka poora page (email -> OTP). */
 "use client";
 
 import React, { useEffect } from "react";
@@ -8,10 +9,12 @@ import { playerActions, playerStore } from "@/store/player.store";
 import { ArtistOnboardingView } from "./ArtistOnboardingView";
 import { AuthEmailForm, AuthOtpForm, useAuthFlow } from "./auth";
 
+/** AuthPage ke props. */
 interface AuthPageProps {
   initialMode?: "login" | "signup";
 }
 
+/** AuthPage component (kaam upar file header me). */
 export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
   const router = useRouter();
   const systemUser = useStore(playerStore, (s) => s.systemUser);
@@ -46,7 +49,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
     },
   });
 
-  // If user is already loaded/logged in, redirect to /home
+  // User pehle se logged in ho to /home
   useEffect(() => {
     if (systemUser && view !== "onboarding") {
       router.replace("/home");
@@ -63,7 +66,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
 
   return (
     <div className="min-h-screen w-full flex flex-col justify-between items-center bg-black text-white p-4 sm:p-6 relative">
-      {/* Top Left Logo matching LeftSidebar exactly */}
+      {/* Upar-left logo (LeftSidebar jaisa) */}
       <div className="absolute top-6 left-6 sm:top-8 sm:left-8 flex items-center gap-3 z-20">
         <div className="w-8 h-8 rounded-lg bg-black flex items-center justify-center overflow-hidden shrink-0 border border-white/10">
           <img
@@ -77,7 +80,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
         </span>
       </div>
 
-      {/* Main Form Container matching App Theme with smooth layout resizing */}
+      {/* Main form ka dabba (size smooth badalta hai) */}
       <main
         className={`w-full my-auto pt-16 pb-8 transition-all duration-300 ${
           view === "onboarding" ? "max-w-3xl" : "max-w-105"
@@ -90,7 +93,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
             view === "onboarding" ? "p-0 overflow-hidden" : "p-7 sm:p-8"
           }`}
         >
-          {/* View Switcher Tabs (Only if not in OTP step) */}
+          {/* Login / signup tabs (OTP step me nahi) */}
           {view !== "otp" && view !== "onboarding" && (
             <motion.div
               layout

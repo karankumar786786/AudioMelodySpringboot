@@ -1,9 +1,11 @@
+/** Offline / wapas online ka banner (sach me ping karke check). */
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { WifiOff, Wifi, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
+/** NetworkStatusBanner component (kaam upar file header me). */
 export function NetworkStatusBanner() {
   const [isOnline, setIsOnline] = useState(true);
   const [isReconnecting, setIsReconnecting] = useState(false);
@@ -12,7 +14,7 @@ export function NetworkStatusBanner() {
   const retryTimerRef = useRef<NodeJS.Timeout | null>(null);
   const queryClient = useQueryClient();
 
-  // Active ping probe to test genuine internet connectivity
+  // Sach me internet hai ya nahi - ping karke check
   const probeConnection = useCallback(async (): Promise<boolean> => {
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       return false;
@@ -32,6 +34,7 @@ export function NetworkStatusBanner() {
     }
   }, []);
 
+  /** User ne "retry" dabaya - abhi check karo. */
   const handleManualRetry = async () => {
     setIsReconnecting(true);
     const reachable = await probeConnection();
@@ -56,11 +59,13 @@ export function NetworkStatusBanner() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
+    /** Event: net gaya. */
     const handleOffline = () => {
       setIsOnline(false);
       wasOfflineRef.current = true;
     };
 
+    /** Event: net wapas aaya. */
     const handleOnline = async () => {
       const reachable = await probeConnection();
       if (reachable) {
@@ -79,7 +84,7 @@ export function NetworkStatusBanner() {
     window.addEventListener("offline", handleOffline);
     window.addEventListener("online", handleOnline);
 
-    // Initial check on mount
+    // Shuru me ek check
     if (!navigator.onLine) {
       handleOffline();
     }
@@ -91,7 +96,7 @@ export function NetworkStatusBanner() {
     };
   }, [probeConnection, queryClient]);
 
-  // Periodic background retry when offline (every 4 seconds)
+  // Offline ho to har 4 second dobara check
   useEffect(() => {
     if (!isOnline) {
       retryTimerRef.current = setInterval(async () => {
@@ -121,7 +126,7 @@ export function NetworkStatusBanner() {
     };
   }, [isOnline, probeConnection, queryClient]);
 
-  // If back online notification
+  // Wapas online aaya - message
   if (showRestoredBadge) {
     return (
       <div className="fixed top-5 left-1/2 -translate-x-1/2 z-9999 pointer-events-none animate-[fadeSlideIn_0.3s_ease-out]">
@@ -133,7 +138,7 @@ export function NetworkStatusBanner() {
     );
   }
 
-  // If offline
+  // Offline ho to
   if (!isOnline) {
     return (
       <div className="fixed top-5 left-1/2 -translate-x-1/2 z-9999 animate-[fadeSlideIn_0.3s_ease-out]">

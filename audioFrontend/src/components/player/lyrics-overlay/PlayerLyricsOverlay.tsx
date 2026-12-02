@@ -1,3 +1,4 @@
+/** Lyrics overlay: abhi wali line beech me, scroll aur auto-sync. */
 "use client";
 
 import React, { useRef, useEffect, useState, useCallback } from "react";
@@ -34,7 +35,7 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
 
   const [isUserScrolled, setIsUserScrolled] = useState(false);
 
-  // Smoothly center the active lyric line in container
+  // Abhi wali line beech me (smooth scroll)
   const scrollToActiveLine = useCallback((smooth = true) => {
     if (!activeLineRef.current) return;
     isProgrammaticScrollRef.current = true;
@@ -51,7 +52,7 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
     }, 800);
   }, []);
 
-  // Manual or automatic resync back to live audio
+  // Haath se ya apne aap - wapas live line pe
   const handleResync = useCallback(
     (notify = false) => {
       if (autoResyncTimerRef.current) {
@@ -68,7 +69,7 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
     [scrollToActiveLine],
   );
 
-  // Reset user scroll state on song change
+  // Gaana badle to scroll state reset
   useEffect(() => {
     if (autoResyncTimerRef.current) {
       clearTimeout(autoResyncTimerRef.current);
@@ -81,7 +82,7 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
     lastActiveIndexRef.current = -1;
   }, [currentSong?.id]);
 
-  // Handle user manual scroll interaction with automatic resync timer
+  // User ne scroll kiya - kuch der baad apne aap sync
   const handleManualUserScroll = useCallback(() => {
     isUserScrolledRef.current = true;
     setIsUserScrolled(true);
@@ -97,6 +98,7 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
     }, USER_SCROLL_IDLE_AUTO_SYNC_MS);
   }, [scrollToActiveLine]);
 
+  /** Event: scroll hua. */
   const handleScroll = useCallback(() => {
     if (isProgrammaticScrollRef.current) return;
 
@@ -121,8 +123,9 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
     }
   }, []);
 
-  // Listen for global resync event (e.g. from 'R' keyboard shortcut)
+  // Global resync event suno (jaise 'R' key)
   useEffect(() => {
+    /** Global resync event - abhi wali line pe. */
     const onGlobalResync = () => handleResync(true);
     window.addEventListener("lyrics-resync", onGlobalResync);
     return () => {
@@ -133,7 +136,7 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
     };
   }, [handleResync]);
 
-  // Determine active transcription line index
+  // Abhi kaunsi line chal rahi
   let activeIndex = -1;
   if (transcriptions && transcriptions.length > 0) {
     for (let i = 0; i < transcriptions.length; i++) {
@@ -149,7 +152,7 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
     }
   }
 
-  // Auto-resync when playback seeks or jumps significantly
+  // Seek / bada jump ho to apne aap sync
   useEffect(() => {
     const timeDelta = Math.abs(localTime - prevTimeRef.current);
     prevTimeRef.current = localTime;
@@ -165,7 +168,7 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
     }
   }, [localTime, scrollToActiveLine]);
 
-  // Auto-resync when lyrics advance ahead while playing
+  // Bajte waqt line aage badhe to sync
   useEffect(() => {
     if (activeIndex === -1) return;
 
@@ -191,7 +194,7 @@ export const PlayerLyricsOverlay: React.FC<PlayerLyricsOverlayProps> = ({
     }
   }, [activeIndex, isPlaying, scrollToActiveLine]);
 
-  // Immediately sync and scroll when lyrics language changes or finishing loading
+  // Lyrics ki bhasha badle ya load ho to turant sync
   useEffect(() => {
     if (isLoading || !transcriptions || transcriptions.length === 0) return;
 

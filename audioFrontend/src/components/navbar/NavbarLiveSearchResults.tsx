@@ -1,3 +1,4 @@
+/** Navbar search ke live results. */
 "use client";
 
 import { BookmarkPlus, ListMusic, Loader2, Play, Search, User } from "lucide-react";
@@ -8,6 +9,7 @@ import { formatFollowerCount, formatStreamCount } from "@/lib/player-utils";
 import type { Artist, Playlist, Song, UserPlaylist } from "@/lib/api";
 import type { NavbarLiveSearchResultsProps } from "./types";
 
+/** NavbarLiveSearchResults component (kaam upar file header me). */
 export function NavbarLiveSearchResults({
   query,
   debouncedQuery,
@@ -179,7 +181,7 @@ export function NavbarLiveSearchResults({
           </div>
         )}
 
-        {/* Community / User Playlists */}
+        {/* Users ki playlists */}
         {userPlaylists?.length > 0 && (
           <div>
             <h4 className="px-3 py-1 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">

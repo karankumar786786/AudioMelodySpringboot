@@ -1,7 +1,8 @@
+/** Next.js config: React compiler, standalone build, images ke allowed hosts, headers. */
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  /* Next.js ki settings */
   reactCompiler: true,
   output: "standalone",
   compress: true,

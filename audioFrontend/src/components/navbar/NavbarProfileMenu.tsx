@@ -1,3 +1,4 @@
+/** Navbar ka profile menu. */
 "use client";
 
 import { useAppSelector } from "@/store/hooks";
@@ -27,6 +28,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { NavbarProfileMenuProps } from "./types";
 
+/** NavbarProfileMenu component (kaam upar file header me). */
 export function NavbarProfileMenu({
   onOpenProfileModal,
   onOpenDevicesModal,
@@ -39,6 +41,7 @@ export function NavbarProfileMenu({
     setMounted(true);
   }, []);
 
+  /** Time ke hisaab se good morning / afternoon / evening. */
   const getGreeting = () => {
     const hrs = new Date().getHours();
     if (hrs < 12) return "Good Morning";
@@ -59,7 +62,7 @@ export function NavbarProfileMenu({
     <div className="flex items-center gap-4 sm:gap-5 shrink-0 pointer-events-auto ml-4">
       {mounted && !!systemUser ? (
         <div className="flex items-center gap-3 sm:gap-4">
-          {/* Sun icon & Greeting */}
+          {/* Suraj icon aur namaste */}
           <div className="hidden sm:flex items-center gap-2 text-xs sm:text-[13px] text-zinc-300 select-none">
             <Sun size={17} className="text-zinc-300 stroke-[1.75] shrink-0" />
             <span className="truncate max-w-45 md:max-w-none">
@@ -70,7 +73,7 @@ export function NavbarProfileMenu({
             </span>
           </div>
 
-          {/* Profile Dropdown using shadcn DropdownMenu & Avatar */}
+          {/* Profile dropdown (shadcn DropdownMenu + Avatar) */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button

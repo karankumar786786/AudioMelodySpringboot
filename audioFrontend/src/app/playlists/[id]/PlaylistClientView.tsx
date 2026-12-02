@@ -1,3 +1,4 @@
+/** Admin playlist page (browser side). */
 "use client";
 
 import { useEffect } from "react";
@@ -13,12 +14,14 @@ import { previewPlayer } from "@/lib/preview-player";
 import { NotFoundPage, ServerErrorPage, SomethingWentWrongPage } from "@/components/ErrorPages";
 import { PlaylistHeroBanner, PlaylistTrackTable, PlaylistSkeleton } from "./components";
 
+/** PlaylistClientView ke props. */
 interface PlaylistClientViewProps {
   id: string;
   initialPlaylist?: Playlist | null;
   initialSongs?: Song[];
 }
 
+/** PlaylistClientView component (kaam upar file header me). */
 export function PlaylistClientView({
   id,
   initialPlaylist,
@@ -160,7 +163,7 @@ export function PlaylistClientView({
     return <PlaylistSkeleton />;
   }
 
-  // Error & Not Found handling
+  // Error / nahi mila
   if (playlistError || !playlist) {
     const is404 =
       !playlist ||
@@ -224,6 +227,7 @@ export function PlaylistClientView({
     playerActions.playAllFrom(playerSongs, index);
   };
 
+  /** Song hatao. */
   const handleRemoveSong = (songId: string, songTitle: string) => {
     toast.promise(removeSong.mutateAsync(songId), {
       loading: "Removing track...",

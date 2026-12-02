@@ -1,3 +1,4 @@
+/** Queue panel ka header + tabs. */
 "use client";
 
 import React from "react";
@@ -5,6 +6,7 @@ import { ChevronDown, History, ListMusic, RotateCw } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 
+/** QueuePanelHeader ke props. */
 interface QueuePanelHeaderProps {
   activeTab: "queue" | "history";
   onTabChange: (tab: "queue" | "history") => void;

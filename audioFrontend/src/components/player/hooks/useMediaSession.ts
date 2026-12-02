@@ -1,3 +1,4 @@
+/** Browser MediaSession hook: lock screen / OS controls aur media keys. */
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -5,6 +6,7 @@ import { playerActions } from "@/store/player.store";
 import { getImageUrl } from "@/lib/image-utils";
 import type { PlayerSong } from "@/lib/player-utils";
 
+/** UseMediaSession ke props. */
 interface UseMediaSessionProps {
   currentSong: PlayerSong | null;
   isPlaying: boolean;
@@ -15,6 +17,7 @@ interface UseMediaSessionProps {
   setLocalTime: (time: number) => void;
 }
 
+/** useMediaSession hook. */
 export function useMediaSession({
   currentSong,
   isPlaying,
@@ -46,7 +49,7 @@ export function useMediaSession({
     };
   });
 
-  // 1. Update Media Metadata when current song changes
+  // 1. Gaana badle to Media Session ki info (title, artist, artwork) badlo
   useEffect(() => {
     if (typeof window === "undefined" || !("mediaSession" in navigator)) return;
 
@@ -93,7 +96,7 @@ export function useMediaSession({
     }
   }, [currentSong?.id, currentSong?.title, currentSong?.artistName, currentSong?.imageKey, currentSong?.posterUrl]);
 
-  // 2. Synchronize Playback State
+  // 2. Play / pause haalat sync
   useEffect(() => {
     if (typeof window === "undefined" || !("mediaSession" in navigator)) return;
 
@@ -104,7 +107,7 @@ export function useMediaSession({
     }
   }, [isPlaying, currentSong]);
 
-  // 3. Synchronize Position State (Timeline / Progress on Lock Screen)
+  // 3. Position sync (lock screen / OS controls pe progress)
   useEffect(() => {
     if (
       typeof window === "undefined" ||
@@ -127,11 +130,11 @@ export function useMediaSession({
         position: safePosition,
       });
     } catch {
-      // Ignored: browser may throw if timestamp slightly exceeds duration
+      // Ignore: time duration se thoda zyada ho to browser error deta hai
     }
   }, [currentTime, duration, playbackRate, currentSong]);
 
-  // 4. Register Media Session Action Handlers
+  // 4. Media keys / OS controls ke handlers lagao
   useEffect(() => {
     if (typeof window === "undefined" || !("mediaSession" in navigator)) return;
 
@@ -222,7 +225,7 @@ export function useMediaSession({
       try {
         navigator.mediaSession.setActionHandler(action, handler);
       } catch {
-        // Some actions might not be supported in certain browsers
+        // Kuch browsers kuch actions support nahi karte
       }
     });
 

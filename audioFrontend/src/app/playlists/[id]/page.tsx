@@ -1,10 +1,13 @@
+/** Playlist page (server). */
 import type { Metadata } from "next";
 import { PlaylistClientView } from "./PlaylistClientView";
 
+/** PlaylistPage ke props. */
 interface PlaylistPageProps {
   params: Promise<{ id: string }>;
 }
 
+/** Page metadata. */
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Playlist - One Melody",
@@ -23,6 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/** Playlist page. */
 export default async function PlaylistPage({ params }: PlaylistPageProps) {
   const { id } = await params;
   return <PlaylistClientView id={id} />;

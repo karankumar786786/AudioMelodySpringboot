@@ -1,9 +1,11 @@
+/** Chhota tairta (PiP) video player. */
 "use client";
 
 import React, { type RefObject } from "react";
 import { Maximize2, Pause, Play, X } from "lucide-react";
 import { PlayerTooltip } from "@/components/player/PlayerTooltip";
 
+/** VideoPipPlayer ke props. */
 interface VideoPipPlayerProps {
   containerRef: RefObject<HTMLDivElement | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -21,6 +23,7 @@ interface VideoPipPlayerProps {
   onTogglePlay: () => void;
 }
 
+/** VideoPipPlayer component (kaam upar file header me). */
 export function VideoPipPlayer({
   containerRef,
   videoRef,
@@ -52,12 +55,12 @@ export function VideoPipPlayer({
         crossOrigin="anonymous"
       />
 
-      {/* Hover Controls Overlay */}
+      {/* Hover pe controls */}
       <div
         className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-black/80 flex flex-col justify-between p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Header: Title & Actions */}
+        {/* Upar: title aur buttons */}
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <h4 className="text-xs font-bold text-white truncate leading-tight">{title}</h4>
@@ -85,7 +88,7 @@ export function VideoPipPlayer({
           </div>
         </div>
 
-        {/* Center Play/Pause button */}
+        {/* Beech me play / pause */}
         <div className="flex items-center justify-center">
           <button
             onClick={onTogglePlay}
@@ -100,7 +103,7 @@ export function VideoPipPlayer({
           </button>
         </div>
 
-        {/* Bottom Progress Line */}
+        {/* Neeche progress line */}
         <div className="space-y-1">
           <div className="relative h-1 w-full bg-white/20 rounded-full overflow-hidden">
             <div

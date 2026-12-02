@@ -1,3 +1,4 @@
+/** App ke providers: Redux, React Query, theme. */
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -7,13 +8,14 @@ import React from "react";
 import { Toaster } from "sonner";
 import { store } from "@/store";
 
+/** Provider component (kaam upar file header me). */
 export function Provider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 1000 * 60 * 5, // 5 minutes
+            staleTime: 1000 * 60 * 5, // 5 minute
             refetchOnWindowFocus: false,
             networkMode: "online",
             retry: (failureCount) => {

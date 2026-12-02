@@ -1,3 +1,4 @@
+/** Player ke saare modals ek jagah. */
 "use client";
 
 import React from "react";
@@ -42,6 +43,7 @@ const PlayerQueuePanel = dynamic(
   { ssr: false },
 );
 
+/** PlayerModalsPortal ke props. */
 export interface PlayerModalsPortalProps {
   currentSong: PlayerSong;
   isPlaying: boolean;
@@ -83,7 +85,7 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
 
   return (
     <>
-      {/* Equalizer & Visualizer Modal */}
+      {/* Equalizer modal */}
       {activeModal === "equalizer" && (
         <EqualizerModal
           isOpen={true}
@@ -100,7 +102,7 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
         />
       )}
 
-      {/* Sleep Timer Modal */}
+      {/* Sleep timer modal */}
       {activeModal === "sleepTimer" && (
         <SleepTimerModal
           isOpen={true}
@@ -108,7 +110,7 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
         />
       )}
 
-      {/* Keyboard Shortcuts Cheat-Sheet Modal */}
+      {/* Shortcuts modal */}
       {activeModal === "shortcuts" && (
         <KeyboardShortcutsModal
           isOpen={true}
@@ -116,7 +118,7 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
         />
       )}
 
-      {/* Playlist Picker Modal */}
+      {/* Playlist chunne ka modal */}
       {activeModal === "playlistPicker" && (
         <PlaylistPickerModal
           isOpen={true}
@@ -126,7 +128,7 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
         />
       )}
 
-      {/* Full Video Modal */}
+      {/* Poora video modal */}
       {isFullVideoOpen && (currentSong.fullVideoKey || (currentSong as any).full_video_key) && (
         <FullVideoModal
           songId={currentSong.id}
@@ -147,7 +149,7 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
         />
       )}
 
-      {/* Quick Search Spotlight Command Palette */}
+      {/* Command palette (jaldi search) */}
       {activeModal === "commandPalette" && (
         <CommandPaletteModal
           isOpen={true}
@@ -155,10 +157,10 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
         />
       )}
 
-      {/* Floating On-Screen HUD Overlay for Volume & Seeking */}
+      {/* Volume / seek ka tairta message */}
       <PlayerHudOverlay />
 
-      {/* Share Song Story Card Modal */}
+      {/* Share story card modal */}
       {activeModal === "shareSong" && (
         <ShareSongModal
           isOpen={true}

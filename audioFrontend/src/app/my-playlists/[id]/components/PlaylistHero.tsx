@@ -1,3 +1,4 @@
+/** Meri playlist ka upar wala hissa. */
 "use client";
 
 import React from "react";
@@ -20,6 +21,7 @@ import {
 import type { UserPlaylist } from "@/lib/api";
 import { formatDuration } from "@/lib/player-utils";
 
+/** PlaylistHero ke props. */
 interface PlaylistHeroProps {
   backgroundColor: string;
   playlist: UserPlaylist;
@@ -42,6 +44,7 @@ interface PlaylistHeroProps {
   onOpenRenameModal: () => void;
 }
 
+/** PlaylistHero component (kaam upar file header me). */
 export function PlaylistHero({
   backgroundColor,
   playlist,

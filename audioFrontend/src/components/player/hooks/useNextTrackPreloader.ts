@@ -1,3 +1,4 @@
+/** Agla gaana pehle se buffer karne wala hook (gapless ke liye). */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -5,12 +6,14 @@ import { playerStore } from "@/store/player.store";
 import { useStore } from "@tanstack/react-store";
 import { type PlayerSong } from "@/lib/player-utils";
 
+/** PreloadState ka shape. */
 export interface PreloadState {
   nextSong: PlayerSong | null;
   isPreloaded: boolean;
   standbyAudioElement: HTMLAudioElement | null;
 }
 
+/** useNextTrackPreloader hook. */
 export function useNextTrackPreloader(standbyAudioElement: HTMLAudioElement | null) {
   const queue = useStore(playerStore, (s) => s.queue);
   const lastQueueIndex = useStore(playerStore, (s) => s.lastQueueIndex);
@@ -21,7 +24,7 @@ export function useNextTrackPreloader(standbyAudioElement: HTMLAudioElement | nu
   const preloadedSongIdRef = useRef<string | null>(null);
   const [isPreloaded, setIsPreloaded] = useState(false);
 
-  // Compute the upcoming track
+  // Agla gaana nikalo
   const nextSong: PlayerSong | null = (() => {
     if (!queue || queue.length === 0) return null;
     const nextIdx = lastQueueIndex + 1;
@@ -34,7 +37,7 @@ export function useNextTrackPreloader(standbyAudioElement: HTMLAudioElement | nu
     return null;
   })();
 
-  // Proactively hydrate nextSong if it originated from Algolia without songKey
+  // Agla gaana Algolia se aaya aur songKey nahi - pehle se poora lao
   useEffect(() => {
     if (!nextSong || nextSong.songKey || !nextSong.id) return;
     let isCancelled = false;
@@ -63,7 +66,7 @@ export function useNextTrackPreloader(standbyAudioElement: HTMLAudioElement | nu
   }, [nextSong?.id, nextSong?.songKey]);
 
   useEffect(() => {
-    // If no next song or no standby element, cleanup standby HLS
+    // Agla gaana ya standby element na ho to standby HLS saaf
     if (!standbyAudioElement || !nextSong?.streamUrl || nextSong.id === currentSong?.id) {
       if (standbyHlsRef.current) {
         standbyHlsRef.current.destroy();
@@ -74,7 +77,7 @@ export function useNextTrackPreloader(standbyAudioElement: HTMLAudioElement | nu
       return;
     }
 
-    // If already preloaded this exact next song, avoid re-initialization
+    // Yahi gaana pehle se preload hai to dobara mat karo
     if (preloadedSongIdRef.current === nextSong.id && standbyHlsRef.current) {
       return;
     }
@@ -82,6 +85,7 @@ export function useNextTrackPreloader(standbyAudioElement: HTMLAudioElement | nu
     let isMounted = true;
     let hlsInstance: any = null;
 
+    /** Agle gaane ka shuru ka hissa standby element me buffer karo. */
     const preloadNextTrack = async () => {
       try {
         if (standbyHlsRef.current) {
@@ -100,7 +104,7 @@ export function useNextTrackPreloader(standbyAudioElement: HTMLAudioElement | nu
           hlsInstance = new Hls({
             enableWorker: true,
             lowLatencyMode: false,
-            // Pre-buffer initial 10-15 seconds of the upcoming track
+            // Agle gaane ke pehle 10-15 second pehle se buffer
             maxBufferLength: 15,
             maxMaxBufferLength: 20,
             backBufferLength: 0,
@@ -139,7 +143,7 @@ export function useNextTrackPreloader(standbyAudioElement: HTMLAudioElement | nu
             }
           });
         } else if (standbyAudioElement.canPlayType("application/vnd.apple.mpegurl")) {
-          // Native Safari HLS prefetch
+          // Safari ke apne HLS se prefetch
           standbyAudioElement.src = nextSong.streamUrl;
           standbyAudioElement.preload = "auto";
           setIsPreloaded(true);
@@ -149,7 +153,7 @@ export function useNextTrackPreloader(standbyAudioElement: HTMLAudioElement | nu
       }
     };
 
-    // Delay slightly (400ms) to ensure current song playback starts smoothly without resource contention
+    // Thoda (400ms) ruko - abhi wala gaana bina rukawat shuru ho
     const timer = setTimeout(() => {
       preloadNextTrack();
     }, 400);

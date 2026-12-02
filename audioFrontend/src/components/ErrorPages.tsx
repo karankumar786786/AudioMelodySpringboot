@@ -1,3 +1,4 @@
+/** Error pages (404, 500, offline...) ka common design. */
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -5,7 +6,7 @@ import { WifiOff, ServerCrash, AlertCircle, SearchX, RotateCcw, Home } from "luc
 import Link from "next/link";
 import { clearSessionStorage } from "@/lib/api";
 
-/* ─── Spotify / One Melody Shared Error Container ────────────────── */
+/* ─── Error pages ka common dabba ────────────────── */
 interface ErrorShellProps {
   icon: React.ReactNode;
   badge?: string;
@@ -23,12 +24,12 @@ const ErrorShell: React.FC<ErrorShellProps> = ({
 }) => {
   return (
     <div className="flex flex-col items-center justify-center min-h-[65vh] w-full text-center px-6 select-none animate-[fadeSlideIn_0.4s_ease-out]">
-      {/* Icon in Spotify-dark container */}
+      {/* Gehre dabbe me icon */}
       <div className="w-20 h-20 rounded-full bg-[#181818] border border-[#282828] flex items-center justify-center mb-6 shadow-xl text-white">
         {icon}
       </div>
 
-      {/* Badge / Error code if applicable */}
+      {/* Error code ka badge (ho to) */}
       {badge && (
         <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#181818] border border-[#282828] text-xs font-mono text-zinc-400 mb-3">
           {badge}
@@ -40,7 +41,7 @@ const ErrorShell: React.FC<ErrorShellProps> = ({
         {title}
       </h1>
 
-      {/* Subtitle / Description */}
+      {/* Neeche ki line / jaankari */}
       <p className="text-sm font-medium text-zinc-400 leading-relaxed mb-8 max-w-md">
         {description}
       </p>
@@ -57,6 +58,7 @@ const ErrorShell: React.FC<ErrorShellProps> = ({
 export const OfflinePage: React.FC = () => {
   const [isChecking, setIsChecking] = useState(false);
 
+  /** Net wapas aaya ya nahi check karo. */
   const checkConnection = async () => {
     setIsChecking(true);
     try {
@@ -79,6 +81,7 @@ export const OfflinePage: React.FC = () => {
   };
 
   useEffect(() => {
+    /** Event: net wapas aaya. */
     const handleOnline = () => checkConnection();
     window.addEventListener("online", handleOnline);
     return () => window.removeEventListener("online", handleOnline);

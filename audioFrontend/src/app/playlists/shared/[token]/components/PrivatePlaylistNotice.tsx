@@ -1,3 +1,4 @@
+/** "Ye playlist private hai" notice. */
 "use client";
 
 import React from "react";
@@ -5,6 +6,7 @@ import { motion } from "framer-motion";
 import { Lock } from "lucide-react";
 import Link from "next/link";
 
+/** Private notice component. */
 export const PrivatePlaylistNotice: React.FC = () => {
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center px-6 text-center">

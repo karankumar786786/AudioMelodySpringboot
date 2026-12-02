@@ -1,3 +1,4 @@
+/** Right panel: media, milte-julte gaane, artist aur gaane ki jaankari. */
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -15,6 +16,7 @@ import { RightInfoMediaHeader } from "./RightInfoMediaHeader";
 import { RightInfoRelatedSongs } from "./RightInfoRelatedSongs";
 import { RightInfoSongBioSection } from "./RightInfoSongBioSection";
 
+/** RightInfoPanel component (kaam upar file header me). */
 export function RightInfoPanel() {
   const currentSong = useStore(playerStore, (s) => s.currentSong);
   const systemUser = useStore(playerStore, (s) => s.systemUser);
@@ -31,11 +33,12 @@ export function RightInfoPanel() {
     setIsMounted(true);
   }, []);
 
-  // Reset mediaLoaded on song change
+  // Gaana badle to mediaLoaded reset
   useEffect(() => {
     setMediaLoaded(false);
   }, [currentSong?.id]);
 
+  /** Milte-julte gaano ki line left / right scroll. */
   const scrollRelated = (distance: number) => {
     if (relatedSongsRef.current) {
       relatedSongsRef.current.scrollBy({ left: distance, behavior: "smooth" });
@@ -46,7 +49,7 @@ export function RightInfoPanel() {
     ? Array.from(favourites).some((id) => String(id) === String(currentSong.id))
     : false;
 
-  // Song + Artist information (hydrates in background)
+  // Gaane + artist ki info (peeche load)
   const { data: info, isLoading: isInfoLoading } = useQuery({
     queryKey: [
       "song-info",
@@ -60,7 +63,7 @@ export function RightInfoPanel() {
     staleTime: 1000 * 60 * 60,
   });
 
-  // 1. Unified resilient similarity query (Recombee AI + Algolia content matching with genre prioritization)
+  // 1. Milte-julte gaane (Recombee + Algolia, genre ko pehle)
   const { data: similarSongList = [], isLoading: isRelatedLoading } = useQuery({
     queryKey: [
       "similar-songs-unified",
@@ -71,7 +74,7 @@ export function RightInfoPanel() {
     queryFn: async () => {
       if (!currentSong?.id) return [];
 
-      // Concurrently query Recombee item recommendations and Algolia content similarity
+      // Recombee aur Algolia ek saath
       const [recombeeResult, algoliaResult] = await Promise.allSettled([
         musicApi.interactions.getSimilarSongs(currentSong.id, 10),
         musicApi.search.getSimilarSongs(currentSong, 10),
@@ -93,6 +96,7 @@ export function RightInfoPanel() {
             )
           : [];
 
+      /** "Pop, Dance" -> genres ka set. */
       const parseGenres = (genreStr?: string | null): Set<string> => {
         if (!genreStr) return new Set();
         return new Set(
@@ -103,6 +107,7 @@ export function RightInfoPanel() {
         );
       };
 
+      /** "A, B & C" -> artists ka set. */
       const parseArtists = (artistStr?: string | null): Set<string> => {
         if (!artistStr) return new Set();
         return new Set(
@@ -116,7 +121,7 @@ export function RightInfoPanel() {
       const targetGenres = parseGenres(currentSong.genre);
       const targetArtists = parseArtists(currentSong.artistName);
 
-      // Strong boost for matching genre, secondary boost for artist alignment (multi-artist aware)
+      // Genre mile to zyada points, artist mile to thode (kai artists sambhalta hai)
       const scoreSong = (s: Song) => {
         let score = 0;
         if (targetGenres.size > 0 && s.genre) {
@@ -181,7 +186,7 @@ export function RightInfoPanel() {
         pool.sort((a, b) => scoreSong(b) - scoreSong(a));
       }
 
-      // Enforce artist diversity: maximum 2 tracks per artist (multi-artist aware)
+      // Variety: ek artist ke max 2 gaane
       const artistCounts = new Map<string, number>();
       const diversePool: Song[] = [];
       const deferred: Song[] = [];
@@ -217,7 +222,7 @@ export function RightInfoPanel() {
     staleTime: 1000 * 60 * 5,
   });
 
-  // 2. Artist follow status / metadata for follower count
+  // 2. Artist follow status / followers
   const { data: artistFollowData } = useQuery({
     queryKey: ["artist-follow-status", currentSong?.artistName],
     queryFn: () => musicApi.artists.getFollowStatus(currentSong!.artistName),
@@ -264,6 +269,7 @@ export function RightInfoPanel() {
       })
     : null;
 
+  /** Playlist me jodo modal. */
   const handlePlaylist = () => {
     if (!systemUser?.id) {
       toast.error("Sign in required", {
@@ -274,6 +280,7 @@ export function RightInfoPanel() {
     setIsPlaylistModalOpen(true);
   };
 
+  /** Like / unlike. */
   const handleFavourite = async () => {
     if (!systemUser?.id) {
       toast.error("Sign in required", {
@@ -312,7 +319,7 @@ export function RightInfoPanel() {
     <>
       <aside className="hidden lg:block w-72.5 xl:w-[320px] 2xl:w-85 bg-black h-[calc(100vh-64px)] fixed right-0 top-16 z-40 overflow-y-auto no-scrollbar pb-36">
         <div>
-          {/* 1. MEDIA DISPLAY */}
+          {/* 1. MEDIA */}
           <RightInfoMediaHeader
             currentSong={currentSong}
             directVideoUrl={directVideoUrl}
@@ -326,9 +333,9 @@ export function RightInfoPanel() {
             onOpenFullVideo={() => playerActions.openFullVideo()}
           />
 
-          {/* Content Below Video */}
+          {/* Video ke neeche */}
           <div className="px-4 pl-0 space-y-4">
-            {/* 2. SIMILAR SONGS CAROUSEL */}
+            {/* 2. MILTE-JULTE GAANE */}
             <RightInfoRelatedSongs
               similarSongs={similarSongList}
               artistMoreSongs={similarSongList}
@@ -337,7 +344,7 @@ export function RightInfoPanel() {
               relatedSongsRef={relatedSongsRef}
             />
 
-            {/* 3. ABOUT THE ARTIST */}
+            {/* 3. ARTIST KE BAARE ME */}
             <RightInfoArtistSection
               info={info}
               isInfoLoading={isInfoLoading}
@@ -347,7 +354,7 @@ export function RightInfoPanel() {
               artistId={artistFollowData?.data?.artistId}
             />
 
-            {/* 4. ABOUT THE SONG */}
+            {/* 4. GAANE KE BAARE ME */}
             <RightInfoSongBioSection
               description={info?.song?.description}
               source={info?.song?.source}

@@ -1,3 +1,4 @@
+/** Artist page (browser side): photo, follow, popular gaane (infinite). */
 "use client";
 
 import { useEffect, useState, useRef, useMemo } from "react";
@@ -13,12 +14,14 @@ import { NotFoundPage, ServerErrorPage, SomethingWentWrongPage } from "@/compone
 import { previewPlayer } from "@/lib/preview-player";
 import { ArtistHero, ArtistPopularSongs, ArtistSkeleton } from "./components";
 
+/** ArtistClientView ke props. */
 interface ArtistClientViewProps {
   id: string;
   initialArtist?: Artist | null;
   initialSongs?: Song[];
 }
 
+/** ArtistClientView component (kaam upar file header me). */
 export function ArtistClientView({
   id,
   initialArtist,
@@ -77,7 +80,7 @@ export function ArtistClientView({
     };
   }, [initialSongs]);
 
-  // Load songs directly from Algolia with infinite scroll (15 per page)
+  // Gaane seedha Algolia se, infinite scroll (15 ek page me)
   const {
     data: songsInfiniteData,
     isLoading: isSongsLoading,
@@ -103,7 +106,7 @@ export function ArtistClientView({
   });
 
   /* -------------------------------------------------------------------------- */
-  /*                              FOLLOW STATUS QUERY                           */
+  /*                              FOLLOW STATUS                           */
   /* -------------------------------------------------------------------------- */
 
   const { data: followStatusData } = useQuery({
@@ -117,7 +120,7 @@ export function ArtistClientView({
     staleTime: 1000 * 60 * 2,
   });
 
-  // Keep local follower UI state in sync with server query cache
+  // Followers ki UI state server cache ke saath sync
   useEffect(() => {
     if (followStatusData) {
       setLocalFollowStatus({
@@ -143,7 +146,7 @@ export function ArtistClientView({
     songsInfiniteData?.pages?.[0]?.data?.pagination?.total || songs.length;
 
   /* -------------------------------------------------------------------------- */
-  /*                         INFINITE SCROLL OBSERVER                           */
+  /*                         INFINITE SCROLL (neeche aane pe aur)                           */
   /* -------------------------------------------------------------------------- */
 
   const observerRef = useRef<HTMLDivElement>(null);
@@ -188,12 +191,13 @@ export function ArtistClientView({
   });
 
   /* -------------------------------------------------------------------------- */
-  /*                         EXTRACT ARTIST COLOR                               */
+  /*                         ARTIST KA RANG                               */
   /* -------------------------------------------------------------------------- */
 
   useEffect(() => {
     let cancelled = false;
 
+    /** Photo se main rang. */
     async function extractColor() {
       if (!coverUrl) {
         setBackgroundColor("#181818");
@@ -218,12 +222,12 @@ export function ArtistClientView({
   /*                                  LOADING                                   */
   /* -------------------------------------------------------------------------- */
 
-  // Only show loading if we don't even have initialArtist or songs from SSR
+  // Loading sirf tab jab server (SSR) se artist / gaane bhi na mile hon
   if (!artist && (isArtistLoading || isSongsLoading)) {
     return <ArtistSkeleton />;
   }
 
-  // Error & Not Found handling
+  // Error / nahi mila
   if (artistError || !artist) {
     const is404 =
       !artist ||
@@ -258,7 +262,7 @@ export function ArtistClientView({
   }
 
   /* -------------------------------------------------------------------------- */
-  /*                              PLAY ALL SONGS                                */
+  /*                              SAARE GAANE BAJAO                                */
   /* -------------------------------------------------------------------------- */
 
   const handlePlayAll = async () => {

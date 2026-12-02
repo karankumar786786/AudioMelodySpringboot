@@ -1,3 +1,4 @@
+/** Song card ki info lines. */
 "use client";
 
 import React from "react";
@@ -6,11 +7,13 @@ import { Disc, Play } from "lucide-react";
 import type { Song } from "@/lib/api";
 import { formatStreamCount } from "@/lib/player-utils";
 
+/** SongCardInfo ke props. */
 interface SongCardInfoProps {
   song: Song;
   isActiveSong: boolean;
 }
 
+/** SongCardInfo component (kaam upar file header me). */
 export function SongCardInfo({ song, isActiveSong }: SongCardInfoProps) {
   return (
     <div className="space-y-0.5 px-0.5 pt-0.5">
@@ -32,7 +35,7 @@ export function SongCardInfo({ song, isActiveSong }: SongCardInfoProps) {
         {song.artistName}
       </p>
 
-      {/* Album row - dedicated line with disc icon so album is always visible */}
+      {/* Album ki alag line (disc icon) - hamesha dikhe */}
       <div className="text-[10px] sm:text-[10.5px] truncate leading-tight h-4 flex items-center">
         {song.album ? (
           <Link
@@ -51,7 +54,7 @@ export function SongCardInfo({ song, isActiveSong }: SongCardInfoProps) {
         )}
       </div>
 
-      {/* Plays count & Genre row */}
+      {/* Plays aur genre ki line */}
       <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[10.5px] font-mono pt-0.5 min-w-0">
         <span
           className="inline-flex items-center gap-1 text-zinc-300 shrink-0"

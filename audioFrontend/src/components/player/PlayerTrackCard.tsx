@@ -1,3 +1,4 @@
+/** Player me gaane ka card. */
 "use client";
 
 import React from "react";
@@ -16,6 +17,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 
+/** PlayerTrackCard ke props. */
 interface PlayerTrackCardProps {
   currentSong: PlayerSong;
   posterUrl?: string;
@@ -30,6 +32,7 @@ export const PlayerTrackCard: React.FC<PlayerTrackCardProps> = ({
     currentSong.fullVideoKey || (currentSong as any).full_video_key,
   );
 
+  /** Radio shuru karo. */
   const handleStartRadio = () => {
     playerActions.playWithRadio(currentSong);
     toast.success("Playing Song Radio", {
@@ -37,10 +40,12 @@ export const PlayerTrackCard: React.FC<PlayerTrackCardProps> = ({
     });
   };
 
+  /** Share karo. */
   const handleShare = () => {
     dispatch(openModal("shareSong"));
   };
 
+  /** Gaana dislike. */
   const handleDislike = () => {
     playerActions.dislikeSong(currentSong.id);
   };

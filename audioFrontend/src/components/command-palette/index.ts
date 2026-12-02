@@ -1,3 +1,4 @@
+/** command-palette folder ke exports. */
 export * from "./types";
 export * from "./CommandPaletteInput";
 export * from "./CommandPaletteTabs";

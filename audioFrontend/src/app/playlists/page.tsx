@@ -1,3 +1,4 @@
+/** Playlists page (server). */
 import type { Metadata } from "next";
 import { PlaylistsClientView } from "./PlaylistsClientView";
 
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
   },
 };
 
+/** PlaylistsPage component (kaam upar file header me). */
 export default function PlaylistsPage() {
   return <PlaylistsClientView />;
 }

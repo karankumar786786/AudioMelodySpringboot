@@ -1,3 +1,4 @@
+/** Home: recommendations. */
 "use client";
 
 import { motion } from "framer-motion";
@@ -6,6 +7,7 @@ import type React from "react";
 import { SongCard } from "@/components/SongCard";
 import type { Song } from "@/lib/api/types";
 
+/** RecommendationsSection ke props. */
 interface RecommendationsSectionProps {
   scrollRef: React.RefObject<HTMLDivElement | null>;
   onScroll: (distance: number) => void;

@@ -1,14 +1,16 @@
+/** Album page ka loading skeleton. */
 import React from "react";
 
+/** Skeleton component. */
 export const AlbumSkeleton: React.FC = () => {
   return (
     <div className="min-h-full pb-24 px-2 md:px-4 animate-pulse select-none">
-      {/* Hero Section Skeleton */}
+      {/* Hero skeleton */}
       <section className="relative overflow-hidden px-6 pb-8 pt-16 md:px-10 md:pt-20 rounded-2xl border border-white/5 bg-zinc-900/60">
         <div className="absolute inset-0 bg-linear-to-b from-zinc-800/25 via-zinc-900/40 to-black/90 pointer-events-none" />
 
         <div className="relative z-10 flex flex-col items-center gap-7 md:flex-row md:items-end">
-          {/* Rounded Album Art */}
+          {/* Gol kono wala album art */}
           <div className="h-44 w-44 md:h-52 md:w-52 shrink-0 rounded-2xl bg-zinc-800/80 border border-white/10 shadow-2xl" />
 
           {/* Album Metadata */}
@@ -23,7 +25,7 @@ export const AlbumSkeleton: React.FC = () => {
             {/* Title */}
             <div className="h-10 md:h-14 w-64 md:w-96 max-w-full rounded-xl bg-zinc-800/90 my-2" />
 
-            {/* Subtitle / Meta */}
+            {/* Neeche ki line / info */}
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-2">
               <div className="h-4 w-28 rounded bg-zinc-800/70" />
               <div className="h-1 w-1 rounded-full bg-zinc-700" />

@@ -1,3 +1,4 @@
+/** Home ka header (greeting + quick picks). */
 "use client";
 
 import type React from "react";
@@ -6,6 +7,7 @@ import { AuroraText } from "@/components/ui/aurora-text";
 import { Badge } from "@/components/ui/badge";
 import type { Song } from "@/lib/api/types";
 
+/** HomeHeader ke props. */
 interface HomeHeaderProps {
   greeting: string;
   userName: string | null;
@@ -48,7 +50,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
           </h1>
         </div>
 
-        {/* Optional Filter Pills if provided */}
+        {/* Filter pills (diye hon to) */}
         {activeFilter && onFilterClick && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
             {FILTERS.map((filter) => {
@@ -76,7 +78,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
         )}
       </div>
 
-      {/* Quick Picks 6-Card Grid (Spotify Style: Instant 1-Click Play + Liked Songs) */}
+      {/* Quick picks ka 6 card grid (ek click se play + Liked Songs) */}
       <QuickPicksGrid
         songs={quickPicks}
         isLoading={isQuickPicksLoading}

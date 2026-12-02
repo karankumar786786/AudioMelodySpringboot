@@ -1,7 +1,9 @@
+/** Playlist ka naam badalne ka modal. */
 "use client";
 
 import React from "react";
 
+/** PlaylistRenameModal ke props. */
 interface PlaylistRenameModalProps {
   isOpen: boolean;
   renameText: string;
@@ -11,6 +13,7 @@ interface PlaylistRenameModalProps {
   onSave: () => void;
 }
 
+/** PlaylistRenameModal component (kaam upar file header me). */
 export function PlaylistRenameModal({
   isOpen,
   renameText,

@@ -1,9 +1,11 @@
+/** Zen mode ki lyrics. */
 "use client";
 
 import React from "react";
 import { Sparkles, Radio, RotateCcw } from "lucide-react";
 import type { TranscriptionEntry } from "../hooks/useLyrics";
 
+/** ZenLyricsView ke props. */
 interface ZenLyricsViewProps {
   lyricsContainerRef: React.RefObject<HTMLDivElement | null>;
   activeLineRef: React.RefObject<HTMLDivElement | null>;
@@ -150,7 +152,7 @@ export const ZenLyricsView: React.FC<ZenLyricsViewProps> = ({
         )}
       </div>
 
-      {/* Quick Resync button when user has scrolled manually */}
+      {/* User ne scroll kiya ho to sync button */}
       {isUserScrolled && (
         <button
           onClick={() => handleResync(true)}

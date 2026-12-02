@@ -1,3 +1,4 @@
+/** Search box + dropdown (Algolia autocomplete, recent searches, ghost suggestion). */
 "use client";
 
 import React, {
@@ -34,6 +35,7 @@ import {
 import { previewPlayer } from "@/lib/preview-player";
 import { playerActions } from "@/store/player.store";
 
+/** AlgoliaAutocomplete ke props. */
 interface AlgoliaAutocompleteProps {
   placeholder?: string;
   onSongSelected?: (song: Song) => void;
@@ -42,12 +44,14 @@ interface AlgoliaAutocompleteProps {
   className?: string;
 }
 
+/** WordSuggestion ka shape. */
 interface WordSuggestion {
   label: string;
   type: "word" | "song" | "artist";
   matchedPrefix?: string;
 }
 
+/** RecentSearchItem ka shape. */
 interface RecentSearchItem {
   id: string;
   type: "word" | "song" | "artist" | "playlist";
@@ -69,6 +73,7 @@ const ALGOLIA_INDEX_NAME =
 const RECENT_SEARCHES_STORAGE_KEY = "one_melody_recent_searches_v2";
 const MAX_RECENT_ITEMS = 12;
 
+/** localStorage se recent searches. */
 function getStoredRecentSearches(): RecentSearchItem[] {
   if (typeof window === "undefined") return [];
   try {
@@ -81,6 +86,7 @@ function getStoredRecentSearches(): RecentSearchItem[] {
   }
 }
 
+/** Recent search jodo (duplicate hata ke, sabse upar). */
 function saveRecentSearchItem(entry: Omit<RecentSearchItem, "timestamp">) {
   if (typeof window === "undefined") return;
   try {
@@ -102,6 +108,7 @@ function saveRecentSearchItem(entry: Omit<RecentSearchItem, "timestamp">) {
   }
 }
 
+/** Ek recent search hatao. */
 function removeRecentSearchItem(id: string) {
   if (typeof window === "undefined") return;
   try {
@@ -113,6 +120,7 @@ function removeRecentSearchItem(id: string) {
   }
 }
 
+/** Saari recent searches hatao. */
 function clearAllRecentSearches() {
   if (typeof window === "undefined") return;
   try {
@@ -122,6 +130,7 @@ function clearAllRecentSearches() {
   }
 }
 
+/** Type kiye text se poore shabd suggestions. */
 function extractWordSuggestions(query: string, hits: any[]): WordSuggestion[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
@@ -129,7 +138,7 @@ function extractWordSuggestions(query: string, hits: any[]): WordSuggestion[] {
   const results: WordSuggestion[] = [];
   const seen = new Set<string>();
 
-  // 1. Extract exact matching word from Algolia's _highlightResult
+  // 1. Algolia ke _highlightResult se poora milta shabd
   for (const hit of hits) {
     const highlights = [
       hit._highlightResult?.title?.value,
@@ -156,7 +165,7 @@ function extractWordSuggestions(query: string, hits: any[]): WordSuggestion[] {
     if (results.length >= 2) break;
   }
 
-  // 2. Add top matching song / artist titles
+  // 2. Upar ke song / artist naam bhi
   for (const hit of hits) {
     const title = (hit.title || hit.name || "").trim();
     if (!title) continue;
@@ -174,6 +183,7 @@ function extractWordSuggestions(query: string, hits: any[]): WordSuggestion[] {
   return results.slice(0, 4);
 }
 
+/** AlgoliaAutocomplete component (kaam upar file header me). */
 export function AlgoliaAutocomplete({
   placeholder = "Search for songs, artists, albums or playlists...",
   onSongSelected,
@@ -202,7 +212,7 @@ export function AlgoliaAutocomplete({
     []
   );
 
-  // Sync background account history on mount
+  // Shuru me account ki history sync
   useEffect(() => {
     setRecentSearches(getStoredRecentSearches());
 
@@ -299,7 +309,7 @@ export function AlgoliaAutocomplete({
       .catch(() => {});
   }, []);
 
-  // Execute Algolia Search
+  // Algolia search chalao
   const executeSearch = useCallback(
     async (searchTerm: string) => {
       const trimmed = searchTerm.trim();
@@ -373,7 +383,7 @@ export function AlgoliaAutocomplete({
     [searchClient]
   );
 
-  // Debounced search on input change
+  // Type karne pe debounce search
   useEffect(() => {
     if (!query.trim()) {
       setWordSuggestions([]);
@@ -392,8 +402,9 @@ export function AlgoliaAutocomplete({
     return () => clearTimeout(timer);
   }, [query, executeSearch]);
 
-  // Click outside listener to close dropdown
+  // Bahar click = dropdown band
   useEffect(() => {
+    /** Bahar click - dropdown band. */
     const handleClickOutside = (e: MouseEvent) => {
       if (
         containerRef.current &&
@@ -408,8 +419,9 @@ export function AlgoliaAutocomplete({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Global keyboard shortcuts (Cmd+K, Ctrl+K, /)
+  // Keyboard shortcuts (Cmd+K, Ctrl+K, /)
   useEffect(() => {
+    /** Cmd+K / Ctrl+K / "/" - search pe focus. */
     const handleGlobalShortcuts = (e: KeyboardEvent) => {
       const activeEl = document.activeElement;
       const isInput =
@@ -431,7 +443,7 @@ export function AlgoliaAutocomplete({
     return () => window.removeEventListener("keydown", handleGlobalShortcuts);
   }, []);
 
-  // Apply completed word into input & search immediately without losing focus
+  // Poora shabd input me daalo aur turant search (focus na jaaye)
   const handleApplyWord = useCallback(
     (wordToApply: string) => {
       const clean = wordToApply.trim();
@@ -459,7 +471,7 @@ export function AlgoliaAutocomplete({
     [executeSearch]
   );
 
-  // Play a song
+  // Gaana bajao
   const handlePlaySong = async (songItem: any) => {
     previewPlayer.stopPreview(true);
     let songToPlay: Song = {
@@ -570,7 +582,7 @@ export function AlgoliaAutocomplete({
     }
   };
 
-  // Remove individual recent search item
+  // Ek recent search hatao
   const handleDeleteRecent = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     removeRecentSearchItem(id);
@@ -585,7 +597,7 @@ export function AlgoliaAutocomplete({
     setRecentSearches(getStoredRecentSearches());
   };
 
-  // Clear all recent searches
+  // Saari recent searches hatao
   const handleClearAllRecent = (e: React.MouseEvent) => {
     e.stopPropagation();
     clearAllRecentSearches();
@@ -594,7 +606,7 @@ export function AlgoliaAutocomplete({
     toast.success("Recent searches cleared");
   };
 
-  // Keydown handler: Tab / ArrowRight / Enter / Escape
+  // Keys: Tab / ArrowRight / Enter / Escape
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (
       e.key === "Tab" ||
@@ -672,7 +684,7 @@ export function AlgoliaAutocomplete({
       ref={containerRef}
       className={`w-full relative select-none ${className}`}
     >
-      {/* Search Input Box */}
+      {/* Search box */}
       <div
         onClick={() => {
           setIsOpen(true);
@@ -684,7 +696,7 @@ export function AlgoliaAutocomplete({
             : "bg-white/6 hover:bg-white/10 border-white/10 hover:border-white/20"
         }`}
       >
-        {/* Search Icon / Loading Spinner */}
+        {/* Search icon / loading */}
         <div className="shrink-0 text-zinc-400 mr-2.5 flex items-center justify-center">
           {isSearching ? (
             <Loader2 size={16} className="animate-spin text-white" />
@@ -698,9 +710,9 @@ export function AlgoliaAutocomplete({
           )}
         </div>
 
-        {/* Input Wrapper with Ghost Prediction */}
+        {/* Input + halka suggestion (ghost) */}
         <div className="relative flex-1 min-w-0 flex items-center h-full">
-          {/* Ghost Completion Layer */}
+          {/* Halka suggestion wali layer */}
           {isFocused && query && prediction && (
             <div
               className="absolute inset-0 flex items-center pointer-events-none select-none text-[13px] font-medium font-sans overflow-hidden"
@@ -730,7 +742,7 @@ export function AlgoliaAutocomplete({
             </div>
           )}
 
-          {/* Actual HTML Input */}
+          {/* Asli HTML input */}
           <input
             ref={inputRef}
             type="text"
@@ -776,7 +788,7 @@ export function AlgoliaAutocomplete({
         )}
       </div>
 
-      {/* Dropdown Panel with Framer Motion */}
+      {/* Dropdown (Framer Motion animation) */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -786,7 +798,7 @@ export function AlgoliaAutocomplete({
             transition={{ duration: 0.15, ease: "easeOut" }}
             className="absolute top-full left-0 right-0 mt-2 bg-[#121214]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50 max-h-[70vh] flex flex-col"
           >
-            {/* VIEW A: Blank Query -> Show Recent Searches immediately */}
+            {/* VIEW A: khaali query -> turant recent searches */}
             {!query.trim() && (
               <div className="flex-1 overflow-y-auto no-scrollbar">
                 {/* Header */}
@@ -811,7 +823,7 @@ export function AlgoliaAutocomplete({
                   )}
                 </div>
 
-                {/* Recent Items List */}
+                {/* Recent list */}
                 <div className="p-2 space-y-1">
                   {recentItemsToDisplay.map((item) => {
                     const isWord = item.type === "word";
@@ -848,7 +860,7 @@ export function AlgoliaAutocomplete({
                         }}
                         className="w-full flex items-center justify-between p-2 hover:bg-white/8 rounded-lg transition-all text-left group cursor-pointer"
                       >
-                        {/* Left Icon / Thumbnail */}
+                        {/* Left icon / thumbnail */}
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           {isWord ? (
                             <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/8 flex items-center justify-center text-zinc-500 group-hover:text-white transition-colors shrink-0">
@@ -929,7 +941,7 @@ export function AlgoliaAutocomplete({
                           </div>
                         </div>
 
-                        {/* Right Action / Delete */}
+                        {/* Right: hatao */}
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/6 text-zinc-400 border border-white/8 shrink-0">
                             {isWord
@@ -958,10 +970,10 @@ export function AlgoliaAutocomplete({
               </div>
             )}
 
-            {/* VIEW B: Active Query -> Live Algolia Search Results */}
+            {/* VIEW B: query hai -> Algolia ke live results */}
             {query.trim() && (
               <div className="flex-1 overflow-y-auto no-scrollbar">
-                {/* 1. Word & Query Completions */}
+                {/* 1. Shabd suggestions */}
                 {wordSuggestions.length > 0 && (
                   <div className="p-2 border-b border-white/5">
                     <span className="px-3 py-1 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block">
@@ -996,7 +1008,7 @@ export function AlgoliaAutocomplete({
                   </div>
                 )}
 
-                {/* 2. Songs Source */}
+                {/* 2. Songs */}
                 {songs.length > 0 && (
                   <div className="p-2 border-b border-white/5">
                     <span className="px-3 py-1 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block">
@@ -1039,7 +1051,7 @@ export function AlgoliaAutocomplete({
                   </div>
                 )}
 
-                {/* 3. Artists Source */}
+                {/* 3. Artists */}
                 {artists.length > 0 && (
                   <div className="p-2 border-b border-white/5">
                     <span className="px-3 py-1 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block">
@@ -1086,7 +1098,7 @@ export function AlgoliaAutocomplete({
                   </div>
                 )}
 
-                {/* 4. Playlists Source */}
+                {/* 4. Playlists */}
                 {playlists.length > 0 && (
                   <div className="p-2">
                     <span className="px-3 py-1 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block">

@@ -1,10 +1,13 @@
+/** Shared playlist page (server). */
 import type { Metadata } from "next";
 import { SharedPlaylistClientView } from "./SharedPlaylistClientView";
 
+/** SharedPlaylistPage ke props. */
 interface SharedPlaylistPageProps {
   params: Promise<{ token: string }>;
 }
 
+/** Page metadata. */
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Shared Playlist - One Melody",
@@ -23,6 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/** Shared playlist page. */
 export default async function SharedPlaylistPage({
   params,
 }: SharedPlaylistPageProps) {

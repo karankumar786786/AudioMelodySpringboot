@@ -1,7 +1,9 @@
+/** Lyrics load ho rahe - skeleton. */
 "use client";
 
 import React from "react";
 
+/** Lyrics loading skeleton. */
 export const LyricsLoadingState: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-5 py-20 my-auto">

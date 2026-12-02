@@ -1,3 +1,4 @@
+/** song-card folder ke exports. */
 export * from "./types";
 export * from "./SongCardCover";
 export * from "./SongCardInfo";

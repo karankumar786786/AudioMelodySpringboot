@@ -1,3 +1,4 @@
+/** Home: trending. */
 "use client";
 
 import { motion } from "framer-motion";
@@ -6,6 +7,7 @@ import type React from "react";
 import { SongCard } from "@/components/SongCard";
 import type { Song } from "@/lib/api/types";
 
+/** TrendingSection ke props. */
 interface TrendingSectionProps {
   sectionRef: React.RefObject<HTMLElement | null>;
   scrollRef: React.RefObject<HTMLDivElement | null>;

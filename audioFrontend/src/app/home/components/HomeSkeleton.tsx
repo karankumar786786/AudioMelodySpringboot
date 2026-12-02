@@ -1,6 +1,8 @@
+/** Home skeleton. */
 import type React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
+/** Skeleton component. */
 export const HomeSkeleton: React.FC = () => {
   return (
     <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-black pt-(--app-content-pt,1.5rem) space-y-7 sm:space-y-8 select-none">
@@ -9,7 +11,7 @@ export const HomeSkeleton: React.FC = () => {
         <Skeleton className="h-8 sm:h-9 w-56 rounded-lg" />
       </div>
 
-      {/* Quick Picks Skeleton (2 rows x 3 columns) */}
+      {/* Quick picks skeleton (2 x 3) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-2.5">
         {[1, 2, 3, 4, 5, 6].map((i) => (
           <div
@@ -25,7 +27,7 @@ export const HomeSkeleton: React.FC = () => {
         ))}
       </div>
 
-      {/* Shelf 1 Skeleton (Jump back in) */}
+      {/* Shelf 1 skeleton (Jump back in) */}
       <div className="space-y-3">
         <Skeleton className="h-6 w-36 rounded-lg" />
         <div className="flex gap-3 overflow-hidden">
@@ -39,7 +41,7 @@ export const HomeSkeleton: React.FC = () => {
         </div>
       </div>
 
-      {/* Shelf 2 Skeleton (Artists) */}
+      {/* Shelf 2 skeleton (artists) */}
       <div className="space-y-3">
         <Skeleton className="h-6 w-36 rounded-lg" />
         <div className="flex gap-4 overflow-hidden">
@@ -53,7 +55,7 @@ export const HomeSkeleton: React.FC = () => {
         </div>
       </div>
 
-      {/* Shelf 3 Skeleton (Trending) */}
+      {/* Shelf 3 skeleton (trending) */}
       <div className="space-y-3">
         <Skeleton className="h-6 w-36 rounded-lg" />
         <div className="flex gap-3 overflow-hidden">

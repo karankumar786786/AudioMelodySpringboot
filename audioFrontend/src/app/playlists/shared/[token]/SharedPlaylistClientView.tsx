@@ -1,3 +1,4 @@
+/** Share link se khuli playlist (browser side). */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -21,12 +22,14 @@ import {
 } from "./components";
 import { PlaylistSkeleton } from "@/app/playlists/[id]/components/PlaylistSkeleton";
 
+/** SharedPlaylistClientView ke props. */
 interface SharedPlaylistClientViewProps {
   token: string;
   initialPlaylist?: any;
   initialSongs?: any[];
 }
 
+/** SharedPlaylistClientView component (kaam upar file header me). */
 export function SharedPlaylistClientView({
   token,
   initialPlaylist = null,
@@ -92,7 +95,7 @@ export function SharedPlaylistClientView({
     Boolean(systemUser?.id && (playlist?.ownerId || playlist?.userId) && systemUser.id === (playlist.ownerId || playlist.userId));
 
   /* -------------------------------------------------------------------------- */
-  /*                          SAVE PLAYLIST TO LIBRARY                          */
+  /*                          PLAYLIST LIBRARY ME SAVE                          */
   /* -------------------------------------------------------------------------- */
 
   const targetIdOrToken = playlist?.id || tokenStr;
@@ -168,6 +171,7 @@ export function SharedPlaylistClientView({
 
   useEffect(() => {
     let cancelled = false;
+    /** Cover se main rang. */
     async function extractColor() {
       if (!colorSourceImage) {
         setBackgroundColor("#181818");
@@ -194,7 +198,7 @@ export function SharedPlaylistClientView({
   }
 
   /* -------------------------------------------------------------------------- */
-  /*                           ERROR / PRIVATE STATES                           */
+  /*                           ERROR / PRIVATE                           */
   /* -------------------------------------------------------------------------- */
 
   if (playlistError || !playlist) {
@@ -244,6 +248,7 @@ export function SharedPlaylistClientView({
     });
   };
 
+  /** Song bajao. */
   const handlePlaySong = (song: any, index: number) => {
     previewPlayer.stopPreview(true);
     const isActive = currentSong?.id === song.id;
@@ -287,7 +292,7 @@ export function SharedPlaylistClientView({
         isOwner={isOwner}
       />
 
-      {/* Song Picker Modal for adding individual song */}
+      {/* Ek gaana jodne ka modal */}
       {selectedSongForPicker && (
         <PlaylistPickerModal
           songId={selectedSongForPicker.id}

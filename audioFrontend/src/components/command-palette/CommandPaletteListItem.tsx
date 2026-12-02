@@ -1,3 +1,4 @@
+/** Command palette ki ek row. */
 "use client";
 
 import React from "react";
@@ -6,6 +7,7 @@ import { getImageUrl } from "@/lib/image-utils";
 import { SongThumbnail } from "@/components/SongThumbnail";
 import type { NavigableItem } from "./types";
 
+/** CommandPaletteListItem ke props. */
 interface CommandPaletteListItemProps {
   item: NavigableItem;
   idx: number;
@@ -15,6 +17,7 @@ interface CommandPaletteListItemProps {
   onDeleteHistoryItem: (id: string) => void;
 }
 
+/** CommandPaletteListItem component (kaam upar file header me). */
 export function CommandPaletteListItem({
   item,
   idx,
@@ -39,7 +42,7 @@ export function CommandPaletteListItem({
       }`}
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        {/* Item Thumbnail / Icon */}
+        {/* Thumbnail / icon */}
         {item.type === "song" && item.data ? (
           <SongThumbnail
             song={item.data}
@@ -70,7 +73,7 @@ export function CommandPaletteListItem({
           </div>
         )}
 
-        {/* Title & Subtitle */}
+        {/* Title aur neeche ki line */}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold truncate text-white">
             {item.title}

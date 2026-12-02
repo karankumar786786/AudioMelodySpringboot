@@ -1,9 +1,11 @@
+/** Like (dil) button - animation ke saath. */
 "use client";
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, Loader2 } from "lucide-react";
 
+/** HeartButton ke props. */
 interface HeartButtonProps {
   isFavourite: boolean;
   onToggle: () => Promise<void> | void;
@@ -12,6 +14,7 @@ interface HeartButtonProps {
   disabled?: boolean;
 }
 
+/** Particle ka shape. */
 interface Particle {
   id: number;
   angle: number;
@@ -33,6 +36,7 @@ export const HeartButton: React.FC<HeartButtonProps> = ({
   const [isBouncing, setIsBouncing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  /** Event: click. */
   const handleClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (disabled || isLoading) return;
@@ -41,7 +45,7 @@ export const HeartButton: React.FC<HeartButtonProps> = ({
 
     if (willBeFavourite) {
       setIsBouncing(true);
-      // Generate burst particles around the heart
+      // Dil ke chaaron taraf chhote kan (particles) banao
       const newParticles: Particle[] = Array.from({ length: 8 }).map((_, i) => ({
         id: Date.now() + i,
         angle: (i * (360 / 8)) + (Math.random() * 20 - 10),
@@ -73,7 +77,7 @@ export const HeartButton: React.FC<HeartButtonProps> = ({
         disabled ? "opacity-40 cursor-not-allowed" : "hover:bg-white/10"
       } ${className}`}
     >
-      {/* Particle Burst Overlay */}
+      {/* Kan phootne wala overlay */}
       <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-visible z-20">
         <AnimatePresence>
           {particles.map((p) => {
@@ -106,7 +110,7 @@ export const HeartButton: React.FC<HeartButtonProps> = ({
         </AnimatePresence>
       </div>
 
-      {/* Pulsing ring shockwave on like */}
+      {/* Like pe phailta gola */}
       <AnimatePresence>
         {isBouncing && (
           <motion.span
@@ -119,7 +123,7 @@ export const HeartButton: React.FC<HeartButtonProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Heart Icon with spring bounce */}
+      {/* Dil ka icon (spring se uchhalta) */}
       {isLoading ? (
         <Loader2 size={size} className="animate-spin text-zinc-400" />
       ) : (

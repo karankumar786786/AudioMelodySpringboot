@@ -1,3 +1,4 @@
+/** Playlist ke gaano ki table. */
 "use client";
 
 import React from "react";
@@ -8,6 +9,7 @@ import { formatDuration, formatStreamCount } from "@/lib/player-utils";
 import { SongThumbnail } from "@/components/SongThumbnail";
 import type { Song } from "@/lib/api/types";
 
+/** PlaylistTrackTable ke props. */
 interface PlaylistTrackTableProps {
   songs: Song[];
   currentSong: Song | null;
@@ -56,7 +58,7 @@ export const PlaylistTrackTable: React.FC<PlaylistTrackTableProps> = ({
                   <div className="h-3 w-3 rounded bg-zinc-800" />
                 </div>
 
-                {/* Title + Thumbnail */}
+                {/* Title + thumbnail */}
                 <div className="col-span-7 sm:col-span-5 md:col-span-4 lg:col-span-3 flex items-center gap-3 min-w-0 pr-3">
                   <div className="h-10 w-10 shrink-0 rounded-md bg-zinc-800" />
                   <div className="flex-1 space-y-1.5 min-w-0">
@@ -202,7 +204,7 @@ export const PlaylistTrackTable: React.FC<PlaylistTrackTableProps> = ({
                   </span>
                 </div>
 
-                {/* DURATION / ACTIONS */}
+                {/* DURATION / BUTTONS */}
                 <div className="col-span-4 sm:col-span-3 md:col-span-2 lg:col-span-2 xl:col-span-1 flex items-center justify-end gap-3 text-xs tabular-nums text-zinc-400">
                   {isUserPlaylist && onRemoveSong && (
                     <button

@@ -1,3 +1,4 @@
+/** Right panel: artist ke baare me. */
 "use client";
 
 import React from "react";
@@ -5,6 +6,7 @@ import Link from "next/link";
 import { ExternalLink, Users2 } from "lucide-react";
 import { formatFollowerCount } from "@/lib/player-utils";
 
+/** RightInfoArtistSection ke props. */
 interface RightInfoArtistSectionProps {
   info: any;
   isInfoLoading: boolean;
@@ -14,6 +16,7 @@ interface RightInfoArtistSectionProps {
   artistId?: string;
 }
 
+/** RightInfoArtistSection component (kaam upar file header me). */
 export function RightInfoArtistSection({
   info,
   isInfoLoading,

@@ -1,3 +1,4 @@
+/** Right panel: milte-julte gaane. */
 "use client";
 
 import React, { type RefObject } from "react";
@@ -5,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Song } from "@/lib/api";
 import { SongCard } from "@/components/SongCard";
 
+/** RightInfoRelatedSongs ke props. */
 interface RightInfoRelatedSongsProps {
   similarSongs?: Song[];
   artistMoreSongs?: Song[];
@@ -14,6 +16,7 @@ interface RightInfoRelatedSongsProps {
   relatedSongsRef: RefObject<HTMLDivElement | null>;
 }
 
+/** RightInfoRelatedSongs component (kaam upar file header me). */
 export function RightInfoRelatedSongs({
   similarSongs,
   artistMoreSongs,

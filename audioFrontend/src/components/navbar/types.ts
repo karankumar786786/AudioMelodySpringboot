@@ -1,3 +1,4 @@
+/** navbar folder ke types. */
 import type {
   Artist,
   Playlist,
@@ -6,6 +7,7 @@ import type {
   UserPlaylist,
 } from "@/lib/api";
 
+/** NavbarSearch ke props. */
 export interface NavbarSearchProps {
   query: string;
   setQuery: (q: string) => void;
@@ -19,6 +21,7 @@ export interface NavbarSearchProps {
   onUserPlaylistClick: (playlist: UserPlaylist) => void;
 }
 
+/** NavbarRecentSearches ke props. */
 export interface NavbarRecentSearchesProps {
   recentHistory: SearchHistoryItem[];
   isLoading: boolean;
@@ -29,6 +32,7 @@ export interface NavbarRecentSearchesProps {
   isAuthenticated: boolean;
 }
 
+/** NavbarLiveSearchResults ke props. */
 export interface NavbarLiveSearchResultsProps {
   query: string;
   debouncedQuery: string;
@@ -45,6 +49,7 @@ export interface NavbarLiveSearchResultsProps {
   isAuthenticated: boolean;
 }
 
+/** NavbarProfileMenu ke props. */
 export interface NavbarProfileMenuProps {
   onOpenProfileModal: () => void;
   onOpenDevicesModal: () => void;

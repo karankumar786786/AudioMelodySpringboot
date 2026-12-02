@@ -1,3 +1,4 @@
+/** Playback speed chunna. */
 "use client";
 
 import React from "react";
@@ -16,6 +17,7 @@ import {
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
+/** Speed chunne ka component. */
 export const PlayerSpeedSelector: React.FC = () => {
   const playbackRate = useStore(playerStore, (s) => s.playbackRate || 1);
 

@@ -1,5 +1,7 @@
+/** Page load hote waqt Next.js ye loading UI dikhata hai. */
 import React from "react";
 
+/** LoadingHistoryPage component (kaam upar file header me). */
 export default function LoadingHistoryPage() {
   return (
     <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-28 bg-black pt-[var(--app-content-pt,5rem)] space-y-8 min-h-screen animate-pulse select-none">

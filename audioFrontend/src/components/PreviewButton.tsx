@@ -1,3 +1,4 @@
+/** Gaane ka preview button (progress ring ke saath). */
 "use client";
 
 import React, { useState } from "react";
@@ -7,6 +8,7 @@ import { useAppSelector } from "@/store/hooks";
 import { previewPlayer } from "@/lib/preview-player";
 import { Song } from "@/lib/api";
 
+/** Second ko "m:ss" me badlo. */
 const formatTime = (seconds: number) => {
   if (isNaN(seconds) || seconds < 0) return "0:00";
   const mins = Math.floor(seconds / 60);
@@ -14,6 +16,7 @@ const formatTime = (seconds: number) => {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 };
 
+/** PreviewButton ke props. */
 interface PreviewButtonProps {
   song: Song | any;
   className?: string;
@@ -22,6 +25,7 @@ interface PreviewButtonProps {
   showLabel?: boolean;
 }
 
+/** PreviewButton component (kaam upar file header me). */
 export function PreviewButton({
   song,
   className = "",
@@ -52,6 +56,7 @@ export function PreviewButton({
   const progress = isPlaying ? Math.min(1, Math.max(0, previewState.progress || 0)) : 0;
   const currentTime = isPlaying ? previewState.currentTime : startTime;
 
+  /** Event: click. */
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
@@ -64,7 +69,7 @@ export function PreviewButton({
     ? "Loading preview..."
     : `Preview best part (${formatTime(startTime)} - ${formatTime(endTime)})`;
 
-  // Pill variant with progress bar
+  // Pill wala roop, progress bar ke saath
   if (variant === "pill") {
     return (
       <button
@@ -81,7 +86,7 @@ export function PreviewButton({
         } ${className}`}
         title={titleText}
       >
-        {/* Fill background bar according to progress */}
+        {/* Progress ke hisaab se background bharo */}
         {isPlaying && (
           <div
             className="absolute inset-y-0 left-0 bg-primary/25 transition-all duration-100 ease-linear pointer-events-none"
@@ -147,7 +152,7 @@ export function PreviewButton({
     );
   }
 
-  // Dimension presets for Circular Progress Ring
+  // Gol progress ring ke size
   const ringConfig = {
     xs: { box: "w-7 h-7", size: 28, center: 14, r: 11, stroke: 2, iconSize: 11 },
     sm: { box: "w-8 h-8", size: 32, center: 16, r: 13, stroke: 2.5, iconSize: 12 },
@@ -166,13 +171,13 @@ export function PreviewButton({
           : ""
       }`}
     >
-      {/* 1. Real-time Progress Ring around the button */}
+      {/* 1. Button ke chaaron taraf progress ring */}
       {isPlaying && (
         <svg
           className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none drop-shadow-[0_0_6px_rgba(30,215,96,0.4)]"
           viewBox={`0 0 ${currentRing.size} ${currentRing.size}`}
         >
-          {/* Background circle track */}
+          {/* Peeche ka gola */}
           <circle
             cx={currentRing.center}
             cy={currentRing.center}
@@ -181,7 +186,7 @@ export function PreviewButton({
             stroke="rgba(255, 255, 255, 0.2)"
             strokeWidth={currentRing.stroke}
           />
-          {/* Dynamic Progress arc */}
+          {/* Progress ka hissa */}
           <circle
             cx={currentRing.center}
             cy={currentRing.center}
@@ -197,12 +202,12 @@ export function PreviewButton({
         </svg>
       )}
 
-      {/* Loading Pulsing Outline */}
+      {/* Loading pe dhadakti line */}
       {isLoading && (
         <span className="absolute inset-0.5 rounded-full border border-primary/50 animate-ping opacity-60 pointer-events-none" />
       )}
 
-      {/* 2. Main Trigger Button */}
+      {/* 2. Main button */}
       <button
         type="button"
         onClick={handleClick}

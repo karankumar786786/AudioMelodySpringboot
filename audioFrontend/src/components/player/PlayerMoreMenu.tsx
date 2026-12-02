@@ -1,3 +1,4 @@
+/** Player ka 3-dot menu (EQ, timer, speed, share). */
 "use client";
 
 import React, { useState } from "react";
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/popover";
 import { BorderBeam } from "@/components/ui/border-beam";
 
+/** PlayerMoreMenu ke props. */
 interface PlayerMoreMenuProps {
   showEqualizerModal?: boolean;
   setShowEqualizerModal?: React.Dispatch<React.SetStateAction<boolean>>;
@@ -53,7 +55,7 @@ export const PlayerMoreMenu: React.FC<PlayerMoreMenuProps> = ({
   const isEqualizerOpen = showEqualizerModal ?? (activeModal === "equalizer");
   const playbackRate = useStore(playerStore, (s) => s.playbackRate || 1);
 
-  // Active status badge on the 3-dot trigger button if any enhancements or timer are on
+  // Koi effect ya timer on ho to 3-dot pe badge
   const isEnhancementActive =
     Boolean(sleepTimerMode) || playbackRate !== 1;
 
@@ -90,7 +92,7 @@ export const PlayerMoreMenu: React.FC<PlayerMoreMenuProps> = ({
       >
         <BorderBeam size={140} duration={8} colorFrom="#ffffff" colorTo="#a1a1aa" />
 
-        {/* Section 1: Audio Tools (Equalizer & Sleep Timer) */}
+        {/* Section 1: equalizer aur sleep timer */}
         <div className="py-1.5 space-y-0.5">
           <PlayerTooltip content="Open 10-band graphic equalizer & spectrum visualizer" shortcut="E" className="w-full">
             <button
@@ -142,9 +144,9 @@ export const PlayerMoreMenu: React.FC<PlayerMoreMenuProps> = ({
           </PlayerTooltip>
         </div>
 
-        {/* Section 2: Playback Speed & Stream Health */}
+        {/* Section 2: speed aur stream ki sehat */}
         <div className="py-2 space-y-2">
-          {/* Playback Speed Row */}
+          {/* Speed */}
           <div className="px-1.5">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[11px] font-medium text-zinc-400 flex items-center gap-1.5">
@@ -173,7 +175,7 @@ export const PlayerMoreMenu: React.FC<PlayerMoreMenuProps> = ({
             </div>
           </div>
 
-          {/* Stream Buffer Status Info */}
+          {/* Buffer ki haalat */}
           <div className="px-1.5">
             <div className="flex items-center justify-between text-[10px] text-zinc-400 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5">
               <span className="flex items-center gap-1.5 font-medium">
@@ -196,7 +198,7 @@ export const PlayerMoreMenu: React.FC<PlayerMoreMenuProps> = ({
           </div>
         </div>
 
-        {/* Section 3: Sharing */}
+        {/* Section 3: share */}
         <div className="py-1 space-y-0.5 pt-1.5">
           <PlayerTooltip content="Generate 9:16 Instagram Story PNG card" className="w-full">
             <button

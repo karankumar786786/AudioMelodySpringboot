@@ -1,3 +1,4 @@
+/** Redux / store aur <audio> element ko sync rakhne wala hook: play / pause fade, events, listen record, progress, crossfade. */
 import { useEffect, useRef, useCallback, MutableRefObject } from "react";
 import { playerActions, playerStore } from "../../../store/player.store";
 import { useAppSelector } from "@/store/hooks";
@@ -5,6 +6,7 @@ import { toast } from "sonner";
 import { progressApi } from "@/lib/api/progress";
 import { beginWebListen, finishWebListen, tickWebListen } from "@/lib/web-listen";
 
+/** useAudioSync hook. */
 export function useAudioSync(
   audioElement: HTMLAudioElement | null,
   isInternalChange: MutableRefObject<boolean>,
@@ -37,7 +39,7 @@ export function useAudioSync(
     duration: 0,
   });
 
-  // Keep refs of values the handlers need to avoid stale closures
+  // Handlers ko chahiye values ref me - purane closure se bachne ke liye
   const currentSongRef = useRef(currentSong);
   currentSongRef.current = currentSong;
 
@@ -50,7 +52,7 @@ export function useAudioSync(
   const fadeOutRef = useRef(fadeOut);
   fadeOutRef.current = fadeOut;
 
-  // Dedicated Playback Rate Synchronizer
+  // Speed sync
   useEffect(() => {
     if (!audioElement) return;
     try {
@@ -63,12 +65,12 @@ export function useAudioSync(
     }
   }, [audioElement, playbackRate]);
 
-  // 1. Sync Volume & Smooth Audio Ducking when preview is playing
+  // 1. Volume sync, aur preview baje to main gaane ki awaaz dheemi (ducking)
   useEffect(() => {
     if (!audioElement) return;
 
     const targetBase = isVideoActive || isMuted ? 0 : Math.max(0, Math.min(1, volume));
-    // When a hover preview is active, duck main audio to 20% of its volume
+    // Hover preview chal raha ho to main gaana 20% volume pe
     const target = isPreviewPlaying ? targetBase * 0.2 : targetBase;
 
     audioElement.muted = isVideoActive || isMuted || target === 0;
@@ -85,8 +87,9 @@ export function useAudioSync(
     }
 
     const startTime = performance.now();
-    const durationMs = isPreviewPlaying ? 300 : 380; // 300ms smooth duck, 380ms smooth restore
+    const durationMs = isPreviewPlaying ? 300 : 380; // 300ms me dheema, 380ms me wapas
 
+    /** Volume ko dheere dheere target tak le jao (har frame). */
     const animateVolume = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / durationMs);
@@ -119,7 +122,7 @@ export function useAudioSync(
   const prevIsVideoActiveRef = useRef(isVideoActive);
   const prevIsPlayingRef = useRef(isPlaying);
 
-  // 2. Play / Pause Transition with Smooth Fade-In and Fade-Out
+  // 2. Play / pause - dheere se tez / dheema
   useEffect(() => {
     if (!audioElement) return;
 
@@ -137,10 +140,10 @@ export function useAudioSync(
       return;
     }
 
-    // Unmute when video becomes inactive
+    // Video band ho to unmute
     audioElement.muted = isMuted || volume === 0;
 
-    // When transitioning from Video Active -> Audio Active, synchronize timestamp immediately
+    // Video se audio pe aate waqt time turant milao
     if (wasVideoActive) {
       const targetTime = playerStore.state.seekTarget ?? playerStore.state.currentTime;
       if (typeof targetTime === "number" && isFinite(targetTime) && targetTime >= 0) {
@@ -153,14 +156,14 @@ export function useAudioSync(
       }
     }
 
-    // Re-assert playback rate and pitch preservation
+    // Speed aur pitch (awaaz ka sur) dobara lagao
     if (audioElement.playbackRate !== playbackRate) {
       audioElement.playbackRate = playbackRate;
     }
     audioElement.preservesPitch = true;
 
     if (isPlaying) {
-      // Clear any pending pause timeouts (user quickly toggled play back on)
+      // Baaki pause timer hatao (user ne jaldi phir play daba diya)
       if (pauseTimeoutRef.current) {
         clearTimeout(pauseTimeoutRef.current);
         pauseTimeoutRef.current = null;
@@ -179,9 +182,9 @@ export function useAudioSync(
         });
       }
     } else {
-      // PAUSE: Smooth fade out before pausing
+      // PAUSE: rukne se pehle dheere se dheema
       if (!audioElement.paused && !isInternalChange.current) {
-        const fadeOutDuration = 0.26; // 260ms smooth audio ramp down
+        const fadeOutDuration = 0.26; // 260ms me dheere se dheema
         if (fadeOutRef.current) {
           fadeOutRef.current(fadeOutDuration);
         }
@@ -203,7 +206,7 @@ export function useAudioSync(
     }
   }, [audioElement, isPlaying, isInternalChange, isVideoActive, isMuted, volume, playbackRate, setLocalTime, crossfadeDuration]);
 
-  // Clean up pause timeout on unmount
+  // Unmount pe pause timer saaf
   useEffect(() => {
     return () => {
       if (pauseTimeoutRef.current) {
@@ -213,10 +216,11 @@ export function useAudioSync(
     };
   }, []);
 
-  // 3. Native Event Listeners
+  // 3. Audio element ke events
   useEffect(() => {
     if (!audioElement) return;
 
+    /** Event: bajna shuru. */
     const onPlay = () => {
       if (
         isInternalChange.current ||
@@ -228,6 +232,7 @@ export function useAudioSync(
       playerActions.setIsPlaying(true);
     };
 
+    /** Event: sach me bajna shuru - dheere se tez. */
     const onPlaying = () => {
       if (
         isInternalChange.current ||
@@ -237,44 +242,50 @@ export function useAudioSync(
         return;
       playerActions.setIsLoading(false);
       playerActions.setIsPlaying(true);
-      // Smooth fade in on actual audio output start
+      // Awaaz sach me shuru ho tab dheere se tez
       if (fadeInRef.current) {
         fadeInRef.current(crossfadeDuration > 0 ? Math.min(0.4, crossfadeDuration) : 0.32);
       }
     };
 
+    /** Event: buffer ke liye ruka. */
     const onWaiting = () => {
       if (isPlayingRef.current && !isVideoActive && !playerStore.state.isVideoActive) {
         playerActions.setIsLoading(true);
       }
     };
 
+    /** Event: load shuru hua. */
     const onLoadStart = () => {
       if (isPlayingRef.current && !isVideoActive && !playerStore.state.isVideoActive) {
         playerActions.setIsLoading(true);
       }
     };
 
+    /** Event: seek shuru. */
     const onSeeking = () => {
       if (isPlayingRef.current && !isVideoActive && !playerStore.state.isVideoActive) {
         playerActions.setIsLoading(true);
       }
     };
 
+    /** Event: seek khatam - dheere se tez. */
     const onSeeked = () => {
       if (audioElement.readyState >= 3) {
         playerActions.setIsLoading(false);
       }
-      // Fade in smoothly after seek finishes
+      // Seek ke baad dheere se tez
       if (isPlayingRef.current && fadeInRef.current) {
         fadeInRef.current(0.15);
       }
     };
 
+    /** Event: error aaya. */
     const onError = () => {
       playerActions.setIsLoading(false);
     };
 
+    /** Event: ruka. */
     const onPause = () => {
       playerActions.setIsLoading(false);
       if (
@@ -292,7 +303,7 @@ export function useAudioSync(
         );
       }
 
-      // Sync progress to backend for cross-device resume
+      // Progress backend pe - doosre device pe resume ke liye
       const curSong = currentSongRef.current;
       if (curSong?.id && isFinite(audioElement.currentTime) && audioElement.currentTime > 2) {
         progressApi.saveProgress({
@@ -303,11 +314,12 @@ export function useAudioSync(
       }
     };
 
+    /** Event: khatam. */
     const handleEnded = () => {
       playerActions.setIsLoading(false);
       if (isVideoActive || playerStore.state.isVideoActive) return;
 
-      // Robust check: Only trigger 'next' if we are actually at/near the end of the song.
+      // Pakka check: 'next' SIRF tab jab sach me gaane ke aakhir pe hon.
       if (audioElement.duration && isFinite(audioElement.duration)) {
         const isNearEnd =
           Math.abs(audioElement.currentTime - audioElement.duration) < 1.5;
@@ -327,10 +339,10 @@ export function useAudioSync(
         lastStateRef.current = { id: "", time: 0, duration: 0 };
       }
 
-      // If repeatMode is "one", loop the current song cleanly from start with smooth crossfade
+      // Repeat "one" ho to wahi gaana shuru se (smooth)
       const { repeatMode, sleepTimer } = playerStore.state;
 
-      // Check if Sleep Timer end_of_track mode is active
+      // Sleep timer 'gaana khatam' mode me hai?
       if (sleepTimer?.mode === "end_of_track") {
         console.log(
           "[Player] Sleep Timer 'end_of_track' triggered. Stopping playback with fade.",
@@ -350,7 +362,7 @@ export function useAudioSync(
           "[Player] Repeat Mode 'one' active. Looping current track with fade.",
         );
 
-        // Replay is the strongest positive signal — fire a perfect listen
+        // Dobara sunna sabse achha signal hai - poora listen bhejo
         const replayId = curId || currentSongRef.current?.id;
         if (replayId) {
           playerActions.recordListen(replayId, 1.0);
@@ -378,7 +390,7 @@ export function useAudioSync(
       playerActions.next(false);
     };
 
-    // Handle when the audio element can play after a pause -> play toggle
+    // Pause -> play ke baad audio chal sakta ho tab
     const onCanPlay = () => {
       if (isVideoActive || playerStore.state.isVideoActive) return;
       const target = playerStore.state.seekTarget ?? playerStore.state.currentTime;
@@ -438,9 +450,10 @@ export function useAudioSync(
     };
   }, [audioElement, isInternalChange, isVideoActive, crossfadeDuration]);
 
-  // Listening detail (played ranges, seeks, stalls) for song analytics.
+  // Listening detail (suni ranges, seeks, stalls) - song analytics ke liye.
   useEffect(() => {
     if (!audioElement) return;
+    /** Har frame: time sync, search dwell, aakhir me fade. */
     const tick = () => {
       if (!playerStore.state.isVideoActive) tickWebListen(audioElement);
     };
@@ -449,7 +462,7 @@ export function useAudioSync(
     return () => events.forEach((e) => audioElement.removeEventListener(e, tick));
   }, [audioElement]);
 
-  // 4. Listen Recording & Song Change Fade-In Logic
+  // 4. Listen record aur gaana badalne pe fade-in
   useEffect(() => {
     const last = lastStateRef.current;
     if (currentSong?.id !== last.id) {
@@ -464,7 +477,7 @@ export function useAudioSync(
         }
       }
 
-      // Smooth fade-in on track change
+      // Gaana badle to dheere se tez
       if (fadeInRef.current && isPlayingRef.current) {
         fadeInRef.current(crossfadeDuration > 0 ? crossfadeDuration : 0.35);
       }
@@ -488,7 +501,7 @@ export function useAudioSync(
     }
   }, [currentSong?.id, crossfadeDuration, setLocalTime, setBuffered, audioElement]);
 
-  // Record on unmount
+  // Unmount pe record
   useEffect(() => {
     return () => {
       const last = lastStateRef.current;
@@ -510,14 +523,14 @@ export function useAudioSync(
 
   const isInitialMountRef = useRef<boolean>(true);
 
-  // 5. High Precision Sync & Outro Crossfade (RAF)
+  // 5. Har frame (RAF) sync aur aakhir me crossfade
   const syncTime = useCallback(() => {
     if (!audioElement || playerStore.state.isVideoActive) {
       animFrameRef.current = requestAnimationFrame(syncTime);
       return;
     }
 
-    // Protect saved time during initial mount until audio metadata is ready
+    // Shuru me audio ki info aane tak saved time ko bachao
     if (isInitialMountRef.current) {
       if (audioElement.readyState >= 1) {
         isInitialMountRef.current = false;
@@ -527,7 +540,7 @@ export function useAudioSync(
       }
     }
 
-    // Avoid overwriting store currentTime while a seekTarget handoff is executing
+    // seekTarget chal raha ho tab store ka currentTime mat badlo
     if (playerStore.state.seekTarget !== null) {
       animFrameRef.current = requestAnimationFrame(syncTime);
       return;
@@ -537,7 +550,7 @@ export function useAudioSync(
     setLocalTime(t);
     playerActions.setCurrentTime(t);
 
-    // Search Dwell Validation: confirm search conversion if listened for >= 15s or >= 15% of song
+    // Search se play ko pakka maano jab >= 15 second ya >= 15% suna
     const pendingSearch = playerStore.state.pendingSearchConfirmation;
     if (pendingSearch && currentSong?.id === pendingSearch.songId) {
       const dur = audioElement.duration || currentSong.duration || 0;
@@ -570,7 +583,7 @@ export function useAudioSync(
       playerActions.setDuration(audioElement.duration);
     }
 
-    // Trigger smooth fade-out before the track ends (Outro crossfade)
+    // Gaana khatam hone se pehle dheere se dheema
     const activeFadeDuration = crossfadeDuration > 0 ? crossfadeDuration : 0.5;
     if (
       activeFadeDuration > 0 &&
@@ -590,7 +603,7 @@ export function useAudioSync(
       audioElement.duration &&
       audioElement.duration - t > activeFadeDuration * 2
     ) {
-      // If user seeks back or track replayed: restore volume immediately with fade-in
+      // User peeche seek kare ya replay ho to volume wapas (fade-in)
       hasFadedOutRef.current = false;
       if (fadeInRef.current) {
         fadeInRef.current(0.25);

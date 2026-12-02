@@ -1,3 +1,4 @@
+/** Right panel ka upar wala media (video / image). */
 "use client";
 
 import React from "react";
@@ -8,6 +9,7 @@ import { PlayerTooltip } from "@/components/player/PlayerTooltip";
 import { HeartButton } from "@/components/HeartButton";
 import { MarqueeTitle } from "./MarqueeTitle";
 
+/** RightInfoMediaHeader ke props. */
 interface RightInfoMediaHeaderProps {
   currentSong: PlayerSong;
   directVideoUrl?: string;
@@ -21,6 +23,7 @@ interface RightInfoMediaHeaderProps {
   onOpenFullVideo: () => void;
 }
 
+/** RightInfoMediaHeader component (kaam upar file header me). */
 export function RightInfoMediaHeader({
   currentSong,
   directVideoUrl,
@@ -94,7 +97,7 @@ export function RightInfoMediaHeader({
         </div>
       )}
 
-      {/* Floating Full Video Badge at Top-Right */}
+      {/* Upar-right poore video ka badge */}
       {currentSong.fullVideoKey && (
         <div className="absolute top-3 right-3 z-20">
           <PlayerTooltip content="Watch Full Video" shortcut="V">
@@ -109,10 +112,10 @@ export function RightInfoMediaHeader({
         </div>
       )}
 
-      {/* Seamless Bottom Gradient Overlay */}
+      {/* Neeche gradient */}
       <div className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-black via-black/80 to-transparent pointer-events-none" />
 
-      {/* Overlaid Song Title, Artist & Actions */}
+      {/* Upar likha title, artist aur buttons */}
       <div className="relative z-10 p-4 pb-3 flex items-end justify-between gap-3">
         <div className="min-w-0 flex-1">
           <MarqueeTitle

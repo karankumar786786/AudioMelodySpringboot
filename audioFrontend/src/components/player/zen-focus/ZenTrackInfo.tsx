@@ -1,3 +1,4 @@
+/** Zen mode me gaane ki info. */
 "use client";
 
 import React from "react";
@@ -6,6 +7,7 @@ import { motion } from "framer-motion";
 import { Radio } from "lucide-react";
 import type { Song } from "@/lib/api/types";
 
+/** ZenTrackInfo ke props. */
 interface ZenTrackInfoProps {
   currentSong: Song;
   coverUrl: string;
@@ -19,7 +21,7 @@ export const ZenTrackInfo: React.FC<ZenTrackInfoProps> = ({
 }) => {
   return (
     <>
-      {/* Mobile Only: Compact Horizontal Track Header (Saves vertical space for lyrics) */}
+      {/* Sirf mobile: chhota header (lyrics ke liye jagah bache) */}
       <div
         style={{
           background:
@@ -67,7 +69,7 @@ export const ZenTrackInfo: React.FC<ZenTrackInfoProps> = ({
         </div>
       </div>
 
-      {/* Desktop Only: Grand High-Res Artwork & Metadata Column */}
+      {/* Sirf desktop: bada artwork aur info */}
       <div className="hidden lg:flex lg:col-span-5 flex-col items-start text-left space-y-6 shrink-0">
         <motion.div
           animate={{ scale: isPlaying ? 1 : 0.97 }}
@@ -92,7 +94,7 @@ export const ZenTrackInfo: React.FC<ZenTrackInfoProps> = ({
               <Radio size={64} />
             </div>
           )}
-          {/* Glass reflection overlay on album art */}
+          {/* Album art pe glass jaisi chamak */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{

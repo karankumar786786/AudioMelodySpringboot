@@ -1,3 +1,4 @@
+/** HLS player hook: hls.js setup, quality, error pe retry (Safari me native HLS). */
 import { useCallback, useEffect, useRef } from "react";
 import { qualityLabel, webListen } from "@/lib/web-listen";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ import { musicApi } from "@/lib/api";
 const MAX_NETWORK_RETRIES = 5;
 const MAX_MEDIA_RETRIES = 2;
 
+/** useHlsPlayer hook. */
 export function useHlsPlayer(
   audioElement: HTMLAudioElement | null,
   currentSongId: string | undefined,
@@ -17,7 +19,7 @@ export function useHlsPlayer(
 ) {
   const hlsRef = useRef<any>(null);
   const isInternalChange = useRef(false);
-  // Track isPlaying in a ref so the HLS init effect doesn't re-run on play/pause
+  // isPlaying ko ref me rakho - taaki play / pause pe HLS setup dobara na chale
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
 
@@ -36,7 +38,7 @@ export function useHlsPlayer(
     playerActions.setQualityTracks(tracks);
   }, []);
 
-  // Initialize and Load — ONLY when song/stream changes, NOT on play/pause
+  // Setup aur load - SIRF gaana / stream badle tab, play / pause pe NAHI
   useEffect(() => {
     if (!audioElement) return;
     const _songId = currentSongId;
@@ -44,7 +46,7 @@ export function useHlsPlayer(
     let isMounted = true;
     let hlsInstance: any = null;
 
-    // Reset error counters on track change
+    // Gaana badle to error ginti reset
     networkRetryCountRef.current = 0;
     mediaRetryCountRef.current = 0;
     if (retryTimeoutRef.current) {
@@ -52,6 +54,7 @@ export function useHlsPlayer(
       retryTimeoutRef.current = null;
     }
 
+    /** hls.js load karke source lagao (Safari me native HLS). */
     const initPlayer = async () => {
       try {
         if (hlsRef.current) {
@@ -63,7 +66,7 @@ export function useHlsPlayer(
           console.log("[Player] Loading stream URL:", streamUrl);
           isInternalChange.current = true;
 
-          // Dynamic import of hls.js only on client side to prevent Next.js SSR errors
+          // hls.js sirf browser me load (dynamic import) - warna Next.js server render me error
           const HlsModule = await import("hls.js");
           const Hls = HlsModule.default;
 
@@ -146,11 +149,11 @@ export function useHlsPlayer(
 
             hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
               if (!isMounted) return;
-              networkRetryCountRef.current = 0; // Reset network errors on successful manifest parse
+              networkRetryCountRef.current = 0; // Manifest theek se padha gaya - network errors reset
               playerActions.setIsLoading(false);
               syncTracks(hlsInstance);
 
-              // Apply the user's previously selected quality if applicable
+              // User ki pehle chuni quality lagao (ho to)
               const activeQuality = playerStore.state.selectedQuality;
               if (activeQuality === "auto") {
                 hlsInstance.currentLevel = -1;
@@ -161,13 +164,13 @@ export function useHlsPlayer(
                 if (idx !== -1) {
                   hlsInstance.currentLevel = idx;
                 } else {
-                  // Fall back to auto if that specific bitrate doesn't exist in the new song
+                  // Naye gaane me wo bitrate na ho to auto
                   hlsInstance.currentLevel = -1;
                   playerActions.setSelectedQuality("auto");
                 }
               }
 
-              // Restore saved playback time if available
+              // Saved time ho to wahin se
               const savedTime = playerStore.state.currentTime;
               if (
                 savedTime > 0 &&
@@ -176,7 +179,7 @@ export function useHlsPlayer(
                 audioElement.currentTime = savedTime;
               }
 
-              // Use the ref to check current isPlaying state (not stale closure)
+              // Abhi ka isPlaying ref se dekho (purana closure nahi)
               if (isPlayingRef.current && !playerStore.state.isVideoActive) {
                 audioElement.play().catch((err) => {
                   if (err.name !== "AbortError") {
@@ -197,7 +200,7 @@ export function useHlsPlayer(
                     const isManifestError = data.details === "manifestLoadError" || data.details === "manifestLoadTimeOut";
 
                     if (attempt <= MAX_NETWORK_RETRIES) {
-                      // Exponential backoff: 1s, 2s, 4s, 8s, 16s
+                      // Har baar double intezaar: 1s, 2s, 4s, 8s, 16s
                       const delay = Math.min(Math.pow(2, attempt - 1) * 1000, 16000);
                       console.warn(
                         `[Hls.js] Network error (${data.details}), attempt ${attempt}/${MAX_NETWORK_RETRIES}, retrying in ${delay}ms...`,
@@ -222,7 +225,7 @@ export function useHlsPlayer(
                             } catch {}
                           }
                           if (isManifestError) {
-                            // Manifest errors need a full source reload, startLoad() alone won't re-fetch the manifest
+                            // Manifest error pe poora source dobara load - sirf startLoad() manifest dobara nahi laata
                             hlsRef.current.loadSource(effectiveUrl);
                           }
                           hlsRef.current.startLoad();
@@ -260,7 +263,7 @@ export function useHlsPlayer(
                       hlsInstance.recoverMediaError();
                     } else {
                       console.error("[Hls.js] Media error recovery failed, swapping audio element state...");
-                      // Re-attach media on persistent codec/decode glitches
+                      // Codec / decode ki gadbad bani rahe to media dobara jodo
                       hlsInstance.swapAudioCodec();
                       hlsInstance.recoverMediaError();
                     }
@@ -289,7 +292,7 @@ export function useHlsPlayer(
                   }
                 }
               } else {
-                // Suppress spammy non-fatal warnings that recover automatically (e.g. fragParsingError)
+                // Chhoti warnings (jaise fragParsingError) jo khud theek ho jaati hain - log mat karo
                 if (data.details !== "fragParsingError") {
                   console.debug("[Hls.js] ⚠️ Non-fatal warning details:", data);
                 }
@@ -298,9 +301,9 @@ export function useHlsPlayer(
           } else if (
             audioElement.canPlayType("application/vnd.apple.mpegurl")
           ) {
-            // Check for native HLS support (Safari on iOS)
+            // Browser ka apna HLS (iOS Safari) hai?
             audioElement.src = streamUrl;
-            playerActions.setQualityTracks([]); // No manual tracks for native Safari HLS
+            playerActions.setQualityTracks([]); // Safari ke apne HLS me haath se quality nahi
 
             const savedTime = playerStore.state.currentTime;
             if (
@@ -346,9 +349,9 @@ export function useHlsPlayer(
         hlsRef.current = null;
       }
     };
-    // IMPORTANT: isPlaying is intentionally NOT in the dependency array.
-    // It's tracked via isPlayingRef so that toggling play/pause does NOT
-    // destroy and recreate the HLS instance.
+    // ZAROORI: isPlaying jaan boojh ke dependency array me NAHI hai.
+    // Wo isPlayingRef se track hota hai taaki play / pause karne se
+    // HLS instance toot ke naya na bane.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSongId, streamUrl, audioElement, syncTracks]);
 
@@ -357,12 +360,12 @@ export function useHlsPlayer(
     if (!hlsRef.current) return;
     const hls = hlsRef.current;
 
-    // Only apply if levels are loaded
+    // Levels load ho gaye hon tabhi lagao
     if (!hls.levels || hls.levels.length === 0) return;
 
     webListen.setQuality(qualityLabel(selectedQuality));
     if (selectedQuality === "auto") {
-      hls.currentLevel = -1; // -1 represents AUTO level selection
+      hls.currentLevel = -1; // -1 = AUTO quality
     } else {
       const idx = hls.levels.findIndex(
         (level: any) => level.bitrate === selectedQuality,

@@ -1,3 +1,4 @@
+/** Upar ka navbar: logo, search, profile, devices. */
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,6 +23,7 @@ import { NavbarBrand } from "./NavbarBrand";
 import { NavbarProfileMenu } from "./NavbarProfileMenu";
 import { NavbarSearch } from "./NavbarSearch";
 
+/** AppNavbar component (kaam upar file header me). */
 export function AppNavbar() {
   const systemUser = useStore(playerStore, (s) => s.systemUser);
   const [query, setQuery] = useState("");
@@ -35,6 +37,7 @@ export function AppNavbar() {
   const router = useRouter();
 
   useEffect(() => {
+    /** Event: scroll hua. */
     const handleScroll = () => {
       const mainEl = document.querySelector("main");
       const scrollY = mainEl ? mainEl.scrollTop : window.scrollY;
@@ -74,6 +77,7 @@ export function AppNavbar() {
     },
   });
 
+  /** Song bajao. */
   const handlePlaySong = async (song: Song) => {
     previewPlayer.stopPreview(true);
     let songToPlay: Song = song;
@@ -96,11 +100,12 @@ export function AppNavbar() {
     if (systemUser?.id && songToPlay.id) {
       saveHistory.mutate({ type: "SONG", songId: songToPlay.id });
     }
-    // Search Dwell Validation: Stage search conversion (only confirmed after >= 15s listening)
+    // Search se play note karo (>= 15 second sunne ke baad hi pakka)
     playerActions.stageSearchPlay(songToPlay.id);
     setIsFocused(false);
   };
 
+  /** Artist page kholo. */
   const handleArtistClick = (artist: Artist) => {
     router.push(`/artists/${artist.id}`);
     if (systemUser?.id && artist.id) {
@@ -110,6 +115,7 @@ export function AppNavbar() {
     setIsFocused(false);
   };
 
+  /** Playlist kholo. */
   const handlePlaylistClick = (playlist: Playlist) => {
     router.push(`/playlists/${playlist.id}`);
     if (systemUser?.id && playlist.id) {
@@ -119,6 +125,7 @@ export function AppNavbar() {
     setIsFocused(false);
   };
 
+  /** User playlist kholo. */
   const handleUserPlaylistClick = (playlist: UserPlaylist) => {
     router.push(`/my-playlists/${playlist.id}`);
     if (systemUser?.id && playlist.id) {
@@ -136,10 +143,10 @@ export function AppNavbar() {
           : "bg-transparent backdrop-blur-sm border-b border-white/3"
       }`}
     >
-      {/* 1. Left: Brand & Logo */}
+      {/* 1. Left: logo */}
       <NavbarBrand />
 
-      {/* 2. Main Section Header: Search & User Controls */}
+      {/* 2. Beech: search aur user controls */}
       <div className="flex-1 flex items-center justify-between min-w-0 px-4 sm:px-6 md:px-8 xl:px-10 h-full">
         <NavbarSearch
           query={query}
@@ -160,13 +167,13 @@ export function AppNavbar() {
         />
       </div>
 
-      {/* Connected Devices Modal */}
+      {/* Login devices ka modal */}
       <ConnectedDevicesModal
         isOpen={isDevicesModalOpen}
         onClose={() => setIsDevicesModalOpen(false)}
       />
 
-      {/* Edit Profile Modal */}
+      {/* Profile edit modal */}
       <EditProfileModal
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}

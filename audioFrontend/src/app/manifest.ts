@@ -1,5 +1,7 @@
+/** PWA manifest (app ka naam, icons, rang). */
 import type { MetadataRoute } from "next";
 
+/** PWA manifest object. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "One Melody",

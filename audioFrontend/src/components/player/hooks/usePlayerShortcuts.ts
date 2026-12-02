@@ -1,3 +1,4 @@
+/** Player ke keyboard shortcuts ka hook. */
 "use client";
 
 import { useEffect } from "react";
@@ -8,6 +9,7 @@ import { openModal, toggleModal } from "@/store/slices/uiSlice";
 import { type PlayerSong } from "@/lib/player-utils";
 import { showPlayerHud } from "../PlayerHudOverlay";
 
+/** UsePlayerShortcuts ke props. */
 interface UsePlayerShortcutsProps {
   audioElement: HTMLAudioElement | null;
   currentSong: PlayerSong | null;
@@ -24,6 +26,7 @@ interface UsePlayerShortcutsProps {
   setShowCommandPalette?: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
+/** usePlayerShortcuts hook. */
 export function usePlayerShortcuts({
   audioElement,
   currentSong,
@@ -42,6 +45,7 @@ export function usePlayerShortcuts({
   const dispatch = useAppDispatch();
 
   useEffect(() => {
+    /** Event: key dabayi. */
     const handleKeyDown = (e: KeyboardEvent) => {
       const activeEl = document.activeElement;
       const isInput =
@@ -49,7 +53,7 @@ export function usePlayerShortcuts({
         activeEl instanceof HTMLTextAreaElement ||
         (activeEl as HTMLElement)?.isContentEditable;
 
-      // Cmd+K or Ctrl+K or Cmd+/ or Ctrl+/: Spotlight Command Palette
+      // Cmd+K / Ctrl+K / Cmd+/ / Ctrl+/: command palette
       if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K" || e.key === "/")) {
         e.preventDefault();
         dispatch(toggleModal("commandPalette"));
@@ -59,7 +63,7 @@ export function usePlayerShortcuts({
 
       if (isInput || playerStore.state.isFullVideoOpen) return;
 
-      // /: Quick search command palette (when not typing in an input)
+      // /: jaldi search (jab kisi input me type nahi kar rahe)
       if (e.key === "/" && !e.shiftKey) {
         e.preventDefault();
         dispatch(openModal("commandPalette"));
@@ -67,21 +71,21 @@ export function usePlayerShortcuts({
         return;
       }
 
-      // ? or Shift + /: Toggle Keyboard Shortcuts Modal
+      // ? ya Shift + /: shortcuts ki list
       if (e.key === "?" || (e.key === "/" && e.shiftKey)) {
         e.preventDefault();
         dispatch(toggleModal("shortcuts"));
         setShowShortcutsModal?.((v) => !v);
       }
 
-      // Space or K (without Cmd/Ctrl): Toggle Play/Pause
+      // Space ya K (Cmd / Ctrl ke bina): play / pause
       if (e.code === "Space" || (!e.metaKey && !e.ctrlKey && (e.key === "k" || e.key === "K"))) {
         e.preventDefault();
         if (!currentSong) return;
         playerActions.setIsPlaying(!isPlaying);
       }
 
-      // M: Toggle Mute
+      // M: mute
       if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         const nextMuted = !isMuted;
@@ -93,27 +97,27 @@ export function usePlayerShortcuts({
         });
       }
 
-      // L: Toggle Lyrics
+      // L: lyrics
       if (e.key === "l" || e.key === "L") {
         e.preventDefault();
         playerActions.toggleLyrics();
       }
 
-      // Q: Toggle Queue
+      // Q: queue
       if (e.key === "q" || e.key === "Q") {
         e.preventDefault();
         dispatch(toggleModal("queue"));
         setShowQueuePanel?.((v) => !v);
       }
 
-      // E: Toggle Equalizer
+      // E: equalizer
       if (e.key === "e" || e.key === "E") {
         e.preventDefault();
         dispatch(toggleModal("equalizer"));
         setShowEqualizerModal?.((v) => !v);
       }
 
-      // R: Resync Lyrics
+      // R: lyrics dobara sync
       if (e.key === "r" || e.key === "R") {
         e.preventDefault();
         window.dispatchEvent(new CustomEvent("lyrics-resync"));
@@ -123,31 +127,31 @@ export function usePlayerShortcuts({
         }
       }
 
-      // V: Open Full Video
+      // V: poora video
       if (e.key === "v" || e.key === "V") {
         e.preventDefault();
         playerActions.openFullVideo();
       }
 
-      // Z: Toggle Zen Focus Mode
+      // Z: zen mode
       if (e.key === "z" || e.key === "Z") {
         e.preventDefault();
         playerActions.toggleZenMode();
       }
 
-      // ArrowRight (Ctrl/Cmd): Next Track
+      // ArrowRight (Ctrl / Cmd ke saath): agla gaana
       if (e.key === "ArrowRight" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         playerActions.next();
       }
 
-      // ArrowLeft (Ctrl/Cmd): Previous Track
+      // ArrowLeft (Ctrl / Cmd ke saath): pichhla gaana
       if (e.key === "ArrowLeft" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         playerActions.previous();
       }
 
-      // ArrowRight: Forward 10 seconds
+      // ArrowRight: 10 second aage
       if (e.key === "ArrowRight" && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         if (audioElement) {
@@ -171,7 +175,7 @@ export function usePlayerShortcuts({
         }
       }
 
-      // ArrowLeft: Rewind 10 seconds
+      // ArrowLeft: 10 second peeche
       if (e.key === "ArrowLeft" && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         if (audioElement) {
@@ -192,7 +196,7 @@ export function usePlayerShortcuts({
         }
       }
 
-      // ArrowUp: Increase Volume
+      // ArrowUp: volume badhao
       if (e.key === "ArrowUp" && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         const nextVol = Math.min(1, Math.round((volume + 0.05) * 100) / 100);
@@ -205,7 +209,7 @@ export function usePlayerShortcuts({
         });
       }
 
-      // ArrowDown: Decrease Volume
+      // ArrowDown: volume ghatao
       if (e.key === "ArrowDown" && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         const nextVol = Math.max(0, Math.round((volume - 0.05) * 100) / 100);
@@ -217,7 +221,7 @@ export function usePlayerShortcuts({
         });
       }
 
-      // 0-9: Seek to percentage (0% to 90%)
+      // 0-9: gaane ke 0% se 90% pe jao
       if (/^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         const percent = parseInt(e.key, 10) / 10;

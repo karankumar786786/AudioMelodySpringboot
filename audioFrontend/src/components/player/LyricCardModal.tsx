@@ -1,3 +1,4 @@
+/** Lyrics card banane ka modal (canvas pe image, download / share). */
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
@@ -8,6 +9,7 @@ import { type PlayerSong } from "@/lib/player-utils";
 import { getImageUrl } from "@/lib/image-utils";
 import { toast } from "sonner";
 
+/** LyricCardModal ke props. */
 interface LyricCardModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -15,8 +17,10 @@ interface LyricCardModalProps {
   initialLyric: string;
 }
 
+/** AspectRatio ka shape. */
 type AspectRatio = "1:1" | "9:16";
 
+/** ThemeOption ka shape. */
 interface ThemeOption {
   id: string;
   name: string;
@@ -73,7 +77,7 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
     ? getImageUrl(song.imageKey, { width: 400, height: 400, aspectRatio: "1-1" })
     : (song as any)?.posterUrl || "";
 
-  // Draw High-Res Canvas
+  // Badi quality ka canvas banao
   const drawCanvas = useCallback(async (): Promise<HTMLCanvasElement | null> => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
@@ -87,7 +91,7 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
     canvas.width = width;
     canvas.height = height;
 
-    // 1. Background Gradient (Clean matte gradient with no glow)
+    // 1. Background gradient (bina chamak)
     const grad = ctx.createLinearGradient(0, 0, width, height);
     grad.addColorStop(0, selectedTheme.bgGrad[0]);
     grad.addColorStop(0.55, selectedTheme.bgGrad[1]);
@@ -95,7 +99,7 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    // 2. Load & Draw Album Artwork
+    // 2. Album artwork load karke banao
     if (coverUrl) {
       try {
         const img = new Image();
@@ -110,13 +114,13 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
         const artX = (width - artSize) / 2;
         const artY = isStory ? 280 : 120;
 
-        // Draw shadow under artwork
+        // Artwork ke neeche shadow
         ctx.save();
         ctx.shadowColor = "rgba(0,0,0,0.6)";
         ctx.shadowBlur = 40;
         ctx.shadowOffsetY = 20;
 
-        // Rounded clip for artwork
+        // Artwork ke gol kone
         const radius = 28;
         ctx.beginPath();
         ctx.moveTo(artX + radius, artY);
@@ -135,13 +139,13 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
       } catch {}
     }
 
-    // 3. Reset all shadows so text has absolutely zero glow
+    // 3. Shadows reset - text pe bilkul chamak nahi
     ctx.shadowColor = "transparent";
     ctx.shadowBlur = 0;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 0;
 
-    // 4. Song Title & Artist Name
+    // 4. Title aur artist
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -154,14 +158,14 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
     ctx.fillStyle = "rgba(255,255,255,0.65)";
     ctx.fillText(song.artistName, width / 2, metaY + 50);
 
-    // 5. Clean Elegant Quote Marks & Lyric Text (Zero Glow)
+    // 5. Quote ke nishaan aur lyrics
     const lyricStartY = isStory ? 1040 : 660;
 
     ctx.font = "800 64px Georgia, serif";
     ctx.fillStyle = selectedTheme.accent;
     ctx.fillText("“", width / 2, lyricStartY - 50);
 
-    // Word Wrap Lyric Quote
+    // Lyrics ko lines me todo
     ctx.font = "700 48px system-ui, -apple-system, sans-serif";
     ctx.fillStyle = "#ffffff";
     const maxWidth = width - 200;
@@ -186,7 +190,7 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
       ctx.fillText(l, width / 2, lyricStartY + idx * lineHeight);
     });
 
-    // 6. AudioMelody Branding Badge at Bottom
+    // 6. Neeche AudioMelody badge
     const footerY = height - 90;
     ctx.font = "800 24px system-ui, -apple-system, sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.45)";
@@ -195,13 +199,14 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
     return canvas;
   }, [aspectRatio, selectedTheme, lyricText, coverUrl, song.title, song.artistName]);
 
-  // Redraw when settings change
+  // Setting badle to dobara banao
   useEffect(() => {
     if (isOpen) {
       drawCanvas();
     }
   }, [isOpen, drawCanvas]);
 
+  /** Download karo. */
   const handleDownload = async () => {
     setIsExporting(true);
     try {
@@ -229,6 +234,7 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
     }
   };
 
+  /** Image copy karo. */
   const handleCopyImage = async () => {
     setIsExporting(true);
     try {
@@ -292,9 +298,9 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
             </button>
           </div>
 
-          {/* Body: Controls + Live Canvas Preview */}
+          {/* Andar: controls + live preview */}
           <div className="flex-1 overflow-y-auto my-4 space-y-5">
-            {/* Format & Theme Controls */}
+            {/* Format aur theme */}
             <div className="flex flex-wrap items-center justify-between gap-3 bg-black/40 p-3 rounded-2xl border border-white/5">
               {/* Aspect Ratio */}
               <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl">
@@ -341,7 +347,7 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
               </div>
             </div>
 
-            {/* Editable Lyric Textarea */}
+            {/* Lyrics badalne ka box */}
             <div className="space-y-1">
               <label className="text-xs font-semibold text-zinc-400">
                 Selected Lyric Quote
@@ -354,7 +360,7 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
               />
             </div>
 
-            {/* Live Canvas Element (Responsive Scale) */}
+            {/* Live canvas (screen ke hisaab se size) */}
             <div className="flex items-center justify-center p-4 bg-black/60 rounded-2xl border border-white/5 overflow-hidden">
               <canvas
                 ref={canvasRef}

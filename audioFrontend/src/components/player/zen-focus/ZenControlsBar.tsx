@@ -1,3 +1,4 @@
+/** Zen mode ke controls. */
 "use client";
 
 import React from "react";
@@ -13,6 +14,7 @@ import {
 import { playerActions } from "@/store/player.store";
 import { Slider } from "@/components/ui/slider";
 
+/** ZenControlsBar ke props. */
 interface ZenControlsBarProps {
   currentTime: number;
   duration: number;
@@ -32,6 +34,7 @@ export const ZenControlsBar: React.FC<ZenControlsBarProps> = ({
   isMuted,
   isPlaying,
 }) => {
+  /** Second ko "m:ss" me badlo. */
   const formatTime = (secs: number) => {
     if (isNaN(secs) || secs < 0) return "0:00";
     const m = Math.floor(secs / 60);
@@ -41,7 +44,7 @@ export const ZenControlsBar: React.FC<ZenControlsBarProps> = ({
 
   return (
     <footer className="relative z-10 flex flex-col items-center max-w-xl mx-auto w-full space-y-2.5 sm:space-y-3 shrink-0 pt-2">
-      {/* Progress Slider with Buffer & Hover effect */}
+      {/* Progress slider (buffer + hover) */}
       <div className="w-full flex items-center gap-3 select-none px-1">
         <span className="text-[11px] font-medium text-white/60 tabular-nums select-none min-w-8 text-right">
           {formatTime(currentTime)}
@@ -54,14 +57,14 @@ export const ZenControlsBar: React.FC<ZenControlsBarProps> = ({
             onSeek(pos * duration);
           }}
         >
-          {/* Buffered Progress Bar */}
+          {/* Buffer hua hissa */}
           <div
             style={{
               width: `${duration > 0 ? Math.min(100, Math.max(0, (buffered / duration) * 100)) : 0}%`,
             }}
             className="absolute left-0 top-0 bottom-0 bg-white/35 rounded-full pointer-events-none transition-all duration-200"
           />
-          {/* Active Progress Bar */}
+          {/* Baja hua hissa */}
           <div
             style={{
               width: `${duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0}%`,
@@ -74,7 +77,7 @@ export const ZenControlsBar: React.FC<ZenControlsBarProps> = ({
         </span>
       </div>
 
-      {/* Controls Bar (Apple Liquid Frosted Glass Dock) */}
+      {/* Controls bar (frosted glass) */}
       <div
         style={{
           background:
@@ -84,7 +87,7 @@ export const ZenControlsBar: React.FC<ZenControlsBarProps> = ({
         }}
         className="flex items-center justify-between w-full px-4 sm:px-6 py-2 sm:py-2.5 rounded-full border border-white/25 backdrop-blur-3xl backdrop-saturate-190 backdrop-brightness-105"
       >
-        {/* Volume Control (Toggle + Desktop Slider with Fill) */}
+        {/* Volume (button + desktop slider) */}
         <div
           onWheel={(e) => {
             e.preventDefault();

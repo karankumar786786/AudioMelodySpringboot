@@ -1,3 +1,4 @@
+/** Artist ka card (photo, naam, quick play); hover pe artist page ka data pehle se cache. */
 "use client";
 
 import React, { useState } from "react";
@@ -13,11 +14,13 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAppSelector } from "@/store/hooks";
 import { playerActions } from "@/store/player.store";
 
+/** ArtistCard ke props. */
 interface ArtistCardProps {
   artist: Artist;
   className?: string;
 }
 
+/** ArtistCard component (kaam upar file header me). */
 export function ArtistCard({ artist, className = "" }: ArtistCardProps) {
   const queryClient = useQueryClient();
   const currentSong = useAppSelector((s) => s.player.currentSong);
@@ -48,12 +51,12 @@ export function ArtistCard({ artist, className = "" }: ArtistCardProps) {
       .join("")
       .toUpperCase() || "AR";
 
-  // Pre-seed React Query cache on hover so opening the artist profile is instant (0ms)
+  // Hover pe React Query cache pehle se bharo - artist page turant khule
   const handlePrefetch = () => {
-    // 1. Seed artist details
+    // 1. Artist ki detail cache me
     queryClient.setQueryData(["artist", artist.id], { data: artist });
 
-    // 2. Prefetch first page of songs from Algolia
+    // 2. Algolia se gaano ka pehla page pehle se
     queryClient.prefetchInfiniteQuery({
       queryKey: ["artist-songs", artist.id, artist.name],
       queryFn: () => musicApi.artists.getSongs(artist.id, 1, 15, artist.name),
@@ -62,6 +65,7 @@ export function ArtistCard({ artist, className = "" }: ArtistCardProps) {
     });
   };
 
+  /** Artist ke gaane lao aur bajao (card ka click na chale). */
   const handleQuickPlay = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -74,7 +78,7 @@ export function ArtistCard({ artist, className = "" }: ArtistCardProps) {
     try {
       setIsLoadingQuickPlay(true);
 
-      // Check if songs are already cached
+      // Gaane pehle se cache me hain?
       const cached = queryClient.getQueryData<any>([
         "artist-songs",
         artist.id,
@@ -133,7 +137,7 @@ export function ArtistCard({ artist, className = "" }: ArtistCardProps) {
             </AvatarFallback>
           </Avatar>
 
-          {/* Quick Play Floating Action Button */}
+          {/* Jaldi play wala tairta button */}
           <button
             type="button"
             onClick={handleQuickPlay}

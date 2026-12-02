@@ -1,3 +1,4 @@
+/** Zen mode: poori screen lyrics + artwork. */
 "use client";
 
 import React, { useRef, useEffect, useState, useCallback } from "react";
@@ -31,12 +32,12 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
   const volume = useStore(playerStore, (s) => s.volume);
   const isMuted = useStore(playerStore, (s) => s.isMuted);
 
-  // Canvas Looping Video (Spotify-style short video loop)
+  // Canvas loop video
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const videoKey = currentSong?.videoKey;
   const canvasVideoUrl = videoKey ? getVideoUrl(videoKey) : undefined;
 
-  // Sync canvas video playback with audio player state
+  // Canvas video ko audio ke saath chalao / roko
   useEffect(() => {
     if (!videoRef.current) return;
     if (isPlaying) {
@@ -46,7 +47,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     }
   }, [isPlaying, canvasVideoUrl]);
 
-  // Fallback to internal hook if props are not supplied
+  // Props na milein to andar ka hook
   const fallbackLyrics = useLyrics(
     transcriptionsProp ? undefined : (currentSong?.lrclibId || currentSong?.captionUrl),
     currentTime,
@@ -67,7 +68,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
 
   const [isUserScrolled, setIsUserScrolled] = useState(false);
 
-  // Auto-hide Exit (Esc/Z) button on inactivity for deep Zen Focus
+  // Kuch na karo to Exit (Esc / Z) button chhup jaata hai
   const [showExitButton, setShowExitButton] = useState(true);
   const hideButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastActivityRef = useRef(Date.now());
@@ -91,6 +92,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
       setShowExitButton(false);
     }, 2500);
 
+    /** User ne kuch kiya - exit button dikhao aur hide timer dobara. */
     const onActivity = () => {
       resetHideTimer();
     };
@@ -107,7 +109,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     };
   }, [resetHideTimer]);
 
-  // Determine active transcription line index with zero gap holes
+  // Abhi wali line (beech me khaali jagah na rahe)
   let activeIndex = -1;
   if (transcriptions && transcriptions.length > 0) {
     for (let i = 0; i < transcriptions.length; i++) {
@@ -123,7 +125,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     }
   }
 
-  // Smoothly center the active lyric line in container
+  // Abhi wali line beech me
   const scrollToActiveLine = useCallback((smooth = true) => {
     if (!activeLineRef.current) return;
     isProgrammaticScrollRef.current = true;
@@ -140,7 +142,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     }, 800);
   }, []);
 
-  // Manual or automatic resync back to live audio
+  // Wapas live line pe
   const handleResync = useCallback((notify = false) => {
     if (autoResyncTimerRef.current) {
       clearTimeout(autoResyncTimerRef.current);
@@ -154,7 +156,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     }
   }, [scrollToActiveLine]);
 
-  // Reset user scroll state on song change
+  // Gaana badle to scroll reset
   useEffect(() => {
     if (autoResyncTimerRef.current) {
       clearTimeout(autoResyncTimerRef.current);
@@ -167,7 +169,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     lastActiveIndexRef.current = -1;
   }, [currentSong?.id]);
 
-  // Handle user manual scroll interaction with automatic resync timer
+  // User scroll - kuch der baad apne aap sync
   const handleManualUserScroll = useCallback(() => {
     isUserScrolledRef.current = true;
     setIsUserScrolled(true);
@@ -183,6 +185,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     }, 4000);
   }, [scrollToActiveLine]);
 
+  /** Event: scroll hua. */
   const handleScroll = useCallback(() => {
     if (isProgrammaticScrollRef.current) return;
 
@@ -203,7 +206,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     }
   }, []);
 
-  // Auto-resync when playback seeks or jumps significantly (> 1.5s delta)
+  // 1.5 second se bada jump ho to sync
   useEffect(() => {
     const timeDelta = Math.abs(currentTime - prevTimeRef.current);
     prevTimeRef.current = currentTime;
@@ -219,7 +222,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     }
   }, [currentTime, scrollToActiveLine]);
 
-  // Auto-resync when lyrics advance ahead while playing
+  // Line aage badhe to sync
   useEffect(() => {
     if (activeIndex === -1) return;
 
@@ -245,7 +248,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     }
   }, [activeIndex, isPlaying, scrollToActiveLine]);
 
-  // Immediately sync and scroll when lyrics or Zen Mode mounts / finishes loading
+  // Lyrics / Zen mode load ho to turant sync
   useEffect(() => {
     if (isLyricsLoading || !transcriptions || transcriptions.length === 0) return;
 
@@ -270,8 +273,9 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     };
   }, [isLyricsLoading, transcriptions, scrollToActiveLine]);
 
-  // Handle ESC or Z key to exit
+  // ESC ya Z se bahar
   useEffect(() => {
+    /** Event: key dabayi. */
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.key === "Escape" || e.key === "z" || e.key === "Z") && isZenMode) {
         const target = e.target as HTMLElement;
@@ -283,7 +287,7 @@ export const ZenFocusOverlay: React.FC<ZenFocusOverlayProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isZenMode]);
 
-  // Auto-exit Zen Mode if lyrics finish loading and there are none
+  // Lyrics load hue aur hain hi nahi - Zen mode band
   useEffect(() => {
     if (isZenMode && !isLyricsLoading && !transcriptions.length && !plainLyrics) {
       playerActions.closeZenMode();

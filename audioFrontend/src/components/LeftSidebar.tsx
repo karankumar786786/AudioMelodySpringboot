@@ -1,3 +1,4 @@
+/** Left sidebar: library, liked songs, playlists. */
 "use client";
 
 import {
@@ -25,6 +26,7 @@ const menuItems = [
   { icon: History, label: "History", href: "/history" },
 ];
 
+/** LeftSidebar component (kaam upar file header me). */
 export function LeftSidebar() {
   const pathname = usePathname();
   const systemUser = useAppSelector((s) => s.auth.systemUser);
@@ -38,6 +40,7 @@ export function LeftSidebar() {
     playerActions.closeLyrics();
   }, [pathname]);
 
+  /** Sidebar me kuch dabaya - lyrics view band karo. */
   const handleSidebarClick = () => {
     playerActions.closeLyrics();
   };
@@ -87,7 +90,7 @@ export function LeftSidebar() {
             </div>
 
             <nav className="space-y-1">
-              {/* Pinned Favourites Playlist */}
+              {/* Upar chipki Liked playlist */}
               <Link
                 href="/my-playlists/favourites"
                 onClick={handleSidebarClick}

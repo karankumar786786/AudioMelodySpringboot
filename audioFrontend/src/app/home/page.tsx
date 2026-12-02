@@ -1,3 +1,4 @@
+/** Home page (server). */
 import type { Metadata } from "next";
 import { HomeClientView } from "./HomeClientView";
 
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
   },
 };
 
+/** HomePage component (kaam upar file header me). */
 export default function HomePage() {
   return <HomeClientView />;
 }

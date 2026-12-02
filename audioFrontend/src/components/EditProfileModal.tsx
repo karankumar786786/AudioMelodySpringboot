@@ -1,3 +1,4 @@
+/** Profile (naam) badalne ka modal. */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -10,11 +11,13 @@ import { musicApi } from "@/lib/api";
 import { playerActions, playerStore } from "@/store/player.store";
 import { useStore } from "@tanstack/react-store";
 
+/** EditProfileModal ke props. */
 interface EditProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+/** EditProfileModal component (kaam upar file header me). */
 export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
   const [mounted, setMounted] = useState(false);
   const systemUser = useStore(playerStore, (s) => s.systemUser);
@@ -49,6 +52,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
   if (!mounted || !isOpen) return null;
 
+  /** Event: submit. */
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!userName.trim()) {

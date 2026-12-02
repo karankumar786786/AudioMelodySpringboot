@@ -1,9 +1,11 @@
+/** Lyrics na hon to visualizer. */
 "use client";
 
 import React, { useRef, useEffect } from "react";
 import { useStore } from "@tanstack/react-store";
 import { playerStore } from "@/store/player.store";
 
+/** AudioVisualizerFallback ke props. */
 interface AudioVisualizerFallbackProps {
   analyser?: AnalyserNode | null;
   isPlaying: boolean;
@@ -46,18 +48,19 @@ export const AudioVisualizerFallback: React.FC<AudioVisualizerFallbackProps> = (
     }
     const dataArray = lastDataArrayRef.current;
 
+    /** Ek frame banao. */
     const render = () => {
       const width = rect.width;
       const height = rect.height;
 
       ctx.clearRect(0, 0, width, height);
 
-      // When playing, capture live frequency data. When paused, maintain exact current state.
+      // Bajte waqt live frequency lo; pause me jaisa hai waisa rakho.
       if (analyser && isPlaying) {
         analyser.getByteFrequencyData(dataArray);
       }
 
-      // Live 46-band stereo equalizer spectrum
+      // 46 band ka live spectrum
       const barCount = 46;
       const spacing = 6;
       const totalSpacing = spacing * (barCount - 1);
@@ -71,7 +74,7 @@ export const AudioVisualizerFallback: React.FC<AudioVisualizerFallbackProps> = (
         const x = i * (barWidth + spacing);
         const y = height - barHeight;
 
-        // Solid color bars
+        // Ek rang ki bars
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.roundRect(x, y, barWidth, barHeight, [3, 3, 3, 3]);
@@ -94,7 +97,7 @@ export const AudioVisualizerFallback: React.FC<AudioVisualizerFallbackProps> = (
 
   return (
     <div className="flex flex-col items-center justify-center gap-6 py-8 w-full max-w-3xl my-auto px-4">
-      {/* Live Equalizer Canvas */}
+      {/* Live equalizer canvas */}
       <div className="relative w-full overflow-hidden flex items-center justify-center">
         <canvas ref={canvasRef} className="w-full h-52 sm:h-64 block" />
       </div>

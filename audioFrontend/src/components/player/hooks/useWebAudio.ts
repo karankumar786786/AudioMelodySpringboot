@@ -1,3 +1,4 @@
+/** Web Audio hook: equalizer, bass boost, 3D audio, normalization, fade. */
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
@@ -8,6 +9,7 @@ import {
 
 let globalAudioCtx: AudioContext | null = null;
 
+/** useWebAudio hook. */
 export function useWebAudio(
   audioElement: HTMLAudioElement | null,
   isPlaying: boolean
@@ -66,10 +68,11 @@ export function useWebAudio(
     return [0, 0, 0, 0, 0];
   });
 
-  // Setup Web Audio graph
+  // Web Audio graph banao
   useEffect(() => {
     if (!audioElement || isInitializedRef.current) return;
 
+    /** Web Audio graph ek baar banao. */
     const setupAudio = () => {
       try {
         const AudioCtxClass =
@@ -91,20 +94,20 @@ export function useWebAudio(
         analyser.smoothingTimeConstant = 0.8;
         analyserRef.current = analyser;
 
-        // Create Fade/Crossfade Gain Node
+        // Fade / crossfade ke liye gain node
         const fadeGain = ctx.createGain();
-        // If not playing at mount, initialize at 0 to allow smooth fade-in on first play
+        // Shuru me baj nahi raha to 0 se - pehli baar play pe dheere se tez
         fadeGain.gain.setValueAtTime(isPlaying ? 1 : 0, ctx.currentTime);
         fadeGainRef.current = fadeGain;
 
-        // Create Sub-Bass Boost Filter (lowshelf @ 80Hz, +7dB when active)
+        // Sub-bass boost filter (80Hz lowshelf, on ho to +7dB)
         const bassBoost = ctx.createBiquadFilter();
         bassBoost.type = "lowshelf";
         bassBoost.frequency.value = 80;
         bassBoost.gain.value = isBassBoostEnabled ? 7 : 0;
         bassBoostRef.current = bassBoost;
 
-        // Create Stereo Panner Node for 3D Spatial Audio widening
+        // 3D spatial audio ke liye stereo panner
         let pannerNode: StereoPannerNode | null = null;
         if (typeof ctx.createStereoPanner === "function") {
           pannerNode = ctx.createStereoPanner();
@@ -112,7 +115,7 @@ export function useWebAudio(
           pannerRef.current = pannerNode;
         }
 
-        // Create 5-band filter chain
+        // 5 band equalizer filters
         const filters = DEFAULT_BANDS.map((band, idx) => {
           const filter = ctx.createBiquadFilter();
           filter.type = band.type;
@@ -123,7 +126,7 @@ export function useWebAudio(
 
         filtersRef.current = filters;
 
-        // Create Source from HTML5 Audio Element
+        // HTML5 audio element se source
         if (!sourceRef.current) {
           try {
             sourceRef.current = ctx.createMediaElementSource(audioElement);
@@ -132,7 +135,7 @@ export function useWebAudio(
           }
         }
 
-        // Create Loudness Normalization DynamicsCompressorNode (ReplayGain Equivalent)
+        // Awaaz barabar karne wala compressor (ReplayGain jaisa)
         const compressor = ctx.createDynamicsCompressor();
         compressor.threshold.setValueAtTime(isNormalizationEnabled ? -24 : 0, ctx.currentTime);
         compressor.knee.setValueAtTime(30, ctx.currentTime);
@@ -142,7 +145,7 @@ export function useWebAudio(
         compressorRef.current = compressor;
 
         if (sourceRef.current) {
-          // Connect: Source -> Filters -> BassBoost -> Compressor -> FadeGain -> Panner -> Analyser -> Destination
+          // Jodo: Source -> Filters -> BassBoost -> Compressor -> FadeGain -> Panner -> Analyser -> Speaker
           let prevNode: AudioNode = sourceRef.current;
           filters.forEach((filter) => {
             prevNode.connect(filter);
@@ -171,7 +174,7 @@ export function useWebAudio(
     setupAudio();
   }, [audioElement, isPlaying]);
 
-  // Resume AudioContext on play / user interaction
+  // Play / user ke click pe AudioContext chalu (browser bina click ke audio rokta hai)
   useEffect(() => {
     if (isPlaying && globalAudioCtx && globalAudioCtx.state === "suspended") {
       globalAudioCtx.resume().catch((err) => {
@@ -180,7 +183,7 @@ export function useWebAudio(
     }
   }, [isPlaying]);
 
-  // Apply gains when gains or EQ enabled status change
+  // EQ gains ya on / off badle to lagao
   useEffect(() => {
     filtersRef.current.forEach((filter, idx) => {
       const targetGain = isEqEnabled ? gains[idx] ?? 0 : 0;
@@ -196,7 +199,7 @@ export function useWebAudio(
     }
   }, [gains, isEqEnabled, selectedPreset]);
 
-  // Apply Sub-Bass Boost
+  // Sub-bass boost lagao
   useEffect(() => {
     if (bassBoostRef.current && globalAudioCtx) {
       const targetGain = isBassBoostEnabled ? 7 : 0;
@@ -207,14 +210,14 @@ export function useWebAudio(
     }
   }, [isBassBoostEnabled]);
 
-  // Apply 3D Spatial Audio effect (dynamic subtle oscillation / widening)
+  // 3D spatial effect (halka ghoomta / chauda)
   useEffect(() => {
     if (typeof window !== "undefined") {
       localStorage.setItem("audiomelody_spatial_audio", String(isSpatialAudioEnabled));
     }
   }, [isSpatialAudioEnabled]);
 
-  // Apply Loudness Normalization (ReplayGain dynamic thresholding)
+  // Awaaz barabar karna (ReplayGain jaisa)
   useEffect(() => {
     if (compressorRef.current && globalAudioCtx) {
       const now = globalAudioCtx.currentTime;

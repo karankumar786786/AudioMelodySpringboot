@@ -1,3 +1,4 @@
+/** Home: top artists. */
 "use client";
 
 import { motion } from "framer-motion";
@@ -6,6 +7,7 @@ import type React from "react";
 import { ArtistCard } from "@/components/ArtistCard";
 import type { Artist } from "@/lib/api/types";
 
+/** TopArtistsSection ke props. */
 interface TopArtistsSectionProps {
   sectionRef: React.RefObject<HTMLElement | null>;
   scrollRef: React.RefObject<HTMLDivElement | null>;

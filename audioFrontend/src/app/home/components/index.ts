@@ -1,3 +1,4 @@
+/** home/components folder ke exports. */
 export * from "./ExploreFeedSection";
 export * from "./FeaturedPlaylistsSection";
 export * from "./FullVideosSection";

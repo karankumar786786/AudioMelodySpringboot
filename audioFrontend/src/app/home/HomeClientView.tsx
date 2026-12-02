@@ -1,3 +1,4 @@
+/** Home page (browser side): SSE stream, fallback queries, quick picks, shelves. */
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ import {
   TrendingSection,
 } from "./components";
 
+/** HomeClientView component (kaam upar file header me). */
 export function HomeClientView() {
   const queryClient = useQueryClient();
   const systemUser = useAppSelector((s) => s.auth.systemUser);
@@ -33,10 +35,10 @@ export function HomeClientView() {
   const [streamActive, setStreamActive] = useState(true);
   const [useFallback, setUseFallback] = useState(false);
 
-  // 0. Primary: Single SSE Stream to progressively stream all homepage sections in 1 connection
+  // 0. Pehle: ek SSE stream - saare home sections ek connection pe ek-ek karke
   useEffect(() => {
     const timer: NodeJS.Timeout | null = setTimeout(() => {
-      // If stream has not completed within 3.5s, trigger query fallback
+      // 3.5 second me stream poora na ho to alag queries (fallback)
       setUseFallback(true);
       setStreamActive(false);
     }, 3500);
@@ -78,7 +80,7 @@ export function HomeClientView() {
     return first.charAt(0).toUpperCase() + first.slice(1);
   }, [systemUser?.name]);
 
-  // Section anchor & scroll refs
+  // Sections ke refs (scroll ke liye)
   const trendingSectionRef = useRef<HTMLElement>(null);
   const artistsSectionRef = useRef<HTMLElement>(null);
   const trendingScrollRef = useRef<HTMLDivElement>(null);
@@ -95,7 +97,7 @@ export function HomeClientView() {
     }
   };
 
-  // 1. Featured Songs (Fallback pool)
+  // 1. Featured gaane (fallback)
   const { data: featuredSongs, isLoading: isFeaturedLoading } = useQuery({
     queryKey: ["featured-songs"],
     queryFn: () => musicApi.songs.getFeatured(),
@@ -103,7 +105,7 @@ export function HomeClientView() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 2. Trending Songs (Fallback pool)
+  // 2. Trending gaane (fallback)
   const { data: trending, isLoading: isTrendingLoading } = useQuery({
     queryKey: ["trending-songs"],
     queryFn: () => musicApi.interactions.getTrending(15),
@@ -111,7 +113,7 @@ export function HomeClientView() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 3. Top Artists
+  // 3. Top artists
   const {
     data: artists,
     isLoading: isArtistsLoading,
@@ -123,7 +125,7 @@ export function HomeClientView() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 4. Personalized Recommendations (Recombee algorithmic tracks)
+  // 4. Personal recommendations (Recombee)
   const { data: recommendations } = useQuery({
     queryKey: ["recommendations", systemUser?.id],
     queryFn: () => musicApi.interactions.getRecommendations(10),
@@ -131,7 +133,7 @@ export function HomeClientView() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Automatically enqueue recommendations when loaded
+  // Recommendations aate hi queue me jodo
   useEffect(() => {
     const songs = recommendations?.data?.data || recommendations?.data;
     if (Array.isArray(songs) && songs.length > 0) {
@@ -139,7 +141,7 @@ export function HomeClientView() {
     }
   }, [recommendations]);
 
-  // 5. Recently Played (User History from localStorage + API)
+  // 5. Haal me sune (localStorage + API)
   const [localRecentlyPlayed, setLocalRecentlyPlayed] = useState<Song[]>(() => {
     if (typeof window === "undefined") return [];
     try {
@@ -161,6 +163,7 @@ export function HomeClientView() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    /** Recent gaane badle (event) - list update. */
     const handleRecentUpdate = (e: any) => {
       if (e.detail && Array.isArray(e.detail)) {
         setLocalRecentlyPlayed(e.detail);
@@ -204,7 +207,7 @@ export function HomeClientView() {
     return serverRecentlyPlayed?.data?.data || [];
   }, [localRecentlyPlayed, serverRecentlyPlayed?.data?.data]);
 
-  // Dynamic Time-aware Greeting
+  // Time ke hisaab se greeting
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
     if (hour >= 5 && hour < 12) return "Good morning";
@@ -213,7 +216,7 @@ export function HomeClientView() {
     return "Late night vibes";
   }, []);
 
-  // Quick Picks: Deduplicated high-priority songs (Recent -> Recs -> Trending -> Featured)
+  // Quick picks: duplicate hata ke (recent -> recommendations -> trending -> featured)
   const quickPicks = useMemo(() => {
     const recentList: Song[] = effectiveRecentlyPlayed;
     const recsList: Song[] = (recommendations?.data?.data ||
@@ -225,9 +228,10 @@ export function HomeClientView() {
     const seen = new Set<string>();
     const result: Song[] = [];
 
-    // If user is logged in, slot 0 is the special Liked Songs tile, so fill up to 5 tracks.
+    // Login hai to pehli jagah Liked Songs tile - isliye 5 gaane
     const targetCount = systemUser ? 5 : 6;
 
+    /** Duplicate chhod ke quick picks me jodo. */
     const addSongs = (list: Song[]) => {
       for (const song of list) {
         if (song?.id && !seen.has(String(song.id))) {
@@ -262,7 +266,7 @@ export function HomeClientView() {
       (streamActive && !trending)) &&
     quickPicks.length === 0;
 
-  // Jump Back In pool: user history or graceful fallback
+  // Jump Back In: history, na ho to fallback
   const hasRecentHistory = Boolean(
     effectiveRecentlyPlayed && effectiveRecentlyPlayed.length > 0,
   );
@@ -289,7 +293,7 @@ export function HomeClientView() {
     ? "Your recent listening"
     : "Handpicked tracks to start your journey";
 
-  // Made For You: personalized algorithmic tracks or distinct fallback
+  // Made For You: personal gaane, na ho to alag fallback
   const recsRaw = recommendations?.data?.data || recommendations?.data || [];
   const recsList: Song[] = Array.isArray(recsRaw) ? recsRaw : [];
   const hasRecommendations = recsList.length > 0;
@@ -298,11 +302,11 @@ export function HomeClientView() {
     if (hasRecommendations) {
       return recsList.slice(0, 10);
     }
-    // If user has recent listening history, featured songs are available for Made For You
+    // History hai to featured gaane Made For You me jaa sakte hain
     if (hasRecentHistory && featuredSongs && featuredSongs.length > 0) {
       return featuredSongs.slice(0, 10);
     }
-    // Otherwise take first 6 of trending if trending has enough items
+    // Warna trending ke pehle 6 (kaafi hon to)
     const trendList = trending?.data?.data || [];
     if (trendList.length > 6) {
       return trendList.slice(0, 6);
@@ -316,7 +320,7 @@ export function HomeClientView() {
     trending?.data?.data,
   ]);
 
-  // Trending Now Shelf: deduplicated from fallback shelves
+  // Trending: baaki shelves se duplicate hata ke
   const trendingShelfSongs = useMemo(() => {
     const trendList: Song[] = trending?.data?.data || [];
     if (hasRecommendations || hasRecentHistory) {
@@ -334,11 +338,11 @@ export function HomeClientView() {
       quickPicks.length > 0,
   );
 
-  // Initial loading state when critical data is pending
+  // Zaroori data aa raha ho tab loading
   const isInitialPageLoading =
     !hasAnyData && (effectiveIsArtistsLoading || streamActive);
 
-  // Detect if critical queries failed
+  // Zaroori queries fail huin?
   const hasCriticalError =
     !isInitialPageLoading && !hasAnyData && !!artistsError;
 
@@ -378,7 +382,7 @@ export function HomeClientView() {
 
   return (
     <div className="relative px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-black pt-2 sm:pt-3 space-y-7 sm:space-y-8 select-none overflow-hidden min-h-full">
-      {/* Dynamic Ambient Color Glow bleeding smoothly behind top section */}
+      {/* Upar ke peeche rangeen chamak */}
       <div
         className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-full max-w-6xl h-105 transition-all duration-1000 ease-out opacity-20 blur-3xl z-0"
         style={{
@@ -388,7 +392,7 @@ export function HomeClientView() {
         }}
       />
 
-      {/* 1. Header with Time-of-Day Greeting, User Welcome & 6-Pack Quick Access Grid */}
+      {/* 1. Header: greeting + 6 tiles grid */}
       <HomeHeader
         greeting={greeting}
         userName={userName}
@@ -397,7 +401,7 @@ export function HomeClientView() {
         favouritesCount={systemUser ? favourites.length : undefined}
       />
 
-      {/* 2. Jump Back In Shelf (User Listening History or Featured Fallback) */}
+      {/* 2. Jump Back In */}
       {jumpBackInSongs.length > 0 && (
         <RecentlyPlayedSection
           scrollRef={recentlyPlayedScrollRef}
@@ -408,7 +412,7 @@ export function HomeClientView() {
         />
       )}
 
-      {/* 3. Made for You Shelf (Algorithmic Recommendations) */}
+      {/* 3. Made For You */}
       {madeForYouSongs.length > 0 && (
         <RecommendationsSection
           scrollRef={recommendationsScrollRef}
@@ -419,7 +423,7 @@ export function HomeClientView() {
         />
       )}
 
-      {/* 4. Artists You Love Section (Top Artists Catalog) */}
+      {/* 4. Artists You Love */}
       <TopArtistsSection
         sectionRef={artistsSectionRef}
         scrollRef={artistsScrollRef}
@@ -430,7 +434,7 @@ export function HomeClientView() {
         subtitle="Based on your taste"
       />
 
-      {/* 5. Trending Now Shelf */}
+      {/* 5. Trending */}
       {trendingShelfSongs.length > 0 && (
         <TrendingSection
           sectionRef={trendingSectionRef}

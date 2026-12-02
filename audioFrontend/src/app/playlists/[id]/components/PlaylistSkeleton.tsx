@@ -1,9 +1,11 @@
+/** Playlist page skeleton. */
 import React from "react";
 
+/** Skeleton component. */
 export const PlaylistSkeleton: React.FC = () => {
   return (
     <div className="min-h-full pb-20 animate-pulse select-none">
-      {/* Hero Banner Skeleton */}
+      {/* Hero banner skeleton */}
       <section className="relative h-[45vh] min-h-40 max-h-115 w-full overflow-hidden rounded-2xl bg-zinc-900/70 border border-white/5">
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent pointer-events-none" />
 
@@ -20,7 +22,7 @@ export const PlaylistSkeleton: React.FC = () => {
             <div className="h-3.5 w-3/4 rounded bg-zinc-800/40" />
           </div>
 
-          {/* Metadata & Actions row */}
+          {/* Info aur buttons */}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <div className="h-4 w-24 rounded bg-zinc-800/60" />
             <div className="h-1 w-1 rounded-full bg-zinc-700" />
@@ -35,9 +37,9 @@ export const PlaylistSkeleton: React.FC = () => {
         </div>
       </section>
 
-      {/* Playlist Track Table Skeleton */}
+      {/* Gaano ki table skeleton */}
       <section className="px-6 pb-10 pt-4 md:px-10">
-        {/* Table Column Headers */}
+        {/* Table ke headers */}
         <div className="grid grid-cols-12 items-center border-b border-white/10 px-4 pb-3 text-xs font-medium uppercase tracking-wider text-zinc-600">
           <div className="col-span-1 text-center">#</div>
           <div className="col-span-7 sm:col-span-5 md:col-span-4 lg:col-span-3">Title</div>
@@ -60,7 +62,7 @@ export const PlaylistSkeleton: React.FC = () => {
                 <div className="h-3 w-3 rounded bg-zinc-800" />
               </div>
 
-              {/* Title + Thumbnail */}
+              {/* Title + thumbnail */}
               <div className="col-span-7 sm:col-span-5 md:col-span-4 lg:col-span-3 flex items-center gap-3 min-w-0 pr-3">
                 <div className="h-10 w-10 shrink-0 rounded-md bg-zinc-800" />
                 <div className="flex-1 space-y-1.5 min-w-0">

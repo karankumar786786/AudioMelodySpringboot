@@ -1,3 +1,4 @@
+/** Navbar me recent searches. */
 "use client";
 
 import { History, ListMusic, Loader2, Play, Trash2, User, X } from "lucide-react";
@@ -5,6 +6,7 @@ import { getImageUrl } from "@/lib/image-utils";
 import { SongThumbnail } from "@/components/SongThumbnail";
 import type { NavbarRecentSearchesProps } from "./types";
 
+/** NavbarRecentSearches component (kaam upar file header me). */
 export function NavbarRecentSearches({
   recentHistory,
   isLoading,
@@ -58,7 +60,7 @@ export function NavbarRecentSearches({
                 onClick={() => onRecentClick(item)}
                 className="w-full flex items-center gap-3 p-2 hover:bg-[#282828] rounded-lg transition-all text-left group cursor-pointer"
               >
-                {/* Rich Thumbnail with Hover Preview for Songs */}
+                {/* Gaano ke liye thumbnail + hover preview */}
                 {isSong && item.song ? (
                   <SongThumbnail
                     song={item.song}
@@ -134,7 +136,7 @@ export function NavbarRecentSearches({
                   </p>
                 </div>
 
-                {/* Actions: Play if Song, Delete item */}
+                {/* Buttons: gaana ho to play, hatao */}
                 <div className="flex items-center gap-1 shrink-0">
                   {isSong && item.song && (
                     <button

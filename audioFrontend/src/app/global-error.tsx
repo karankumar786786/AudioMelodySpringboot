@@ -1,8 +1,9 @@
+/** Root layout ka error screen (neeche detail). */
 "use client";
 
 /**
- * global-error.tsx catches errors that occur in the root layout itself.
- * It must provide its own <html> and <body> tags since the layout may have crashed.
+ * global-error.tsx wo errors pakadta hai jo root layout me hi aate hain.
+ * Isliye apne <html> aur <body> tags deta hai - layout shayad toot chuka hai.
  */
 export default function GlobalError({
   error,
@@ -37,7 +38,7 @@ export default function GlobalError({
             padding: "0 24px",
           }}
         >
-          {/* Icon in #181818 container */}
+          {/* #181818 dabbe me icon */}
           <div
             style={{
               width: 80,

@@ -1,7 +1,9 @@
+/** Navbar ka logo / brand. */
 "use client";
 
 import Link from "next/link";
 
+/** NavbarBrand component (kaam upar file header me). */
 export function NavbarBrand() {
   return (
     <div className="w-16 xl:w-48 shrink-0 h-full px-2 xl:px-3 flex items-center">
