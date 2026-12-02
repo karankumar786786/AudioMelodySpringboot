@@ -1,3 +1,4 @@
+/** Queue ke bade kaam (thunks): bajana, agla / pichhla, autoplay refill, dislike, app khulne pe restore. */
 import { AppDispatch, AppState, store } from "./hook";
 import { Song, PlayerSong } from "@/types";
 import { dedupeBySongId, mapToPlayerSong } from "@/utils/playerUtils";
@@ -31,7 +32,7 @@ import { userProgressService } from "@/service/userProgressService";
 let inFlightRefillPromise: Promise<void> | null = null;
 
 /**
- * Replace entire queue and start playback from the first track.
+ * Poori queue badlo aur pehle gaane se bajana shuru karo.
  */
 export const playAll =
   (songs: Song[], startPlaying = true) =>
@@ -49,8 +50,8 @@ export const playAll =
     }
 
     const deduped = dedupeBySongId(songs);
-    // Tell the service the new current song BEFORE the queue changes so its
-    // store subscription does not start a second, duplicate playback.
+    // Queue badalne se PEHLE service ko naya gaana batao, taaki uska
+    // store subscription doosri baar (duplicate) bajana shuru na kare.
     audioPlayerService.setLastPlayed(deduped[0].id, 0);
 
     dispatch(endRadioSession());
@@ -67,7 +68,7 @@ export const playAll =
   };
 
 /**
- * Play a specific song within a contextual list (e.g., from an album or trending list).
+ * List (jaise album ya trending) ka ek gaana bajao - baaki list queue ban jaati hai.
  */
 export const playAllFrom =
   (songs: Song[], startIndex: number, startPlaying = true) =>
@@ -109,8 +110,8 @@ export const playAllFrom =
   };
 
 /**
- * Play a clicked song immediately and populate the upcoming queue with genuinely
- * similar songs evaluated on genre, artist, album, tempo/BPM, danceability, and energy.
+ * Click hua gaana turant bajao, aur peeche se queue me sach me milte-julte gaane bharo
+ * (genre, artist, album, tempo / BPM, danceability, energy ke hisaab se).
  */
 export const playWithSimilarSongs =
   (song: Song | PlayerSong, contextPool?: Song[]) =>
@@ -124,7 +125,7 @@ export const playWithSimilarSongs =
       return;
     }
 
-    // Initialize queue with the clicked song at index 0
+    // Queue me click hua gaana index 0 pe
     audioPlayerService.setLastPlayed(song.id, 0);
     dispatch(setQueue({ queue: [song], index: 0 }));
     dispatch(
@@ -136,10 +137,10 @@ export const playWithSimilarSongs =
     );
     logQueueSnapshot("playWithSimilarSongs (Initial 1 Track)", [song], 0, song);
 
-    // Start playback immediately with lazy PlayerSong hydration
+    // Turant bajana shuru (poori jaankari baad me bharegi)
     await audioPlayerService.play(song);
 
-    // Asynchronously fetch similar songs evaluated on genre, artist, album, tempo & energy
+    // Peeche se milte-julte gaane lao (genre, artist, album, tempo, energy)
     try {
       const state = getState();
       const user =
@@ -153,7 +154,7 @@ export const playWithSimilarSongs =
         targetUserId: user,
       });
 
-      // The user may have started something else while similarity was loading
+      // Itni der me user ne kuch aur bajana shuru kar diya ho sakta hai - tab mat badlo
       if (getState().queue.queue[0]?.id !== song.id) return;
 
       const dislikedSet = new Set(getState().queue.dislikedSongIds);
@@ -180,7 +181,7 @@ export const playWithSimilarSongs =
 export const playSong = playWithSimilarSongs;
 
 /**
- * Enqueue a song to play immediately after the currently playing song.
+ * Gaana abhi wale ke turant baad bajne ke liye daalo.
  */
 export const playNext =
   (song: Song | PlayerSong) => (dispatch: AppDispatch, getState: () => AppState) => {
@@ -192,7 +193,7 @@ export const playNext =
   };
 
 /**
- * Append one or more songs to the upcoming queue.
+ * Ek ya kai gaane queue ke aakhir me jodo.
  */
 export const enqueue =
   (songs: (Song | PlayerSong)[] | (Song | PlayerSong)) =>
@@ -208,7 +209,8 @@ export const enqueue =
   };
 
 /**
- * Advance to the next track in the queue, handling repeat modes and auto-refill.
+ * Queue me agle gaane pe jao - repeat modes aur apne aap queue bharna bhi sambhalta hai.
+ * autoFinish = gaana khud khatam hua (true) ya user ne next dabaya (false).
  */
 export const nextTrack =
   (manualUserAction = false) =>
@@ -218,20 +220,20 @@ export const nextTrack =
 
     const playingSong = queue[currentIndex];
 
-    // Handle repeat mode "one" on auto-finish
+    // Gaana khud khatam hua aur repeat "one" hai: wahi dobara
     if (repeatMode === "one" && !manualUserAction && playingSong) {
       await audioPlayerService.seek(0);
       audioPlayerService.resume();
       return;
     }
 
-    // Report skip telemetry for the song being skipped (manual user action only)
+    // Skip ki telemetry (sirf jab user ne khud dabaya)
     if (manualUserAction && playingSong) {
       interactionService.recordSkip(playingSong.id, audioPlayerService.getCurrentTime());
       audioPlayerService.reportSkippedListen();
     }
 
-    // Trigger refill proactively if nearing end (not needed when looping the queue)
+    // Aakhir paas ho to pehle se queue bharo (queue loop ho rahi ho to zaroorat nahi)
     if (repeatMode !== "all" && queue.length - (currentIndex + 1) <= 2) {
       dispatch(refillQueue(false));
     }
@@ -250,7 +252,7 @@ export const nextTrack =
       logQueueSnapshot("nextTrack (Loop All to Start)", queue, 0, firstSong);
       await audioPlayerService.play(firstSong, 0, false);
     } else {
-      // Reached the end with repeat none; try refill
+      // Repeat none ke saath aakhir aa gaya; bharne ki koshish
       await dispatch(refillQueue(false));
       const post = getState().queue;
       if (post.currentIndex < post.queue.length - 1) {
@@ -268,7 +270,7 @@ export const nextTrack =
   };
 
 /**
- * Skip back to previous track, or restart current track if played > 3 seconds.
+ * Pichhle gaane pe jao - ya abhi wala 3 second se zyada baj chuka ho to usi ko shuru se.
  */
 export const prevTrack =
   (forceSkip = false) =>
@@ -283,7 +285,7 @@ export const prevTrack =
 
     const { currentIndex, queue } = getState().queue;
     if (currentIndex > 0) {
-      // Report skip telemetry for the song being skipped backward
+      // Peeche skip ki telemetry
       const currentSong = queue[currentIndex];
       if (currentSong) {
         interactionService.recordSkip(currentSong.id, audioPlayerService.getCurrentTime());
@@ -310,8 +312,8 @@ export const prevTrack =
   };
 
 /**
- * Toggles dislike status for the current song, excludes it from future recommendations,
- * and records negative affinity telemetry without interrupting or skipping playback.
+ * Abhi ke gaane ka dislike on / off: aage ki recommendations se hatao aur telemetry bhejo -
+ * gaana rokte ya skip nahi karte.
  */
 export const dislikeCurrentSong =
   (songIdParam?: string) =>
@@ -333,8 +335,8 @@ export const dislikeCurrentSong =
   };
 
 /**
- * Autoplay recommendation engine: refills upcoming queue with similar songs evaluated
- * on genre, artist, album, tempo/BPM, danceability, and energy when queue runs low.
+ * Autoplay: queue khatam hone lage to milte-julte gaane (genre, artist, album, tempo, danceability,
+ * energy) se apne aap bharo. Repeat-all me nahi bharte.
  */
 export const refillQueue =
   (isInit = false) =>
@@ -348,7 +350,7 @@ export const refillQueue =
     if (!isInit && remaining > 3) {
       return;
     }
-    // Repeat-all loops the existing queue; never pad it with recommendations.
+    // Repeat-all usi queue ko ghumata hai; recommendations kabhi mat jodo.
     if (repeatMode === "all") {
       return;
     }
@@ -379,7 +381,7 @@ export const refillQueue =
           });
         }
 
-        // Secondary fallback only if similarity returned nothing
+        // Similar kuch na mila tabhi ye doosra fallback
         if (!freshSongs || freshSongs.length === 0) {
           const trending = await homeService.getTrendingSongs(15);
           freshSongs = (trending || []).filter((s) => !excludeIds.includes(s.id));
@@ -409,7 +411,7 @@ export const refillQueue =
     return inFlightRefillPromise;
   };
 
-// Wire audioPlayerService auto-advance on natural track completion & remote lock screen commands
+// audioPlayerService ko jodo: gaana khatam ho ya lock screen se next / previous aaye to yahi actions chalein
 audioPlayerService.setOnTrackEnd(() => {
   store.dispatch(nextTrack());
 });
@@ -419,7 +421,8 @@ audioPlayerService.setRemoteCommandHandlers({
 });
 
 /**
- * Restores the last active playback state (song, position, and queue) from local storage on app open.
+ * App khulne pe phone me saved aakhri haalat (gaana, position, queue) wapas lao - bajao mat.
+ * Phone pe kuch na ho to server ki resume state (doosre device se) try karo.
  */
 export const loadLastPlaybackState =
   () => async (dispatch: AppDispatch) => {
@@ -438,14 +441,14 @@ export const loadLastPlaybackState =
           ? (saved.song as PlayerSong)
           : mapToPlayerSong(saved.song);
 
-        // Align queue index with the actual restored song if present in queue
+        // Restored gaana queue me ho to index usi pe rakho
         const matchingIdx = restoredQueue.findIndex((s) => s.id === hydrated.id);
         if (matchingIdx !== -1) {
           restoredIndex = matchingIdx;
         }
 
-        // Mark the restored song as "already current" so the queue subscription
-        // restores state silently instead of auto-playing.
+        // Restored gaane ko "pehle se current" mark karo, taaki queue subscription
+        // chupchap state wapas laaye, apne aap bajaye nahi.
         audioPlayerService.setLastPlayed(
           hydrated.id,
           restoredIndex
@@ -479,7 +482,7 @@ export const loadLastPlaybackState =
         await audioPlayerService.primeRestoredPlayback(hydrated, pos);
         audioPlayerService.syncUpcomingPreload();
 
-        // If restored queue has few or no upcoming tracks, proactively populate similar songs!
+        // Restored queue me aage gaane kam / nahi hon to milte-julte gaane pehle se bhar do
         const upcomingCount = restoredQueue.length - (restoredIndex + 1);
         if (upcomingCount < 3) {
           console.log(
@@ -488,7 +491,7 @@ export const loadLastPlaybackState =
           (dispatch as any)(refillQueue(true));
         }
       } else {
-        // Fallback: check cross-device server resume state from Redis
+        // Fallback: server (Redis) pe doosre device ki resume state dekho
         try {
           const serverResume = await userProgressService.getResumeState();
           if (serverResume?.song) {

@@ -1,7 +1,9 @@
+/** Liked gaane ki list (Redux) - har screen pe dil (like) ka icon isi se. */
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { Song } from "@/types";
 import { clearAuthToken } from "./authSlice";
 
+/** Favourites ki state: gaane, ids ka set, loading. */
 export interface FavouriteState {
   favouriteIds: string[];
   favouriteSongs: Song[];
@@ -16,6 +18,7 @@ const initialState: FavouriteState = {
   error: null,
 };
 
+/** Server se liked gaane lao. */
 export const loadFavourites = createAsyncThunk(
   "favourites/loadFavourites",
   async (_, { rejectWithValue }) => {
@@ -31,6 +34,7 @@ export const loadFavourites = createAsyncThunk(
   }
 );
 
+/** Like / unlike: pehle UI turant, phir API; API fail = UI wapas aur error. */
 export const toggleFavourite = createAsyncThunk<
   { song: Song; wasLiked: boolean },
   Song,
@@ -40,15 +44,15 @@ export const toggleFavourite = createAsyncThunk<
   async (song: Song, { getState, dispatch, rejectWithValue }) => {
     const sid = String(song.id);
     const state = getState();
-    // 1. Accurately capture initial liked state BEFORE mutating
+    // 1. Badalne se PEHLE yaad rakho ki pehle liked tha ya nahi
     const wasLiked = state.favourites.favouriteIds.some((id) => String(id) === sid);
 
-    // 2. Synchronous optimistic UI update for instant feedback across all screens
+    // 2. 'Optimistic' update: server ka intezaar kiye bina UI turant badlo (har screen pe)
     dispatch(favouriteSlice.actions.optimisticToggle(song));
 
     try {
       const { favouriteService } = await import("@/service/favouriteService");
-      // 3. Make correct API call matching audioFrontend
+      // 3. Sahi API call (web app jaisa)
       if (wasLiked) {
         await favouriteService.removeFavourite(sid);
       } else {
@@ -57,7 +61,7 @@ export const toggleFavourite = createAsyncThunk<
       return { song, wasLiked };
     } catch (err: any) {
       console.warn("[favouriteSlice] Toggle favourite API error, reverting:", err?.message || err);
-      // 4. Revert optimistic UI update if API fails
+      // 4. API fail ho to UI wapas pehle jaisa
       dispatch(favouriteSlice.actions.optimisticToggle(song));
       return rejectWithValue({
         song,
@@ -68,14 +72,17 @@ export const toggleFavourite = createAsyncThunk<
   }
 );
 
+/** Favourite slice. */
 export const favouriteSlice = createSlice({
   name: "favourites",
   initialState,
   reducers: {
+    /** Poori list badlo. */
     setFavourites: (state, action: PayloadAction<Song[]>) => {
       state.favouriteSongs = action.payload;
       state.favouriteIds = action.payload.map((s) => String(s.id));
     },
+    /** Liked hai to hatao, warna jodo (sirf UI). */
     optimisticToggle: (state, action: PayloadAction<Song>) => {
       const song = action.payload;
       const sid = String(song.id);
@@ -88,6 +95,7 @@ export const favouriteSlice = createSlice({
         state.favouriteSongs.unshift(song);
       }
     },
+    /** List me jodo (sirf UI). */
     optimisticAddFavourite: (state, action: PayloadAction<Song>) => {
       const song = action.payload;
       const sid = String(song.id);
@@ -96,6 +104,7 @@ export const favouriteSlice = createSlice({
         state.favouriteSongs.unshift(song);
       }
     },
+    /** List se hatao (sirf UI). */
     optimisticRemoveFavourite: (state, action: PayloadAction<string>) => {
       const sid = String(action.payload);
       state.favouriteIds = state.favouriteIds.filter((id) => String(id) !== sid);
@@ -130,6 +139,7 @@ export const {
   optimisticRemoveFavourite,
 } = favouriteSlice.actions;
 
+/** Ye gaana liked hai? */
 export const selectIsFavourite = (
   state: { favourites: FavouriteState },
   songId?: string | null

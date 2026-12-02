@@ -1,3 +1,4 @@
+/** Song screen ke actions: player buttons, like / dislike / share. */
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Share } from "react-native";
 import { useDispatch } from "react-redux";
@@ -15,9 +16,10 @@ import {
 import { hapticFeedback } from "@/utils/haptics";
 import { Song, PlayerSong } from "@/types";
 
+/** Song ya PlayerSong dono chalega. */
 type AnySong = Song | PlayerSong;
 
-/** Artwork scale: 1.0 while playing, 0.9 while paused, with a spring. */
+/** Artwork ka size: bajte waqt 1.0, pause me 0.9 - spring animation ke saath. */
 export function useArtworkPlayingScale(isPlaying: boolean): Animated.Value {
   const scale = useRef(new Animated.Value(isPlaying ? 1 : 0.9)).current;
   useEffect(() => {
@@ -31,7 +33,7 @@ export function useArtworkPlayingScale(isPlaying: boolean): Animated.Value {
   return scale;
 }
 
-/** Transport controls with haptics: play/pause, next, previous, shuffle, repeat. */
+/** Player buttons (haptic vibration ke saath): play / pause, next, previous, shuffle, repeat. */
 export function useTransportActions() {
   const dispatch = useDispatch();
   return {
@@ -58,7 +60,7 @@ export function useTransportActions() {
   };
 }
 
-/** Like (with heart pulse), dislike and share for the displayed song. */
+/** Dikhaye gaane ke liye like (dil dhadakta hai), dislike aur share. */
 export function useSongActions(params: {
   activeSong: AnySong | null | undefined;
   fetchedSong: AnySong | null | undefined;
@@ -69,9 +71,10 @@ export function useSongActions(params: {
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
 
-  // Tactile pulse animation for heart/like toggle
+  // Like dabane pe dil ka chhota 'pulse' animation
   const heartScaleAnim = useRef(new Animated.Value(1)).current;
 
+  /** Like / unlike (animation + haptic + Redux). */
   const handleToggleLike = async () => {
     const songToToggle =
       activeSong || (targetSongId ? ({ id: targetSongId, title: "Song" } as any) : null);
@@ -116,11 +119,13 @@ export function useSongActions(params: {
     }
   };
 
+  /** Dislike on / off. */
   const handleDislikeSong = async () => {
     hapticFeedback.medium();
     await (dispatch as any)(dislikeCurrentSong(targetSongId));
   };
 
+  /** Share sheet kholo. */
   const handleShareSong = async () => {
     const songToShare = activeSong || fetchedSong;
     if (!songToShare) return;
@@ -136,7 +141,7 @@ export function useSongActions(params: {
         interactionService.recordShare(songToShare.id);
       }
     } catch {
-      // User cancelled share
+      // User ne share cancel kiya - kuch nahi karna
     }
   };
 

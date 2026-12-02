@@ -1,13 +1,16 @@
+/** Lyrics laana (backend -> LRCLIB -> search) aur abhi kaunsi line chal rahi hai wo batana. */
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { lyricsService } from "@/service/lyricsService";
 
+/** Ek line: kab shuru, kya text. */
 export interface LyricEntry {
   text: string;
   start_time_seconds: number;
   end_time_seconds: number;
 }
 
+/** LRC text ([mm:ss.xx] line) ko time ke saath lines me todo, time ke order me. */
 export function parseLrcToEntries(lrcText: string): LyricEntry[] {
   if (!lrcText) return [];
   const lines = lrcText.split("\n");
@@ -38,6 +41,7 @@ export function parseLrcToEntries(lrcText: string): LyricEntry[] {
 
 const LRCLIB_USER_AGENT = "OneMelody/1.0.0 (https://onemelody.com; support@onemelody.com)";
 
+/** Lyrics lao: backend, phir caption URL / LRCLIB id, phir title + artist search. Kuch na mile = khaali (error nahi). */
 async function fetchLyrics(
   input: string | number | undefined | null,
   trackTitle?: string,
@@ -45,7 +49,7 @@ async function fetchLyrics(
   duration?: number,
   songId?: string
 ): Promise<{ transcriptions: LyricEntry[]; plainLyrics: string | null }> {
-  // 1. Primary: Query our dedicated backend /api/lyrics/{songId} gateway (Redis cached, sub-10ms)
+  // 1. Pehle: apna backend /api/lyrics/{songId} (Redis cache, bahut tez)
   if (songId) {
     try {
       const backendLyrics = await lyricsService.getLyrics(songId);
@@ -58,14 +62,14 @@ async function fetchLyrics(
         }
       }
     } catch {
-      // Fallback silently to direct client lookup
+      // Fail ho to chupchap seedha LRCLIB
     }
   }
 
   const query = input ? String(input).trim() : "";
   const isValidId = query !== "" && query !== "0" && query !== "null" && query !== "undefined";
 
-  // 1. If input is a direct caption URL (WEBVTT or LRC file from S3)
+  // Input agar seedha caption file ka URL ho (S3 ki WEBVTT ya LRC)
   if (query.startsWith("http://") || query.startsWith("https://")) {
     try {
       const res = await fetch(query, {
@@ -84,13 +88,13 @@ async function fetchLyrics(
     Accept: "application/json",
   };
 
-  // 2. Fetch from LRCLIB API by ID
+  // 2. LRCLIB API se id se lao
   if (isValidId) {
     const url = `https://lrclib.net/api/get/${encodeURIComponent(query)}`;
     try {
       let res = await fetch(url, { headers });
 
-      // Handle temporary 503 Server Overloaded with a single backoff retry
+      // Thodi der ka 503 (server busy) ho to ek baar ruk ke dobara
       if (res.status === 503) {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         res = await fetch(url, { headers });
@@ -106,11 +110,11 @@ async function fetchLyrics(
         }
       }
     } catch {
-      // Continue to title/artist fallback silently
+      // Chupchap title / artist wale fallback pe chalo
     }
   }
 
-  // 3. Fallback: Search by trackTitle and artistName if available
+  // 3. Fallback: title aur artist naam se search
   if (trackTitle && artistName) {
     try {
       const cleanTitle = trackTitle.trim();
@@ -136,13 +140,14 @@ async function fetchLyrics(
         }
       }
     } catch {
-      // Graceful silence on network/service failure
+      // Network / service fail ho to chupchap (lyrics nahi dikhenge)
     }
   }
 
   return { transcriptions: [], plainLyrics: null };
 }
 
+/** Lyrics ka React Query hook + currentTime ke hisaab se activeIndex (abhi wali line). */
 export function useLyrics(
   lrclibId: string | number | undefined | null,
   currentTime: number,
@@ -160,7 +165,7 @@ export function useLyrics(
     queryKey: ["lyrics", cacheKey],
     queryFn: () => fetchLyrics(isValidId ? idStr : undefined, trackTitle, artistName, duration, songId),
     enabled: Boolean(isValidId || hasFallback || songId),
-    staleTime: 1000 * 60 * 60 * 24, // 24 hours
+    staleTime: 1000 * 60 * 60 * 24, // 24 ghante
     gcTime: 1000 * 60 * 60 * 48,
     retry: 1,
   });

@@ -1,7 +1,9 @@
+/** User ki apni playlists (Redux): list, har playlist ke gaane, aur add / remove. */
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { UserPlaylist, Song } from "@/types";
 import { clearAuthToken } from "./authSlice";
 
+/** State: playlists, har playlist ke song ids, loading. */
 export interface UserPlaylistState {
   playlists: UserPlaylist[];
   playlistSongMap: Record<string, string[]>;
@@ -16,6 +18,7 @@ const initialState: UserPlaylistState = {
   error: null,
 };
 
+/** Server se user ki playlists. */
 export const loadUserPlaylists = createAsyncThunk<
   UserPlaylist[],
   void,
@@ -35,6 +38,7 @@ export const loadUserPlaylists = createAsyncThunk<
   }
 );
 
+/** Ek playlist ke gaane (ids map me). */
 export const loadPlaylistSongs = createAsyncThunk<
   { playlistId: string; songIds: string[] },
   string,
@@ -54,6 +58,7 @@ export const loadPlaylistSongs = createAsyncThunk<
   }
 );
 
+/** Nayi playlist. */
 export const createUserPlaylist = createAsyncThunk<
   UserPlaylist,
   { name: string; privacy?: "PUBLIC" | "PRIVATE" | "SHARE_BY_LINK" },
@@ -71,6 +76,7 @@ export const createUserPlaylist = createAsyncThunk<
   }
 );
 
+/** Playlist delete. */
 export const deleteUserPlaylist = createAsyncThunk<
   string,
   string,
@@ -88,6 +94,7 @@ export const deleteUserPlaylist = createAsyncThunk<
   }
 );
 
+/** Gaana jodo (UI pehle, fail ho to wapas). */
 export const addSongToUserPlaylist = createAsyncThunk<
   { playlistId: string; songId: string },
   { playlistId: string; songId: string },
@@ -111,6 +118,7 @@ export const addSongToUserPlaylist = createAsyncThunk<
   }
 );
 
+/** Gaana hatao (UI pehle, fail ho to wapas). */
 export const removeSongFromUserPlaylist = createAsyncThunk<
   { playlistId: string; songId: string },
   { playlistId: string; songId: string },
@@ -134,6 +142,7 @@ export const removeSongFromUserPlaylist = createAsyncThunk<
   }
 );
 
+/** Public / private badlo. */
 export const updateUserPlaylistPrivacy = createAsyncThunk<
   UserPlaylist,
   { playlistId: string; privacy: "PUBLIC" | "PRIVATE" | "SHARE_BY_LINK" },
@@ -151,13 +160,16 @@ export const updateUserPlaylistPrivacy = createAsyncThunk<
   }
 );
 
+/** User playlist slice. */
 export const userPlaylistSlice = createSlice({
   name: "userPlaylists",
   initialState,
   reducers: {
+    /** Poori list badlo. */
     setPlaylists: (state, action: PayloadAction<UserPlaylist[]>) => {
       state.playlists = action.payload;
     },
+    /** Gaana map me turant jodo (sirf UI). */
     optimisticAddSong: (
       state,
       action: PayloadAction<{ playlistId: string; songId: string }>
@@ -172,6 +184,7 @@ export const userPlaylistSlice = createSlice({
         state.playlistSongMap[playlistId] = [songId, ...existing];
       }
     },
+    /** Gaana map se turant hatao (sirf UI). */
     optimisticRemoveSong: (
       state,
       action: PayloadAction<{ playlistId: string; songId: string }>
@@ -201,7 +214,7 @@ export const userPlaylistSlice = createSlice({
       })
       .addCase(createUserPlaylist.fulfilled, (state, action) => {
         state.playlists.unshift(action.payload);
-        // Pre-initialize empty song list in map so loadPlaylistSongs is not triggered prematurely
+        // Map me khaali list pehle se daalo, taaki loadPlaylistSongs bina wajah na chale
         state.playlistSongMap[action.payload.id] = [];
       })
       .addCase(deleteUserPlaylist.fulfilled, (state, action) => {
@@ -237,7 +250,7 @@ export const userPlaylistSlice = createSlice({
       .addCase(loadPlaylistSongs.fulfilled, (state, action) => {
         const { playlistId, songIds } = action.payload;
         const existing = state.playlistSongMap[playlistId] || [];
-        // Preserve any songs that were added locally and may not have reached server yet
+        // Jo gaane phone pe jode gaye par server tak shayad nahi pahunche, unhe rehne do
         const merged = Array.from(new Set([...existing, ...songIds]));
         state.playlistSongMap[playlistId] = merged;
         const pl = state.playlists.find((p) => p.id === playlistId);
@@ -257,12 +270,15 @@ export const {
   optimisticRemoveSong,
 } = userPlaylistSlice.actions;
 
+/** Saari playlists. */
 export const selectAllUserPlaylists = (state: { userPlaylists: UserPlaylistState }): UserPlaylist[] =>
   state.userPlaylists.playlists;
 
+/** Load ho rahi hain? */
 export const selectUserPlaylistsLoading = (state: { userPlaylists: UserPlaylistState }): boolean =>
   state.userPlaylists.isLoading;
 
+/** Gaana is playlist me hai? */
 export const selectIsSongInPlaylist = (
   state: { userPlaylists: UserPlaylistState },
   playlistId: string,
@@ -274,6 +290,7 @@ export const selectIsSongInPlaylist = (
   return list.includes(String(songId));
 };
 
+/** Gaana kisi bhi playlist me hai? */
 export const selectIsSongInAnyPlaylist = (
   state: { userPlaylists: UserPlaylistState },
   songId?: string | null
@@ -285,6 +302,7 @@ export const selectIsSongInAnyPlaylist = (
   );
 };
 
+/** Jin playlists me ye gaana hai. */
 export const selectPlaylistsContainingSong = (
   state: { userPlaylists: UserPlaylistState },
   songId?: string | null

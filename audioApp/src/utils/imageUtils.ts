@@ -1,5 +1,46 @@
+/** ImageKit (image / video CDN) ke URL banane ke helpers. */
 const IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/hc29ms4ul";
 
+/**
+ * Key (ya poora ImageKit URL) ko ImageKit ka encoded path banao, jaise "/songs/my%20cover.jpg".
+ * - Poora ImageKit URL ho: endpoint id aur purana "/tr:..." transformation hata ke sirf path.
+ * - Bahar ka (non-ImageKit) URL ho, ya URL parse na ho: null (caller key waisi hi lautata hai).
+ * - Har path segment encodeURIComponent se (spaces wagairah safe).
+ */
+function encodeImageKitPath(key: string): string | null {
+  let pathKey = key;
+
+  if (pathKey.startsWith("http://") || pathKey.startsWith("https://")) {
+    if (!pathKey.includes("ik.imagekit.io")) {
+      return null;
+    }
+    try {
+      const urlObj = new URL(pathKey);
+      let pathname = urlObj.pathname;
+      const endpointId = IMAGEKIT_URL_ENDPOINT.replace("https://ik.imagekit.io", "");
+      if (endpointId && pathname.startsWith(endpointId)) {
+        pathname = pathname.slice(endpointId.length);
+      }
+      // Pehle se laga path wala transformation (jaise /tr:.../) hatao
+      pathname = pathname.replace(/\/tr:[^\/]+/, "");
+      pathKey = pathname;
+    } catch {
+      return null;
+    }
+  }
+
+  // Shuru ka "/" hatao, phir har hissa encode karke "/" se jodo
+  const cleanKey = pathKey.startsWith("/") ? pathKey.slice(1) : pathKey;
+  return (
+    "/" +
+    cleanKey
+      .split("/")
+      .map((segment) => encodeURIComponent(segment))
+      .join("/")
+  );
+}
+
+/** Image ke transformations (size, quality, blur, crop...). */
 export type ImageTransformation = {
   width?: number;
   height?: number;
@@ -8,13 +49,13 @@ export type ImageTransformation = {
   blur?: number;
   focus?: "auto" | "face" | "center" | "top" | "left" | "right" | "bottom";
   crop?: "at_max" | "at_least" | "force" | "pad_resize" | "pad_extract";
-  aspectRatio?: string; // e.g., "1-1", "16-9"
+  aspectRatio?: string; // jaise "1-1", "16-9"
 };
 
 /**
- * Generates a full ImageKit URL with optimized transformations.
- * Matches the official implementation used in audioFrontend, applying transformations via URL query parameter.
- * Also intelligently extracts and transforms ImageKit full URLs if provided as input.
+ * Key se poora ImageKit image URL banao, size / quality wale transformations ke saath.
+ * Web app jaisa hi - transformations URL ke ?tr= query me jaate hain.
+ * Poora ImageKit URL diya ho to uska path nikaal ke naye transformations lagata hai.
  */
 export function getImageUrl(
   key?: string | null,
@@ -22,39 +63,9 @@ export function getImageUrl(
 ): string | undefined {
   if (!key) return undefined;
 
-  let pathKey = key;
-
-  // If already an absolute URL:
-  // If it's an ImageKit URL, extract the path so we can apply transformations via URL query!
-  // If it's an external non-ImageKit URL, return as-is.
-  if (pathKey.startsWith("http://") || pathKey.startsWith("https://")) {
-    if (pathKey.includes("ik.imagekit.io")) {
-      try {
-        const urlObj = new URL(pathKey);
-        let pathname = urlObj.pathname;
-        const endpointId = IMAGEKIT_URL_ENDPOINT.replace("https://ik.imagekit.io", "");
-        if (endpointId && pathname.startsWith(endpointId)) {
-          pathname = pathname.slice(endpointId.length);
-        }
-        // Strip any existing path-based transformation (e.g. /tr:.../)
-        pathname = pathname.replace(/\/tr:[^\/]+/, "");
-        pathKey = pathname;
-      } catch {
-        return key;
-      }
-    } else {
-      return key;
-    }
-  }
-
-  // Ensure key starts with / and encode path segments to handle spaces cleanly
-  const cleanKey = pathKey.startsWith("/") ? pathKey.slice(1) : pathKey;
-  const encodedPath =
-    "/" +
-    cleanKey
-      .split("/")
-      .map((segment) => encodeURIComponent(segment))
-      .join("/");
+  const encodedPath = encodeImageKitPath(key);
+  // null = bahar ka (non-ImageKit) URL ya galat URL - waisa hi lautao
+  if (encodedPath === null) return key;
 
   const {
     width,
@@ -69,17 +80,17 @@ export function getImageUrl(
 
   const tr: string[] = [];
 
-  // Dimensions
+  // Size
   if (width) tr.push(`w-${width}`);
   if (height) tr.push(`h-${height}`);
 
-  // Aspect Ratio
+  // Aspect ratio
   if (aspectRatio) tr.push(`ar-${aspectRatio}`);
 
-  // Crop & Fit mode
+  // Crop / fit mode
   if (crop === "pad_resize") {
     tr.push("cm-pad_resize");
-    tr.push("bg-000000"); // Black background for padding
+    tr.push("bg-000000"); // padding me kaala background
   } else if (crop) {
     tr.push(`c-${crop}`);
   } else if (!focus && !aspectRatio) {
@@ -89,7 +100,7 @@ export function getImageUrl(
   // Focus
   if (focus) tr.push(`fo-${focus}`);
 
-  // Quality & Format
+  // Quality aur format
   if (quality) tr.push(`q-${quality}`);
   if (format) tr.push(`f-${format}`);
 
@@ -101,6 +112,7 @@ export function getImageUrl(
   return `${IMAGEKIT_URL_ENDPOINT}${encodedPath}${transformationQuery}`;
 }
 
+/** Video ke transformations. */
 export type VideoTransformation = {
   width?: number;
   height?: number;
@@ -110,7 +122,7 @@ export type VideoTransformation = {
 };
 
 /**
- * Generates an ImageKit Video URL with valid video transformations.
+ * ImageKit video URL banao (video wale transformations ke saath).
  */
 export function getVideoUrl(
   key?: string | null,
@@ -118,35 +130,9 @@ export function getVideoUrl(
 ): string | undefined {
   if (!key) return undefined;
 
-  let pathKey = key;
-
-  if (pathKey.startsWith("http://") || pathKey.startsWith("https://")) {
-    if (pathKey.includes("ik.imagekit.io")) {
-      try {
-        const urlObj = new URL(pathKey);
-        let pathname = urlObj.pathname;
-        const endpointId = IMAGEKIT_URL_ENDPOINT.replace("https://ik.imagekit.io", "");
-        if (endpointId && pathname.startsWith(endpointId)) {
-          pathname = pathname.slice(endpointId.length);
-        }
-        pathname = pathname.replace(/\/tr:[^\/]+/, "");
-        pathKey = pathname;
-      } catch {
-        return key;
-      }
-    } else {
-      return key;
-    }
-  }
-
-  // Ensure key starts with / and encode path segments to handle spaces cleanly
-  const cleanKey = pathKey.startsWith("/") ? pathKey.slice(1) : pathKey;
-  const encodedPath =
-    "/" +
-    cleanKey
-      .split("/")
-      .map((segment) => encodeURIComponent(segment))
-      .join("/");
+  const encodedPath = encodeImageKitPath(key);
+  // null = bahar ka (non-ImageKit) URL ya galat URL - waisa hi lautao
+  if (encodedPath === null) return key;
 
   const { width, height, quality, format, aspectRatio } = transformations;
   const tr: string[] = [];
@@ -157,15 +143,15 @@ export function getVideoUrl(
   if (quality) tr.push(`q-${quality}`);
   if (format && format !== "auto") tr.push(`f-${format}`);
 
-  // When transformations are provided use them; otherwise use ?tr=orig for direct 200 OK video playback
+  // Transformations hon to wahi; warna ?tr=orig - seedha asli video (200 OK) chale
   const transformationQuery = tr.length > 0 ? `?tr=${tr.join(",")}` : "?tr=orig";
 
   return `${IMAGEKIT_URL_ENDPOINT}${encodedPath}${transformationQuery}`;
 }
 
 /**
- * Generates an ImageKit ABR/HLS URL for adaptive bitrate video streaming.
- * ImageKit serves master HLS manifests at: {endpoint}/{video_path}/ik-master.m3u8?tr=sr-360_480_720
+ * ImageKit ka ABR / HLS URL (net ke hisaab se quality badalne wala video).
+ * ImageKit master HLS yahan deta hai: {endpoint}/{video_path}/ik-master.m3u8?tr=sr-360_480_720
  */
 export function getVideoABRUrl(
   key?: string | null,
@@ -173,33 +159,9 @@ export function getVideoABRUrl(
 ): string | undefined {
   if (!key) return undefined;
 
-  let pathKey = key;
-  if (pathKey.startsWith("http://") || pathKey.startsWith("https://")) {
-    if (pathKey.includes("ik.imagekit.io")) {
-      try {
-        const urlObj = new URL(pathKey);
-        let pathname = urlObj.pathname;
-        const endpointId = IMAGEKIT_URL_ENDPOINT.replace("https://ik.imagekit.io", "");
-        if (endpointId && pathname.startsWith(endpointId)) {
-          pathname = pathname.slice(endpointId.length);
-        }
-        pathname = pathname.replace(/\/tr:[^\/]+/, "");
-        pathKey = pathname;
-      } catch {
-        return key;
-      }
-    } else {
-      return key;
-    }
-  }
-
-  const cleanKey = pathKey.startsWith("/") ? pathKey.slice(1) : pathKey;
-  const encodedPath =
-    "/" +
-    cleanKey
-      .split("/")
-      .map((segment) => encodeURIComponent(segment))
-      .join("/");
+  const encodedPath = encodeImageKitPath(key);
+  // null = bahar ka (non-ImageKit) URL ya galat URL - waisa hi lautao
+  if (encodedPath === null) return key;
 
   return `${IMAGEKIT_URL_ENDPOINT}${encodedPath}/ik-master.m3u8?tr=sr-${resolutions}`;
 }

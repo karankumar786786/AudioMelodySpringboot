@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
 /**
- * Color extraction utilities matching audioFrontend/src/lib/color-utils.ts and color-extract.ts.
- * Generates or extracts a solid, dark, contrasty dominant background color based on
- * the song's artwork image — matching Spotify's "Now Playing" backdrop.
+ * Rang nikalne ke helpers (audioFrontend/src/lib/color-utils.ts aur color-extract.ts jaise).
+ * Gaane ke artwork se ek gehra, contrast wala 'main' background rang nikalo ya banao -
+ * Spotify ke "Now Playing" background jaisa.
  */
 
 /**
- * Converts HSL color values to a standard 6-character hex color (#rrggbb).
+ * HSL rang ko 6 akshar wale hex (#rrggbb) me badlo.
  */
 export function hslToHex(h: number, s: number, l: number): string {
   l /= 100;
@@ -24,8 +24,8 @@ export function hslToHex(h: number, s: number, l: number): string {
 }
 
 /**
- * Deterministic hash to rich, vibrant HEX color fallback (never muddy pitch black).
- * Used when image data is loading or when canvas is unavailable.
+ * Text ka hash bana ke ek chamakdaar HEX rang (kabhi gandla kaala nahi) - ek hi text = hamesha same rang.
+ * Jab image load ho rahi ho ya canvas na ho tab fallback.
  */
 export function stringToSolidDarkColor(str: string): string {
   if (!str) return "#1e3a8a";
@@ -38,7 +38,7 @@ export function stringToSolidDarkColor(str: string): string {
 }
 
 /**
- * Converts RGB color values to HSL
+ * RGB rang ko HSL me badlo
  */
 export function rgbToHsl(r: number, g: number, b: number) {
   r /= 255;
@@ -70,8 +70,10 @@ export function rgbToHsl(r: number, g: number, b: number) {
   return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 
+/** Ek rang ka "bucket": kitne pixels aur unka jod (average ke liye). */
 type Bucket = { count: number; r: number; g: number; b: number };
 
+/** Bucket kitna chamakdaar hai: zyada saturation = zyada score, bahut halka rang = kam. */
 function vibrancyScore(bucket: Bucket): number {
   const { r, g, b } = bucket;
   const maxChannel = Math.max(r, g, b);
@@ -92,6 +94,7 @@ function vibrancyScore(bucket: Bucket): number {
   return saturationWeight * darknessWeight;
 }
 
+/** Sabse zyada pixels wale buckets me se sabse chamakdaar chuno. */
 function pickMajorityColor(buckets: Record<string, Bucket>): Bucket | null {
   const all = Object.values(buckets);
   if (all.length === 0) return null;
@@ -114,12 +117,12 @@ function pickMajorityColor(buckets: Record<string, Bucket>): Bucket | null {
   return best;
 }
 
-// In-memory cache for extracted colors
+// Nikale gaye rangon ka memory cache
 const dominantColorCache = new Map<string, string>();
 
 /**
- * Extracts a dark, contrasty dominant color from an image URL,
- * matching Spotify's Now Playing background extraction in audioFrontend.
+ * Image URL se gehra, contrast wala main rang nikalo,
+ * web app ke Spotify-jaise background wale tareeke se.
  */
 export async function getSolidBgFromImage(
   imageUrl?: string | null,
@@ -135,7 +138,7 @@ export async function getSolidBgFromImage(
     return dominantColorCache.get(cacheKey)!;
   }
 
-  // Web environment: use HTML5 canvas extraction like audioFrontend
+  // Web pe: HTML5 canvas se pixels padh ke (web app jaisa)
   if (Platform.OS === "web" && typeof window !== "undefined" && typeof document !== "undefined") {
     return new Promise((resolve) => {
       const img = new (window as any).Image();
@@ -244,11 +247,12 @@ export async function getSolidBgFromImage(
     });
   }
 
-  // Native environment: derive high-fidelity Spotify-style jewel-tone from song metadata
+  // Phone (native) pe: canvas nahi, isliye gaane ki jaankari se ek gehra 'jewel-tone' rang banao
   dominantColorCache.set(cacheKey, fallbackColor);
   return fallbackColor;
 }
 
+/** Main rang se bane UI rang (gradient, card). */
 export interface DominantColorTheme {
   dominantColor: string;
   gradientColors: [string, string, string, string, string];
@@ -257,7 +261,7 @@ export interface DominantColorTheme {
 }
 
 /**
- * React hook to subscribe to dominant color updates for a song
+ * Gaane ka main rang dene wala React hook (rang badle to update)
  */
 export function useDominantColor(
   imageUrl?: string | null,
@@ -270,7 +274,7 @@ export function useDominantColor(
   const [dominantColor, setDominantColor] = useState<string>(getImmediateColor);
   const [prevCacheKey, setPrevCacheKey] = useState<string>(cacheKey);
 
-  // Synchronously update color on render when song or key changes to avoid 1-frame flash
+  // Gaana / key badle to render me hi rang badlo - warna ek frame purana rang chamakta
   if (prevCacheKey !== cacheKey) {
     setPrevCacheKey(cacheKey);
     const immediateColor = getImmediateColor();
@@ -296,13 +300,13 @@ export function useDominantColor(
   return {
     dominantColor,
     gradientColors: [
-      `${dominantColor}80`, // 50% opacity vibrant top
-      `${dominantColor}40`, // 25% opacity mid aura
-      "rgba(18, 18, 18, 0.70)", // smooth blend
-      "rgba(18, 18, 18, 0.94)", // dark base
+      `${dominantColor}80`, // upar 50% opacity
+      `${dominantColor}40`, // beech me 25% opacity
+      "rgba(18, 18, 18, 0.70)", // dheere se milna
+      "rgba(18, 18, 18, 0.94)", // neeche gehra base
       "#121212",
     ],
-    cardBg: `${dominantColor}1F`, // subtle 12% tint matching majority color
-    cardBorder: `${dominantColor}4D`, // 30% border glow
+    cardBg: `${dominantColor}1F`, // halka 12% rang
+    cardBorder: `${dominantColor}4D`, // 30% border chamak
   };
 }

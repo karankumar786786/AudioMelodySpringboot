@@ -1,3 +1,4 @@
+/** formatUtils ke tests: plays, duration, subtitle, followers. */
 import {
   formatDuration,
   formatFollowerCount,

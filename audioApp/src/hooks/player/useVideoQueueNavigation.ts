@@ -1,3 +1,4 @@
+/** Video modal me queue ke hisaab se aage / peeche jaana. */
 import { useRouter } from "expo-router";
 import { useDispatch } from "react-redux";
 import * as ScreenOrientation from "expo-screen-orientation";
@@ -7,14 +8,15 @@ import { nextTrack, prevTrack, playSong } from "@/store";
 import { hapticFeedback } from "@/utils/haptics";
 import { RepeatMode, Song, PlayerSong } from "@/types";
 
+/** Song ya PlayerSong. */
 type AnySong = Song | PlayerSong;
 
-/** Pure: whether a song can be played in the full-video modal. */
+/** Pure: gaana poore-video modal me chal sakta hai? */
 export function songHasVideo(song: AnySong | null | undefined): boolean {
   return Boolean((song as any)?.fullVideoKey || (song as any)?.videoStreamUrl);
 }
 
-/** Pure: the queue neighbour in `direction`, wrapping only when repeat-all is on. */
+/** Pure: queue me `direction` taraf ka padosi gaana; aakhir se shuru pe sirf repeat-all me. */
 export function getQueueNeighbour(
   queue: AnySong[],
   currentIndex: number,
@@ -34,9 +36,9 @@ export function getQueueNeighbour(
 }
 
 /**
- * Next / previous / track-end handling while the full-video modal is open: stays in
- * video when the neighbour has a video (or a related video exists), otherwise closes
- * the modal back to portrait audio playback.
+ * Video modal khula ho tab next / previous / gaana khatam: agle gaane ka video ho
+ * (ya koi related video mile) to video me hi raho, warna modal band karke
+ * wapas khadi (portrait) screen pe audio.
  */
 export function useVideoQueueNavigation(params: {
   activeSong: AnySong | null | undefined;
@@ -49,12 +51,14 @@ export function useVideoQueueNavigation(params: {
   const router = useRouter();
   const dispatch = useDispatch();
 
+  /** Video band karke portrait me wapas. */
   const leaveVideo = () => {
     closeVideoToArtwork();
     router.setParams({ mode: "" });
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
   };
 
+  /** Agla gaana: video ho to video me, warna related video, warna video band. manualUserAction = user ne dabaya. */
   const goToNextVideo = async (manualUserAction: boolean) => {
     const nextSong = getQueueNeighbour(queue, currentIndex, repeatMode, "next");
 
@@ -80,13 +84,16 @@ export function useVideoQueueNavigation(params: {
     await (dispatch as any)(nextTrack(manualUserAction));
   };
 
+  /** Video khatam = agla (apne aap). */
   const handleVideoTrackEnd = () => goToNextVideo(false);
 
+  /** Next button. */
   const handleVideoNextTrack = async () => {
     hapticFeedback.light();
     await goToNextVideo(true);
   };
 
+  /** Previous button. */
   const handleVideoPrevTrack = async () => {
     hapticFeedback.light();
     const prevSong = getQueueNeighbour(queue, currentIndex, repeatMode, "prev");

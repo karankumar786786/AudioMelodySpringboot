@@ -1,7 +1,8 @@
 /**
- * Formatting utility helpers for streams, durations, and song metadata.
+ * Streams, duration aur gaane ki jaankari ko sundar text me badalne ke helpers.
  */
 
+/** Plays ki ginti: 1200 -> "1.2k plays", 3400000 -> "3.4M plays". Khaali / 0 = "0 plays". */
 export function formatStreams(streams?: number | null): string {
   if (streams === undefined || streams === null || streams <= 0) {
     return "0 plays";
@@ -15,6 +16,7 @@ export function formatStreams(streams?: number | null): string {
   return `${streams} plays`;
 }
 
+/** Seconds -> "m:ss". */
 export function formatDuration(sec?: number | null): string {
   if (!sec || sec <= 0) return "--:--";
   const mins = Math.floor(sec / 60);
@@ -22,6 +24,7 @@ export function formatDuration(sec?: number | null): string {
   return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
+/** "Artist • Album • Genre" jaisi line (jo ho wahi); kuch na ho to "Unknown Artist". */
 export function formatSongSubtitle(
   artistName?: string | null,
   album?: string | null,
@@ -32,8 +35,8 @@ export function formatSongSubtitle(
 }
 
 /**
- * Formats follower counts into a clean, professional string matching audioFrontend.
- * Example:
+ * Followers ki ginti ko saaf text me badlo (web app jaisa).
+ * Udaharan:
  *   formatFollowerCount(0) => "0 followers"
  *   formatFollowerCount(1) => "1 follower"
  *   formatFollowerCount(1420, true) => "1.4K followers"

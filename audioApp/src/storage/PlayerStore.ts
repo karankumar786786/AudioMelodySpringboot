@@ -1,12 +1,14 @@
+/** Phone pe (AsyncStorage) player ki haalat: aakhri gaana, position, queue, crossfade. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Song, PlayerSong } from "@/types";
 
 const LAST_SONG_KEY = "melody_last_playing_song";
 const LAST_POSITION_KEY = "melody_last_playback_position";
 const LAST_QUEUE_KEY = "melody_last_queue";
-// Device preference: deliberately not removed by clear() (which runs with the saved session).
+// Device ki setting: clear() (jo saved session ke saath chalta hai) ise jaan boojh ke NAHI hatata.
 const CROSSFADE_SECONDS_KEY = "melody_crossfade_seconds";
 
+/** Saved haalat. */
 export interface SavedPlaybackState {
   song: Song | PlayerSong;
   position: number;
@@ -16,7 +18,7 @@ export interface SavedPlaybackState {
 
 export const PlayerStore = {
   /**
-   * Persists the active playing song and current position to local storage.
+   * Abhi ka gaana aur position phone pe save.
    */
   async saveLastSong(song: Song | PlayerSong, position = 0): Promise<void> {
     if (!song || !song.id) return;
@@ -31,7 +33,7 @@ export const PlayerStore = {
   },
 
   /**
-   * Persists updated playback position.
+   * Nayi position save.
    */
   async savePlaybackPosition(position: number): Promise<void> {
     try {
@@ -44,7 +46,7 @@ export const PlayerStore = {
   },
 
   /**
-   * Persists the current queue and active index.
+   * Queue aur index save.
    */
   async saveLastQueue(queue: Song[], queueIndex = 0): Promise<void> {
     if (!queue || queue.length === 0) return;
@@ -60,7 +62,7 @@ export const PlayerStore = {
   },
 
   /**
-   * Retrieves the previously stored song, position, and queue.
+   * Saved gaana, position aur queue lao (na ho / galat ho = null).
    */
   async getLastPlaybackState(): Promise<SavedPlaybackState | null> {
     try {
@@ -93,7 +95,7 @@ export const PlayerStore = {
   },
 
   /**
-   * Persists the crossfade length in seconds (0 = off).
+   * Crossfade kitne second (0 = band) save.
    */
   async saveCrossfadeSeconds(seconds: number): Promise<void> {
     try {
@@ -104,7 +106,7 @@ export const PlayerStore = {
   },
 
   /**
-   * Reads the saved crossfade length in seconds, or null if never set.
+   * Saved crossfade, kabhi set na hua ho to null.
    */
   async getCrossfadeSeconds(): Promise<number | null> {
     try {
@@ -119,7 +121,7 @@ export const PlayerStore = {
   },
 
   /**
-   * Clears saved playback state.
+   * Saved playback state hatao (logout).
    */
   async clear(): Promise<void> {
     try {

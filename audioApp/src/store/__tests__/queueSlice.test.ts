@@ -1,3 +1,4 @@
+/** queueSlice reducers ke tests: add, remove, shuffle, repeat, reorder. */
 import reducer, {
   addToQueue,
   advanceToNextTrack,
@@ -115,7 +116,7 @@ describe("add and remove", () => {
     let s = withQueue(["a", "b", "a", "c"], 1);
     s = reducer(s, removeSongFromQueue("a"));
     expect(ids(s)).toEqual(["a", "b", "c"]);
-    // The current song itself is never removed this way.
+    // Abhi wala gaana is tareeke se kabhi nahi hat-ta.
     s = reducer(s, removeSongFromQueue("b"));
     expect(ids(s)).toEqual(["a", "b", "c"]);
   });

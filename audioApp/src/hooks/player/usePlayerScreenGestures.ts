@@ -1,9 +1,10 @@
+/** Song screen ke swipe gestures. */
 import { usePanGesture } from "react-native-gesture-handler";
 import type { StageMode, ViewMode } from "./usePlayerStageModes";
 
 /**
- * Song screen gestures: horizontal swipe on the stage switches Canvas/Artwork/Video,
- * and a downward swipe on the top bar dismisses the player.
+ * Song screen ke gestures: stage pe left / right swipe se Canvas / Artwork / Video badlo,
+ * aur upar wali patti pe neeche swipe se player band.
  */
 export function usePlayerScreenGestures(params: {
   availableModes: Array<{ key: StageMode; label: string }>;

@@ -1,3 +1,4 @@
+/** playerUtils ke tests: PlayerSong banana, shuffle, duplicate hatana, rolling window. */
 import {
   applyRollingWindow,
   dedupeBySongId,
@@ -24,7 +25,7 @@ describe("shuffleArray", () => {
   });
 
   it("is a Fisher-Yates shuffle driven by Math.random", () => {
-    // random() -> 0 always picks j = 0, which rotates the array left by one.
+    // random() -> 0 hamesha j = 0 chunta hai, jisse array ek jagah left ghoom jaata hai.
     jest.spyOn(Math, "random").mockReturnValue(0);
     expect(shuffleArray([1, 2, 3, 4])).toEqual([2, 3, 4, 1]);
   });
