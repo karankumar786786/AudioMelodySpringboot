@@ -1,7 +1,10 @@
+/** Gaane ke preview ki state. */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
+/** Preview ki haalat. */
 export type PreviewStatus = "idle" | "countdown" | "loading" | "playing";
 
+/** Preview state. */
 export interface PreviewState {
   status: PreviewStatus;
   songId: string | null;
@@ -22,6 +25,7 @@ const initialState: PreviewState = {
   progress: 0,
 };
 
+/** Preview slice. */
 export const previewSlice = createSlice({
   name: "preview",
   initialState,

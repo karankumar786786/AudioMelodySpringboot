@@ -1,3 +1,4 @@
+/** Redux state ke kuch hisse localStorage me save karne wale listeners. */
 import { createListenerMiddleware, isAnyOf } from "@reduxjs/toolkit";
 import { logout, setSystemUser, updateSystemUser } from "./slices/authSlice";
 import { setPlaybackRate, setVolume } from "./slices/playerSlice";
@@ -9,9 +10,11 @@ import {
 } from "./slices/queueSlice";
 import { RootState } from ".";
 
+/** Listener middleware. */
 export const listenerMiddleware = createListenerMiddleware();
 
 listenerMiddleware.startListening({
+  /** Volume / speed badle to save. */
   matcher: isAnyOf(setVolume, setPlaybackRate),
   effect: (_action, listenerApi) => {
     if (typeof window === "undefined") return;
@@ -25,6 +28,7 @@ listenerMiddleware.startListening({
 });
 
 listenerMiddleware.startListening({
+  /** Repeat / shuffle / dislike badle to save. */
   matcher: isAnyOf(toggleRepeat, setRepeatMode, toggleShuffle, toggleDislike),
   effect: (_action, listenerApi) => {
     if (typeof window === "undefined") return;
@@ -42,6 +46,7 @@ listenerMiddleware.startListening({
 });
 
 listenerMiddleware.startListening({
+  /** User badla to save (logout pe hatao). */
   matcher: isAnyOf(setSystemUser, updateSystemUser, logout),
   effect: (_action, listenerApi) => {
     if (typeof window === "undefined") return;

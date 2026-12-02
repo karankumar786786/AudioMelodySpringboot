@@ -1,3 +1,4 @@
+/** Typed Redux hooks (useAppDispatch / useAppSelector). */
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "./index";
 

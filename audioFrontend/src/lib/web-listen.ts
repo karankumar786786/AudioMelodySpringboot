@@ -1,3 +1,4 @@
+/** Web player ka listen tracker (ek hi audio element). */
 import {
   type ListenDetail,
   ListenTracker,
@@ -5,14 +6,14 @@ import {
 } from "./listenTracker";
 
 /**
- * The web player's listen tracker (one audio element, one track at a time). useAudioSync
- * begins it on each track, feeds it the element's events and sends finish() with the
- * play report; a skip marks the listen as skipped before the track changes.
+ * Web player ka listen tracker (ek audio element, ek gaana ek baar). useAudioSync
+ * har gaane pe begin karta hai, element ke events deta hai aur play report ke saath
+ * finish() bhejta hai; skip ho to gaana badalne se pehle 'skipped' mark.
  */
 export const webListen = new ListenTracker();
 let skipPending = false;
 
-/** The player's quality setting ("auto" or an hls.js level bitrate) as the server names it. */
+/** Player ki quality ("auto" ya hls.js level ka bitrate) server ke naam me. */
 export function qualityLabel(selected: unknown): ServerQuality {
   if (typeof selected !== "number" || !Number.isFinite(selected)) return "auto";
   if (selected < 180_000) return "128kbps";
@@ -20,16 +21,18 @@ export function qualityLabel(selected: unknown): ServerQuality {
   return "320kbps";
 }
 
+/** Naye gaane ka tracking shuru. */
 export function beginWebListen(selectedQuality: unknown): void {
   skipPending = false;
   webListen.begin({ quality: qualityLabel(selectedQuality), platform: "web" });
 }
 
+/** Is listen ko "skipped" mark karo. */
 export function markWebSkip(): void {
   skipPending = true;
 }
 
-/** Feeds one audio element event; buffering = not enough data to keep playing. */
+/** Audio element ka ek event do; buffering = chalne ke liye data kaafi nahi. */
 export function tickWebListen(el: HTMLMediaElement): void {
   if (!Number.isFinite(el.currentTime)) return;
   webListen.tick(
@@ -39,6 +42,7 @@ export function tickWebListen(el: HTMLMediaElement): void {
   );
 }
 
+/** Tracking khatam - detail lautao (na ho to null). */
 export function finishWebListen(exitSec: number): ListenDetail | null {
   const detail = webListen.finish(exitSec * 1000, skipPending);
   skipPending = false;

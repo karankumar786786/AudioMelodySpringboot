@@ -1,6 +1,8 @@
+/** Player ki UI state (Redux). */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PlayerSong, QualityTrack } from "@/lib/player-utils";
 
+/** Player state. */
 export interface PlayerState {
   currentSong: PlayerSong | null;
   isPlaying: boolean;
@@ -35,6 +37,7 @@ const initialState: PlayerState = {
   isRefilling: false,
 };
 
+/** Player slice (set* = bas value likho). */
 export const playerSlice = createSlice({
   name: "player",
   initialState,

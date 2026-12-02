@@ -1,3 +1,4 @@
+/** Image se rang nikalna (canvas se) aur hooks. */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,11 +7,11 @@ import { playerStore } from "@/store/player.store";
 import { getImageUrl } from "./image-utils";
 
 export interface ExtractedColorPalette {
-  primary: string; // e.g. "rgb(120, 60, 200)"
+  primary: string; // jaise "rgb(120, 60, 200)"
   hex: string; // e.g. "#783cc8"
-  glow: string; // e.g. "rgba(120, 60, 200, 0.4)"
-  dark: string; // e.g. "rgb(30, 15, 50)"
-  accent: string; // e.g. "rgb(160, 90, 240)"
+  glow: string; // jaise "rgba(120, 60, 200, 0.4)"
+  dark: string; // jaise "rgb(30, 15, 50)"
+  accent: string; // jaise "rgb(160, 90, 240)"
   gradient: string;
   r: number;
   g: number;
@@ -30,11 +31,11 @@ const DEFAULT_PALETTE: ExtractedColorPalette = {
   b: 255,
 };
 
-// In-memory cache for fast reuse without re-rendering or re-downloading
+// Memory cache - dobara download / hisaab na karna pade
 const colorCache = new Map<string, ExtractedColorPalette>();
 
 /**
- * Extracts dominant vibrant color from an image URL using in-browser canvas.
+ * Browser ke canvas se image ka main chamakdaar rang nikalo.
  */
 export async function extractDominantColor(
   imageUrl: string,
@@ -60,7 +61,7 @@ export async function extractDominantColor(
           return;
         }
 
-        // Downscale to 32x32 for ultra-fast processing
+        // 32x32 tak chhota karo - bahut tez
         const size = 32;
         canvas.width = size;
         canvas.height = size;
@@ -78,19 +79,19 @@ export async function extractDominantColor(
           const b = imgData[i + 2];
           const a = imgData[i + 3];
 
-          if (a < 128) continue; // Skip transparent pixels
+          if (a < 128) continue; // Transparent pixels chhodo
 
           const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-          // Filter out near-black and near-white pixels
+          // Lagbhag kaale / safed pixels chhodo
           if (brightness < 25 || brightness > 235) continue;
 
-          // Compute saturation / colorfulness score
+          // Kitna rangeen hai uska score
           const max = Math.max(r, g, b);
           const min = Math.min(r, g, b);
           const delta = max - min;
           const saturation = max === 0 ? 0 : delta / max;
 
-          // Favor vibrant, richly saturated colors
+          // Chamakdaar, gehre rang ko zyada weight
           const score = saturation * 2 + (brightness > 40 && brightness < 200 ? 1 : 0);
 
           if (score > maxScore) {
@@ -125,7 +126,7 @@ export async function extractDominantColor(
         colorCache.set(imageUrl, palette);
         resolve(palette);
       } catch (err) {
-        // Fallback for CORS or canvas errors
+        // CORS ya canvas error pe fallback
         resolve(DEFAULT_PALETTE);
       }
     };
@@ -139,7 +140,7 @@ export async function extractDominantColor(
 }
 
 /**
- * Hook to get extracted color palette for an arbitrary image URL
+ * Kisi bhi image URL ka rang palette dene wala hook
  */
 export function useAlbumColor(imageUrl?: string | null): ExtractedColorPalette {
   const [palette, setPalette] = useState<ExtractedColorPalette>(DEFAULT_PALETTE);
@@ -164,7 +165,7 @@ export function useAlbumColor(imageUrl?: string | null): ExtractedColorPalette {
 }
 
 /**
- * Hook to automatically track the currently playing track and its vibrant ambient aura
+ * Abhi baj rahe gaane ka rang apne aap dene wala hook
  */
 export function useCurrentTrackColor(): ExtractedColorPalette {
   const currentSong = useStore(playerStore, (s) => s.currentSong);

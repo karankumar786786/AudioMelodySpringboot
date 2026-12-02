@@ -1,3 +1,4 @@
+/** Player ka bahar wala object: saare actions + hydrate (page khulte hi saved state wapas). */
 import { normalizePlayerSong } from "@/lib/player-utils";
 import { playerStore } from "./player/index";
 import { playbackActions } from "./player/playback.actions";
@@ -11,11 +12,12 @@ export const playerActions = {
   ...playbackActions,
   ...sessionActions,
 
-  // High-level combined actions if any
+  // Bade (kai cheezein ek saath karne wale) actions
+  /** localStorage se volume, repeat, shuffle, user, aakhri gaana wapas lao. */
   hydrate: () => {
     if (typeof window === "undefined") return;
     try {
-      // Purge any legacy queue persistence from localStorage
+      // localStorage se purani queue hatao (ab save nahi karte)
       localStorage.removeItem("last_queue");
       localStorage.removeItem("last_queue_index");
 
@@ -34,7 +36,7 @@ export const playerActions = {
       const savedTime = localStorage.getItem("last_current_time");
       const parsedTime = savedTime ? parseFloat(savedTime) : 0;
 
-      // Restore persisted current song
+      // Saved current gaana wapas lao
       let restoredSong: any = null;
       try {
         const savedSong = localStorage.getItem("last_current_song");
@@ -95,10 +97,10 @@ export const playerActions = {
               : s.volume,
         };
 
-        // If store has no currentSong yet but we have one persisted, restore it
+        // Store me gaana nahi par saved hai - to wapas lao
         if (!s.currentSong && restoredSong) {
           nextState.currentSong = restoredSong;
-          // Seed queue with the restored song if queue is empty
+          // Queue khaali ho to isi gaane se shuru karo
           if (s.queue.length === 0) {
             nextState.queue = [restoredSong];
             nextState.lastQueueIndex = 0;
@@ -112,11 +114,14 @@ export const playerActions = {
     }
   },
 
-  // Alias for backward compatibility
+  // Purane code ke liye doosra naam
+  /** play() ka purana naam. */
   playSong: (song: any) =>
     queueActions.playWithRadio(normalizePlayerSong(song)),
+  /** Radio ke saath bajao. */
   playWithRadio: (song: any) =>
     queueActions.playWithRadio(normalizePlayerSong(song)),
+  /** Queue ka diya hua index bajao. */
   playFromQueue: (index: number) => {
     const { queue } = playerStore.state;
     if (index >= 0 && index < queue.length) {

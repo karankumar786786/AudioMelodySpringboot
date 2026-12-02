@@ -1,3 +1,4 @@
+/** User ke React Query hooks: profile, sessions, history. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { musicApi } from "@/lib/api";
@@ -6,6 +7,7 @@ import { useAppDispatch } from "@/store/hooks";
 import { updateSystemUser } from "@/store/slices/authSlice";
 import { queryKeys } from "./queryKeys";
 
+/** Profile. */
 export function useUserProfile() {
   return useQuery({
     queryKey: queryKeys.user.profile(),
@@ -17,6 +19,7 @@ export function useUserProfile() {
   });
 }
 
+/** Login devices. */
 export function useUserSessions() {
   return useQuery({
     queryKey: queryKeys.user.sessions(),
@@ -28,6 +31,7 @@ export function useUserSessions() {
   });
 }
 
+/** Session chalu hai ya nahi. */
 export function useSessionStatus() {
   return useQuery({
     queryKey: queryKeys.user.sessionStatus(),
@@ -38,6 +42,7 @@ export function useSessionStatus() {
   });
 }
 
+/** Suna hua history. */
 export function useUserListeningHistory(page = 1, size = 20) {
   return useQuery({
     queryKey: queryKeys.user.history(page, size),
@@ -49,6 +54,7 @@ export function useUserListeningHistory(page = 1, size = 20) {
   });
 }
 
+/** Search history. */
 export function useUserSearchHistory() {
   return useQuery({
     queryKey: queryKeys.user.searchHistory(),
@@ -68,6 +74,7 @@ export function useUserSearchHistory() {
   });
 }
 
+/** History me jodo. */
 export function useSaveSearchHistoryMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -82,6 +89,7 @@ export function useSaveSearchHistoryMutation() {
   });
 }
 
+/** History entry hatao. */
 export function useDeleteSearchHistoryMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -96,6 +104,7 @@ export function useDeleteSearchHistoryMutation() {
   });
 }
 
+/** Poori history saaf. */
 export function useClearSearchHistoryMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -115,6 +124,7 @@ export function useClearSearchHistoryMutation() {
   });
 }
 
+/** Profile update. */
 export function useUpdateProfileMutation() {
   const queryClient = useQueryClient();
   const dispatch = useAppDispatch();
@@ -143,6 +153,7 @@ export function useUpdateProfileMutation() {
   });
 }
 
+/** Ek device logout. */
 export function useRevokeSessionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -161,6 +172,7 @@ export function useRevokeSessionMutation() {
   });
 }
 
+/** Baaki devices logout. */
 export function useRevokeOtherSessionsMutation() {
   const queryClient = useQueryClient();
   return useMutation({

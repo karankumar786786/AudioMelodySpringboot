@@ -1,3 +1,4 @@
+/** Song / artist ki Wikipedia jaankari. */
 export interface SongInfoResult {
   song: {
     description: string | null;
@@ -11,6 +12,7 @@ export interface SongInfoResult {
   };
 }
 
+/** Wikipedia title ka summary (na mile = null). */
 async function fetchWikiSummary(title: string) {
   try {
     const res = await fetch(
@@ -27,6 +29,7 @@ async function fetchWikiSummary(title: string) {
   }
 }
 
+/** Wikipedia search ka pehla title. */
 async function searchWikiTitle(query: string): Promise<string | null> {
   try {
     const res = await fetch(
@@ -46,9 +49,10 @@ async function searchWikiTitle(query: string): Promise<string | null> {
   }
 }
 
+/** Pehle kuch vaakya rakho. */
 function truncateSentence(text: string, maxSentences = 3): string {
   if (!text) return "";
-  // Trim clean sentences
+  // Saaf vaakya tak kaato
   const sentences = text.match(/[^.!?]+[.!?]+/g);
   if (sentences && sentences.length > 0) {
     return sentences.slice(0, maxSentences).join(" ").trim();
@@ -57,9 +61,9 @@ function truncateSentence(text: string, maxSentences = 3): string {
 }
 
 /**
- * Fetches descriptive information about a song and artist using free Wikipedia / MediaWiki REST API.
- * @param songName - Name of the song
- * @param artistName - Name of the artist
+ * Gaane aur artist ki jaankari free Wikipedia / MediaWiki REST API se lao.
+ * @param songName - gaane ka naam
+ * @param artistName - artist ka naam
  */
 export async function getSongInfo(
   songName: string,
@@ -72,7 +76,7 @@ export async function getSongInfo(
     };
   }
 
-  // 1. Fetch Artist Info
+  // 1. Artist ki jaankari
   if (artistName.includes(",")) {
     artistName = artistName.split(",")[0];
   }
@@ -84,7 +88,7 @@ export async function getSongInfo(
     }
   }
 
-  // 2. Fetch Song Info
+  // 2. Gaane ki jaankari
   let songData = songName ? await fetchWikiSummary(`${songName} (song)`) : null;
   if (!songData && songName) {
     songData = await fetchWikiSummary(songName);

@@ -1,3 +1,4 @@
+/** Search: seedha Algolia + backend fallback, similar songs. */
 import { algoliasearch, type SearchClient } from "algoliasearch";
 import { request } from "./client";
 import type {
@@ -15,7 +16,7 @@ const ALGOLIA_INDEX_NAME = process.env.NEXT_PUBLIC_ALGOLIA_INDEX_NAME || "";
 let algoliaClientInstance: SearchClient | null = null;
 
 /**
- * Returns the cached algoliasearch SearchClient instance and indexName synchronously.
+ * Cache wala Algolia SearchClient aur index naam turant lautao.
  */
 export function getAlgoliaClient(): {
   client: SearchClient;
@@ -25,7 +26,7 @@ export function getAlgoliaClient(): {
     return null;
   }
 
-  // Guard against unconfigured placeholder strings
+  // Placeholder (set na hui) values se bachao
   if (
     ALGOLIA_APP_ID.includes("your_") ||
     ALGOLIA_APP_ID.includes("default_") ||
@@ -42,6 +43,7 @@ export function getAlgoliaClient(): {
   return { client: algoliaClientInstance, indexName: ALGOLIA_INDEX_NAME };
 }
 
+/** Algolia song hit -> Song. */
 export function mapSongHit(hit: any): Song {
   return {
     id: hit.objectID || hit.id,
@@ -75,6 +77,7 @@ export function mapSongHit(hit: any): Song {
   };
 }
 
+/** Algolia artist hit -> Artist. */
 function mapArtistHit(hit: any): Artist {
   return {
     id: hit.objectID || hit.id,
@@ -85,6 +88,7 @@ function mapArtistHit(hit: any): Artist {
   };
 }
 
+/** Algolia playlist hit -> admin ya user playlist. */
 function mapPlaylistHit(hit: any): {
   isUserPlaylist: boolean;
   playlist?: Playlist;
@@ -119,6 +123,7 @@ function mapPlaylistHit(hit: any): {
   };
 }
 
+/** Seedha Algolia search (har category alag query; fail ho to ek badi query). */
 export async function searchDirectAlgolia(
   query: string,
 ): Promise<UnifiedSearchResult | null> {
@@ -130,7 +135,7 @@ export async function searchDirectAlgolia(
 
   const { client, indexName } = algolia;
 
-  // 1. Primary: Multi-search category queries with typo tolerance
+  // 1. Pehle: har category ki alag query (typo tolerance)
   try {
     const response = await client.search({
       requests: [
@@ -179,10 +184,10 @@ export async function searchDirectAlgolia(
 
     return { songs, artists, playlists, userPlaylists };
   } catch {
-    // Continue to single query fallback
+    // Ek-query fallback pe chalo
   }
 
-  // 2. Fallback to single index query with larger hitsPerPage (100)
+  // 2. Fallback: ek query, 100 hits
   try {
     const singleRes = await client.searchSingleIndex({
       indexName,
@@ -231,9 +236,9 @@ export async function searchDirectAlgolia(
 }
 
 /**
- * Finds genuinely similar songs using Algolia based on genre, artist, and album matching.
- * Excludes the given song ID to prevent self-recommendation.
- * Resilient multi-tier strategy: matches genre + artist first, falls back gracefully.
+ * Algolia se genre, artist aur album ke hisaab se milte-julte gaane.
+ * Diya hua gaana khud list me nahi aata.
+ * Kai star: pehle genre + artist, phir dheere dheere dheela.
  */
 export async function getAlgoliaSimilarSongs(
   song: { id?: string; title?: string; artistName?: string; genre?: string | null; album?: string | null },
@@ -313,14 +318,14 @@ export async function getAlgoliaSimilarSongs(
           err?.message?.includes("NetworkError");
 
         if (isNetworkOrHostError) {
-          // Avoid spamming unreachable host attempts
+          // Na pahunchne wale host ko baar baar try mat karo
           algoliaIsAvailable = false;
           break;
         }
       }
     }
 
-    // Broad catalog fallback if fewer than 4 songs matched and Algolia host is reachable
+    // 4 se kam mile aur Algolia chal raha ho to bada catalog fallback
     if (algoliaIsAvailable && results.length < 4) {
       try {
         const res = await client.searchSingleIndex({
@@ -343,10 +348,10 @@ export async function getAlgoliaSimilarSongs(
     }
   }
 
-  // Graceful fallback: If Algolia didn't yield enough songs, query backend endpoints
+  // Algolia se kam mile to backend endpoints se
   if (results.length < limit) {
     try {
-      // 1. Try album tracks if current song has an album
+      // 1. Gaane ka album ho to album ke gaane
       if (song.album) {
         const albumTracks = await request<Song[]>(
           `/api/songs/album/${encodeURIComponent(song.album)}`,
@@ -362,7 +367,7 @@ export async function getAlgoliaSimilarSongs(
         }
       }
 
-      // 2. Try backend search endpoint with primary genre/artist
+      // 2. Backend search, pehle genre / artist se
       if (results.length < limit && (primaryGenre || primaryArtist)) {
         const searchQ = primaryGenre || primaryArtist;
         const searchRes = await request<UnifiedSearchResult>(
@@ -379,7 +384,7 @@ export async function getAlgoliaSimilarSongs(
         }
       }
 
-      // 3. Fallback to featured songs to ensure similar songs section is populated
+      // 3. Featured gaane - section khaali na rahe
       if (results.length < 4) {
         const featured = await request<Song[]>("/api/songs/featured").catch(
           () => [],
@@ -413,8 +418,8 @@ export const searchApi = {
       };
     }
 
-    // 1. PRIMARY: Direct Algolia search using Algolia Search Client
-    // Instant client-side search with typo tolerance; avoids unnecessary database load while typing.
+    // 1. PEHLE: seedha Algolia search
+    // Browser se tez search (typo tolerance); type karte waqt database pe bojh nahi.
     try {
       const direct = await searchDirectAlgolia(trimmed);
       if (direct !== null) {
@@ -427,7 +432,7 @@ export const searchApi = {
       );
     }
 
-    // 2. BACKEND FALLBACK: Only if direct Algolia is unreachable or credentials are missing
+    // 2. BACKEND FALLBACK: sirf jab Algolia na mile ya keys na hon
     try {
       const data = await request<UnifiedSearchResult>(
         `/api/search?q=${encodeURIComponent(trimmed)}`,

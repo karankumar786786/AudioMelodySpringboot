@@ -1,3 +1,4 @@
+/** API ke data types. */
 export interface Song {
   id: string;
   title: string;

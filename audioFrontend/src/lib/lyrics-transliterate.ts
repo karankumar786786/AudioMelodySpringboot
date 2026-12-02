@@ -1,15 +1,15 @@
 /**
- * Comprehensive Phonetic / Romanization Transliteration Engine
+ * Lyrics ko Roman (English akshar) me likhne wala engine (transliteration)
  * Supports:
- * - Korean (Hangul Syllables -> Revised Romanization of Korean)
- * - Japanese (Hiragana & Katakana -> Hepburn Romaji)
- * - Indic / Hindi (Devanagari -> Standard Phonetic Latin / IAST)
+ * - Korean (Hangul -> Revised Romanization)
+ * - Japanese (Hiragana / Katakana -> Hepburn Romaji)
+ * - Hindi (Devanagari -> Latin, IAST jaisa)
  */
 
 import { TranscriptionEntry, WordEntry } from "@/components/player/hooks/useLyrics";
 
 /* ========================================================================= */
-/* 1. KOREAN HANGUL -> ROMANIZATION                                          */
+/* 1. KOREAN HANGUL -> ROMAN                                          */
 /* ========================================================================= */
 const HANGUL_CHOSUNG = [
   "g", "kk", "n", "d", "tt", "r", "m", "b", "pp", "s",
@@ -27,9 +27,10 @@ const HANGUL_JONGSUNG = [
   "ss", "ng", "j", "ch", "k", "t", "p", "h",
 ];
 
+/** Ek Hangul akshar ko Roman me (shuru + beech + aakhri hissa). */
 function romanizeHangulChar(ch: string): string {
   const code = ch.charCodeAt(0);
-  // Standard Unicode Hangul Syllable range: 0xAC00 - 0xD7A3
+  // Unicode me Hangul syllables 0xAC00 se 0xD7A3 tak
   if (code < 0xac00 || code > 0xd7a3) return ch;
 
   const syllableIndex = code - 0xac00;
@@ -44,6 +45,7 @@ function romanizeHangulChar(ch: string): string {
   return cho + jung + jong;
 }
 
+/** Korean text Roman me. */
 function romanizeKorean(text: string): string {
   let result = "";
   for (let i = 0; i < text.length; i++) {
@@ -53,7 +55,7 @@ function romanizeKorean(text: string): string {
 }
 
 /* ========================================================================= */
-/* 2. JAPANESE KANA -> HEPBURN ROMAJI                                       */
+/* 2. JAPANESE KANA -> ROMAJI                                       */
 /* ========================================================================= */
 const KANA_MAP: Record<string, string> = {
   // Digraphs (Hiragana)
@@ -115,11 +117,12 @@ const KANA_MAP: Record<string, string> = {
   ー: "-",
 };
 
+/** Hiragana / Katakana ko Romaji me. */
 function romanizeJapaneseKana(text: string): string {
   let result = "";
   let i = 0;
   while (i < text.length) {
-    // Check 2-character digraphs first
+    // Pehle 2 akshar wale jode (digraph) check karo
     if (i < text.length - 1) {
       const pair = text.slice(i, i + 2);
       if (KANA_MAP[pair]) {
@@ -127,7 +130,7 @@ function romanizeJapaneseKana(text: string): string {
         i += 2;
         continue;
       }
-      // Handle sokuon (っ / ッ) small tsu
+      // Chhota tsu (っ / ッ) = agla vyanjan double
       if (text[i] === "っ" || text[i] === "ッ") {
         const nextChar = text[i + 1];
         const nextRomaji = KANA_MAP[nextChar] || "";
@@ -151,7 +154,7 @@ function romanizeJapaneseKana(text: string): string {
 }
 
 /* ========================================================================= */
-/* 3. DEVANAGARI (HINDI) -> PHONETIC LATIN                                  */
+/* 3. DEVANAGARI (HINDI) -> LATIN                                  */
 /* ========================================================================= */
 const DEVANAGARI_MAP: Record<string, string> = {
   अ: "a", आ: "aa", इ: "i", ई: "ee", उ: "u", ऊ: "oo", ऋ: "ri",
@@ -163,12 +166,13 @@ const DEVANAGARI_MAP: Record<string, string> = {
   प: "pa", फ: "pha", ब: "ba", भ: "bha", म: "ma",
   य: "ya", र: "ra", ल: "la", व: "va",
   श: "sha", ष: "sha", स: "sa", ह: "ha",
-  // Matras (Vowel signs)
+  // Matrayein (swar ke chinh)
   "ा": "aa", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo",
   "ृ": "ri", "े": "e", "ै": "ai", "ो": "o", "ौ": "au",
   "ं": "n", "ँ": "n", "ः": "h", "्": "",
 };
 
+/** Devanagari ko Latin me (matra / halant ke niyam ke saath). */
 function romanizeDevanagari(text: string): string {
   let result = "";
   for (let i = 0; i < text.length; i++) {
@@ -176,7 +180,7 @@ function romanizeDevanagari(text: string): string {
     const next = text[i + 1];
     if (DEVANAGARI_MAP[ch] !== undefined) {
       let rom = DEVANAGARI_MAP[ch];
-      // If consonant ending in 'a' and followed by a matra or virama, drop the inherent 'a'
+      // Vyanjan ke baad matra ya halant ho to uska apna 'a' hatao
       if (rom.endsWith("a") && next && DEVANAGARI_MAP[next] !== undefined && ["ा", "ि", "ी", "ु", "ू", "ृ", "े", "ै", "ो", "ौ", "्"].includes(next)) {
         rom = rom.slice(0, -1);
       }
@@ -189,11 +193,11 @@ function romanizeDevanagari(text: string): string {
 }
 
 /* ========================================================================= */
-/* DETECT & TRANSLITERATE MAIN EXPORTS                                      */
+/* PEHCHANO AUR BADLO - main exports                                      */
 /* ========================================================================= */
 
 /**
- * Checks if a string contains non-Latin scripts (CJK, Korean, Devanagari, etc.)
+ * Text me non-Latin lipi (CJK, Korean, Devanagari...) hai kya?
  */
 export function hasNonLatinCharacters(text: string): boolean {
   return /[\u0900-\u097F\u3040-\u30FF\u31F0-\u31FF\uAC00-\uD7AF\u4E00-\u9FFF]/.test(
@@ -202,7 +206,7 @@ export function hasNonLatinCharacters(text: string): boolean {
 }
 
 /**
- * Transliterates a raw string to phonetic Romanized text.
+ * Ek text ko Roman akshar me badlo.
  */
 export function transliterateText(text: string): string {
   if (!text) return "";
@@ -220,7 +224,7 @@ export function transliterateText(text: string): string {
 }
 
 /**
- * Transliterates an entire karaoke TranscriptionEntry (both transcript and individual words)
+ * Poori karaoke line (line aur har shabd) Roman me badlo
  */
 export function transliterateTranscription(
   entry: TranscriptionEntry,

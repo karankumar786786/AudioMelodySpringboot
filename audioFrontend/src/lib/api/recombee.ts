@@ -1,6 +1,8 @@
+/** Recommendations (Recombee, core API ke through) ki API. */
 import { request } from "./client";
 import type { Song } from "./types";
 
+/** Recombee item -> Song. */
 export function mapRecombeeHit(hit: any): Song {
   const vals = hit?.values || hit || {};
   return {
@@ -33,7 +35,7 @@ export function mapRecombeeHit(hit: any): Song {
 
 export const recombeeApi = {
   /**
-   * Recommend items directly to a user via Spring Boot coreEngine backend.
+   * User ke liye recommendations (core API ke through).
    */
   recommendItemsToUser: async (
     _targetUserId?: string,
@@ -52,7 +54,7 @@ export const recombeeApi = {
   },
 
   /**
-   * Recommend similar items via Spring Boot coreEngine backend with diversity and ranking.
+   * Milte-julte gaane (core API, variety + ranking ke saath).
    */
   recommendSimilarSongs: async (
     songId: string,
@@ -72,7 +74,7 @@ export const recombeeApi = {
   },
 
   /**
-   * Recommend radio songs based on a seed song via Spring Boot coreEngine backend.
+   * Seed gaane se radio ke gaane (core API).
    */
   recommendRadioSongs: async (
     seedSongId: string,

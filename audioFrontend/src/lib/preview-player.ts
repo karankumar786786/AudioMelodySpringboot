@@ -1,3 +1,4 @@
+/** Hover / click pe gaane ka chhota preview chalane wala manager. */
 import { Store } from "@tanstack/react-store";
 import { type Song } from "./api";
 import { store } from "@/store";
@@ -48,6 +49,7 @@ previewStore.setState = (
   }
 };
 
+/** Ek waqt me ek preview chalata hai (countdown, fade in / out, HLS). */
 class PreviewManager {
   private timer: NodeJS.Timeout | null = null;
   private audio: HTMLAudioElement | null = null;
@@ -57,13 +59,13 @@ class PreviewManager {
   private currentTargetSongId: string | null = null;
 
   /**
-   * Called when mouse enters the play button on a SongCard.
-   * Starts a 1-second countdown before playing the preview segment.
+   * SongCard ke play button pe mouse aaye tab call.
+   * Preview bajane se pehle 1 second ka countdown.
    */
   public startHoverCountdown(song: Song) {
     if (!song || !song.id) return;
     if (this.currentTargetSongId === song.id && previewStore.state.status !== "idle") {
-      return; // Already counting down or playing this song
+      return; // Isi gaane ka countdown / preview pehle se chal raha
     }
 
     this.stopPreview(true);
@@ -92,8 +94,8 @@ class PreviewManager {
   }
 
   /**
-   * Immediately plays or stops the preview of a song without any hover/countdown delay.
-   * Used for direct-click preview buttons in search, tables, and queues.
+   * Preview turant chalao / roko (hover countdown ke bina).
+   * Search, tables aur queue ke seedhe click wale preview buttons ke liye.
    */
   public togglePreview(song: Song) {
     if (!song || !song.id) return;
@@ -123,7 +125,7 @@ class PreviewManager {
   }
 
   /**
-   * Starts actual audio playback of the preview segment.
+   * Preview hissa sach me bajao.
    */
   private async playPreview(song: Song, startTime: number, endTime: number) {
     this.cleanupAudio();
@@ -156,6 +158,7 @@ class PreviewManager {
 
       const streamUrl = `${S3_BASE_URL}/${resolvedSongKey}/master.m3u8`;
 
+      /** Audio sach me shuru karo. */
       const startPlayback = () => {
         if (this.audio !== audio || this.currentTargetSongId !== song.id) return;
         
@@ -180,10 +183,10 @@ class PreviewManager {
               progress: 0,
             }));
 
-            // Fade in volume smoothly to 0.75
+            // Volume dheere dheere 0.75 tak
             this.fadeIn(audio, 0.75, 400);
 
-            // Time update listener to calculate progress and stop at endTime
+            // Time update: progress nikalo aur endTime pe roko
             const checkTime = () => {
               if (!this.audio || this.audio !== audio) return;
               const cur = audio.currentTime;
@@ -209,7 +212,7 @@ class PreviewManager {
           });
       };
 
-      // Native HLS (e.g. Safari)
+      // Browser ka apna HLS (jaise Safari)
       if (audio.canPlayType("application/vnd.apple.mpegurl")) {
         audio.src = streamUrl;
         audio.addEventListener("loadedmetadata", () => {
@@ -217,7 +220,7 @@ class PreviewManager {
         }, { once: true });
         audio.load();
       } else {
-        // HLS.js for Chromium / Firefox
+        // Chrome / Firefox ke liye HLS.js
         const HlsModule = await import("hls.js");
         const Hls = HlsModule.default;
 
@@ -256,7 +259,7 @@ class PreviewManager {
   }
 
   /**
-   * Stops any pending countdown or active preview playback.
+   * Countdown ya chal raha preview roko.
    */
   public stopPreview(immediate = false) {
     if (this.timer) {
@@ -297,7 +300,7 @@ class PreviewManager {
         progress: 0,
       }));
     } else {
-      // Smooth fade out over 250ms
+      // 250ms me dheere se band
       this.fadeOut(currentAudio, 250, () => {
         if (this.audio === currentAudio) {
           this.cleanupAudio();

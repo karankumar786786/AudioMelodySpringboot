@@ -1,9 +1,11 @@
+/** Playlists ke React Query hooks. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { musicApi } from "@/lib/api";
 import type { PlaylistPrivacy, UserPlaylist } from "@/lib/api/types";
 import { queryKeys } from "./queryKeys";
 
+/** Admin ki playlists. */
 export function useCuratedPlaylists(page = 1, size = 30) {
   return useQuery({
     queryKey: queryKeys.playlists.curated(page, size),
@@ -15,6 +17,7 @@ export function useCuratedPlaylists(page = 1, size = 30) {
   });
 }
 
+/** User ki playlists. */
 export function useUserPlaylists() {
   return useQuery({
     queryKey: queryKeys.playlists.userPlaylists(),
@@ -26,6 +29,7 @@ export function useUserPlaylists() {
   });
 }
 
+/** Ek playlist. */
 export function usePlaylist(id?: string) {
   return useQuery({
     queryKey: queryKeys.playlists.detail(id || ""),
@@ -39,6 +43,7 @@ export function usePlaylist(id?: string) {
   });
 }
 
+/** Playlist ke gaane. */
 export function usePlaylistSongs(id?: string, page = 1, size = 50) {
   return useQuery({
     queryKey: queryKeys.playlists.songs(id || "", page, size),
@@ -52,6 +57,7 @@ export function usePlaylistSongs(id?: string, page = 1, size = 50) {
   });
 }
 
+/** Share link se playlist. */
 export function useSharedPlaylist(token?: string) {
   return useQuery({
     queryKey: queryKeys.playlists.shared(token || ""),
@@ -65,6 +71,7 @@ export function useSharedPlaylist(token?: string) {
   });
 }
 
+/** Share link wali playlist ke gaane. */
 export function useSharedPlaylistSongs(token?: string, page = 1, size = 50) {
   return useQuery({
     queryKey: queryKeys.playlists.sharedSongs(token || "", page, size),
@@ -82,6 +89,7 @@ export function useSharedPlaylistSongs(token?: string, page = 1, size = 50) {
   });
 }
 
+/** Nayi playlist (list refresh). */
 export function useCreatePlaylistMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -107,6 +115,7 @@ export function useCreatePlaylistMutation() {
   });
 }
 
+/** Naam badlo. */
 export function useRenamePlaylistMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -129,6 +138,7 @@ export function useRenamePlaylistMutation() {
   });
 }
 
+/** Delete. */
 export function useDeletePlaylistMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -148,6 +158,7 @@ export function useDeletePlaylistMutation() {
   });
 }
 
+/** Gaana jodo. */
 export function useAddSongToPlaylistMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -176,6 +187,7 @@ export function useAddSongToPlaylistMutation() {
   });
 }
 
+/** Gaana hatao. */
 export function useRemoveSongFromPlaylistMutation() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -1,3 +1,4 @@
+/** Redux store: player, queue, auth, ui, preview slices. */
 import { configureStore } from "@reduxjs/toolkit";
 import { listenerMiddleware } from "./listenerMiddleware";
 import authReducer from "./slices/authSlice";

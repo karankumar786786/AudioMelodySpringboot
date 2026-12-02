@@ -1,3 +1,4 @@
+/** Lyrics ki API. */
 import { request } from "./client";
 
 export interface LyricsResponse {

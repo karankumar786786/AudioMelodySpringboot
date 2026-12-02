@@ -1,8 +1,10 @@
+/** Session / login aur favourites ke actions. */
 import { toast } from "sonner";
 import { musicApi } from "@/lib/api";
 import { playerStore } from "./index";
 
 export const sessionActions = {
+  /** Login hua: user state aur localStorage me save karo. */
   setSystemSession: (user: any) => {
     if (user) {
       if (typeof window !== "undefined") {
@@ -15,6 +17,7 @@ export const sessionActions = {
     }
   },
 
+  /** User ki info update. */
   updateSystemUser: (updatedUser: any) => {
     const existing = playerStore.state.systemUser || {};
     const merged = { ...existing, ...updatedUser };
@@ -27,6 +30,7 @@ export const sessionActions = {
     }));
   },
 
+  /** Logout: localStorage ki saved cheezein aur user / favourites / player state saaf. */
   clearSystemSession: () => {
     console.log(
       "[PlayerStore] clearSystemSession called - purging storage & state",
@@ -53,6 +57,7 @@ export const sessionActions = {
     }));
   },
 
+  /** Server se liked gaane. */
   fetchFavourites: async () => {
     const { systemUser } = playerStore.state;
     if (!systemUser?.id) return;
@@ -65,6 +70,7 @@ export const sessionActions = {
     }
   },
 
+  /** Like / unlike - API safal hone ke BAAD state badlo. */
   toggleFavourite: async (songId: string) => {
     const { systemUser, favourites } = playerStore.state;
     if (!systemUser?.id) return { success: false, isFavourite: false };
@@ -81,9 +87,9 @@ export const sessionActions = {
     } catch (err: any) {
       const status = err?.response?.status;
 
-      // Treat idempotent cases as success:
-      // 409 = already in favourites (add called but already exists)
-      // 404 = not in favourites (remove called but already gone)
+      // Ye cases safal hi maano (idempotent):
+      // 409 = pehle se favourite (add bola par pehle se tha)
+      // 404 = favourite nahi (remove bola par pehle hi hat chuka)
       if ((status === 409 && !isFav) || (status === 404 && isFav)) {
         console.warn(
           "[PlayerStore] Favourite already in desired state, ignoring:",
@@ -95,7 +101,7 @@ export const sessionActions = {
       }
     }
 
-    // Update favourites in state ONLY AFTER successful API call
+    // State me favourites SIRF API safal hone ke BAAD badlo
     const nextFavourites = new Set<string>(
       Array.from(playerStore.state.favourites).map((id) => String(id)),
     );
@@ -108,9 +114,11 @@ export const sessionActions = {
 
     return { success: true, isFavourite: !isFav };
   },
+  /** Login modal kholo. */
   openAuthModal: () => {
     playerStore.setState((s) => ({ ...s, isAuthModalOpen: true }));
   },
+  /** Login modal band. */
   closeAuthModal: () => {
     playerStore.setState((s) => ({ ...s, isAuthModalOpen: false }));
   },

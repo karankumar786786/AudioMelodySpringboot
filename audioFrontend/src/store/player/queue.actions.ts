@@ -1,3 +1,4 @@
+/** Queue ke actions: bajana, jodna, hatana, next / previous, radio, refill, dislike. */
 import { toast } from "sonner";
 import { musicApi } from "@/lib/api";
 import {
@@ -7,10 +8,12 @@ import {
 } from "@/lib/player-utils";
 import { playerStore } from "./index";
 
+/** Queue save (abhi band hai - kuch nahi karta). */
 const persistQueue = (_queue: PlayerSong[], _currentIndex: number) => {
-  // Queue persistence to localStorage is disabled
+  // Queue ko localStorage me save karna band hai
 };
 
+/** Same id wale duplicate hatao. */
 const dedupeBySongId = (songs: PlayerSong[]) => {
   const seen = new Set<string>();
   return songs.filter((song) => {
@@ -20,6 +23,7 @@ const dedupeBySongId = (songs: PlayerSong[]) => {
   });
 };
 
+/** Fisher-Yates shuffle (naya array). */
 function shuffleArray<T>(array: T[]): T[] {
   const arr = [...array];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -30,8 +34,8 @@ function shuffleArray<T>(array: T[]): T[] {
 }
 
 /**
- * Rolling window: keep at most `maxHistory` played songs behind current index.
- * Returns { trimmedQueue, adjustedIndex }.
+ * Rolling window: abhi ke index ke peeche zyada se zyada `maxHistory` bajaye gaane rakho.
+ * Output: { trimmedQueue, adjustedIndex }.
  */
 const MAX_HISTORY = 2;
 
@@ -39,7 +43,7 @@ function applyRollingWindow(
   queue: PlayerSong[],
   currentIndex: number,
 ): { trimmedQueue: PlayerSong[]; adjustedIndex: number } {
-  const historyCount = currentIndex; // songs before current index
+  const historyCount = currentIndex; // abhi ke index se pehle ke gaane
   if (historyCount <= MAX_HISTORY) {
     return { trimmedQueue: queue, adjustedIndex: currentIndex };
   }
@@ -55,6 +59,7 @@ function applyRollingWindow(
 let activeRefillPromise: Promise<PlayerSong[]> | null = null;
 
 export const queueActions = {
+  /** Poori queue badlo. */
   setQueue: (songs: PlayerSong[]) => {
     const nextQueue = dedupeBySongId(songs);
     const { isShuffle } = playerStore.state;
@@ -87,6 +92,7 @@ export const queueActions = {
     });
   },
 
+  /** List bajao (pehle se). */
   playAll: (songs: PlayerSong[], startPlaying = true) => {
     if (songs.length === 0) return;
     const nextQueue = dedupeBySongId(songs);
@@ -128,6 +134,7 @@ export const queueActions = {
     }
   },
 
+  /** List ke diye index se bajao. */
   playAllFrom: (
     songs: PlayerSong[],
     startIndex: number,
@@ -178,6 +185,7 @@ export const queueActions = {
     }
   },
 
+  /** Gaana bajao aur peeche se uske jaise gaane (radio) jodo. */
   playWithRadio: async (seedSong: PlayerSong) => {
     console.log(
       `[Queue] Starting Infinite Radio for song: "${seedSong.title}" (${seedSong.id})`,
@@ -190,7 +198,7 @@ export const queueActions = {
           : `${seedSong.id}-${Date.now()}-${Math.random().toString(36).substring(7)}`,
     };
 
-    // Instant UI feedback: set loading state and display initial song metadata
+    // UI turant: loading dikhao aur gaane ki info
     playerStore.setState((s) => {
       persistQueue([initialSong], 0);
       return {
@@ -211,7 +219,7 @@ export const queueActions = {
       };
     });
 
-    // Fallback hydration: only fetch from DB if missing songKey
+    // songKey na ho tabhi DB se poori jaankari lao
     let effectiveSong = initialSong;
     if (!seedSong.songKey && seedSong.id) {
       try {
@@ -253,18 +261,19 @@ export const queueActions = {
     const { playbackActions } = await import("@/store/player/playback.actions");
     playbackActions.play(effectiveSong);
 
-    // Proactively fetch first radio batch for upcoming queue buffer
+    // Pehle se radio ka pehla batch lao (aage ke liye)
     setTimeout(() => {
       queueActions.refillQueue(true, "Radio session initialized");
     }, 80);
   },
 
+  /** Gaane abhi wale ke baad jodo (duplicate / disliked chhod ke). */
   enqueue: (songs: PlayerSong[]) => {
     if (songs.length === 0) return;
 
     playerStore.setState((s) => {
       const dislikedSet = new Set(s.dislikedSongIds || []);
-      // Filter out disliked songs and immediate duplicate if the first enqueued song is identical to currentSong
+      // Disliked gaane hatao, aur pehla gaana abhi wala hi ho to wo bhi
       const filteredSongs = songs.filter((song, idx) => {
         if (dislikedSet.has(song.id)) return false;
         if (s.currentSong?.id && idx === 0 && song.id === s.currentSong?.id)
@@ -274,7 +283,7 @@ export const queueActions = {
 
       if (filteredSongs.length === 0) return s;
 
-      // Ensure each enqueued song has its own distinct unique queueId
+      // Har jode gaane ka apna alag queueId
       const preparedSongs: PlayerSong[] = filteredSongs.map((song) => ({
         ...song,
         queueId:
@@ -284,7 +293,7 @@ export const queueActions = {
             : `${song.id}-${Date.now()}-${Math.random().toString(36).substring(7)}`,
       }));
 
-      // Insert immediately after the current song so it is first in the upcoming queue
+      // Abhi wale ke turant baad daalo - aage ki queue me sabse pehle
       const insertIdx = Math.min(
         Math.max(0, s.lastQueueIndex + 1),
         s.queue.length,
@@ -313,7 +322,7 @@ export const queueActions = {
         `[Queue] Enqueued ${preparedSongs.length} songs at upcoming position ${insertIdx}. Total: ${nextQueue.length}`,
       );
 
-      // Fire background Recombee queue-add signals for each song
+      // Har gaane ka queue-add signal background me bhejo
       for (const song of preparedSongs) {
         musicApi.interactions.recordQueueAdd(song.id);
       }
@@ -328,9 +337,10 @@ export const queueActions = {
     });
   },
 
+  /** Gaana turant agla bajao. */
   playNext: (song: PlayerSong) => {
     playerStore.setState((s) => {
-      // If the song to play next is the exact same as the currently playing song, skip adding duplicate
+      // Agla bajane wala gaana abhi wala hi ho to duplicate mat jodo
       if (s.currentSong && s.currentSong.id === song.id) {
         console.log(
           `[Queue] "${song.title}" is already the playing song. Skipping duplicate playNext.`,
@@ -364,13 +374,13 @@ export const queueActions = {
         updatedQueue.length,
       );
 
-      // If the track immediately next at insertIdx is already this song, don't duplicate
+      // insertIdx pe pehle se yahi gaana ho to dobara nahi
       if (updatedQueue[insertIdx] && updatedQueue[insertIdx].id === song.id) {
         console.log(`[Queue] "${song.title}" is already next in queue.`);
         return s;
       }
 
-      // Remove any other instance of this song in upcoming queue so it cleanly moves to "play next"
+      // Aage ki queue me is gaane ki doosri copy hatao - saaf "play next" pe aaye
       const existingUpcomingIdx = updatedQueue.findIndex(
         (item, i) => i > s.lastQueueIndex && item.id === song.id,
       );
@@ -392,6 +402,7 @@ export const queueActions = {
     });
   },
 
+  /** Queue ka ye gaana bajao. */
   playQueueItem: (index: number) => {
     const { queue } = playerStore.state;
     if (index < 0 || index >= queue.length) return;
@@ -402,6 +413,7 @@ export const queueActions = {
     });
   },
 
+  /** Index se hatao. */
   removeFromQueue: (index: number) => {
     playerStore.setState((s) => {
       if (index < 0 || index >= s.queue.length) return s;
@@ -454,9 +466,10 @@ export const queueActions = {
     });
   },
 
+  /** Id se hatao (aage wale pehle). */
   removeSongFromQueue: (songId: string) => {
     const { queue, lastQueueIndex } = playerStore.state;
-    // Prefer removing from upcoming queue (after current song) first
+    // Pehle aage ki queue (abhi wale ke baad) se hatao
     let targetIdx = queue.findIndex(
       (s, i) => i > lastQueueIndex && s.id === songId,
     );
@@ -468,6 +481,7 @@ export const queueActions = {
     }
   },
 
+  /** Aage ke saare hatao. */
   clearUpcomingQueue: () => {
     playerStore.setState((s) => {
       if (s.queue.length === 0) return s;
@@ -502,6 +516,7 @@ export const queueActions = {
     });
   },
 
+  /** Gaana khiskao (abhi wale se pehle nahi). */
   moveQueueItem: (fromIndex: number, toIndex: number) => {
     playerStore.setState((s) => {
       if (
@@ -514,7 +529,7 @@ export const queueActions = {
         return s;
       }
 
-      // If reordering upcoming tracks, prevent moving before the currently playing song
+      // Aage ke gaane khiskate waqt abhi wale se pehle mat jaane do
       const minUpcomingIdx = Math.max(0, s.lastQueueIndex + 1);
       const safeFrom = fromIndex;
       const safeTo =
@@ -548,10 +563,11 @@ export const queueActions = {
   },
 
   /**
-   * Refills the queue with recommended or trending songs.
-   * Only considers UPCOMING songs (ahead of current index) when deduping,
-   * so previously played songs can cycle back as recommendations.
+   * Queue ko recommended ya trending gaano se bharo.
+   * Duplicate hatate waqt sirf AAGE ke gaane dekho,
+   * taaki pehle baje gaane recommendation me wapas aa sakein.
    */
+  /** Recommendations / trending se queue bharo. */
   refillQueue: async (
     isInit = false,
     reason = "Auto-refill",
@@ -676,7 +692,7 @@ export const queueActions = {
           } = playerStore.state;
           const dislikedSet = new Set(dislikedSongIds || []);
 
-          // 🔑 KEY FIX: Only exclude UPCOMING songs and disliked songs from dedup, not played ones.
+          // Zaroori: sirf AAGE ke aur disliked gaane hatao, baje hue nahi.
           const upcomingSongs = latestQueue.slice(latestIndex + 1);
           const existingIds = new Set(upcomingSongs.map((s) => s.id));
           if (activeSong?.id) existingIds.add(activeSong.id);
@@ -685,7 +701,7 @@ export const queueActions = {
             (s) => !existingIds.has(s.id) && !dislikedSet.has(s.id),
           );
 
-          // If all tracks were duplicates against upcoming, relax dedup to current song only (still excluding disliked)
+          // Sab duplicate nikle to sirf abhi wale gaane ko hatao (disliked phir bhi nahi)
           if (uniqueNewSongs.length === 0 && newSongs.length > 0) {
             uniqueNewSongs = newSongs.filter(
               (s) => s.id !== activeSong?.id && !dislikedSet.has(s.id),
@@ -722,7 +738,7 @@ export const queueActions = {
               };
             });
 
-            // If no song is loaded in player, set first song as current
+            // Player me koi gaana nahi to pehla gaana current
             const { currentSong: cur } = playerStore.state;
             if (!cur && uniqueNewSongs.length > 0) {
               console.log(
@@ -755,6 +771,7 @@ export const queueActions = {
     return activeRefillPromise;
   },
 
+  /** Poori queue khaali. */
   clearQueue: () => {
     console.log("[Queue] Clearing queue...");
     if (typeof window !== "undefined") {
@@ -773,6 +790,7 @@ export const queueActions = {
     }));
   },
 
+  /** Shuru me queue taiyar. */
   initQueue: async () => {
     const { queue, systemUser } = playerStore.state;
     if (queue.length === 0 && systemUser?.id) {
@@ -780,6 +798,7 @@ export const queueActions = {
     }
   },
 
+  /** Agla gaana: skip telemetry, repeat, refill, rolling window, radio seed. */
   next: (isExplicitSkip = true) => {
     const {
       queue,
@@ -791,7 +810,7 @@ export const queueActions = {
       radioSession,
     } = playerStore.state;
 
-    // Only record an explicit skip penalty (-1.0) if the user actively skipped before 75% completion
+    // Skip ki saza (-1.0) sirf tab jab user ne 75% se pehle khud skip kiya
     const listenRatio = duration > 0 ? currentTime / duration : 0;
     if (isExplicitSkip && currentSong?.id && listenRatio < 0.75) {
       console.log(
@@ -820,7 +839,7 @@ export const queueActions = {
       listenRatio >= 0.75 &&
       radioSession.isActive
     ) {
-      // Dynamic Radio Re-seeding: user finished/enjoyed this song, steer future radio refills around it!
+      // Radio ka seed badlo: user ne ye gaana poora suna - aage ka radio iske hisaab se
       playerStore.setState((s) => ({
         ...s,
         radioSession: {
@@ -835,7 +854,7 @@ export const queueActions = {
       `[Queue Next] Current Index: ${lastQueueIndex}, Queue Length: ${queue.length}, Repeat: ${repeatMode}`,
     );
 
-    // If queue is empty, attempt initial refill
+    // Queue khaali ho to bharne ki koshish
     if (queue.length === 0) {
       console.log("[Queue Next] Queue is empty. Triggering refill...");
       queueActions
@@ -856,7 +875,7 @@ export const queueActions = {
     const workingQueue = [...queue];
     const nextIdx = lastQueueIndex + 1;
 
-    // If repeatMode is not "one", remove any consecutive duplicate track matching the current song
+    // Repeat "one" nahi hai to abhi wale jaisa lagataar duplicate hatao
     if (repeatMode !== "one" && currentSong?.id) {
       while (
         nextIdx < workingQueue.length &&
@@ -869,7 +888,7 @@ export const queueActions = {
       }
     }
 
-    // Proactive background refill when within 2 songs of the end
+    // Aakhir se 2 gaane pehle background me queue bharo
     if (workingQueue.length - (nextIdx + 1) <= 2) {
       queueActions.refillQueue(
         false,
@@ -882,7 +901,7 @@ export const queueActions = {
         `[Queue Next] Advancing to song index ${nextIdx}: "${workingQueue[nextIdx].title}"`,
       );
 
-      // 🔑 Apply rolling window: trim played songs > MAX_HISTORY behind new index
+      // Rolling window: naye index ke peeche MAX_HISTORY se zyada baje gaane hatao
       const { trimmedQueue, adjustedIndex } = applyRollingWindow(
         workingQueue,
         nextIdx,
@@ -912,7 +931,7 @@ export const queueActions = {
       console.log(
         "[Queue Next] Reached end of queue. Awaiting recommendations/radio refill...",
       );
-      // If we weren't in radio mode, promote currentSong to seed the radio for infinite playback!
+      // Radio mode me nahi the to abhi wale gaane ko radio ka seed banao - gaane chalte rahein
       if (!playerStore.state.radioSession.isActive && currentSong?.id) {
         console.log(
           `📻 [Autoplay Promotion] Promoting "${currentSong.title}" as Radio Seed for infinite autoplay.`,
@@ -988,8 +1007,9 @@ export const queueActions = {
   },
 
   /**
-   * Moves back to the previous song in the queue.
+   * Queue me pichhle gaane pe jao.
    */
+  /** Pichhla gaana (3 second se zyada baja ho to shuru se). */
   previous: () => {
     const { queue, lastQueueIndex, currentTime } = playerStore.state;
 
@@ -997,7 +1017,7 @@ export const queueActions = {
       `[Queue Prev] Current Index: ${lastQueueIndex}, Time: ${currentTime.toFixed(1)}s`,
     );
 
-    // If more than 3 seconds played, restart the current track
+    // 3 second se zyada baja ho to abhi wala hi shuru se
     if (currentTime > 3) {
       console.log("[Queue Prev] >3s played. Restarting current track.");
       import("@/store/player/playback.actions").then(({ playbackActions }) =>
@@ -1024,10 +1044,11 @@ export const queueActions = {
   },
 
   /**
-   * Explicit negative feedback: hides/dislikes a song.
-   * Removes from queue, adds to disliked list, stops if currently playing,
-   * sends -1.0 rating to Recombee, and displays feedback toast.
+   * Saaf 'nahi pasand': gaana dislike / chhupao.
+   * Queue se hatao, disliked list me daalo, baj raha ho to agla,
+   * Recombee ko -1.0 rating aur chhota message (toast).
    */
+  /** Dislike: hatao, list me daalo, Recombee ko -1, message. */
   dislikeSong: (songId: string) => {
     if (!songId) return;
     const { currentSong } = playerStore.state;

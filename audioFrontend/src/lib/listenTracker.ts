@@ -1,19 +1,21 @@
 /**
- * Listening detail for one play of one track, sent with the play report so the admin
- * dashboard can show which parts of a song are played most, where people drop off or
- * seek, and how fast and smoothly each quality streams.
+ * Ek gaane ke ek play ki listening detail - play report ke saath jaati hai, taaki admin
+ * dashboard dikha sake ki gaane ke kaunse hisse sabse zyada sune gaye, log kahan chhodte ya
+ * seek karte hain, aur har quality kitni tez aur bina ruke chalti hai.
  *
- * Pure and clock-injected (tests drive it directly). The same file lives in
- * audioApp/src/service/player/listenTracker.ts and audioFrontend/src/lib/listenTracker.ts.
+ * Pure hai aur ghadi (clock) bahar se milti hai (tests seedha chala sakte hain). Yahi file
+ * audioApp/src/service/player/listenTracker.ts aur audioFrontend/src/lib/listenTracker.ts dono me hai.
  *
- * Feed it the player's status ticks with tick(positionMs, playing, buffering). Seeks are
- * detected from the play head moving differently from the wall clock, so callers don't
- * have to report them (seek() is there for when they can).
+ * Player ke status ticks tick(positionMs, playing, buffering) se do. Seeks apne aap pakde jaate hain:
+ * play position aur asli ghadi alag rate se badhein to seek hua - isliye caller ko
+ * batana zaroori nahi (seek() tab ke liye hai jab caller ko pata ho).
  */
 
+/** Server ke quality naam aur platform. */
 export type ServerQuality = "128kbps" | "240kbps" | "320kbps" | "auto";
 export type ListenPlatform = "ios" | "android" | "web";
 
+/** Server ko jaane wali listening detail. */
 export interface ListenDetail {
   ranges: [number, number][];
   exitMs: number;
@@ -28,13 +30,14 @@ export interface ListenDetail {
 
 export const MAX_RANGES = 200;
 export const MAX_SEEKS = 100;
-/** Play head and wall clock may drift this much between ticks before it counts as a seek. */
+/** Do ticks ke beech play position aur ghadi itna tak alag ho sakte hain - isse zyada = seek. */
 const SEEK_TOLERANCE_MS = 2500;
-/** A seek shorter than this is noise (tick jitter, a scrub that went nowhere). */
+/** Isse chhota seek shor hai (tick ka hilna, ya kahin na pahuncha scrub). */
 const MIN_SEEK_MS = 1500;
-/** Startup above this is a stuck load, not a measurement. */
+/** Isse lamba startup = atka hua load, asli naap nahi. */
 const MAX_STARTUP_MS = 60_000;
 
+/** Overlap hone wali [start, end] ranges ko jod do (sorted). */
 export function mergeRanges(ranges: [number, number][]): [number, number][] {
   const sorted = ranges
     .filter(([s, e]) => Number.isFinite(s) && Number.isFinite(e) && e > s)
@@ -52,6 +55,7 @@ export function mergeRanges(ranges: [number, number][]): [number, number][] {
   return out;
 }
 
+/** Ek play ki detail jama karne wali class (upar file header). */
 export class ListenTracker {
   private ranges: [number, number][] = [];
   private seeks: [number, number][] = [];
@@ -69,7 +73,7 @@ export class ListenTracker {
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** A new track was requested (load starts now). */
+  /** Naya gaana maanga gaya (load abhi shuru). */
   begin(
     opts: { quality?: ServerQuality; platform?: ListenPlatform } = {},
   ): void {
@@ -88,27 +92,29 @@ export class ListenTracker {
     this.active = true;
   }
 
+  /** Abhi kisi gaane ko track kar rahe hain? */
   get isActive(): boolean {
     return this.active;
   }
 
+  /** Quality badli (beech me) - note karo. */
   setQuality(quality: ServerQuality | undefined): void {
     this.quality = quality;
   }
 
-  /** One status update from the player. */
+  /** Player ka ek status update. */
   tick(positionMs: number, playing: boolean, buffering: boolean): void {
     if (!this.active || !Number.isFinite(positionMs) || positionMs < 0) return;
     const t = this.now();
 
-    // Startup: from begin() to the first tick where audio plays without buffering.
-    // Over a minute is a load that waited on the user, not a measurement (-1: not sent).
+    // Startup: begin() se pehle tick tak jahan awaaz bina buffering ke baje.
+    // Minute se zyada = user ka intezaar tha, naap nahi (-1: nahi bhejte).
     if (this.startupMs === undefined && playing && !buffering) {
       const ms = t - this.startedAt;
       this.startupMs = ms <= MAX_STARTUP_MS ? ms : -1;
     }
 
-    // Stalls after playback started: buffering while the user wants it to play.
+    // Shuru hone ke baad ruk-ruk (stalls): user chalana chahta hai par buffering ho rahi hai.
     const started = this.startupMs !== undefined;
     if (started && playing && buffering) {
       if (this.stallStartedAt === null) {
@@ -142,7 +148,7 @@ export class ListenTracker {
     this.lastAt = t;
   }
 
-  /** The user seeked (when the caller knows; tick() also detects it). */
+  /** User ne seek kiya (caller ko pata ho to; tick() bhi khud pakad leta hai). */
   seek(fromMs: number, toMs: number): void {
     if (!this.active) return;
     if (Math.abs(toMs - fromMs) < MIN_SEEK_MS) return;
@@ -152,7 +158,7 @@ export class ListenTracker {
     this.lastAt = this.now();
   }
 
-  /** The listen is over; returns the detail and stops tracking until the next begin(). */
+  /** Listen khatam; detail lautao aur agle begin() tak tracking band. */
   finish(exitMs: number, skipped: boolean): ListenDetail | null {
     if (!this.active) return null;
     if (
@@ -194,6 +200,7 @@ export class ListenTracker {
     };
   }
 
+  /** Seek note karo (limit tak) aur nayi range wahan se shuru. */
   private recordSeek(fromMs: number, toMs: number): void {
     this.close();
     if (this.seeks.length < MAX_SEEKS)
@@ -201,6 +208,7 @@ export class ListenTracker {
     this.open = [Math.max(0, toMs), Math.max(0, toMs)];
   }
 
+  /** Chal rahi suni-hui range band karke list me daalo (khaali ho to nahi). */
   private close(): void {
     if (this.open) {
       if (this.open[1] > this.open[0] && this.ranges.length < MAX_RANGES * 2)
