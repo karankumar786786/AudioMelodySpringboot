@@ -1,3 +1,4 @@
+/** Device ka id (har install ka apna) - login sessions aur refresh token ke liye. */
 import { Device } from "@/storage/Device";
 import { type Device as DeviceType } from "@/types/Device";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
@@ -7,6 +8,7 @@ const initialState: DeviceType = {
     deviceId: "",
 };
 
+/** SecureStore se device id lao (na ho to naya banao). */
 export const loadDevice = createAsyncThunk(
     "device/getDeviceId",
     async () => {
@@ -15,6 +17,7 @@ export const loadDevice = createAsyncThunk(
     }
 )
 
+/** Device slice. */
 export const deviceSlice = createSlice({
     name: "device",
     initialState,

@@ -1,3 +1,4 @@
+/** "Jump back in" card - haal me suna gaana dobara chalane ke liye. */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -7,6 +8,7 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { colors, radius, shadows, spacing } from "@/theme";
 
+/** Props. */
 interface JumpBackInCardProps {
   song: Song;
   isActive?: boolean;
@@ -14,6 +16,7 @@ interface JumpBackInCardProps {
   onPress: () => void;
 }
 
+/** Card component. */
 export function JumpBackInCard({
   song,
   isActive = false,
@@ -26,6 +29,8 @@ export function JumpBackInCard({
     focus: "auto",
     aspectRatio: "1-1",
   });
+
+  /** Dabane par light haptic, phir onPress. */
 
   const handlePress = () => {
     hapticFeedback.light();

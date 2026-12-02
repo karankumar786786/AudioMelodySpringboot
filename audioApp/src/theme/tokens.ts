@@ -1,10 +1,10 @@
 /**
- * AudioMelody Design System Tokens
- * Standardized palette, typography, spacing, and radius scales.
+ * AudioMelody design system ke "tokens": rang, typography, spacing aur radius ki fixed values.
+ * Har screen inhi ko use kare to poora app ek jaisa dikhta hai.
  */
 
 export const colors = {
-  // Backdrops & Surfaces
+  // Background aur surfaces
   background: "#000000",
   surface: "#121212",
   surfaceElevated: "#181818",
@@ -12,32 +12,32 @@ export const colors = {
   cardHover: "#222222",
   cardHighlight: "#282828",
 
-  // Glass & Overlays
+  // Glass aur overlays
   glass: "rgba(24, 24, 24, 0.75)",
   glassBorder: "rgba(255, 255, 255, 0.08)",
   glassBorderHover: "rgba(255, 255, 255, 0.16)",
   overlay: "rgba(0, 0, 0, 0.6)",
   modalBackdrop: "rgba(0, 0, 0, 0.8)",
 
-  // Brand & Accents
+  // Brand aur accent rang
   primary: "#1DB954",
   primaryGlow: "rgba(29, 185, 84, 0.25)",
   primaryHover: "#1ED760",
   like: "#FF3B30",
   likeGlow: "rgba(255, 59, 48, 0.25)",
 
-  // Typography
+  // Text ke rang
   textPrimary: "#FFFFFF",
   textSecondary: "#A1A1AA",
   textMuted: "#71717A",
   textDisabled: "#3F3F46",
 
-  // Borders & Dividers
+  // Borders aur dividers
   borderSubtle: "rgba(255, 255, 255, 0.08)",
   borderMedium: "rgba(255, 255, 255, 0.14)",
   divider: "rgba(255, 255, 255, 0.06)",
 
-  // Status
+  // Status (success / error / warning)
   error: "#EF4444",
   warning: "#F59E0B",
   success: "#10B981",

@@ -1,3 +1,4 @@
+/** Liked Songs screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
 
 export const favouriteStyles = StyleSheet.create({

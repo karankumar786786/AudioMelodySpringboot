@@ -1,3 +1,4 @@
+/** Lyrics screen ke StyleSheet styles. */
 import { StyleSheet, Dimensions } from "react-native";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -53,7 +54,7 @@ export const lyricsStyles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 0,
   },
-  // Inactive lines recede; the active line is prominent pure white with bold presence
+  // Baaki lines dheemi; abhi wali line saaf safed aur bold
   lyricLineText: {
     color: "rgba(255, 255, 255, 0.32)",
     fontSize: 27,
@@ -99,7 +100,7 @@ export const lyricsStyles = StyleSheet.create({
     textAlign: "center",
   },
 
-  // Floating Sync Pill Button
+  // Tairta 'sync' button
   floatingSyncBtn: {
     position: "absolute",
     bottom: 20,
@@ -115,7 +116,7 @@ export const lyricsStyles = StyleSheet.create({
   },
   floatingSyncText: { color: "#000000", fontSize: 13, fontWeight: "800" },
 
-  // Full-width Bottom Playback Dock
+  // Neeche poori chaudai ka playback dock
   playbackDock: {
     width: "100%",
     paddingTop: 14,

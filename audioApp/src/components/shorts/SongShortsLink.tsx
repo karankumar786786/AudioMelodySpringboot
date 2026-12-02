@@ -1,3 +1,4 @@
+/** Song screen ki "Shorts with this song" line. */
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -7,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { shortMediaUrl, shortsService } from "@/service/shortsService";
 import { hapticFeedback } from "@/utils/haptics";
 
-/** "Shorts with this song" row on the song screen; hidden when no short uses the song. */
+/** Song screen pe "is gaane wale Shorts" ki line; koi short na ho to chhupi. */
 export function SongShortsLink({ songId }: { songId?: string }) {
   const router = useRouter();
   const { data } = useQuery({

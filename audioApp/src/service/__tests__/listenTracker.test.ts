@@ -1,3 +1,4 @@
+/** ListenTracker ke tests: suni hui ranges, seek pakadna, startup aur stalls. */
 import { ListenTracker, mergeRanges } from "../player/listenTracker";
 
 function clock(start = 1_000_000) {
@@ -5,7 +6,7 @@ function clock(start = 1_000_000) {
   return { now: () => t, advance: (ms: number) => (t += ms) };
 }
 
-/** Plays from `from` to `to` in 500 ms ticks with the wall clock in step. */
+/** `from` se `to` tak 500 ms ke ticks me bajao, ghadi bhi saath saath chale. */
 function play(tracker: ListenTracker, c: ReturnType<typeof clock>, from: number, to: number) {
   for (let pos = from; pos <= to; pos += 500) {
     tracker.tick(pos, true, false);

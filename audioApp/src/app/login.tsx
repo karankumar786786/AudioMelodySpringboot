@@ -1,3 +1,4 @@
+/** Login screen (email + password -> OTP). */
 import  { useState } from "react";
 import {
   View,
@@ -22,6 +23,7 @@ import { loginStyles as styles } from "@/styles";
 
 
 
+/** Login screen component. */
 export default function LoginScreen() {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
@@ -44,6 +46,7 @@ export default function LoginScreen() {
     },
   });
 
+  /** Login karo; tempToken save karke OTP screen pe jao. Error = message. */
   function handleLogin() {
     const trimmed = email.trim();
     if (!trimmed) {

@@ -1,9 +1,10 @@
+/** Song screen ke loading / "not found" states. */
 import { Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { songStyles as styles } from "@/styles";
 
-/** Full-screen spinner while the song is being fetched. */
+/** Gaana aa raha ho tab poori screen ka spinner. */
 export function SongScreenLoading() {
   return (
     <SafeAreaView style={styles.centerContainer}>
@@ -13,7 +14,7 @@ export function SongScreenLoading() {
   );
 }
 
-/** Full-screen "Song Not Found" state with a back button. */
+/** Poori screen "Song Not Found" + back button. */
 export function SongScreenError({ error, onBack }: { error: unknown; onBack: () => void }) {
   return (
     <SafeAreaView style={styles.centerContainer}>

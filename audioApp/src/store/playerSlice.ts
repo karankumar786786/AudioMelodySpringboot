@@ -1,3 +1,7 @@
+/**
+ * Player ki state (Redux): abhi ka gaana, play / pause, time, volume, quality, sleep timer...
+ * Asli audio audioPlayerService bajata hai; ye slice sirf UI ke liye haalat rakhta hai.
+ */
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { PlayerSong, PlayerState, PlaybackMode, VideoQuality, AudioQuality } from "@/types";
 import { stringToSolidDarkColor } from "@/utils/colorUtils";
@@ -23,10 +27,12 @@ const initialState: PlayerState = {
   playbackMode: "audio",
 };
 
+/** Player slice. Zyadatar reducers "set*" hain - bas wo value state me likh dete hain. */
 export const playerSlice = createSlice({
   name: "player",
   initialState,
   reducers: {
+    /** Naya gaana set karo (aur uski duration / time reset). */
     setCurrentSong: (state, action: PayloadAction<PlayerSong | null>) => {
       state.currentSong = action.payload;
       state.currentTime = 0;
@@ -44,6 +50,7 @@ export const playerSlice = createSlice({
     setIsPlaying: (state, action: PayloadAction<boolean>) => {
       state.isPlaying = action.payload;
     },
+    /** Play / pause ulta karo. */
     togglePlay: (state) => {
       state.isPlaying = !state.isPlaying;
     },
@@ -89,6 +96,7 @@ export const playerSlice = createSlice({
     setPlaybackMode: (state, action: PayloadAction<PlaybackMode>) => {
       state.playbackMode = action.payload;
     },
+    /** Sab default pe (crossfade chhod ke). */
     resetPlayer: (state) => {
       state.currentSong = null;
       state.isPlaying = false;
@@ -102,7 +110,7 @@ export const playerSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder.addCase(clearAuthToken.fulfilled, (state) => {
-      // Crossfade is a device preference (kept in PlayerStore), not account state.
+      // Crossfade device ki setting hai (PlayerStore me), account ki nahi - isliye logout pe bhi rehti hai.
       return { ...initialState, crossfadeSeconds: state.crossfadeSeconds };
     });
   },

@@ -1,8 +1,10 @@
+/** Player status se kaam ki baatein nikalne wale pure helpers (test karna aasaan). */
 import { AudioStatus } from "expo-audio";
 
+/** Lock screen ke commands. */
 export type RemoteCommand = "nextTrack" | "previousTrack" | "skipForward" | "skipBackward";
 
-/** Pure: the lock-screen remote command carried by a status update, if any. */
+/** Pure: status update me lock screen ka command (next / previous / +-10s), ho to. */
 export function getRemoteCommand(status: AudioStatus): RemoteCommand | null {
   const cmd = (status as any)?.remoteCommand;
   return cmd === "nextTrack" ||
@@ -13,12 +15,12 @@ export function getRemoteCommand(status: AudioStatus): RemoteCommand | null {
     : null;
 }
 
-/** Pure: a finite, non-NaN number or null. */
+/** Pure: sahi number (NaN / Infinity nahi), warna null. */
 export function finiteOrNull(value: unknown): number | null {
   return typeof value === "number" && !isNaN(value) ? value : null;
 }
 
-/** Pure: the status duration when known (> 0), else the fallback (e.g. catalogue duration). */
+/** Pure: status me duration pata ho (> 0) to wahi, warna fallback (jaise catalog wali duration). */
 export function resolveDuration(status: AudioStatus, fallback: number): number {
   return typeof status.duration === "number" && status.duration > 0
     ? status.duration
@@ -26,8 +28,8 @@ export function resolveDuration(status: AudioStatus, fallback: number): number {
 }
 
 /**
- * Pure: true when the update reports the track finishing at (or within 2s of) its end,
- * as opposed to a spurious didJustFinish after a seek or source swap.
+ * Pure: true jab gaana sach me aakhir pe (ya aakhri 2 second me) khatam hua,
+ * na ki seek ya gaana badalne ke baad aaya galat didJustFinish.
  */
 export function isNaturalTrackEnd(status: AudioStatus): boolean {
   return (
@@ -39,9 +41,9 @@ export function isNaturalTrackEnd(status: AudioStatus): boolean {
 }
 
 /**
- * Pure: whether the UI should show the loading spinner.
- * A paused song is never loading. While playing, only show it on initial load
- * (!isLoaded) or real buffer starvation (buffer within 0.8s of the play head).
+ * Pure: UI pe loading spinner dikhana hai ya nahi.
+ * Pause gaana kabhi "loading" nahi. Bajte waqt sirf shuru ke load pe (!isLoaded)
+ * ya sach me buffer khatam hone par (buffer play position se 0.8s ke andar).
  */
 export function shouldShowLoading(params: {
   isLoaded: boolean;
@@ -60,9 +62,9 @@ export function shouldShowLoading(params: {
 }
 
 /**
- * Pure: next buffered-seconds estimate. Uses the native buffered position when the
- * platform reports one; otherwise grows an estimate ahead of the play head.
- * Returns null when there is nothing to report (no native value, unknown duration).
+ * Pure: kitna buffer hua, uska agla andaza. Platform native buffered position de to
+ * wahi; warna play position se aage badhta andaza.
+ * Batane ko kuch na ho (native value nahi, duration pata nahi) to null.
  */
 export function estimateBufferedSeconds(params: {
   nativeBuffered: unknown;

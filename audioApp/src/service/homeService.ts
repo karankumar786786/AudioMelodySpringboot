@@ -1,6 +1,8 @@
+/** Home screen ka data: recommendations, featured, trending, artists, playlists, discover. */
 import { api } from "./baseApi";
 import { Song, Artist, Playlist, PaginatedResponse } from "@/types";
 
+/** Home service ke functions. */
 export interface HomeService {
   getFeaturedSongs(): Promise<Song[]>;
   getTrendingSongs(limit?: number, window?: string, genre?: string, language?: string): Promise<Song[]>;
@@ -12,6 +14,7 @@ export interface HomeService {
 }
 
 export const homeService: HomeService = {
+  /** User ke liye recommendations (Recombee). Fail = [] - home phir bhi dikhe. */
   async getPersonalizedRecommendations(count = 10): Promise<Song[]> {
     try {
       const response = await api.get<Song[]>("/recommendations/user", {
@@ -23,11 +26,13 @@ export const homeService: HomeService = {
       return [];
     }
   },
+  /** Admin ke chune "featured" gaane. */
   async getFeaturedSongs(): Promise<Song[]> {
     const response = await api.get<Song[]>("/songs/featured");
     return Array.isArray(response.data) ? response.data : [];
   },
 
+  /** Trending gaane (window jaise "7d", genre / language filter optional). Fail = []. */
   async getTrendingSongs(limit = 12, window = "7d", genre?: string, language?: string): Promise<Song[]> {
     try {
       const queryParams: Record<string, any> = { limit, window };
@@ -41,6 +46,7 @@ export const homeService: HomeService = {
     }
   },
 
+  /** Artists ki list, pages me. */
   async getTopArtists(page = 0, size = 15): Promise<PaginatedResponse<Artist>> {
     const response = await api.get<PaginatedResponse<Artist>>(
       `/artists?page=${page}&size=${size}`,
@@ -48,6 +54,7 @@ export const homeService: HomeService = {
     return response.data;
   },
 
+  /** Playlists ki list, pages me. */
   async getFeaturedPlaylists(
     page = 0,
     size = 15,
@@ -58,6 +65,7 @@ export const homeService: HomeService = {
     return response.data;
   },
 
+  /** Naye gaane (discover), pages me. */
   async getDiscoverFeed(
     page = 0,
     size = 15,
@@ -68,6 +76,7 @@ export const homeService: HomeService = {
     return response.data;
   },
 
+  /** Ek gaana id se. */
   async getSongById(id: string): Promise<Song> {
     const response = await api.get<Song>(`/songs/${id}`);
     return response.data;

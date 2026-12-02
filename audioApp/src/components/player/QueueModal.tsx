@@ -1,3 +1,4 @@
+/** Queue sheet: abhi baj raha + aage ke gaane; swipe se badi / chhoti / band. */
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
@@ -28,6 +29,7 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+/** Props. */
 interface QueueModalProps {
   visible: boolean;
   onClose: () => void;
@@ -35,21 +37,22 @@ interface QueueModalProps {
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-// Shared with the home screen
+// Home screen ke saath share
 const SIDE = 18;
 
-// Sheet heights: opens collapsed, swipe up to expand
+// Sheet ki heights: chhoti khulti hai, upar swipe se badi
 const COLLAPSED_H = SCREEN_HEIGHT * 0.6;
 const EXPANDED_H = SCREEN_HEIGHT * 0.92;
-const MIN_DRAG_H = SCREEN_HEIGHT * 0.4; // how far it can be dragged down before release
-const CLOSE_THRESHOLD = 80; // px below collapsed height that dismisses on release
+const MIN_DRAG_H = SCREEN_HEIGHT * 0.4; // chhodne se pehle kitna neeche khinch sakte hain
+const CLOSE_THRESHOLD = 80; // chhoti height se itne px neeche chhodo to band
 const FLING_VELOCITY = 500;
 
+/** Value ko min aur max ke beech rakho. */
 const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, v));
 
 /**
- * Pulsing skeleton row matching Queue track item structure
+ * Queue row jaisi dhadakti skeleton row
  */
 function QueueSkeletonRow({ opacityAnim }: { opacityAnim: Animated.Value }) {
   return (
@@ -66,7 +69,7 @@ function QueueSkeletonRow({ opacityAnim }: { opacityAnim: Animated.Value }) {
 }
 
 /**
- * Full skeleton state shown when the upcoming queue is empty and tracks are actively being curated
+ * Aage ki queue khaali ho aur gaane chune ja rahe hon tab poora skeleton
  */
 function QueueSkeletonView() {
   const opacityAnim = useRef(new Animated.Value(0.3)).current;
@@ -104,7 +107,7 @@ function QueueSkeletonView() {
 }
 
 /**
- * Footer loader shown when more tracks are being appended to an existing queue
+ * Queue me aur gaane jud rahe hon tab neeche loader
  */
 function QueueFooterLoading() {
   const opacityAnim = useRef(new Animated.Value(0.3)).current;
@@ -140,6 +143,7 @@ function QueueFooterLoading() {
   );
 }
 
+/** Queue modal component. */
 export function QueueModal({ visible, onClose }: QueueModalProps) {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
@@ -156,12 +160,12 @@ export function QueueModal({ visible, onClose }: QueueModalProps) {
 
   const isQueueBusy = isRefilling || Boolean(isQueueLoading);
 
-  // ---- Expandable sheet ----
+  // ---- Badhne wali sheet ----
   const sheetHeight = useRef(new Animated.Value(COLLAPSED_H)).current;
-  const settledHeight = useRef(COLLAPSED_H); // height the sheet last snapped to
+  const settledHeight = useRef(COLLAPSED_H); // sheet aakhri baar kis height pe ruki
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Always reopen collapsed
+  // Hamesha chhoti khule
   useEffect(() => {
     if (visible) {
       sheetHeight.setValue(COLLAPSED_H);
@@ -170,6 +174,7 @@ export function QueueModal({ visible, onClose }: QueueModalProps) {
     }
   }, [visible, sheetHeight]);
 
+  /** Sheet ko badi ya chhoti height pe animate karo. */
   const snapTo = (expand: boolean) => {
     hapticFeedback.selection();
     const target = expand ? EXPANDED_H : COLLAPSED_H;
@@ -177,7 +182,7 @@ export function QueueModal({ visible, onClose }: QueueModalProps) {
     setIsExpanded(expand);
     Animated.spring(sheetHeight, {
       toValue: target,
-      useNativeDriver: false, // height is a layout prop
+      useNativeDriver: false, // height layout prop hai (native driver nahi chalega)
       bounciness: 0,
       speed: 16,
     }).start();
@@ -187,7 +192,7 @@ export function QueueModal({ visible, onClose }: QueueModalProps) {
     runOnJS: true,
     activeOffsetY: [-10, 10],
     onUpdate: (e) => {
-      // Dragging up (negative translationY) grows the sheet
+      // Upar khinchne (negative translationY) se sheet badhti hai
       const next = clamp(settledHeight.current - e.translationY, MIN_DRAG_H, EXPANDED_H);
       sheetHeight.setValue(next);
     },
@@ -199,12 +204,12 @@ export function QueueModal({ visible, onClose }: QueueModalProps) {
         EXPANDED_H
       );
 
-      // Fast flick up: expand
+      // Tez upar flick: badi karo
       if (velocityY < -FLING_VELOCITY) {
         snapTo(true);
         return;
       }
-      // Fast flick down: collapse if expanded, otherwise dismiss
+      // Tez neeche flick: badi ho to chhoti, warna band
       if (velocityY > FLING_VELOCITY) {
         if (settledHeight.current === EXPANDED_H) {
           snapTo(false);
@@ -213,7 +218,7 @@ export function QueueModal({ visible, onClose }: QueueModalProps) {
         }
         return;
       }
-      // Slow release: decide by where it was let go
+      // Dheere chhoda: kahan chhoda us hisaab se faisla
       if (releasedAt > (COLLAPSED_H + EXPANDED_H) / 2) {
         snapTo(true);
       } else if (releasedAt < COLLAPSED_H - CLOSE_THRESHOLD) {
@@ -224,22 +229,26 @@ export function QueueModal({ visible, onClose }: QueueModalProps) {
     },
   });
 
+  /** Queue ka gaana bajao. */
   const handlePlaySong = (song: Song | PlayerSong) => {
     hapticFeedback.light();
     (dispatch as any)(playSong(song, queue));
   };
 
+  /** Gaana queue se hatao (telemetry ke saath). */
   const handleRemove = (songId: string) => {
     hapticFeedback.light();
     interactionService.recordQueueRemove(songId);
     dispatch(removeSongFromQueue(songId));
   };
 
+  /** Aage ke saare gaane hatao. */
   const handleClearUpcoming = () => {
     hapticFeedback.medium();
     dispatch(clearUpcomingQueue());
   };
 
+  /** Milte-julte gaano se queue bharo. */
   const handleAutoQueue = () => {
     hapticFeedback.medium();
     (dispatch as any)(refillQueue(true));
@@ -252,7 +261,7 @@ export function QueueModal({ visible, onClose }: QueueModalProps) {
       transparent
       onRequestClose={onClose}
     >
-      {/* Gestures inside a Modal need their own root view (required on Android) */}
+      {/* Modal ke andar gestures ko apna root view chahiye (Android pe zaroori) */}
       <GestureHandlerRootView style={styles.backdrop}>
         <TouchableOpacity
           style={styles.backdropDismiss}
@@ -269,10 +278,10 @@ export function QueueModal({ visible, onClose }: QueueModalProps) {
             },
           ]}
         >
-          {/* Swipe zone: handle, header and now playing. The list below keeps its own scrolling. */}
+          {/* Swipe ki jagah: handle, header aur now playing. Neeche ki list apna scroll khud karti hai. */}
           <GestureDetector gesture={panGesture}>
             <View collapsable={false}>
-              {/* Handle (tap to toggle) */}
+              {/* Handle (tap se chhoti / badi) */}
               <TouchableOpacity
                 style={styles.handleArea}
                 activeOpacity={0.7}
@@ -497,7 +506,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
 
-  // The one inverted moment: white card, black text (like the active pill)
+  // Ek ulta rang wala hissa: safed card, kaala text (active pill jaisa)
   songRowActive: {
     flexDirection: "row",
     alignItems: "center",
@@ -571,7 +580,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  // Skeleton loading states
+  // Skeleton loading
   skeletonContainer: {
     paddingTop: 4,
   },
@@ -635,7 +644,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
 
-  // Footer loading when appending tracks
+  // Gaane judte waqt neeche loading
   footerLoadingWrapper: {
     paddingTop: 12,
   },

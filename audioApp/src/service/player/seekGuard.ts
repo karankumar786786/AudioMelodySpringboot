@@ -1,12 +1,13 @@
-/** Native time within this many seconds of the seek target counts as "arrived". */
+/** Seek guard: seek ke beech seek bar ko idhar-udhar kudne se bachana. */
+/** Native time seek target se itne second ke andar ho to "pahunch gaya" maano. */
 const SEEK_ARRIVAL_TOLERANCE_SECONDS = 2.5;
-/** After seekTo() resolves, accept native time anyway once this much time has passed. */
+/** seekTo() poora hone ke baad itna time beet jaaye to native time maan hi lo. */
 const SEEK_SETTLE_MS = 400;
-/** Give up guarding a seek that never resolves after this long. */
+/** Itni der me seek poora na ho to guard chhod do. */
 const SEEK_GUARD_TIMEOUT_MS = 1500;
 
 /**
- * Pure: decides whether a seek is finished, given the native position reported now.
+ * Pure: native position dekh ke batao ki seek poora hua ya nahi.
  */
 export function isSeekSettled(params: {
   reportedTime: number;
@@ -22,8 +23,8 @@ export function isSeekSettled(params: {
 }
 
 /**
- * Suppresses stale native time updates while a seek is in flight, so the scrubber
- * doesn't jump back to the old position before the player catches up.
+ * Seek chal raha ho tab purane native time updates rok do, taaki seek bar
+ * player ke pahunchne se pehle purani position pe wapas na kude.
  */
 export class SeekGuard {
   private seeking = false;
@@ -33,11 +34,12 @@ export class SeekGuard {
   private currentSeekId = 0;
   private timeout: ReturnType<typeof setTimeout> | null = null;
 
+  /** Abhi seek chal raha hai? */
   public get isSeeking(): boolean {
     return this.seeking;
   }
 
-  /** Starts guarding a new seek and returns its id. */
+  /** Naye seek ka guard shuru karo; uska id lautao (purane seek ke late jawab pehchanne ke liye). */
   public begin(targetTime: number): number {
     const seekId = ++this.currentSeekId;
     this.seeking = true;
@@ -59,6 +61,7 @@ export class SeekGuard {
     return seekId;
   }
 
+  /** Native seekTo() poora hua (sirf isi id ke liye). */
   public markResolved(seekId: number): void {
     if (this.currentSeekId === seekId) {
       this.resolved = true;
@@ -66,6 +69,7 @@ export class SeekGuard {
     }
   }
 
+  /** Seek fail - guard hatao (sirf isi id ke liye). */
   public fail(seekId: number): void {
     if (this.currentSeekId === seekId) {
       this.clear();
@@ -73,8 +77,8 @@ export class SeekGuard {
   }
 
   /**
-   * Returns true when `reportedTime` should be published to the UI.
-   * While a seek is pending this returns false until the seek settles.
+   * `reportedTime` UI ko dikhana hai to true.
+   * Seek chal raha ho to seek poora hone tak false.
    */
   public acceptTime(reportedTime: number): boolean {
     if (!this.seeking || this.targetTime === null) return true;
@@ -94,6 +98,7 @@ export class SeekGuard {
     return false;
   }
 
+  /** Guard aur timer saaf. */
   public clear(): void {
     this.seeking = false;
     this.targetTime = null;

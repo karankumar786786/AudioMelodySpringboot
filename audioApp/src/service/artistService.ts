@@ -1,8 +1,13 @@
+/** Artist ki API: detail, uske gaane (Algolia search se), follow / unfollow. */
 import { api } from "./baseApi";
 import { Artist, Song, PaginatedResponse, ArtistFollowStatus } from "@/types";
 import { getAlgoliaClient } from "./algoliaClient";
 import { normalizeSong } from "@/utils/normalizeSong";
 
+// Database id jaisa UUID (8-4-4-4-12 hex)
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Artist service ke functions. */
 export interface ArtistService {
   getArtistById(id: string): Promise<Artist>;
   getArtistSongs(
@@ -17,51 +22,43 @@ export interface ArtistService {
 }
 
 export const artistService: ArtistService = {
+  /** Ek artist id se (core API). */
   async getArtistById(id: string): Promise<Artist> {
     const response = await api.get<Artist>(`/artists/${encodeURIComponent(id)}`);
     return response.data;
   },
 
+  /** Artist ke gaane Algolia se (naam se search, pages me). Kuch na mile ya error ho to khaali page - DB pe nahi jaate. */
   async getArtistSongs(
     id: string,
     page = 0,
     size = 20,
     artistName?: string
   ): Promise<PaginatedResponse<Song>> {
-    const targetQuery =
-      artistName?.trim() ||
-      (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-        ? id.trim()
-        : "");
+    // Search ke liye artist ka naam chahiye: diya ho to wahi; warna agar id UUID nahi hai to id hi naam hai
+    const idLooksLikeUuid = UUID_PATTERN.test(id);
+    const targetQuery = artistName?.trim() || (!idLooksLikeUuid ? id.trim() : "");
 
     if (targetQuery.length > 0) {
       try {
         const { client, indexName } = getAlgoliaClient();
+        const baseParams = {
+          query: targetQuery,
+          filters: "type:song",
+          hitsPerPage: size,
+          page: page,
+          typoTolerance: true,
+        };
         let response: any;
         try {
+          // Pehle sirf artistName field me dhoondo (zyada sahi results)
           response = await client.searchSingleIndex({
             indexName,
-            searchParams: {
-              query: targetQuery,
-              filters: "type:song",
-              restrictSearchableAttributes: ["artistName"],
-              hitsPerPage: size,
-              page: page,
-              typoTolerance: true,
-            },
+            searchParams: { ...baseParams, restrictSearchableAttributes: ["artistName"] },
           });
         } catch (attrErr) {
-          // Retry without restrictSearchableAttributes if index settings conflict
-          response = await client.searchSingleIndex({
-            indexName,
-            searchParams: {
-              query: targetQuery,
-              filters: "type:song",
-              hitsPerPage: size,
-              page: page,
-              typoTolerance: true,
-            },
-          });
+          // Index settings me artistName searchable na ho to error aata hai - tab bina restriction ke dobara
+          response = await client.searchSingleIndex({ indexName, searchParams: baseParams });
         }
 
         const hits: any[] = response.hits || [];
@@ -83,7 +80,7 @@ export const artistService: ArtistService = {
       }
     }
 
-    // Zero DB queries - return empty result to avoid expensive DB fallback
+    // DB pe koi query nahi - mehenga fallback chalane ke bajaye khaali result
     return {
       content: [],
       page,
@@ -95,6 +92,7 @@ export const artistService: ArtistService = {
     };
   },
 
+  /** User is artist ko follow karta hai ya nahi. */
   async getFollowStatus(id: string): Promise<ArtistFollowStatus> {
     const response = await api.get<ArtistFollowStatus>(
       `/artists/${encodeURIComponent(id)}/follow-status`
@@ -102,6 +100,7 @@ export const artistService: ArtistService = {
     return response.data;
   },
 
+  /** Artist follow karo; nayi status lautao. */
   async followArtist(id: string): Promise<ArtistFollowStatus> {
     const response = await api.post<ArtistFollowStatus>(
       `/artists/${encodeURIComponent(id)}/follow`
@@ -109,6 +108,7 @@ export const artistService: ArtistService = {
     return response.data;
   },
 
+  /** Unfollow karo; nayi status lautao. */
   async unfollowArtist(id: string): Promise<ArtistFollowStatus> {
     const response = await api.post<ArtistFollowStatus>(
       `/artists/${encodeURIComponent(id)}/unfollow`

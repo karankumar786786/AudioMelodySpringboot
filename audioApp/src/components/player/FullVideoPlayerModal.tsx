@@ -1,3 +1,4 @@
+/** Poori screen ka music video player (landscape / portrait, quality, speed, scrubber, next / prev). */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -27,6 +28,7 @@ import { PlayerSettingsModal, VideoResizeMode } from "./PlayerSettingsModal";
 import { hapticFeedback } from "@/utils/haptics";
 import { MarqueeText } from "../common/MarqueeText";
 
+/** Video fit mode ki setting (label, icon, contentFit). */
 interface ResizeModeConfig {
   key: VideoResizeMode;
   label: string;
@@ -66,6 +68,7 @@ const RESIZE_MODES: ResizeModeConfig[] = [
   },
 ];
 
+/** Props. */
 interface FullVideoPlayerModalProps {
   visible: boolean;
   videoStreamUrl?: string;
@@ -79,6 +82,7 @@ interface FullVideoPlayerModalProps {
   onPrevTrack?: () => void;
 }
 
+/** Player ki speed set karo (expo-video ke dono tareeke try; error ignore). */
 const applyRate = (targetPlayer: any, rate: number) => {
   try {
     if (typeof targetPlayer?.setPlaybackRate === "function") {
@@ -89,6 +93,7 @@ const applyRate = (targetPlayer: any, rate: number) => {
   } catch {}
 };
 
+/** Video modal component. */
 export function FullVideoPlayerModal({
   visible,
   videoStreamUrl,
@@ -119,9 +124,10 @@ export function FullVideoPlayerModal({
   const prevUrlRef = useRef<string | undefined>(visible ? videoStreamUrl : undefined);
   const isHandlingEndRef = useRef(false);
 
-  // Auto-hide controls timer
+  // Controls apne aap chhupane ka timer
   const hideControlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** Controls kuch second baad apne aap chhupane ka timer dobara shuru. */
   const resetHideControlsTimer = () => {
     if (hideControlsTimerRef.current) {
       clearTimeout(hideControlsTimerRef.current);
@@ -148,6 +154,7 @@ export function FullVideoPlayerModal({
     };
   }, [showControls, isPlaying, isScrubbing, isSettingsOpen]);
 
+  /** Screen tap: controls dikhao / chhupao. */
   const handleToggleControls = () => {
     setShowControls((prev) => {
       const next = !prev;
@@ -165,6 +172,7 @@ export function FullVideoPlayerModal({
   const hudOpacity = useRef(new Animated.Value(0)).current;
   const hudTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** Beech me chhota message (icon ke saath) thodi der ke liye. */
   const showHudToast = (text: string, icon: keyof typeof Ionicons.glyphMap) => {
     if (hudTimeoutRef.current) {
       clearTimeout(hudTimeoutRef.current);
@@ -187,6 +195,7 @@ export function FullVideoPlayerModal({
     }, 1200);
   };
 
+  /** Agla fit mode (RESIZE_MODES ki list me ghoom ke) aur chhota message dikhao. */
   const handleCycleResizeMode = () => {
     hapticFeedback.light();
     setResizeMode((prev) => {
@@ -228,15 +237,16 @@ export function FullVideoPlayerModal({
     return isLandscape ? styles.videoViewLandscape : styles.videoViewFullScreen;
   }, [resizeMode, isLandscape, windowWidth]);
 
-  // Redux Queue & Player State
+  // Redux ki queue aur player state
   const repeatMode = useSelector((state: AppState) => state.queue.repeatMode);
   const selectedQuality = useSelector(
     (state: AppState) => state.player.selectedQuality ?? "auto"
   );
 
-  // Renditions that actually exist in this video's master playlist
+  // Is video ki master playlist me sach me jo qualities hain
   const { variants } = useHlsQualities(visible ? videoStreamUrl : undefined);
 
+  /** Chuni quality tak max resolution lagao (auto = koi limit nahi). */
   const applyQualityConstraint = (quality: string | null | undefined) => {
     if (!player) return;
     if (!quality || quality === "auto") {
@@ -281,6 +291,7 @@ export function FullVideoPlayerModal({
     }
   });
 
+  /** Video khatam: repeat-one ho to shuru se; warna onTrackEnd (ek hi baar), wo na ho to bas ruk jao. */
   const handleVideoEnd = () => {
     if (isHandlingEndRef.current) return;
 
@@ -326,14 +337,14 @@ export function FullVideoPlayerModal({
       isHandlingEndRef.current = false;
 
       if (isNewUrl) {
-        // Track transition: new song starts cleanly at 0:00
+        // Gaana badla: naya 0:00 se saaf shuru
         player.currentTime = 0;
         currentTimeRef.current = 0;
         setCurrentTime(0);
         seekTargetRef.current = null;
         setIsBuffering(true);
       } else if (initialTime > 0) {
-        // First mount opening video from existing audio timestamp
+        // Pehli baar khula: audio jahan tha wahin se video
         player.currentTime = initialTime;
         currentTimeRef.current = initialTime;
         setCurrentTime(initialTime);
@@ -343,7 +354,7 @@ export function FullVideoPlayerModal({
     }
   }, [visible, videoStreamUrl]);
 
-  // Pause video immediately if phone is locked or app goes into background
+  // Phone lock ho ya app background me jaaye to video turant roko
   useEffect(() => {
     if (!player) return;
     const sub = RNAppState.addEventListener("change", (nextState) => {
@@ -358,7 +369,7 @@ export function FullVideoPlayerModal({
     };
   }, [player]);
 
-  // Listen to native player events from expo-video
+  // expo-video ke native player events suno
   useEffect(() => {
     if (!player) return;
 
@@ -381,8 +392,8 @@ export function FullVideoPlayerModal({
     };
   }, [player, repeatMode, onTrackEnd]);
 
-  // Keep resolution constrained to selected quality without replacing master playlist,
-  // which preserves the demuxed audio track and avoids synchronous replace warnings.
+  // Master playlist badle bina resolution ko chuni quality tak seemit rakho,
+  // isse alag audio track bana rehta hai aur synchronous replace ki warnings nahi aatin.
   useEffect(() => {
     applyQualityConstraint(selectedQuality);
   }, [selectedQuality, variants, player]);
@@ -421,7 +432,7 @@ export function FullVideoPlayerModal({
         setIsBuffering(player.status === "loading" || player.status === "idle");
         setIsPlaying(player.playing);
 
-        // Fallback EOF check if native playToEnd event is missed or not supported
+        // Native playToEnd event chhoot jaaye / na ho to 'khatam hua' ka fallback check
         if (
           dur > 0 &&
           time >= dur - 0.5 &&
@@ -437,6 +448,7 @@ export function FullVideoPlayerModal({
     return () => clearInterval(interval);
   }, [player, isScrubbing, repeatMode, onTrackEnd]);
 
+  /** Band karo: kahan tak dekha wo batao aur portrait pe lock. */
   const handleClose = () => {
     const finalTime = currentTimeRef.current;
     if (player) {
@@ -447,16 +459,17 @@ export function FullVideoPlayerModal({
     onClose(finalTime);
   };
 
+  /** Portrait <-> landscape. */
   const handleToggleOrientation = async () => {
     try {
       hapticFeedback.light();
       if (isLandscape) {
-        // Explicitly force to portrait mode without needing device auto-rotate
+        // Auto-rotate ke bina zabardasti portrait
         await ScreenOrientation.lockAsync(
           ScreenOrientation.OrientationLock.PORTRAIT_UP
         );
       } else {
-        // Explicitly force to landscape mode
+        // Zabardasti landscape
         await ScreenOrientation.lockAsync(
           ScreenOrientation.OrientationLock.LANDSCAPE_RIGHT
         );
@@ -466,6 +479,7 @@ export function FullVideoPlayerModal({
     }
   };
 
+  /** Play / pause (khatam pe ho to shuru se). */
   const handleTogglePlay = () => {
     if (!player) return;
     if (player.playing) {
@@ -484,6 +498,7 @@ export function FullVideoPlayerModal({
     }
   };
 
+  /** Itne second aage / peeche (0 aur duration ke beech). */
   const handleSeek = (offsetSec: number) => {
     if (!player) return;
     const target = Math.max(0, Math.min(duration, (currentTimeRef.current || currentTime) + offsetSec));
@@ -493,6 +508,7 @@ export function FullVideoPlayerModal({
     setCurrentTime(target);
   };
 
+  /** 3 second se zyada chala ho to shuru se, warna pichhla gaana. */
   const handlePrevious = () => {
     hapticFeedback.light();
     resetHideControlsTimer();
@@ -513,6 +529,7 @@ export function FullVideoPlayerModal({
     }
   };
 
+  /** Agla gaana. */
   const handleNext = () => {
     hapticFeedback.light();
     resetHideControlsTimer();
@@ -523,6 +540,7 @@ export function FullVideoPlayerModal({
     }
   };
 
+  /** Touch ki jagah se seek ka second nikalo. */
   const calculateTargetFromEvent = (e: GestureResponderEvent) => {
     if (progressBarWidth <= 0 || duration <= 0) return 0;
     const { locationX } = e.nativeEvent;
@@ -530,17 +548,20 @@ export function FullVideoPlayerModal({
     return ratio * duration;
   };
 
+  /** Scrub shuru. */
   const handleSeekStart = (e: GestureResponderEvent) => {
     const target = calculateTargetFromEvent(e);
     setIsScrubbing(true);
     setScrubTime(target);
   };
 
+  /** Scrub karte waqt position dikhao. */
   const handleSeekMove = (e: GestureResponderEvent) => {
     const target = calculateTargetFromEvent(e);
     setScrubTime(target);
   };
 
+  /** Scrub khatam - wahan seek karo. */
   const handleSeekEnd = (e: GestureResponderEvent) => {
     if (!player || duration <= 0) {
       setIsScrubbing(false);
@@ -556,6 +577,7 @@ export function FullVideoPlayerModal({
     setCurrentTime(target);
   };
 
+  /** Scrub cancel. */
   const handleSeekCancel = () => {
     setIsScrubbing(false);
     setScrubTime(null);
@@ -572,7 +594,7 @@ export function FullVideoPlayerModal({
       supportedOrientations={["portrait", "landscape-left", "landscape-right"]}
     >
       <View style={[styles.container, isLandscape && styles.containerLandscape]}>
-        {/* 1. Underlying Video Player */}
+        {/* 1. Neeche ka video player */}
         <View
           style={[styles.videoWrapper, isLandscape && styles.videoWrapperLandscape]}
           pointerEvents="none"
@@ -593,13 +615,13 @@ export function FullVideoPlayerModal({
           ) : null}
         </View>
 
-        {/* 2. Full-Screen Backdrop Touch Handler: Tapping screen toggles showControls */}
+        {/* 2. Poori screen pe tap: controls dikhao / chhupao */}
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={handleToggleControls}
         />
 
-        {/* Floating HUD feedback when toggling resize mode */}
+        {/* Resize mode badalne pe tairta message */}
         {hudMessage ? (
           <Animated.View
             style={[styles.hudToastOverlay, { opacity: hudOpacity }]}
@@ -617,7 +639,7 @@ export function FullVideoPlayerModal({
           </Animated.View>
         ) : null}
 
-        {/* 3. Top Header Overlay */}
+        {/* 3. Upar ka header */}
         {showControls ? (
           <View style={[styles.header, isLandscape && styles.headerLandscape]}>
             <TouchableOpacity
@@ -643,7 +665,7 @@ export function FullVideoPlayerModal({
             </View>
 
             <View style={styles.headerRightActions}>
-              {/* Aspect Ratio / Fit to Screen button */}
+              {/* Aspect ratio / fit to screen button */}
               <TouchableOpacity
                 style={styles.fitModeBtn}
                 hitSlop={8}
@@ -675,7 +697,7 @@ export function FullVideoPlayerModal({
           </View>
         ) : null}
 
-        {/* 4. Center Playback Controls Overlay (Previous, Play/Pause, Next) */}
+        {/* 4. Beech ke buttons (previous, play / pause, next) */}
         {showControls ? (
           <View
             style={[
@@ -684,7 +706,7 @@ export function FullVideoPlayerModal({
             ]}
             pointerEvents="box-none"
           >
-            {/* Previous Track Button */}
+            {/* Pichhla gaana button */}
             <TouchableOpacity
               style={styles.centerNavBtn}
               hitSlop={14}
@@ -695,7 +717,7 @@ export function FullVideoPlayerModal({
               <Ionicons name="play-skip-back" size={26} color="#FFFFFF" />
             </TouchableOpacity>
 
-            {/* Play / Pause / Replay Button - hidden when loading/buffering */}
+            {/* Play / pause / replay - loading / buffering me chhupa */}
             {isBuffering ? (
               <View style={styles.centerLoadingSlot}>
                 <ActivityIndicator size="large" color="#FFFFFF" />
@@ -729,7 +751,7 @@ export function FullVideoPlayerModal({
               </TouchableOpacity>
             )}
 
-            {/* Next Track Button */}
+            {/* Agla gaana button */}
             <TouchableOpacity
               style={styles.centerNavBtn}
               hitSlop={14}
@@ -742,10 +764,10 @@ export function FullVideoPlayerModal({
           </View>
         ) : null}
 
-        {/* 5. Bottom Controls Overlay */}
+        {/* 5. Neeche ke controls */}
         {showControls ? (
           <View style={[styles.controlsSection, isLandscape && styles.controlsSectionLandscape]}>
-            {/* Full-width Scrubber Bar */}
+            {/* Poori chaudai ka scrubber */}
             <View
               style={styles.progressTouchArea}
               onLayout={(e) => setProgressBarWidth(e.nativeEvent.layout.width)}
@@ -809,7 +831,7 @@ export function FullVideoPlayerModal({
               </View>
             </View>
 
-            {/* Bottom Status & Actions Row */}
+            {/* Neeche status aur buttons */}
             <View style={styles.bottomInfoRow}>
               <View style={styles.timeCluster}>
                 <Text style={styles.currentTimeText}>

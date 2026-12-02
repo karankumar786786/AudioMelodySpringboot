@@ -1,3 +1,4 @@
+/** Queue thunks ke tests: play, next / prev, refill, restore (services nakli). */
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import queueReducer, { setQueue, setRepeatMode } from "@/store/queueSlice";
 import playerReducer from "@/store/playerSlice";
@@ -43,7 +44,7 @@ jest.mock("@/service/userProgressService", () => ({
   userProgressService: { getResumeState: jest.fn(() => Promise.resolve(null)) },
 }));
 
-// Imported after the mocks so queueActions picks them up.
+// Mocks ke baad import - taaki queueActions nakli versions hi le.
 import {
   dislikeCurrentSong,
   enqueue,
@@ -77,7 +78,7 @@ function makeStore() {
 }
 type TestStore = ReturnType<typeof makeStore>;
 
-// The thunks are typed against the app store; the test store has the slices they read.
+// Thunks app store ke type pe likhe hain; test store me wo slices hain jo ye padhte hain.
 const run = (store: TestStore, thunk: unknown) =>
   (store.dispatch as (t: unknown) => Promise<void> | void)(thunk);
 

@@ -1,14 +1,18 @@
+/** Shorts feed (pages, infinite scroll) aur like ka hook. */
 import { InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Short, ShortSort, ShortsPage, shortsService } from "@/service/shortsService";
 
+/** Feed kahan se: feed / song / mine / liked. */
 export type ShortsSource =
   | { kind: "feed"; sort?: ShortSort }
   | { kind: "song"; songId: string }
   | { kind: "mine" }
   | { kind: "liked" };
 
+/** React Query key. */
 export const shortsKey = (source: ShortsSource) => ["shorts", source] as const;
 
+/** Source ke hisaab se sahi API call. */
 function fetchPage(source: ShortsSource, cursor: string | null): Promise<ShortsPage> {
   switch (source.kind) {
     case "song":
@@ -22,13 +26,13 @@ function fetchPage(source: ShortsSource, cursor: string | null): Promise<ShortsP
   }
 }
 
-/** Pure: a short with the like toggled. Never lets the count go below zero. */
+/** Pure: like badla hua short. Ginti kabhi 0 se neeche nahi. */
 export function applyLike(short: Short, liked: boolean, serverCount?: number): Short {
   const count = serverCount ?? Math.max(0, short.likesCount + (liked === short.liked ? 0 : liked ? 1 : -1));
   return { ...short, liked, likesCount: count };
 }
 
-/** Pure: every cached page with one short replaced. */
+/** Pure: cache ke har page me ek short badal do. */
 export function patchShortInPages(
   data: InfiniteData<ShortsPage> | undefined,
   id: string,
@@ -41,6 +45,7 @@ export function patchShortInPages(
   };
 }
 
+/** Infinite feed: neeche scroll pe agla cursor. */
 export function useShortsFeed(source: ShortsSource) {
   return useInfiniteQuery({
     queryKey: shortsKey(source),
@@ -51,7 +56,7 @@ export function useShortsFeed(source: ShortsSource) {
   });
 }
 
-/** Like or unlike with an instant UI update, rolled back if the request fails. */
+/** Like / unlike - UI turant badlo, request fail ho to wapas. */
 export function useToggleShortLike() {
   const qc = useQueryClient();
   return useMutation({

@@ -1,3 +1,4 @@
+/** Song screen ka "stage" (canvas / artwork / video) badalne ka hook. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LayoutAnimation, Platform, UIManager } from "react-native";
 import { audioPlayerService } from "@/service/audioPlayerService";
@@ -5,6 +6,7 @@ import { getVideoUrl, S3_BASE_URL } from "@/utils";
 import { hapticFeedback } from "@/utils/haptics";
 import { Song, PlayerSong } from "@/types";
 
+/** Peeche kya dikhe: canvas ya artwork; stage me video bhi. */
 export type ViewMode = "canvas" | "artwork";
 export type StageMode = "canvas" | "artwork" | "video";
 
@@ -12,7 +14,7 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-/** Pure: whether a song has a usable canvas (looping background video) key. */
+/** Pure: gaane ka canvas (peeche loop me chalne wala video) hai ya nahi. */
 export function songHasCanvas(song: Song | PlayerSong | null | undefined): boolean {
   return Boolean(
     song?.videoKey &&
@@ -24,8 +26,8 @@ export function songHasCanvas(song: Song | PlayerSong | null | undefined): boole
 }
 
 /**
- * Canvas / Artwork / Video stage switching for the song screen, including the
- * full-video modal open state and auto-opening it for `mode=video` deep links.
+ * Song screen pe Canvas / Artwork / Video badalna - poore video ka modal khula hai ya nahi,
+ * aur `mode=video` wale deep link pe use apne aap kholna.
  */
 export function usePlayerStageModes(
   activeSong: Song | PlayerSong | null | undefined,
@@ -49,7 +51,7 @@ export function usePlayerStageModes(
 
   const hasFullVideo = Boolean(effectiveVideoUrl);
 
-  // Automatically open video section if pushed with mode="video"
+  // mode="video" ke saath khula ho to video apne aap kholo
   useEffect(() => {
     if (mode === "video") {
       audioPlayerService.pause();
@@ -93,6 +95,7 @@ export function usePlayerStageModes(
     }
   }, [currentTrackId, hasCanvas, viewMode, mode]);
 
+  /** Diya hua mode chuno (video = modal kholo). */
   const handleSelectMode = (targetMode: StageMode) => {
     hapticFeedback.selection();
     if (targetMode === "video") {
@@ -106,6 +109,7 @@ export function usePlayerStageModes(
     }
   };
 
+  /** Agla mode (swipe left). */
   const handleNextMode = () => {
     if (availableModes.length <= 1) return;
     const modeIdx = availableModes.findIndex((m) => m.key === effectiveViewMode);
@@ -114,6 +118,7 @@ export function usePlayerStageModes(
     }
   };
 
+  /** Pichhla mode (swipe right). */
   const handlePrevMode = () => {
     if (availableModes.length <= 1) return;
     const modeIdx = availableModes.findIndex((m) => m.key === effectiveViewMode);

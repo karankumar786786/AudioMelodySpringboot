@@ -1,3 +1,4 @@
+/** Gaane badalne (gapless / crossfade) ka controller - neeche class doc me poora tareeka. */
 import { store } from "@/store/hook";
 import { AudioPlayerPool, PlayerSlot } from "../audioPlayerPool";
 import {
@@ -13,29 +14,33 @@ import {
   shouldEnsurePreload,
 } from "./transitionMath";
 
+/** Transition ke waqt har 50ms check (tez ticker). */
 const TICK_MS = 50;
-/** After a skip cancels a transition, don't start another one for this long. */
+/** Skip se transition cancel ho to itni der tak naya transition shuru mat karo. */
 const CANCEL_HOLD_OFF_MS = 1500;
-/** If the queue never hands over (play() failed), roll back after this long. */
+/** Queue ne saunpa hi nahi (play() fail) to itni der baad wapas lo. */
 const HANDOVER_TIMEOUT_MS = 6000;
-/** Treat the outgoing track as finished this close to its end. */
+/** Jaane wala gaana aakhir se itna paas ho to khatam maano. */
 const END_EPSILON_SECONDS = 0.05;
 
+/** Transition cancel kyun hua. */
 export type TransitionCancelReason = "skip" | "seek" | "stop" | "conditions-changed" | "timeout";
 
+/** Controller ko service / pool se kya chahiye. */
 interface TransitionDeps {
   pool: AudioPlayerPool;
   isSeeking: () => boolean;
   isAdvancing: () => boolean;
   isExplicitlyPaused: () => boolean;
-  /** Advance the queue to the incoming song; it will come back as play(incoming). */
+  /** Queue ko aane wale gaane pe aage badhao; wo play(incoming) ban ke wapas aayega. */
   onHandoverDue: (incomingSongId: string) => void;
-  /** The transition ended (finished or cancelled): re-sync the standby preloads. */
+  /** Transition khatam (poora ya cancel): standby preloads dobara sync. */
   onSettled: () => void;
-  /** The next track isn't buffered yet and the end is near: preload it now. */
+  /** Agla gaana abhi buffer nahi hua aur aakhir paas hai: abhi preload karo. */
   ensurePreload: () => void;
 }
 
+/** Chal rahe transition ki jaankari (kaunse slots, kab shuru, fade kitna). */
 interface RunningTransition {
   kind: "gapless" | "crossfade";
   outgoing: PlayerSlot;
@@ -52,18 +57,18 @@ interface RunningTransition {
 }
 
 /**
- * Drives track transitions using the pool's preloaded standby 1:
+ * Pool ke pehle se load standby 1 se gaane badalna chalata hai:
  *
- * - Gapless (crossfade 0): GAPLESS_LEAD_SECONDS before the end, the next player starts
- *   at full volume and the queue advances; the outgoing player keeps playing to its
- *   real end, so neither a gap nor a cut-off tail is heard.
- * - Crossfade (1–12s): the next player starts silent at `duration - fade`; volumes
- *   follow an equal-power curve driven by the outgoing play head (so pause freezes
- *   it). At the midpoint the queue advances, which makes the incoming track current
- *   in Redux and on the lock screen. When the fade completes the outgoing stops.
+ * - Gapless (crossfade 0): khatam hone se GAPLESS_LEAD_SECONDS pehle agla player poori awaaz pe
+ *   shuru hota hai aur queue aage badhti hai; jaane wala player apne asli aakhir tak bajta hai,
+ *   isliye na chuppi ka gap sunai deta hai na kata hua aakhri hissa.
+ * - Crossfade (1–12s): agla player `duration - fade` pe chup shuru hota hai; volumes
+ *   equal-power curve follow karti hain jo jaane wale ki play position se chalti hai (isliye pause
+ *   se ruk jaati hai). Beech me queue aage badhti hai, jisse aane wala gaana Redux aur lock screen
+ *   me 'abhi ka' ban jaata hai. Fade poora hone par jaane wala ruk jaata hai.
  *
- * Skip, seek and stop cancel: before the midpoint the incoming is rewound and the
- * outgoing restored; after it the outgoing is just stopped.
+ * Skip, seek aur stop cancel karte hain: beech se pehle aane wala shuru pe wapas aur
+ * jaane wala pehle jaisa; beech ke baad jaane wala bas rok diya jaata hai.
  */
 export class TransitionController {
   private t: RunningTransition | null = null;
@@ -77,14 +82,14 @@ export class TransitionController {
     return this.t !== null;
   }
 
-  /** True when the queue has been asked to advance and play() hasn't arrived yet. */
+  /** True jab queue ko aage badhne bola hai aur play() abhi nahi aaya. */
   public get isHandoverPending(): boolean {
     return Boolean(this.t?.handoverRequested && !this.t.handedOver);
   }
 
   /**
-   * Whether play(songId) is the handover this controller asked for. A user skip to the
-   * same song before the midpoint is not: it cancels the fade and starts the track fresh.
+   * Kya play(songId) wahi handover hai jo isne maanga tha? Beech se pehle user ka usi gaane pe
+   * skip handover nahi hai: wo fade cancel karke gaana naye se shuru karta hai.
    */
   public isHandoverFor(songId: string): boolean {
     return Boolean(
@@ -92,7 +97,7 @@ export class TransitionController {
     );
   }
 
-  /** The incoming slot's role to promote, plus the volume it should keep. */
+  /** Aage laane wale slot ka role, aur uski volume kitni rehni chahiye. */
   public handoverTarget(): { role: "standby1" | "standby2"; volume: number } | null {
     const t = this.t;
     if (!t || t.incoming.role === "active") return null;
@@ -102,13 +107,14 @@ export class TransitionController {
     };
   }
 
+  /** Queue ne saunp diya - ab play() aa gaya. */
   public markHandedOver(): void {
     if (this.t) this.t.handedOver = true;
   }
 
   /**
-   * Volume the active player should have right now (used by resume, which would
-   * otherwise snap it to 1 mid-fade). Null when no fade is running.
+   * Active player ki abhi kitni volume honi chahiye (resume use karta hai, warna
+   * fade ke beech volume ek dam 1 ho jaati). Fade na chal raha ho to null.
    */
   public activeVolume(): number | null {
     const t = this.t;
@@ -116,7 +122,7 @@ export class TransitionController {
     return t.handedOver ? t.volumes.incoming : t.volumes.outgoing;
   }
 
-  /** Called on every active-player status update (~250ms). */
+  /** Active player ke har status update pe call (~250ms). */
   public onStatus(): void {
     if (this.t) {
       this.ensureTicker();
@@ -150,6 +156,7 @@ export class TransitionController {
     }
   }
 
+  /** Pause: dono players saath ruko (fade wahin rukega). */
   public pause(): void {
     const t = this.t;
     if (!t) return;
@@ -159,6 +166,7 @@ export class TransitionController {
     }
   }
 
+  /** Resume: fade wahin se aage chalao. */
   public resume(): void {
     const t = this.t;
     if (!t) return;
@@ -168,7 +176,7 @@ export class TransitionController {
     }
   }
 
-  /** Cancels a running transition (see class doc for what that means per phase). */
+  /** Chal raha transition cancel (har phase me iska kya matlab - class doc dekho). */
   public async cancel(reason: TransitionCancelReason): Promise<void> {
     const t = this.t;
     if (!t) return;
@@ -196,18 +204,21 @@ export class TransitionController {
     this.deps.onSettled();
   }
 
-  /** Synchronous teardown for stopAndReset (pool.resetAll pauses every player). */
+  /** stopAndReset ke liye turant saaf karna (pool.resetAll har player pause karta hai). */
+  /** Sab band (bina await ke). */
   public reset(): void {
     this.t = null;
     this.preloadEnsuredKey = null;
     this.stopTicker();
   }
 
+  /** Tez ticker chalu karo (pehle se na ho to). */
   private ensureTicker(): void {
     if (this.ticker) return;
     this.ticker = setInterval(() => this.evaluate(), TICK_MS);
   }
 
+  /** Ticker band. */
   private stopTicker(): void {
     if (this.ticker) {
       clearInterval(this.ticker);
@@ -215,7 +226,7 @@ export class TransitionController {
     }
   }
 
-  /** Snapshot of the active track and its queue successor, or null if not applicable. */
+  /** Abhi ke gaane aur queue me uske agle ki jhalak, ya null. */
   private readContext() {
     const pool = this.deps.pool;
     const active = pool.getActiveSlot();
@@ -255,6 +266,7 @@ export class TransitionController {
     };
   }
 
+  /** Har tick: transition shuru karna hai ya chal rahe ko aage badhana hai. */
   private evaluate(): void {
     if (!this.t) {
       this.maybeStart();
@@ -263,6 +275,7 @@ export class TransitionController {
     this.step(this.t);
   }
 
+  /** Shart poori ho (canTransition + decideTransitionStart) to transition shuru karo. */
   private maybeStart(): void {
     if (Date.now() < this.holdOffUntil) return;
     if (this.deps.isSeeking() || this.deps.isAdvancing() || this.deps.isExplicitlyPaused()) return;
@@ -275,7 +288,7 @@ export class TransitionController {
       !ctx.isPlaying ||
       !isInTransitionWindow(ctx.position, ctx.trackDuration, ctx.fadeDuration)
     ) {
-      // Status updates restart the ticker when playback resumes / nears the end again.
+      // Playback wapas chale / phir aakhir ke paas aaye to status updates ticker dobara shuru kar dete hain.
       this.stopTicker();
       return;
     }
@@ -325,6 +338,7 @@ export class TransitionController {
     this.step(this.t);
   }
 
+  /** Handover se pehle halaat badal gaye (gaana / queue / setting) to roko? */
   private shouldAbortBeforeHandover(t: RunningTransition): boolean {
     const state = store.getState();
     const { queue, currentIndex, repeatMode } = state.queue;
@@ -337,6 +351,7 @@ export class TransitionController {
     );
   }
 
+  /** Ek kadam: volumes set karo, beech pe handover maango, khatam pe finish. */
   private step(t: RunningTransition): void {
     if (t.paused) return;
 
@@ -372,7 +387,7 @@ export class TransitionController {
       return;
     }
 
-    // Gapless: hand over immediately; let the outgoing play out its last moments.
+    // Gapless: turant saunpo; jaane wale ko aakhri pal bajne do.
     if (!t.handoverRequested) {
       this.requestHandover(t);
     }
@@ -385,6 +400,7 @@ export class TransitionController {
     }
   }
 
+  /** Queue ko aage badhne bolo (ek hi baar). */
   private requestHandover(t: RunningTransition): void {
     t.handoverRequested = true;
     t.handoverRequestedAt = Date.now();
@@ -392,6 +408,7 @@ export class TransitionController {
     this.deps.onHandoverDue(t.incomingSongId);
   }
 
+  /** Transition poora: jaane wala band, aane wala poori awaaz, standby dobara sync. */
   private finish(t: RunningTransition): void {
     if (this.t !== t) return;
     this.t = null;

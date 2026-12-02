@@ -1,3 +1,4 @@
+/** Admin playlist screen: video / cover, gaane (infinite), play / share. */
 import { useMemo } from "react";
 import {
   View,
@@ -22,6 +23,7 @@ import { PlaylistTrackItem,CanvasVideoPlayer } from "@/components";
 import { playlistDetailStyles as styles } from "@/styles";
 
 
+/** Playlist screen component. */
 export default function PlaylistDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -30,7 +32,7 @@ export default function PlaylistDetailScreen() {
 
   const bottomSpace = insets.bottom + 20;
 
-  // 1. Fetch Playlist Details
+  // 1. Playlist ki detail lao
   const {
     data: playlist,
     isLoading: isPlaylistLoading,
@@ -42,7 +44,7 @@ export default function PlaylistDetailScreen() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 2. Fetch Playlist Songs (Infinite)
+  // 2. Playlist ke gaane (infinite scroll)
   const {
     data: songsData,
     isLoading: isSongsLoading,
@@ -88,6 +90,7 @@ export default function PlaylistDetailScreen() {
     [songs],
   );
 
+  /** Kul time "1 hr 20 min" jaisa. */
   const formatPlaylistDuration = (seconds: number) => {
     if (!seconds || seconds <= 0) return "";
     const hours = Math.floor(seconds / 3600);
@@ -96,13 +99,14 @@ export default function PlaylistDetailScreen() {
     return `${mins} min`;
   };
 
+  /** Plays chhote roop me. */
   const formatStreamCount = (count: number) => {
     if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
     if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`;
     return `${count}`;
   };
 
-  // Video Key & Image Key (falls back to 1st song with video/image if playlist doesn't have its own)
+  // Video / image key (playlist ki apni na ho to pehle video / image wale gaane ki)
   const heroVideoKey =
     playlist?.videoKey ||
     (songs.length > 0 ? songs.find((s) => Boolean(s.videoKey))?.videoKey : undefined);
@@ -125,6 +129,7 @@ export default function PlaylistDetailScreen() {
     });
   };
 
+  /** Saare gaane bajao. */
   const handlePlayAll = () => {
     if (songs.length > 0) {
       dispatch(playAll(songs));
@@ -135,6 +140,7 @@ export default function PlaylistDetailScreen() {
     }
   };
 
+  /** Playlist share. */
   const handleShare = async () => {
     if (!playlist) return;
     try {
@@ -142,18 +148,20 @@ export default function PlaylistDetailScreen() {
         message: `Check out the "${playlist.name}" playlist on Melody!`,
       });
     } catch {
-      // Ignore share cancellation
+      // Share cancel hua to ignore
     }
   };
 
+  /** Dobara lao. */
   const handleRefresh = () => {
     refetchPlaylist();
     refetchSongs();
   };
 
+  /** List ka header. */
   const renderHeader = () => (
     <View style={styles.hero}>
-      {/* Background video (falls back to the cover image) */}
+      {/* Background video (na ho to cover image) */}
       <CanvasVideoPlayer
         videoKey={heroVideoKey}
         fallbackImageKey={heroImageKey}
@@ -163,7 +171,7 @@ export default function PlaylistDetailScreen() {
         showLoaderWhenVideoAvailable={true}
       />
 
-      {/* Fade into the black page background */}
+      {/* Kaale page background me ghul jaaye */}
       <LinearGradient
         colors={["rgba(0,0,0,0.25)", "rgba(0,0,0,0)", "rgba(0,0,0,0.65)", "#000000"]}
         locations={[0, 0.3, 0.72, 1]}
@@ -171,7 +179,7 @@ export default function PlaylistDetailScreen() {
         pointerEvents="none"
       />
 
-      {/* Title, details and play button pinned to the bottom */}
+      {/* Title, detail aur play button neeche chipke */}
       <View style={styles.heroContent} pointerEvents="box-none">
         <View style={styles.titleRow}>
           <Text style={styles.title} numberOfLines={2}>
@@ -268,7 +276,7 @@ export default function PlaylistDetailScreen() {
         showsVerticalScrollIndicator={false}
       />
 
-      {/* Back + share float over the video */}
+      {/* Back + share video ke upar tairte hain */}
       <View style={[styles.floatingNav, { top: insets.top + 6 }]} pointerEvents="box-none">
         <TouchableOpacity
           accessibilityRole="button"

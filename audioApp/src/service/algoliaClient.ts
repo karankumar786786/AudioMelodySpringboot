@@ -1,3 +1,4 @@
+/** Algolia (search) ka client. Search-only key hai (sirf padh sakti hai, likh nahi), isliye app me rakhna theek hai. */
 import { algoliasearch, type SearchClient } from "algoliasearch";
 
 const ALGOLIA_APP_ID =
@@ -10,6 +11,7 @@ const ALGOLIA_INDEX_NAME =
 
 let algoliaClientInstance: SearchClient | null = null;
 
+/** Algolia client lautao - pehli baar banao, phir wahi (singleton) dobara use karo. Saath me index ka naam. */
 export function getAlgoliaClient(): { client: SearchClient; indexName: string } {
   if (!algoliaClientInstance) {
     algoliaClientInstance = algoliasearch(

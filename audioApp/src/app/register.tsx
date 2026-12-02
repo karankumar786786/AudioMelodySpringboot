@@ -1,3 +1,4 @@
+/** Register screen (naam + email + password -> OTP). */
 import  { useState } from "react";
 import {
   View,
@@ -20,8 +21,10 @@ import { AppDispatch, setTempToken } from "@/store";
 import { RegisterResponse } from "@/types";
 import { registerStyles as styles } from "@/styles";
 
+/** Kaunsa field focus me hai. */
 type Field = "userName" | "email" | null;
 
+/** Register screen component. */
 export default function RegisterScreen() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -45,6 +48,7 @@ export default function RegisterScreen() {
     },
   });
 
+  /** Register karo aur OTP screen pe jao. Error = message. */
   function handleRegister() {
     const trimmedUser = userName.trim();
     const trimmedEmail = email.trim();

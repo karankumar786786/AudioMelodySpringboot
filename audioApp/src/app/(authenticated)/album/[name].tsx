@@ -1,3 +1,4 @@
+/** Album screen: cover, gaane, play / shuffle / queue / share. */
 import React, { useState, useMemo } from "react";
 import {
   View,
@@ -31,6 +32,7 @@ import { Badge, IconButton } from "@/components";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const ARTWORK_SIZE = Math.min(SCREEN_WIDTH * 0.48, 200);
 
+/** Album screen component. */
 export default function AlbumDetailScreen() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const router = useRouter();
@@ -39,14 +41,14 @@ export default function AlbumDetailScreen() {
 
   const albumName = name ? decodeURIComponent(name) : "Album";
 
-  // Redux Player state
+  // Redux player state
   const currentSong = useSelector((state: AppState) => state.player.currentSong);
   const isPlaying = useSelector((state: AppState) => state.player.isPlaying);
 
-  // Redux Favourites tracking
+  // Redux favourites
   const favouriteIds = useSelector((state: AppState) => state.favourites.favouriteIds);
 
-  // Query songs for this album
+  // Is album ke gaane
   const {
     data: songs = [],
     isLoading,
@@ -59,7 +61,7 @@ export default function AlbumDetailScreen() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Extract cover image
+  // Cover image nikalo
   const coverUrl = useMemo(() => {
     const songWithImage = songs.find((s) => s.imageKey || (s as any).coverUrl);
     if (!songWithImage) return null;
@@ -75,7 +77,7 @@ export default function AlbumDetailScreen() {
     );
   }, [songs]);
 
-  // Extract dominant color for ambient backdrop
+  // Background ke liye main rang
   const { dominantColor } = useDominantColor(coverUrl);
   const headerBgColor = dominantColor || "#1A1A1A";
 
@@ -152,6 +154,7 @@ export default function AlbumDetailScreen() {
     }
   };
 
+  /** Album shuffle karke bajao. */
   const handleShuffleAlbum = () => {
     if (songs.length === 0) return;
     hapticFeedback.light();
@@ -159,12 +162,14 @@ export default function AlbumDetailScreen() {
     (dispatch as any)(playAll(shuffled));
   };
 
+  /** Album ke gaane queue me jodo. */
   const handleAddToQueue = () => {
     if (songs.length === 0) return;
     hapticFeedback.light();
     (dispatch as any)(enqueue(songs as any));
   };
 
+  /** Album share karo. */
   const handleShareAlbum = async () => {
     hapticFeedback.selection();
     try {
@@ -177,17 +182,19 @@ export default function AlbumDetailScreen() {
     } catch {}
   };
 
+  /** Album ka ye gaana bajao (baaki queue me). */
   const handlePlaySong = (index: number) => {
     hapticFeedback.light();
     (dispatch as any)(playAllFrom(songs, index));
   };
 
+  /** Like / unlike. */
   const handleToggleFavourite = (song: Song) => {
     hapticFeedback.success();
     (dispatch as any)(toggleFavourite(song));
   };
 
-  // Header Component for FlatList
+  // FlatList ka header
   const renderHeader = () => (
     <View style={styles.headerContainer}>
       <LinearGradient
@@ -218,7 +225,7 @@ export default function AlbumDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Artwork & Album Details */}
+      {/* Artwork aur album detail */}
       <View style={styles.heroContent}>
         <View style={styles.artworkWrapper}>
           {coverUrl ? (
@@ -399,7 +406,7 @@ export default function AlbumDetailScreen() {
                 onPress={() => handlePlaySong(index)}
                 activeOpacity={0.7}
               >
-                {/* Index / Active Icon */}
+                {/* Number / baj raha icon */}
                 <View style={styles.indexCol}>
                   {isActive ? (
                     <Ionicons

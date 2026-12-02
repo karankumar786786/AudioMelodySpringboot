@@ -1,3 +1,4 @@
+/** Song ka data shape (server se jaisa aata hai). */
 export interface Song {
   id: string;
   title: string;
@@ -32,6 +33,6 @@ export interface Song {
   valence?: number;
   acousticness?: number;
   instrumentalness?: number;
-  /** Search-only: Algolia lyrics snippet (with <em> tags) when the hit matched on lyrics. */
+  /** Sirf search me: lyrics se match hua ho to Algolia ka lyrics snippet (<em> tags ke saath). */
   lyricsMatch?: string;
 }

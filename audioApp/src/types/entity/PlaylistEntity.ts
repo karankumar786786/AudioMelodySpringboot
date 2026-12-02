@@ -1,3 +1,4 @@
+/** Playlist ka data shape (server se jaisa aata hai). */
 export interface Playlist {
   id: string;
   name: string;

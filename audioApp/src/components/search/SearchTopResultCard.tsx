@@ -1,3 +1,4 @@
+/** Search ka "Top result" bada card. */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -6,17 +7,20 @@ import { Song, Artist, Playlist, UserPlaylist } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { formatSongSubtitle } from "@/utils/formatUtils";
 
+/** Top result song, artist ya playlist ho sakta hai. */
 type TopResultItem =
   | { kind: "SONG"; item: Song }
   | { kind: "ARTIST"; item: Artist }
   | { kind: "PLAYLIST"; item: Playlist }
   | { kind: "USER_PLAYLIST"; item: UserPlaylist };
 
+/** Props. */
 interface SearchTopResultCardProps {
   topResult: TopResultItem;
   onPress: () => void;
 }
 
+/** Top result card component. */
 export function SearchTopResultCard({
   topResult,
   onPress,

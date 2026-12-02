@@ -1,3 +1,5 @@
+/** Song / artist ki Wikipedia jaankari ("About" section ke liye). */
+/** Wikipedia se mili jaankari. */
 export interface SongInfoResult {
   song: {
     description: string | null;
@@ -18,6 +20,7 @@ const WIKI_HEADERS = {
   Accept: "application/json",
 };
 
+/** Ek Wikipedia title ka summary. Page na ho, "disambiguation" (kai matlab wala) page ho ya error = null. */
 async function fetchWikiSummary(title: string): Promise<any> {
   try {
     const res = await fetch(
@@ -33,6 +36,7 @@ async function fetchWikiSummary(title: string): Promise<any> {
   }
 }
 
+/** Wikipedia search karke pehla title. Kuch na mile = null. */
 async function searchWikiTitle(query: string): Promise<string | null> {
   try {
     const res = await fetch(
@@ -53,6 +57,7 @@ async function searchWikiTitle(query: string): Promise<string | null> {
   }
 }
 
+/** Text ke pehle kuch (default 4) vaakya rakho. */
 function truncateSentences(text: string, maxSentences = 4): string {
   if (!text) return "";
   const sentences = text.match(/[^.!?]+[.!?]+/g);
@@ -63,8 +68,9 @@ function truncateSentences(text: string, maxSentences = 4): string {
 }
 
 /**
- * Fetches descriptive information about a song and artist using free Wikipedia / MediaWiki REST API,
- * matching the audioFrontend implementation.
+ * Gaane aur artist ki jaankari free Wikipedia / MediaWiki REST API se lao (web app jaisa hi).
+ * Seedha naam se page na mile to Wikipedia search karke sabse pehla title try karte hain.
+ * Kuch na mile to khaali result - error nahi phenkta.
  */
 export async function getSongInfo(
   songName: string,
@@ -77,7 +83,7 @@ export async function getSongInfo(
     };
   }
 
-  // 1. Fetch Artist Info
+  // 1. Artist ki jaankari
   let cleanArtist = artistName;
   if (cleanArtist.includes(",")) {
     cleanArtist = cleanArtist.split(",")[0];
@@ -92,7 +98,7 @@ export async function getSongInfo(
     }
   }
 
-  // 2. Fetch Song Info
+  // 2. Gaane ki jaankari
   let songData = songName ? await fetchWikiSummary(`${songName} (song)`) : null;
   if (!songData && songName) {
     songData = await fetchWikiSummary(songName);

@@ -1,14 +1,15 @@
+/** Haptic feedback helpers. */
 import * as Haptics from "expo-haptics";
 import { Platform, Vibration } from "react-native";
 
 /**
- * Universal tactile haptic feedback utility.
- * - On iOS: delegates to Apple's Taptic Engine via expo-haptics for ultra-crisp tactile feel.
- * - On Android: delegates to hardware vibration motor with calibrated micro-pulses
- *   and expo-haptics to ensure guaranteed physical feedback across all OEMs (Samsung, Xiaomi, Pixel, OnePlus).
+ * Haptic (vibration se feel) feedback ka helper.
+ * - iOS: expo-haptics se Apple ka Taptic Engine (bahut saaf feel).
+ * - Android: vibration motor ke chhote pulses
+ *   aur expo-haptics dono - taaki har company ke phone (Samsung, Xiaomi, Pixel, OnePlus) pe feel ho.
  */
 export const hapticFeedback = {
-  /** Subtle click for navigation, tab change, list item press */
+  /** Halka click: navigation, tab badalna, list item dabana */
   light: async () => {
     if (Platform.OS === "web") return;
     if (Platform.OS === "android") {
@@ -22,7 +23,7 @@ export const hapticFeedback = {
     } catch {}
   },
 
-  /** Standard feedback for toggle playback, primary buttons */
+  /** Normal: play / pause, main buttons */
   medium: async () => {
     if (Platform.OS === "web") return;
     if (Platform.OS === "android") {
@@ -36,7 +37,7 @@ export const hapticFeedback = {
     } catch {}
   },
 
-  /** Strong feedback for long-press, destructive or major state shifts */
+  /** Tez: long press, delete jaise bade kaam */
   heavy: async () => {
     if (Platform.OS === "web") return;
     if (Platform.OS === "android") {
@@ -50,7 +51,7 @@ export const hapticFeedback = {
     } catch {}
   },
 
-  /** Ultra-light feedback for slider ticks, filter pills, reorder steps */
+  /** Bahut halka: slider ke ticks, filter, reorder */
   selection: async () => {
     if (Platform.OS === "web") return;
     if (Platform.OS === "android") {
@@ -64,7 +65,7 @@ export const hapticFeedback = {
     } catch {}
   },
 
-  /** Success notification pattern (e.g. added to liked songs, saved to playlist) */
+  /** Safal hua (jaise liked me juda, playlist me save) */
   success: async () => {
     if (Platform.OS === "web") return;
     if (Platform.OS === "android") {
@@ -78,7 +79,7 @@ export const hapticFeedback = {
     } catch {}
   },
 
-  /** Warning notification pattern */
+  /** Warning */
   warning: async () => {
     if (Platform.OS === "web") return;
     if (Platform.OS === "android") {
@@ -92,7 +93,7 @@ export const hapticFeedback = {
     } catch {}
   },
 
-  /** Error notification pattern */
+  /** Error */
   error: async () => {
     if (Platform.OS === "web") return;
     if (Platform.OS === "android") {

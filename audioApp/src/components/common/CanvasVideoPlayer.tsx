@@ -1,3 +1,7 @@
+/**
+ * Canvas player: gaane ke peeche loop me chalne wala chup video (Spotify Canvas jaisa).
+ * iOS / Android ke audio session ke nakhre neeche comments me.
+ */
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
@@ -15,30 +19,32 @@ import { configureAudioPriority } from "@/utils/audioConfig";
 import { audioPlayerService } from "@/service/audioPlayerService";
 import { store } from "@/store/hook";
 
-// iOS: expo-video's AudioSessionPolicy adds `.mixWithOthers` to the shared
-// AVAudioSession when a player is "mixWithOthers", which makes iOS drop the
-// Now Playing / lock screen controls of the real music player. Android: a
-// "doNotMix" video player would steal audio focus from the music player.
+// iOS: expo-video ka AudioSessionPolicy, player "mixWithOthers" ho to shared AVAudioSession me
+// `.mixWithOthers` jod deta hai, jisse iOS asli music player ke
+// Now Playing / lock screen controls hata deta hai. Android: "doNotMix"
+// video player music player se audio focus chheen leta.
+/** Canvas player ka audio mixing mode (wajah neeche). */
 const CANVAS_MIXING_MODE = Platform.OS === "ios" ? "doNotMix" : "mixWithOthers";
 
-// WHY iOS keeps the canvas playing in the background:
-// expo-video's AudioSessionPolicy only removes `.mixWithOthers` (needed for Now
-// Playing / lock screen controls) while a "doNotMix" video player is PLAYING.
-// The moment all video players pause or unmount (lock screen, app switch) it
-// inserts `.mixWithOthers` again, iOS then drops our lock screen controls, and
-// we can't undo it from the background (OSStatus 560557684). So on iOS the muted
-// canvas keeps "playing" through lock instead of being paused/unmounted.
+// iOS pe canvas background me bhi KYUN chalta rehta hai:
+// expo-video ka AudioSessionPolicy `.mixWithOthers` (jo Now Playing / lock screen controls
+// ke liye hatna zaroori hai) sirf tab hatata hai jab koi "doNotMix" video player BAJ raha ho.
+// Jaise hi saare video players ruk jaayein ya hat jaayein (lock screen, app switch), wo
+// `.mixWithOthers` wapas daal deta hai, iOS hamare lock screen controls hata deta hai, aur
+// background se hum use theek nahi kar sakte (OSStatus 560557684). Isliye iOS pe chup (muted)
+// canvas lock ke dauraan bhi "chalta" rehta hai, pause / hataya nahi jaata.
 const KEEP_CANVAS_ALIVE_IN_BACKGROUND = Platform.OS === "ios";
 
-// AppState.currentState can be "unknown" right after launch; only "background" is inactive.
+// App shuru hote hi AppState.currentState "unknown" ho sakta hai; sirf "background" ko band maano.
 const isAppForeground = () => {
   const s = AppState.currentState;
   return s !== "background";
 };
 
-// expo-video recalculates the audio session when its players start/stop, so
-// re-assert our session + lock screen shortly afterwards.
+// expo-video players start / stop hone par audio session dobara set karta hai, isliye
+// thodi der baad apna session + lock screen phir se lagao.
 let reassertTimers: ReturnType<typeof setTimeout>[] = [];
+/** iOS pe 250ms aur 900ms baad audio session aur lock screen dobara lagao (expo-video ke badlav ke baad). */
 function reassertPlaybackSession() {
   if (Platform.OS !== "ios") return;
   reassertTimers.forEach(clearTimeout);
@@ -56,6 +62,7 @@ function reassertPlaybackSession() {
   );
 }
 
+/** Canvas player ke props. */
 interface CanvasVideoPlayerProps {
   videoUrl?: string | null;
   videoKey?: string | null;
@@ -71,6 +78,7 @@ interface CanvasVideoPlayerProps {
   onLoadingChange?: (loading: boolean) => void;
 }
 
+/** Asli video wala hissa - URL badle to naya player banta hai. Chalne lage to onReady. */
 function VideoSurface({
   videoUrl,
   isPlaying = true,
@@ -92,12 +100,12 @@ function VideoSurface({
   onErrorRef.current = onError;
   const hasTriggeredReady = useRef(false);
 
-  // Reset ready trigger when URL changes
+  // URL badle to 'ready' wapas false
   useEffect(() => {
     hasTriggeredReady.current = false;
   }, [videoUrl]);
 
-  // Standard VideoSource for smooth AVPlayer / ExoPlayer streaming
+  // Normal VideoSource - AVPlayer / ExoPlayer pe smooth streaming
   const videoSource = React.useMemo(
     () => ({
       uri: videoUrl,
@@ -133,6 +141,7 @@ function VideoSurface({
       player.pause();
     }
 
+    /** Video taiyar - ek baar onReady bulao. */
     const markReady = () => {
       if (!hasTriggeredReady.current) {
         hasTriggeredReady.current = true;
@@ -140,10 +149,11 @@ function VideoSurface({
       }
     };
 
+    /** Player status dekho: readyToPlay + playing = taiyar; error = error mark. */
     const checkStatus = (status: string, error?: any) => {
       console.log(`[VideoSurface] 📊 statusChange -> ${status}, playing=${player.playing}, isPlayingProp=${isPlaying}, error=${error ? JSON.stringify(error) : "none"}`);
       if (status === "readyToPlay") {
-        // NOT ready yet: the loader stays until the video is actually playing
+        // Abhi taiyar NAHI: video sach me chalne tak loader rehta hai
         if (
           isPlaying &&
           (isAppForeground() || staysActiveInBackground) &&
@@ -183,7 +193,7 @@ function VideoSurface({
       }
     });
 
-    // Active polling interval as a bulletproof fallback while video buffers
+    // Video buffer ho raha ho tab har thodi der status check - pakka fallback
     const pollInterval = setInterval(() => {
       if (player.playing && player.currentTime > 0) {
         markReady();
@@ -197,7 +207,7 @@ function VideoSurface({
         else if (!isPlaying && player.playing) player.pause();
         reassertPlaybackSession();
       } else if (!staysActiveInBackground) {
-        // Pauses video when app is backgrounded or screen locked
+        // App background me jaaye ya screen lock ho to video roko
         player.pause();
       }
     });
@@ -221,8 +231,8 @@ function VideoSurface({
     };
   }, [isPlaying, player]);
 
-  // Unmount only: pausing here on every `isPlaying` change would briefly stop the
-  // last video player and make expo-video drop the lock screen player on iOS.
+  // Sirf unmount pe: har `isPlaying` badlne pe yahan pause karte to aakhri video player
+  // thodi der ruk jaata aur iOS pe expo-video lock screen player hata deta.
   useEffect(() => {
     return () => {
       try {
@@ -244,6 +254,7 @@ function VideoSurface({
   );
 }
 
+/** Canvas component: canvas ho to video, warna / load hote waqt artwork. App background aur lock sambhalta hai. */
 export function CanvasVideoPlayer({
   videoUrl: directVideoUrl,
   videoKey,
@@ -282,10 +293,10 @@ export function CanvasVideoPlayer({
 
   const effectiveKeepAlive = staysActiveInBackground;
 
-  // iOS: while the app is not in the foreground, the video player must neither be
-  // swapped (song change -> new player) nor paused (song paused) or expo-video
-  // re-adds `.mixWithOthers` and the lock screen player disappears. So we freeze
-  // the canvas (same URL, playing) until the app is active again.
+  // iOS: app foreground me na ho tab video player na badalna chahiye
+  // (gaana badla -> naya player) na rukna chahiye (gaana pause), warna expo-video
+  // `.mixWithOthers` wapas daalta hai aur lock screen player gaayab. Isliye app wapas
+  // active hone tak canvas ko waisa hi jama dete hain (same URL, chalta hua).
   const [isForeground, setIsForeground] = useState(
     effectiveKeepAlive ? true : isAppForeground()
   );
@@ -304,8 +315,8 @@ export function CanvasVideoPlayer({
     ? (isForeground || Platform.OS === "ios" ? isPlaying : true)
     : (isForeground ? isPlaying : false);
 
-  // Screen lock / background -> show artwork and release the video player;
-  // unlock / foreground -> bring the canvas back.
+  // Screen lock / background -> artwork dikhao aur video player chhodo;
+  // unlock / foreground -> canvas wapas.
   const [appActive, setAppActive] = useState(
     effectiveKeepAlive ? true : isAppForeground()
   );
@@ -336,22 +347,23 @@ export function CanvasVideoPlayer({
     };
   }, [effectiveKeepAlive]);
 
-  // Phase 4C: Reset ready state AND error state when video URL or activity changes
+  // Video URL ya active haalat badle to ready AUR error dono reset
   useEffect(() => {
     setIsVideoReady(false);
     setVideoError(false);
   }, [videoUrl, appActive]);
 
-  // Fallback safety: ensure loader never stays visible indefinitely once playing
+  // Bachaav: chalne lage to loader hamesha ke liye na dikhta rahe
   useEffect(() => {
     if (!videoUrl || isVideoReady || !isPlaying) return;
-    // Only a stall fallback (e.g. video never starts); normal start hides the loader
+    // Sirf atak jaane ka fallback (jaise video shuru hi na ho); normal start khud loader hatata hai
     const safetyTimer = setTimeout(() => {
       setIsVideoReady(true);
     }, 20000);
     return () => clearTimeout(safetyTimer);
   }, [videoUrl, isVideoReady, isPlaying]);
 
+  /** Video taiyar - loader hatao. */
   const handleVideoReady = () => {
     setIsVideoReady(true);
     onReady?.();
@@ -372,13 +384,13 @@ export function CanvasVideoPlayer({
     );
   }, [videoUrl, surfaceUrl, appActive, isPlaying, surfacePlaying, isVideoReady, videoError]);
 
-  // Render backdrop artwork while video is buffering or as main fallback
+  // Video buffer ho raha ho ya na ho to peeche artwork dikhao
   const shouldRenderImage =
     showFallbackImage || !videoUrl || !appActive || (!isVideoReady && Boolean(imageUrl));
 
   return (
     <View style={[styles.container, style]} pointerEvents="none">
-      {/* Backdrop artwork displayed while video buffers or when no video available */}
+      {/* Buffer ke waqt ya video na ho to peeche artwork */}
       {shouldRenderImage && imageUrl ? (
         <Image
           source={{ uri: imageUrl }}
@@ -390,7 +402,7 @@ export function CanvasVideoPlayer({
         <View style={[StyleSheet.absoluteFill, styles.fallbackContainer]} />
       )}
 
-      {/* Looping ambient canvas video */}
+      {/* Loop me chalne wala canvas video */}
       {surfaceUrl && appActive ? (
         <VideoSurface
           key={surfaceUrl}
@@ -408,7 +420,7 @@ export function CanvasVideoPlayer({
         />
       ) : null}
 
-      {/* Prominent frosted circular loader while canvas video is loading/buffering */}
+      {/* Canvas load / buffer ho raha ho tab frosted gol loader */}
       {shouldShowLoader ? (
         <View style={styles.loaderContainer} pointerEvents="none">
           <View style={styles.loaderBackdrop}>

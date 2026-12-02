@@ -1,3 +1,4 @@
+/** Home pe album ka card (cover + naam). */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -6,6 +7,7 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { colors, radius, shadows, spacing } from "@/theme";
 
+/** Album card ka data. */
 export interface AlbumItem {
   name: string;
   artistName?: string;
@@ -14,11 +16,13 @@ export interface AlbumItem {
   genre?: string;
 }
 
+/** Props. */
 interface AlbumCardProps {
   album: AlbumItem;
   onPress: () => void;
 }
 
+/** Album card component. */
 export function AlbumCard({ album, onPress }: AlbumCardProps) {
   const imageUrl = getImageUrl(album.imageKey, {
     width: 400,
@@ -26,6 +30,8 @@ export function AlbumCard({ album, onPress }: AlbumCardProps) {
     focus: "auto",
     aspectRatio: "1-1",
   });
+
+  /** Dabane par light haptic, phir onPress. */
 
   const handlePress = () => {
     hapticFeedback.light();

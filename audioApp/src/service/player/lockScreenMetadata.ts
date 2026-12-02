@@ -1,8 +1,10 @@
+/** Lock screen / Now Playing pe dikhne wali gaane ki jaankari. */
 import { AudioPlayer } from "expo-audio";
 import { Song, PlayerSong } from "@/types";
 import { safeSetActiveForLockScreen } from "@/utils/audioConfig";
 import { getImageUrl } from "@/utils";
 
+/** Lock screen ka data. */
 export interface LockScreenMetadata {
   title: string;
   artist: string;
@@ -18,7 +20,7 @@ export const LOCK_SCREEN_OPTIONS = {
 } as const;
 
 /**
- * Pure: builds the Now Playing metadata (title, artist, album, artwork URL) for a song.
+ * Pure: gaane ka Now Playing data banao (title, artist, album, cover image URL).
  */
 export function buildLockScreenMetadata(song: Song | PlayerSong): LockScreenMetadata {
   const rawImage =
@@ -49,7 +51,7 @@ export function buildLockScreenMetadata(song: Song | PlayerSong): LockScreenMeta
 }
 
 /**
- * Registers `player` as the Now Playing / lock-screen owner for `song`.
+ * `player` ko `song` ke liye Now Playing / lock screen ka maalik banao. Native error aaye to log karke chhod do.
  */
 export function activateLockScreenFor(
   player: AudioPlayer,

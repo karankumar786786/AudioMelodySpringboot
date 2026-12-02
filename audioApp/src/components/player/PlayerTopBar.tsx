@@ -1,3 +1,4 @@
+/** Song screen ki upar wali patti: band karo, kahan se baj raha, settings, queue. */
 import React, { memo } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
@@ -5,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { songStyles as styles } from "@/styles";
 import { ShareSongButton } from "@/components/common/ShareSongButton";
 
+/** Props. */
 interface PlayerTopBarProps {
   album?: string | null;
   genre?: string | null;
@@ -16,6 +18,7 @@ interface PlayerTopBarProps {
   onOpenQueue: () => void;
 }
 
+/** Top bar component. */
 export const PlayerTopBar = memo(function PlayerTopBar({
   album,
   genre,
@@ -28,7 +31,7 @@ export const PlayerTopBar = memo(function PlayerTopBar({
 }: PlayerTopBarProps) {
   const content = (
     <View style={styles.topBar}>
-      {/* Down Chevron / Dismiss */}
+      {/* Neeche wala teer / band karo */}
       <TouchableOpacity
         style={styles.topBarCircleBtn}
         onPress={onDismiss}
@@ -39,7 +42,7 @@ export const PlayerTopBar = memo(function PlayerTopBar({
         <Ionicons name="chevron-down" size={24} color="#FFFFFF" />
       </TouchableOpacity>
 
-      {/* Album / Playlist Context Title */}
+      {/* Kahan se baj raha hai (album / playlist) ka title */}
       <TouchableOpacity
         style={styles.topBarTitleContainer}
         activeOpacity={album ? 0.7 : 1}
@@ -53,7 +56,7 @@ export const PlayerTopBar = memo(function PlayerTopBar({
         </Text>
       </TouchableOpacity>
 
-      {/* Right Actions: Settings & Queue */}
+      {/* Daayein buttons: settings aur queue */}
       <View style={styles.topBarRightActions}>
         <ShareSongButton style={styles.topBarCircleBtn} />
 

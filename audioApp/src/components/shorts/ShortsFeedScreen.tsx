@@ -1,3 +1,4 @@
+/** Shorts ki feed screen (TikTok / Reels jaisi). */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,6 +14,7 @@ import {
   View,
 } from "react-native";
 
+/** FlatList ka "dikh raha" item. */
 type ViewToken = { index?: number | null; isViewable: boolean };
 import { useIsFocused } from "@react-navigation/native";
 import { useRouter } from "expo-router";
@@ -37,12 +39,14 @@ import { ShortsSource, useShortsFeed, useToggleShortLike } from "@/hooks/useShor
 import { ShortVideo } from "./ShortVideo";
 import { configureAudioPriority, getImageUrl, hapticFeedback, normalizeSong } from "@/utils";
 
+/** Feed ki sort tabs. */
 const SORTS: { key: ShortSort; label: string }[] = [
   { key: "foryou", label: "For you" },
   { key: "latest", label: "Latest" },
   { key: "popular", label: "Popular" },
 ];
 
+/** Report ki wajahein. */
 const REPORT_REASONS: { key: ReportReason; label: string }[] = [
   { key: "SPAM", label: "Spam or misleading" },
   { key: "NUDITY", label: "Nudity or sexual content" },
@@ -52,18 +56,20 @@ const REPORT_REASONS: { key: ReportReason; label: string }[] = [
   { key: "OTHER", label: "Something else" },
 ];
 
+/** Props. */
 interface Props {
-  /** Defaults to the main feed. */
+  /** Na diya ho to main feed. */
   songId?: string;
-  /** Rendered inside the tab bar (no back button). */
+  /** Tab bar ke andar dikh raha hai (back button nahi). */
   isTab?: boolean;
 }
 
 /**
- * Shorts: a full-screen vertical feed of standalone videos with their own audio. Only the
- * visible short plays; the next one is buffered. The main music player is paused while
- * this screen is focused, and Shorts never play in the background.
+ * Shorts: poori screen ki upar-neeche wali feed, har video apne audio ke saath. Sirf
+ * dikhne wala short bajta hai; agla buffer hota hai. Ye screen khuli ho tab main music player
+ * ruka rehta hai, aur Shorts kabhi background me nahi bajte.
  */
+/** Feed screen component. */
 export function ShortsFeedScreen({ songId, isTab = false }: Props) {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -85,7 +91,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const views = useRef(createViewTracker()).current;
 
-  // Item height: full screen, minus the tab bar when shown inside tabs.
+  // Har item ki height: poori screen (tabs ke andar ho to tab bar ghata ke).
   const itemHeight = windowHeight;
 
   useEffect(() => {
@@ -96,7 +102,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
     return () => sub.remove();
   }, [views]);
 
-  // Main player off while Shorts is open; foreground-only audio. Restored on leave.
+  // Shorts khule to main player band; audio sirf foreground me. Bahar jaane par wapas.
   useEffect(() => {
     if (isFocused) {
       audioPlayerService.pause();
@@ -126,7 +132,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
     };
   }, [views]);
 
-  // Reset to the top when the sort changes.
+  // Sort badle to upar se shuru.
   useEffect(() => {
     setActiveIndex(0);
   }, [sort]);
@@ -153,7 +159,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
     (short: Short) => {
       const now = Date.now();
       if (now - lastTap.current < 280) {
-        // Double tap: like (never unlike) and show the heart.
+        // Double tap: like (unlike kabhi nahi) aur dil dikhao.
         if (tapTimer.current) clearTimeout(tapTimer.current);
         lastTap.current = 0;
         like(short, true);
@@ -167,6 +173,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
     [like],
   );
 
+  /** Short share karo (link ke saath). */
   const share = useCallback(async (short: Short) => {
     hapticFeedback.light();
     const songPart = short.song ? ` · ${short.song.title} by ${short.song.artistName}` : "";
@@ -175,6 +182,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
     } catch {}
   }, []);
 
+  /** Report ki wajah chunne wala alert dikhao, phir report bhejo. */
   const report = useCallback((short: Short) => {
     Alert.alert("Report this short", "Why are you reporting it?", [
       ...REPORT_REASONS.map((r) => ({
@@ -256,7 +264,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
             ) : null}
           </View>
 
-          {/* Caption, owner and linked song */}
+          {/* Caption, owner aur juda gaana */}
           <View style={[styles.meta, { bottom: 28 + insets.bottom }]}>
             <Text style={styles.owner}>
               {item.owner.type === "ADMIN" ? "One Melody" : `@${item.owner.userName || "listener"}`}

@@ -1,20 +1,22 @@
+/** Recommendations ki API (Recombee, core API ke through): mood radio, similar songs, radio. */
 import { api } from "./baseApi";
 import { Song } from "@/types";
 import { normalizeSong } from "@/utils/normalizeSong";
 
+/** Radio ka jawab: gaane + recommId. */
 export interface RadioResponse {
   songs: Song[];
-  /** P4: Recombee recommId for session-aware "play next" continuity. Pass back on queue refill. */
+  /** Recombee ka recommId - agli baar queue bharte waqt wapas bhejo, taaki "aage kya chale" session ke hisaab se rahe. */
   recommId?: string;
 }
 
-/** Moods served by GET /recommendations/radio/mood (see coreEngine Recommendation/Mood.java). */
+/** GET /recommendations/radio/mood ke moods (dekho coreEngine Recommendation/Mood.java). */
 export type Mood = "chill" | "workout" | "focus" | "happy" | "sad";
 
 export const recombeeService = {
   /**
-   * Mood radio: songs whose audio features match the mood, ranked server-side
-   * with the user's recently played songs left out. Returns [] on failure.
+   * Mood radio: jin gaano ke audio features mood se milte hain, server ranking karta hai aur
+   * user ke haal me sune gaane hata deta hai. Fail = [].
    */
   async getMoodRadio(mood: Mood, count = 20): Promise<Song[]> {
     try {
@@ -31,7 +33,7 @@ export const recombeeService = {
   },
 
   /**
-   * Fetch similar songs for a clicked song from Spring Boot backend.
+   * Kisi gaane jaise gaane (core API se). songId khaali ya fail = [].
    */
   async getSimilarSongs(songId: string, count = 15): Promise<Song[]> {
     if (!songId) return [];
@@ -52,9 +54,9 @@ export const recombeeService = {
   },
 
   /**
-   * P4: Fetch radio recommendations with session recommId for continuity.
-   * Uses /radio/session endpoint which returns { songs, recommId }.
-   * Falls back to /radio if the session endpoint is unavailable.
+   * Radio ke gaane, session ke recommId ke saath (taaki agla batch pichhle se jude).
+   * recommId ho to "agle items" maango; nahi to /radio/session (jo { songs, recommId } deta hai);
+   * wo bhi na chale to purana /radio endpoint.
    */
   async getRadioSongs(
     seedSongId: string,
@@ -69,7 +71,7 @@ export const recombeeService = {
         ? `&excludeIds=${encodeURIComponent(excludeIds.join(","))}`
         : "";
 
-    // If a recommId is provided, use RecommendNextItems for session-aware continuation
+    // recommId diya hai to RecommendNextItems - session ke hisaab se aage ke gaane
     if (recommId) {
       try {
         const response = await api.get<{ songs: Song[]; recommId?: string }>(
@@ -86,7 +88,7 @@ export const recombeeService = {
       }
     }
 
-    // First call or fallback: use session endpoint to get recommId
+    // Pehli call ya fallback: session endpoint se recommId lo
     try {
       const response = await api.get<{ songs: Song[]; recommId?: string }>(
         `/recommendations/radio/session?seedSongId=${encodeURIComponent(seedSongId)}${excParam}&count=${count}`
@@ -98,10 +100,10 @@ export const recombeeService = {
         };
       }
     } catch {
-      // Fall through to plain radio endpoint
+      // Neeche wale plain radio endpoint pe chalo
     }
 
-    // Legacy fallback: plain /radio endpoint
+    // Purana fallback: plain /radio endpoint
     try {
       const response = await api.get<Song[]>(
         `/recommendations/radio?seedSongId=${encodeURIComponent(seedSongId)}${excParam}&count=${count}`

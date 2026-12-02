@@ -1,3 +1,4 @@
+/** Artist ka gol photo wala card. */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -8,11 +9,13 @@ import { formatFollowerCount } from "@/utils/formatUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { colors, shadows } from "@/theme";
 
+/** Props. */
 interface ArtistCircleCardProps {
   artist: Artist;
   onPress: () => void;
 }
 
+/** Artist card component. */
 export function ArtistCircleCard({ artist, onPress }: ArtistCircleCardProps) {
   const imageUrl = getImageUrl(artist.coverImageKey, {
     width: 300,
@@ -20,6 +23,8 @@ export function ArtistCircleCard({ artist, onPress }: ArtistCircleCardProps) {
     focus: "auto",
     aspectRatio: "1-1",
   });
+
+  /** Dabane par light haptic, phir onPress. */
 
   const handlePress = () => {
     hapticFeedback.light();

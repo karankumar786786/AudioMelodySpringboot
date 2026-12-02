@@ -1,3 +1,4 @@
+/** Search screen: recent searches, autocomplete (type karte waqt), aur poore results. */
 import { useState, useEffect, useMemo } from "react";
 import {
   View,
@@ -83,6 +84,7 @@ const FALLBACK_TRENDING: RecentSearchItem[] = [
   },
 ];
 
+/** Search screen component. */
 export default function SearchScreen() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -97,7 +99,7 @@ export default function SearchScreen() {
     RecentSearchItem[]
   >([]);
 
-  // Debounce input by 180ms matching audioFrontend
+  // Input 180ms debounce (web app jaisa) - har akshar pe search nahi
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedQuery(inputText.trim());
@@ -105,21 +107,21 @@ export default function SearchScreen() {
     return () => clearTimeout(timer);
   }, [inputText]);
 
-  // Load stored recent searches from AsyncStorage on mount
+  // Screen khulte hi phone ki recent searches lao
   useEffect(() => {
     searchService.getStoredRecentSearches().then((stored) => {
       setLocalRecentSearches(stored);
     });
   }, []);
 
-  // Search history query from backend
+  // Backend se search history
   const { data: historyData } = useQuery<UserSearchHistoryGrouped>({
     queryKey: ["search-history"],
     queryFn: () => searchService.getSearchHistory(),
     staleTime: 60 * 1000,
   });
 
-  // Sync background account history into local recent searches on mount / update
+  // Account ki history ko phone ki recent searches me milao
   useEffect(() => {
     const remoteRecent = historyData?.recent;
     if (!Array.isArray(remoteRecent) || remoteRecent.length === 0) return;
@@ -209,7 +211,7 @@ export default function SearchScreen() {
     });
   }, [historyData]);
 
-  // Fast autocomplete multi-query (enabled while typing, before explicit submission)
+  // Tez autocomplete (type karte waqt, search dabane se pehle)
   const {
     data: autocompleteData,
     isFetching: isFetchingAutocomplete,
@@ -220,7 +222,7 @@ export default function SearchScreen() {
     staleTime: 30 * 1000,
   });
 
-  // Deep search results query (enabled when user submits search)
+  // Poore search results (search dabane par)
   const {
     data: searchResults,
     isLoading: isInitialLoading,
@@ -238,7 +240,7 @@ export default function SearchScreen() {
       (isFetchingAutocomplete || isFetchingSearch)) ||
     (inputText.trim().length > 0 && inputText.trim() !== debouncedQuery);
 
-  // Full search results
+  // Poore results
   const fullSongs = searchResults?.songs || [];
   const fullArtists = searchResults?.artists || [];
   const fullPlaylists = searchResults?.playlists || [];
@@ -258,7 +260,7 @@ export default function SearchScreen() {
     autoPlaylists.length > 0 ||
     autoUserPlaylists.length > 0;
 
-  // Query all albums to match against query
+  // Saare albums lao - query se milane ke liye
   const { data: allAlbums = [] } = useQuery({
     queryKey: ["all-albums"],
     queryFn: () => albumService.getAllAlbums(),
@@ -271,7 +273,7 @@ export default function SearchScreen() {
 
     const map = new Map<string, any>();
 
-    // Matches from allAlbums
+    // allAlbums se match
     for (const alb of allAlbums) {
       const albName = (alb?.name || alb?.album || "").trim();
       const artist = (alb?.artistName || "").trim();
@@ -288,7 +290,7 @@ export default function SearchScreen() {
       }
     }
 
-    // Matches from songs
+    // Gaano se match
     for (const song of fullSongs) {
       const albName = (song.album || "").trim();
       if (albName && !map.has(albName.toLowerCase())) {
@@ -322,6 +324,7 @@ export default function SearchScreen() {
     setIsSubmitted(false);
   };
 
+  /** Gaana chuna: server history + search-play telemetry, recent me jodo, aur bajao. */
   const handleSelectSong = (song: Song, contextSongs: Song[] = fullSongs) => {
     searchService.saveSearchHistory({ type: "SONG", songId: song.id });
     searchService.trackSearchPlay(song.id);
@@ -350,6 +353,7 @@ export default function SearchScreen() {
     });
   };
 
+  /** Artist chuna: recent me jodo aur artist page kholo. */
   const handleSelectArtist = (artist: Artist) => {
     searchService.saveSearchHistory({ type: "ARTIST", artistId: artist.id });
     searchService.trackSearchClick("ARTIST", artist.id);
@@ -371,6 +375,7 @@ export default function SearchScreen() {
     });
   };
 
+  /** Playlist chuni: recent me jodo aur kholo. */
   const handleSelectPlaylist = (playlist: Playlist) => {
     searchService.saveSearchHistory({
       type: "PLAYLIST",
@@ -395,6 +400,7 @@ export default function SearchScreen() {
     });
   };
 
+  /** User playlist chuni: recent me jodo aur kholo. */
   const handleSelectUserPlaylist = (uPlaylist: UserPlaylist) => {
     searchService.saveSearchHistory({
       type: "USER_PLAYLIST",
@@ -418,6 +424,7 @@ export default function SearchScreen() {
     });
   };
 
+  /** Shabd chuna: recent me save, wahi search karo aur keyboard band. */
   const handleSelectWord = (word: string) => {
     const clean = word.trim();
     if (!clean) return;
@@ -437,6 +444,7 @@ export default function SearchScreen() {
     Keyboard.dismiss();
   };
 
+  /** Shabd sirf search box me bharo (search abhi nahi). */
   const handleFillWord = (word: string) => {
     setInputText(word);
   };
@@ -465,6 +473,7 @@ export default function SearchScreen() {
     }
   };
 
+  /** History ki ek entry hatao (phone + server). */
   const handleDeleteHistoryItem = async (id: string) => {
     const updated = await searchService.removeRecentSearchItem(id);
     setLocalRecentSearches(updated);
@@ -496,6 +505,7 @@ export default function SearchScreen() {
     );
   };
 
+  /** Saari history hatao. */
   const handleClearHistory = async () => {
     await searchService.clearAllRecentSearches();
     setLocalRecentSearches([]);
@@ -509,6 +519,7 @@ export default function SearchScreen() {
     await searchService.clearSearchHistory();
   };
 
+  /** Genre card dabaya - us genre ka search. */
   const handleSelectGenre = (genreName: string) => {
     setInputText(genreName);
     setDebouncedQuery(genreName);
@@ -570,7 +581,7 @@ export default function SearchScreen() {
           ) : null}
         </View>
 
-        {/* Word suggestions pill chips under search bar */}
+        {/* Search bar ke neeche shabd suggestions */}
         {inputText.trim().length > 0 &&
           !isSubmitted &&
           wordSuggestions.length > 0 && (
@@ -584,7 +595,7 @@ export default function SearchScreen() {
 
       {/* Content Area */}
       {inputText.trim().length === 0 ? (
-        // VIEW A: Blank Query -> Recent searches (with word queries) + Trending fallback + Browse genres
+        // VIEW A: khaali query -> recent searches + trending + genres
         <ScrollView
           style={styles.scroll}
           showsVerticalScrollIndicator={false}
@@ -651,7 +662,7 @@ export default function SearchScreen() {
           </View>
         </ScrollView>
       ) : !isSubmitted ? (
-        // VIEW B: Live Autocomplete View (while typing)
+        // VIEW B: type karte waqt autocomplete
         <ScrollView
           style={styles.scroll}
           showsVerticalScrollIndicator={false}
@@ -662,7 +673,7 @@ export default function SearchScreen() {
             paddingBottom: bottomSpace,
           }}
         >
-          {/* 1. Word & Query Completions */}
+          {/* 1. Shabd suggestions */}
           {wordSuggestions.length > 0 && (
             <View style={styles.section}>
               <Text style={styles.subSectionTitle}>
@@ -679,7 +690,7 @@ export default function SearchScreen() {
             </View>
           )}
 
-          {/* 2. Top Songs */}
+          {/* 2. Top songs */}
           {autoSongs.length > 0 && (
             <View style={styles.section}>
               <Text style={styles.subSectionTitle}>Songs</Text>
@@ -696,7 +707,7 @@ export default function SearchScreen() {
             </View>
           )}
 
-          {/* 3. Top Artists */}
+          {/* 3. Top artists */}
           {autoArtists.length > 0 && (
             <View style={styles.section}>
               <Text style={styles.subSectionTitle}>Artists</Text>
@@ -710,7 +721,7 @@ export default function SearchScreen() {
             </View>
           )}
 
-          {/* 4. Top Playlists & Community */}
+          {/* 4. Top playlists aur users ki playlists */}
           {(autoPlaylists.length > 0 || autoUserPlaylists.length > 0) && (
             <View style={styles.section}>
               <Text style={styles.subSectionTitle}>Playlists</Text>
@@ -744,12 +755,12 @@ export default function SearchScreen() {
           )}
         </ScrollView>
       ) : !hasAnyFullResults && (isInitialLoading || isActivelySearching) ? (
-        // VIEW C: Deep Results Loading
+        // VIEW C: poore results load ho rahe
         <View style={styles.center}>
           <ActivityIndicator size="small" color="#FFFFFF" />
         </View>
       ) : !hasAnyFullResults ? (
-        // VIEW C: Deep Results Empty
+        // VIEW C: kuch nahi mila
         <View style={styles.center}>
           <Ionicons name="search-outline" size={44} color="#FFFFFF" />
           <Text style={styles.noResultsTitle}>
@@ -760,7 +771,7 @@ export default function SearchScreen() {
           </Text>
         </View>
       ) : (
-        // VIEW C: Full Search Results Categorized Deep View
+        // VIEW C: poore results, category ke hisaab se
         <ScrollView
           style={styles.scroll}
           showsVerticalScrollIndicator={false}
@@ -852,7 +863,7 @@ export default function SearchScreen() {
             </View>
           ) : null}
 
-          {/* 5. User Playlists */}
+          {/* 5. User playlists */}
           {fullUserPlaylists.length > 0 ? (
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, styles.padded]}>

@@ -1,7 +1,8 @@
+/** Queue debugging logger. */
 import { Song, PlayerSong } from "@/types";
 
 /**
- * Pretty-prints the complete queue state and current playing song to the console.
+ * Poori queue aur abhi ka gaana console pe saaf dikhao (debugging ke liye).
  */
 export function logQueueSnapshot(
   action: string,

@@ -1,7 +1,9 @@
+/** Home API ke request / response types. */
 import { Song } from "../entity/SongEntity";
 import { Artist } from "../entity/ArtistEntity";
 import { Playlist } from "../entity/PlaylistEntity";
 
+/** Pages ki ginti wali jaankari (total, active...). */
 export interface PaginationMetaData {
   id?: string;
   tableName?: string;
@@ -12,6 +14,7 @@ export interface PaginationMetaData {
   updatedAt?: string;
 }
 
+/** Pages wala jawab: content + page + size + metadata. */
 export interface PaginatedResponse<T> {
   content: T[];
   page: number;
@@ -19,6 +22,7 @@ export interface PaginatedResponse<T> {
   paginationMetaData?: PaginationMetaData;
 }
 
+/** HomeFeedData ka data shape. */
 export interface HomeFeedData {
   featuredSongs: Song[];
   trendingSongs: Song[];

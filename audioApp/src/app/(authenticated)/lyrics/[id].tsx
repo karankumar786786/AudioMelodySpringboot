@@ -1,3 +1,4 @@
+/** Poori screen lyrics: abhi wali line upar-neeche scroll ke saath, line dabao to wahan jao. */
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   View,
@@ -23,6 +24,7 @@ import { hapticFeedback } from "@/utils/haptics";
 import { nextTrack, prevTrack } from "@/store";
 import { lyricsStyles as styles } from "@/styles";
 
+/** Lyrics screen component. */
 export default function LyricsScreen() {
   const router = useRouter();
   const dispatch = useDispatch();
@@ -76,6 +78,7 @@ export default function LyricsScreen() {
       ? Math.min(100, Math.max(0, (displayTime / effectiveDuration) * 100))
       : 0;
 
+  /** Touch ki jagah se second. */
   const calculateSecondsFromEvent = (e: GestureResponderEvent) => {
     const barWidth = progressBarWidth > 0 ? progressBarWidth : 200;
     const { locationX } = e.nativeEvent;
@@ -83,6 +86,7 @@ export default function LyricsScreen() {
     return ratio * effectiveDuration;
   };
 
+  /** Scrub shuru. */
   const handleSeekStart = (e: GestureResponderEvent) => {
     hapticFeedback.selection();
     const target = calculateSecondsFromEvent(e);
@@ -90,11 +94,13 @@ export default function LyricsScreen() {
     setScrubTime(target);
   };
 
+  /** Scrub karte waqt. */
   const handleSeekMove = (e: GestureResponderEvent) => {
     const target = calculateSecondsFromEvent(e);
     setScrubTime(target);
   };
 
+  /** Scrub khatam - wahan seek. */
   const handleSeekEnd = (e: GestureResponderEvent) => {
     hapticFeedback.medium();
     const target = calculateSecondsFromEvent(e);
@@ -103,6 +109,7 @@ export default function LyricsScreen() {
     audioPlayerService.seek(target);
   };
 
+  /** Scrub cancel. */
   const handleSeekCancel = () => {
     setIsScrubbing(false);
     setScrubTime(null);
@@ -125,6 +132,7 @@ export default function LyricsScreen() {
     }
   }, [activeIndex, scrollToActiveLine]);
 
+  /** User ne khud scroll kiya: auto-scroll 5 second rok do aur "sync" button dikhao. */
   const handleScrollBeginDrag = () => {
     isUserScrolledRef.current = true;
     setShowSyncButton(true);
@@ -142,6 +150,7 @@ export default function LyricsScreen() {
     }, 5000);
   };
 
+  /** "Sync" dabaya: wapas abhi wali line pe. */
   const handleResyncPress = () => {
     hapticFeedback.selection();
     if (userScrollTimeoutRef.current) {
@@ -154,6 +163,7 @@ export default function LyricsScreen() {
     }
   };
 
+  /** Line dabayi: gaana us line pe le jao aur bajao. */
   const handleLinePress = (entry: LyricEntry) => {
     hapticFeedback.light();
     audioPlayerService.seek(entry.start_time_seconds);
@@ -162,16 +172,19 @@ export default function LyricsScreen() {
     setShowSyncButton(false);
   };
 
+  /** Play / pause. */
   const handleTogglePlay = () => {
     hapticFeedback.medium();
     audioPlayerService.togglePlay();
   };
 
+  /** Agla gaana. */
   const handleNext = () => {
     hapticFeedback.light();
     (dispatch as any)(nextTrack(true));
   };
 
+  /** Pichhla gaana. */
   const handlePrev = () => {
     hapticFeedback.light();
     (dispatch as any)(prevTrack());
@@ -314,7 +327,7 @@ export default function LyricsScreen() {
           ) : null}
         </View>
 
-        {/* Full-width Bottom Playback Dock */}
+        {/* Neeche poori chaudai ka playback dock */}
         <View
           style={[
             styles.playbackDock,

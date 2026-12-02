@@ -1,3 +1,4 @@
+/** Song screen pe lyrics ka chhota card (abhi wali line highlight). */
 import React, { memo } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { useSelector } from "react-redux";
@@ -7,18 +8,20 @@ import { useLyrics } from "@/hooks/useLyrics";
 import { Song, PlayerSong } from "@/types";
 import { songStyles as styles } from "@/styles";
 
+/** Props. */
 interface PlayerLyricsPreviewCardProps {
   song: Song | PlayerSong | null;
   dominantColor?: string;
   onOpenFullLyrics: () => void;
 }
 
+/** Lyrics preview component. */
 export const PlayerLyricsPreviewCard = memo(function PlayerLyricsPreviewCard({
   song,
   dominantColor,
   onOpenFullLyrics,
 }: PlayerLyricsPreviewCardProps) {
-  // Isolate high-frequency currentTime subscription so lyric line updates only re-render this card
+  // currentTime sirf yahan padho - lyrics line badle to sirf ye card re-render ho
   const currentTime = useSelector((state: AppState) => state.player.currentTime);
 
   const {

@@ -1,3 +1,4 @@
+/** Login screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
 
 const SIDE = 18;
@@ -56,7 +57,7 @@ export const loginStyles = StyleSheet.create({
   inputContainerFocused: { borderColor: "#FFFFFF" },
   inputIcon: { marginRight: 10 },
   input: { flex: 1, color: "#FFFFFF", fontSize: 15 },
-  // Solid white pill, no glow
+  // Safed pill button, chamak nahi
   primaryButton: {
     backgroundColor: "#FFFFFF",
     height: 54,

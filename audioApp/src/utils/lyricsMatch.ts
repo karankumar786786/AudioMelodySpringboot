@@ -1,10 +1,10 @@
 /**
- * Lyrics-match helpers for Algolia song hits.
+ * Algolia song hits me lyrics match wale helpers.
  *
- * Song records carry a `lyrics` attribute that is searchable but never retrieved;
- * Algolia returns a short `_snippetResult.lyrics` instead. We surface it only when
- * the query hit the lyrics and did not already fully match the title or artist,
- * so a row explains *why* it matched.
+ * Song record me `lyrics` field hai jo search hota hai par wapas nahi aata;
+ * Algolia uski jagah chhota `_snippetResult.lyrics` deta hai. Hum use tabhi dikhate hain
+ * jab query lyrics se mili ho aur title / artist se poori na mili ho,
+ * taaki row batave ki ye result *kyun* aaya.
  */
 
 export const LYRICS_SNIPPET_PARAMS = {
@@ -13,13 +13,15 @@ export const LYRICS_SNIPPET_PARAMS = {
   snippetEllipsisText: "…",
 };
 
+/** Field kitna mila. */
 type MatchLevel = "none" | "partial" | "full";
 
+/** Algolia highlight se match level. */
 function level(field: any): MatchLevel {
   return field?.matchLevel ?? "none";
 }
 
-/** Returns the raw snippet (with Algolia `<em>` tags) or undefined. */
+/** Snippet (Algolia ke `<em>` tags ke saath) lautao, ya undefined. */
 export function extractLyricsMatch(hit: any): string | undefined {
   const snippet = hit?._snippetResult?.lyrics;
   if (!snippet || level(snippet) === "none" || typeof snippet.value !== "string") {
@@ -33,12 +35,13 @@ export function extractLyricsMatch(hit: any): string | undefined {
   return value || undefined;
 }
 
+/** Text ka ek hissa: highlighted hai ya nahi. */
 export interface HighlightPart {
   text: string;
   highlighted: boolean;
 }
 
-/** Splits an Algolia highlight string on `<em>` tags; drops any other markup. */
+/** Highlight text ko `<em>` tags pe todo (highlighted / normal hisse); baaki HTML hatao. */
 export function splitHighlight(value: string): HighlightPart[] {
   const parts: HighlightPart[] = [];
   const re = /<em>(.*?)<\/em>/g;

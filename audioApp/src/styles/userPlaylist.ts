@@ -1,3 +1,4 @@
+/** Library (user playlists) screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
 
 export const userPlaylistStyles = StyleSheet.create({

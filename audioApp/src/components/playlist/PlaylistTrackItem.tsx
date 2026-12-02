@@ -1,3 +1,4 @@
+/** Playlist ke andar gaane ki row (hatane ke option ke saath). */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -7,6 +8,7 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { formatDuration, formatSongSubtitle } from "@/utils/formatUtils";
 import { ShareSongButton } from "@/components/common/ShareSongButton";
 
+/** Props. */
 interface PlaylistTrackItemProps {
   song: Song;
   index?: number;
@@ -14,6 +16,7 @@ interface PlaylistTrackItemProps {
   onRemove?: () => void;
 }
 
+/** Row component. */
 export function PlaylistTrackItem({ song, onPress, onRemove }: PlaylistTrackItemProps) {
   const imageUrl = getImageUrl(song.imageKey, {
     width: 160,

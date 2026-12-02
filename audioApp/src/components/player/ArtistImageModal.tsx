@@ -1,3 +1,4 @@
+/** Artist ki photo poori screen pe dikhane wala modal. */
 import { View, Text, TouchableOpacity, Modal } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,6 +10,7 @@ const WIKI_IMAGE_HEADERS = {
     "OneMelodyAudioApp/1.0 (https://onemelody.com; support@onemelody.com)",
 };
 
+/** Props. */
 export interface ArtistImageModalProps {
   visible: boolean;
   onClose: () => void;
@@ -16,7 +18,7 @@ export interface ArtistImageModalProps {
   imageUrl?: string | null;
 }
 
-/** Full-screen, uncropped Wikipedia photo of the artist. */
+/** Artist ki Wikipedia photo, poori screen pe, bina kaate. */
 export function ArtistImageModal({ visible, onClose, artistName, imageUrl }: ArtistImageModalProps) {
   return (
     <Modal visible={visible} transparent={false} animationType="fade" onRequestClose={onClose}>

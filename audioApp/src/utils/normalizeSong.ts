@@ -1,22 +1,23 @@
+/** Alag alag sources ka song data ek jaisa banana. */
 import { Song } from "@/types";
 import { extractLyricsMatch } from "./lyricsMatch";
 
 /**
- * Data source hint for normalizeSong.
- * - 'api':      Backend REST API — returns Song directly, fields are already camelCase.
- * - 'algolia':  Algolia search hit — uses `objectID`, may use `coverImageKey` or `artist`.
- * - 'recombee': Recombee recommendation — values are nested under `hit.values`.
+ * normalizeSong ko batao data kahan se aaya.
+ * - 'api':      Backend REST API - seedha Song, fields pehle se camelCase.
+ * - 'algolia':  Algolia search hit - `objectID`, kabhi `coverImageKey` ya `artist`.
+ * - 'recombee': Recombee recommendation - values `hit.values` ke andar.
  */
 export type SongSource = "api" | "algolia" | "recombee";
 
 /**
- * Single source-of-truth Song normalizer.
+ * Song ko ek jaisa banane ka EK hi function.
  *
- * Handles field name differences across all 3 data sources (Backend API,
- * Algolia index hits, Recombee recommendation items) and always returns a
- * consistent `Song` object.
+ * Teeno sources (Backend API, Algolia hits, Recombee items) ke field naamon
+ * ka farak sambhalta hai aur hamesha ek jaisa
+ * `Song` object lautata hai.
  *
- * Usage:
+ * Use:
  *   normalizeSong(backendSong, 'api')
  *   normalizeSong(algoliaHit, 'algolia')
  *   normalizeSong(recombeeRecomm, 'recombee')
@@ -30,11 +31,11 @@ export function normalizeSong(raw: any, source: SongSource = "api"): Song {
     };
   }
 
-  // Recombee nests item properties under `hit.values`
+  // Recombee item ki properties `hit.values` ke andar rakhta hai
   const data = source === "recombee" ? (raw.values || raw) : raw;
 
-  // --- ID resolution ---
-  // Algolia uses `objectID`, Recombee uses `hit.id`, API uses `id`
+  // --- ID nikalna ---
+  // Algolia `objectID`, Recombee `hit.id`, API `id` use karta hai
   const id =
     source === "algolia"
       ? String(raw.objectID || raw.id || "")
@@ -42,7 +43,7 @@ export function normalizeSong(raw: any, source: SongSource = "api"): Song {
         ? String(raw.id || data.id || "")
         : String(data.id || "");
 
-  // --- Key fields (handle both camelCase and snake_case from different sources) ---
+  // --- Keys (alag sources se camelCase aur snake_case dono) ---
   const songKey = data.songKey || data.audioKey || data.song_key || "";
   const audioKey = data.audioKey || data.songKey || data.audio_key || "";
   const imageKey = data.imageKey || data.coverImageKey || data.image_key || "";
@@ -50,7 +51,7 @@ export function normalizeSong(raw: any, source: SongSource = "api"): Song {
   const canvasKey = data.canvasKey || data.videoKey || data.canvas_key || null;
   const fullVideoKey = data.fullVideoKey || data.full_video_key || null;
 
-  // --- Clip / Canvas timing ---
+  // --- Clip / canvas ka time ---
   const clipStartSec =
     typeof data.clipStartSec === "number"
       ? data.clipStartSec

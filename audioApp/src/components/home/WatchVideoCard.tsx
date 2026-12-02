@@ -1,3 +1,4 @@
+/** Music video ka card (thumbnail, play icon, duration). */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -8,11 +9,13 @@ import { formatDuration } from "@/utils/formatUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { colors, radius, shadows, spacing } from "@/theme";
 
+/** Props. */
 interface WatchVideoCardProps {
   song: Song;
   onPress: () => void;
 }
 
+/** Video card component. */
 export function WatchVideoCard({ song, onPress }: WatchVideoCardProps) {
   const imageUrl = getImageUrl(song.imageKey, {
     width: 480,
@@ -20,6 +23,8 @@ export function WatchVideoCard({ song, onPress }: WatchVideoCardProps) {
     focus: "auto",
     aspectRatio: "16-9",
   });
+
+  /** Dabane par light haptic, phir onPress. */
 
   const handlePress = () => {
     hapticFeedback.light();
@@ -47,7 +52,7 @@ export function WatchVideoCard({ song, onPress }: WatchVideoCardProps) {
           </View>
         )}
 
-        {/* Center Semi-transparent Play Button */}
+        {/* Beech me aadha-transparent play button */}
         <View style={styles.playButton}>
           <Ionicons
             name="play"
@@ -57,7 +62,7 @@ export function WatchVideoCard({ song, onPress }: WatchVideoCardProps) {
           />
         </View>
 
-        {/* Bottom Right Duration Badge */}
+        {/* Neeche daayein duration badge */}
         {song.duration ? (
           <View style={styles.durationBadge}>
             <Text style={styles.durationText}>{formatDuration(song.duration)}</Text>

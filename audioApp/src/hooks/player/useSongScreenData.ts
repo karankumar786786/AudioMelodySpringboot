@@ -1,3 +1,4 @@
+/** Song screen ka saara data ek hook me. */
 import { useEffect, useMemo, useRef } from "react";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -14,16 +15,16 @@ import {
 import { getImageUrl, useDominantColor } from "@/utils";
 
 /**
- * Everything the song screen reads: player/queue state, the song to display
- * (player's current song, a queued song, or fetched by id), its like/dislike/playlist
- * state, Wikipedia info, artwork, dominant colour and artist follow data.
- * Also keeps the route id in step with the playing track and deep-link auto-plays.
+ * Song screen ko jo kuch chahiye: player / queue state, dikhane wala gaana
+ * (player ka abhi ka, queue ka, ya id se laaya hua), uski like / dislike / playlist
+ * haalat, Wikipedia info, artwork, main rang aur artist follow data.
+ * Route ka id bajte gaane ke saath milata hai, aur deep link pe apne aap bajata hai.
  */
 export function useSongScreenData(id: string | undefined) {
   const router = useRouter();
   const dispatch = useDispatch();
 
-  // NOTE: currentTime is isolated in PlayerScrubber to prevent 250ms re-renders
+  // DHYAN: currentTime sirf PlayerScrubber me padha jaata hai - warna poori screen har 250ms re-render hoti
   const currentSong = useSelector((state: AppState) => state.player.currentSong);
   const isPlaying = useSelector((state: AppState) => state.player.isPlaying);
   const isLoading = useSelector((state: AppState) => state.player.isLoading);
@@ -39,14 +40,14 @@ export function useSongScreenData(id: string | undefined) {
     return Math.max(0, queue.length - (currentIndex + 1));
   }, [queue, currentIndex]);
 
-  // Load song metadata from backend if needed (fallback if not already active in player)
+  // Zaroorat ho to backend se gaane ki jaankari (player me pehle se na ho tab)
   const { data: fetchedSong, isLoading: isFetching, isError, error } = useQuery({
     queryKey: ["song", id],
     queryFn: () => homeService.getSongById(id!),
     enabled: Boolean(id && (!currentSong || currentSong.id !== id)),
   });
 
-  // Effective song to display: prefer currentSong from player state if matching id, then queue, fallback to fetchedSong
+  // Kaunsa gaana dikhana: id mile to player ka abhi wala, phir queue wala, warna API se laaya
   const activeSong =
     currentSong && String(currentSong.id) === String(id)
       ? currentSong
@@ -60,13 +61,13 @@ export function useSongScreenData(id: string | undefined) {
     selectIsSongInAnyPlaylist(state, targetSongId)
   );
 
-  // Song description and biography from Wikipedia
+  // Wikipedia se gaane / artist ki jaankari
   const { data: songInfo, isLoading: isSongInfoLoading } = useSongInfo(
     activeSong?.title,
     activeSong?.artistName
   );
 
-  // Natural aspect ratio for the artist Wikipedia photo
+  // Artist ki Wikipedia photo ka asli aspect ratio
   const artistImgAspectRatio = useMemo(() => {
     if (songInfo?.artist?.imageWidth && songInfo?.artist?.imageHeight) {
       const ratio = songInfo.artist.imageWidth / songInfo.artist.imageHeight;
@@ -97,7 +98,7 @@ export function useSongScreenData(id: string | undefined) {
     }
   }, [dominantTheme?.dominantColor, dispatch]);
 
-  // Artist metadata (artistId for profile navigation)
+  // Artist ki jaankari (profile pe jaane ke liye artistId)
   const { data: artistFollowData } = useQuery({
     queryKey: ["artist-follow-status", activeSong?.artistName],
     queryFn: () => artistService.getFollowStatus(activeSong!.artistName),
@@ -105,14 +106,14 @@ export function useSongScreenData(id: string | undefined) {
     staleTime: 1000 * 60 * 5,
   });
 
-  // Synchronize route param id with currentSong when track advances
+  // Gaana aage badhe to route ka id bhi badlo
   useEffect(() => {
     if (currentSong?.id && currentSong.id !== id) {
       router.setParams({ id: currentSong.id });
     }
   }, [currentSong?.id, id]);
 
-  // Deep-link auto play if cold-opened with no song currently playing
+  // Deep link se app khula aur kuch baj nahi raha - to ye gaana bajao
   const hasAutoPlayedRef = useRef(false);
   useEffect(() => {
     if (!currentSong && fetchedSong && !hasAutoPlayedRef.current) {

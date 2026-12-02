@@ -1,3 +1,4 @@
+/** Profile screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
 const C = {
   black: "#000000",

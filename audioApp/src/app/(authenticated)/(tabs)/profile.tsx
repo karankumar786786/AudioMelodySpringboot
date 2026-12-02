@@ -1,3 +1,4 @@
+/** Profile screen: naam, login wale devices (sessions), logout. */
 import  { useEffect, useState } from "react";
 import {
   View,
@@ -43,6 +44,7 @@ const C = {
   field: "#141414",
 };
 
+/** Profile screen component. */
 export default function ProfileScreen() {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
@@ -105,6 +107,7 @@ export default function ProfileScreen() {
     playlistsData?.paginationMetaData?.activeCount ??
     0;
 
+  /** Profile aur sessions dobara lao. */
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
@@ -121,6 +124,7 @@ export default function ProfileScreen() {
     }
   };
 
+  /** Naya username save karo. */
   const handleUpdateUsername = async () => {
     if (!newUsername.trim() || isUpdatingProfile) return;
     try {
@@ -138,6 +142,7 @@ export default function ProfileScreen() {
     }
   };
 
+  /** Ek device logout karne se pehle confirm poochho. */
   const handleRevokeSession = (session: UserSession) => {
     Alert.alert(
       "Revoke Device",
@@ -160,6 +165,7 @@ export default function ProfileScreen() {
     );
   };
 
+  /** Baaki saare devices logout (confirm ke baad). */
   const handleRevokeOtherSessions = () => {
     if (!deviceId) return;
     Alert.alert(
@@ -183,6 +189,7 @@ export default function ProfileScreen() {
     );
   };
 
+  /** Logout (confirm ke baad) - sab saaf. */
   const handleLogout = () => {
     Alert.alert("Log Out", "Are you sure you want to log out of this device?", [
       { text: "Cancel", style: "cancel" },
@@ -444,6 +451,7 @@ export default function ProfileScreen() {
   );
 }
 
+/** Label + value wali ek row. */
 function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
   return (
     <View style={[styles.row, last && styles.noBorder]}>

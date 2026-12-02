@@ -1,7 +1,9 @@
+/** Home load hote waqt dikhne wala "skeleton" (grey boxes) - layout pehle se dikhe. */
 import React, { useEffect, useRef } from "react";
 import { View, StyleSheet, Animated } from "react-native";
 import { colors, radius, spacing } from "@/theme";
 
+/** Skeleton component. */
 export function HomeSkeleton() {
   const opacityAnim = useRef(new Animated.Value(0.4)).current;
 
@@ -26,7 +28,7 @@ export function HomeSkeleton() {
 
   return (
     <Animated.View style={[styles.container, { opacity: opacityAnim }]}>
-      {/* Quick-Pick 2x3 Grid */}
+      {/* Quick picks ka 2x3 grid */}
       <View style={styles.grid}>
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <View key={i} style={styles.tile} />

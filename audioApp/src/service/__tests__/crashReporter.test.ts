@@ -1,3 +1,4 @@
+/** Crash reporter ke tests: limit, dedupe, global handler aur OTLP payload ka shape. */
 import { buildOtlpLogPayload, createCrashReporter } from "@/service/crashReporter";
 
 const resource = { "service.name": "test" };

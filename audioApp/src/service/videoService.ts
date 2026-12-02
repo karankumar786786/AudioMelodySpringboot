@@ -1,6 +1,8 @@
+/** Music videos ki API: list, trending, popular, related, artist ke videos. */
 import { api } from "./baseApi";
 import { Song, PaginatedResponse } from "@/types";
 
+/** getVideos ke filters. */
 export interface GetVideosParams {
   page?: number;
   size?: number;
@@ -9,6 +11,7 @@ export interface GetVideosParams {
   sort?: "latest" | "popular" | "trending";
 }
 
+/** getTrendingVideos ke filters. */
 export interface GetTrendingVideosParams {
   limit?: number;
   window?: string;
@@ -16,6 +19,7 @@ export interface GetTrendingVideosParams {
   language?: string;
 }
 
+/** Video service ke functions. */
 export interface VideoService {
   getVideos(params?: GetVideosParams): Promise<PaginatedResponse<Song>>;
   getTrendingVideos(params?: GetTrendingVideosParams): Promise<Song[]>;
@@ -25,6 +29,7 @@ export interface VideoService {
 }
 
 export const videoService: VideoService = {
+  /** Video wale gaane, pages me. */
   async getVideos(params: GetVideosParams = {}): Promise<PaginatedResponse<Song>> {
     const { page = 0, size = 15, genre, language, sort = "latest" } = params;
     const queryParams: Record<string, any> = { page, size, sort };
@@ -37,6 +42,7 @@ export const videoService: VideoService = {
     return response.data;
   },
 
+  /** Trending videos. Fail = []. */
   async getTrendingVideos(params: GetTrendingVideosParams = {}): Promise<Song[]> {
     try {
       const { limit = 15, window = "7d", genre, language } = params;
@@ -54,6 +60,7 @@ export const videoService: VideoService = {
     }
   },
 
+  /** Popular videos (genre / language optional). Fail = []. */
   async getPopularVideos(limit = 15, genre?: string, language?: string): Promise<Song[]> {
     try {
       const queryParams: Record<string, any> = { limit };
@@ -70,6 +77,7 @@ export const videoService: VideoService = {
     }
   },
 
+  /** Is gaane jaise videos. songId khaali ya fail = []. */
   async getRelatedVideos(songId: string, limit = 10): Promise<Song[]> {
     if (!songId) return [];
     try {
@@ -83,6 +91,7 @@ export const videoService: VideoService = {
     }
   },
 
+  /** Ek artist ke videos, pages me. */
   async getVideosByArtist(artistName: string, page = 0, size = 15): Promise<PaginatedResponse<Song>> {
     const response = await api.get<PaginatedResponse<Song>>(
       `/videos/artist/${encodeURIComponent(artistName)}`,

@@ -1,6 +1,8 @@
+/** Video ke HLS master playlist se qualities (1080p, 720p...) nikalna - quality menu ke liye. */
 import { useEffect, useState } from "react";
 import type { VideoQuality } from "@/types";
 
+/** Ek quality: height, bandwidth, URL, label. */
 export interface VideoVariant {
   id: VideoQuality;
   label: string;
@@ -10,6 +12,7 @@ export interface VideoVariant {
   uri: string;
 }
 
+/** Playlist ka relative URL master URL ke hisaab se poora banao. */
 function resolveUrl(uri: string, base: string) {
   if (/^https?:\/\//i.test(uri)) return uri;
   const clean = base.split("?")[0];
@@ -20,6 +23,7 @@ function resolveUrl(uri: string, base: string) {
   return clean.slice(0, clean.lastIndexOf("/") + 1) + uri;
 }
 
+/** Height se label ("720p" jaisa). */
 function labelFor(height: number) {
   if (height >= 2160) return `${height}p (4K)`;
   if (height >= 1080) return `${height}p (Full HD)`;
@@ -27,7 +31,7 @@ function labelFor(height: number) {
   return `${height}p`;
 }
 
-/** Reads an HLS master playlist and returns the renditions it actually contains. */
+/** HLS master playlist padh ke usme jo qualities (renditions) sach me hain unki list. */
 export function parseHlsVariants(master: string, masterUrl: string): VideoVariant[] {
   const lines = master.split(/\r?\n/).map((l) => l.trim());
   const byHeight = new Map<number, VideoVariant>();
@@ -60,6 +64,7 @@ export function parseHlsVariants(master: string, masterUrl: string): VideoVarian
   return [...byHeight.values()].sort((a, b) => b.height - a.height);
 }
 
+/** Master URL se qualities laao (fetch fail = khaali list). */
 export function useHlsQualities(masterUrl?: string) {
   const [variants, setVariants] = useState<VideoVariant[]>([]);
 

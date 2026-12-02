@@ -1,3 +1,4 @@
+/** Session ka data shape (server se jaisa aata hai). */
 export interface Session {
   userId: string;
   email: string;
@@ -5,6 +6,7 @@ export interface Session {
   isAuthenticated: boolean;
 }
 
+/** UserSession ka data shape. */
 export interface UserSession {
   id: string;
   deviceId: string;

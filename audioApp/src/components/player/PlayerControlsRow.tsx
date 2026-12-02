@@ -1,9 +1,11 @@
+/** Song screen ke main buttons: shuffle, previous, play / pause, next, repeat. */
 import React, { memo } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { RepeatMode } from "@/types";
 import { songStyles as styles } from "@/styles";
 
+/** Props. */
 interface PlayerControlsRowProps {
   isPlaying: boolean;
   isLoading: boolean;
@@ -16,6 +18,7 @@ interface PlayerControlsRowProps {
   onToggleRepeat: () => void;
 }
 
+/** Controls row component. */
 export const PlayerControlsRow = memo(function PlayerControlsRow({
   isPlaying,
   isLoading,
@@ -45,7 +48,7 @@ export const PlayerControlsRow = memo(function PlayerControlsRow({
         {isShuffle ? <View style={styles.activeDot} /> : <View style={styles.inactiveDot} />}
       </TouchableOpacity>
 
-      {/* Skip Back / Previous */}
+      {/* Peeche / pichhla */}
       <TouchableOpacity
         hitSlop={14}
         onPress={onPrevTrack}
@@ -56,7 +59,7 @@ export const PlayerControlsRow = memo(function PlayerControlsRow({
         <Ionicons name="play-skip-back" size={28} color="#FFFFFF" />
       </TouchableOpacity>
 
-      {/* Hero Play / Pause (Solid White on Black) */}
+      {/* Bada play / pause (kaale pe safed) */}
       <TouchableOpacity
         style={styles.mainPlayButton}
         activeOpacity={0.88}
@@ -75,7 +78,7 @@ export const PlayerControlsRow = memo(function PlayerControlsRow({
         )}
       </TouchableOpacity>
 
-      {/* Skip Forward / Next */}
+      {/* Aage / agla */}
       <TouchableOpacity
         hitSlop={14}
         onPress={onNextTrack}

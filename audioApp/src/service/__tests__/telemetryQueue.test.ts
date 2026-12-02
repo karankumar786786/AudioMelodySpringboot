@@ -1,3 +1,4 @@
+/** Telemetry queue ke tests: uuidv7, batch, retry, 404 pe purane endpoints, aur limits. */
 import { BATCH_SIZE, createTelemetryQueue, legacyRequest, MAX_QUEUE, uuidv7 } from "@/service/telemetryQueue";
 
 function memoryStorage() {
@@ -51,7 +52,7 @@ describe("createTelemetryQueue", () => {
     post.mockResolvedValue({});
     await q.flush();
     expect(await q.size()).toBe(0);
-    // The retried event keeps its id, so the server can drop a duplicate.
+    // Dobara bheje event ka id wahi rehta hai, isliye server duplicate hata sakta hai.
     expect(post.mock.calls[2][1].events[0].eventId).toBe(post.mock.calls[0][1].events[0].eventId);
   });
 
@@ -74,7 +75,7 @@ describe("createTelemetryQueue", () => {
     expect(post.mock.calls[2][1]).toEqual({ type: "ARTIST", id: "a1" });
     expect(await q.size()).toBe(0);
 
-    // Batching stays off for a while: no second 404 round trip.
+    // Kuch der batching band rehti hai: doosri baar 404 wali request nahi jaati.
     await q.enqueue({ type: "skip", songId: "s2" });
     await q.flush();
     expect(post.mock.calls[3][0]).toBe("/interaction/skip");

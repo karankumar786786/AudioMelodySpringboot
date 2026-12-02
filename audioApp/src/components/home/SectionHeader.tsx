@@ -1,7 +1,9 @@
+/** Home section ka title + "See all". */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { colors, spacing } from "@/theme";
 
+/** Props. */
 interface SectionHeaderProps {
   title: string;
   subtitle?: string;
@@ -9,6 +11,7 @@ interface SectionHeaderProps {
   seeAllText?: string;
 }
 
+/** Section header component. */
 export function SectionHeader({
   title,
   subtitle,

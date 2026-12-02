@@ -1,3 +1,4 @@
+/** Redux store ke saare exports ek jagah se. */
 export * from "./hook";
 export {saveAuthToken,loadAuthToken,clearAuthToken} from "./authSlice";
 export {loadDevice} from "./deviceSlice";

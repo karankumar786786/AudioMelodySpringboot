@@ -1,3 +1,4 @@
+/** Audio session ki setting (silent mode, background, exclusive focus) aur lock screen controls ke safe helpers. */
 import { Platform, AppState } from "react-native";
 import {
   setAudioModeAsync,
@@ -11,26 +12,27 @@ import Constants, { ExecutionEnvironment } from "expo-constants";
 export const isExpoGo =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
-/**
- * Configures top exclusive audio priority for One Melody.
- * - `playsInSilentMode: true`: audio continues playing even if phone is on silent/vibrate.
- * - `interruptionMode: 'doNotMix'`: requests exclusive audio focus.
- * - `shouldPlayInBackground: true`: audio continues playing in background and lock screen.
- *
- * `force = true` re-applies the session config even if it was already applied.
- * Use it whenever something else (e.g. an expo-video canvas player) may have
- * changed the shared iOS AVAudioSession category options behind our back.
- */
+// Audio session ek baar set hua ya nahi, notification permission maangi ya nahi, aur chal rahi setting ka promise
 let isConfigured = false;
 let permissionRequested = false;
 let configuringPromise: Promise<void> | null = null;
 
+/**
+ * One Melody ke liye audio ko sabse upar wali (exclusive) priority do.
+ * - `playsInSilentMode: true`: phone silent / vibrate pe ho tab bhi gaana bajta rahe.
+ * - `interruptionMode: 'doNotMix'`: doosre apps ke saath mila ke nahi - poora audio focus hamara.
+ * - `shouldPlayInBackground: true`: app background me ya phone lock ho tab bhi bajta rahe.
+ *
+ * `force = true` setting dobara lagata hai, chahe pehle lag chuki ho.
+ * Tab use karo jab kisi aur cheez (jaise expo-video ka canvas player) ne
+ * chupke se iOS AVAudioSession ki setting badal di ho.
+ */
 export async function configureAudioPriority(force = false): Promise<void> {
   if (Platform.OS === "web") return;
   if (!force && isConfigured) return;
-  // iOS rejects re-activating the non-mixable session while the app is not in the
-  // foreground (OSStatus 560557684 '!int'). It can never succeed there, so skip
-  // the forced re-apply instead of failing; the foreground re-assert handles it.
+  // App foreground me na ho to iOS non-mixable session dobara chalu karne se mana karta hai
+  // (OSStatus 560557684 '!int'). Wahan kabhi safal nahi hoga, isliye fail karne ke bajaye
+  // skip karo; app foreground me aate hi dobara lag jaata hai.
   if (force && isConfigured && AppState.currentState !== "active") return;
   if (configuringPromise) return configuringPromise;
 
@@ -68,6 +70,7 @@ export async function configureAudioPriority(force = false): Promise<void> {
   return configuringPromise;
 }
 
+/** Lock screen pe dikhne wali info. */
 type LockMeta = {
   title?: string;
   artist?: string;
@@ -75,6 +78,7 @@ type LockMeta = {
   artworkUrl?: string;
 };
 
+/** Khaali / undefined fields hata ke saaf metadata. */
 function cleanMeta(metadata?: LockMeta) {
   if (!metadata) return undefined;
   return {
@@ -90,18 +94,18 @@ function cleanMeta(metadata?: LockMeta) {
 }
 
 /**
- * Safely activates or deactivates lock screen controls on a player.
+ * Player pe lock screen controls safe tareeke se chalu / band karo.
  *
- * - First activation: calls `setActiveForLockScreen(true, ...)`.
- * - Already active: only updates metadata in place (re-activating on Android
- *   rebuilds the MediaSession / foreground service).
- * - `force = true` (iOS only): re-calls `setActiveForLockScreen(true, ...)` even
- *   when already active. This re-registers Now Playing + remote commands after
- *   iOS dropped them (audio session category changed by another player, app
- *   returned from background, etc).
+ * - Pehli baar: `setActiveForLockScreen(true, ...)`.
+ * - Pehle se chalu: sirf metadata update (Android pe dobara chalu karne se
+ *   MediaSession / foreground service naya banta hai).
+ * - `force = true` (sirf iOS): chalu hone par bhi `setActiveForLockScreen(true, ...)` dobara.
+ *   Isse Now Playing + remote commands dobara register hote hain jab
+ *   iOS ne unhe chhod diya ho (kisi aur player ne audio session badla, app
+ *   background se wapas aaya, wagairah).
  *
- * The "active" flag is only set AFTER the native call succeeded, so a failed
- * native call can be retried instead of being silently skipped forever.
+ * "active" flag SIRF native call safal hone ke BAAD lagta hai, taaki fail hua call
+ * agli baar dobara try ho, hamesha ke liye chhoot na jaaye.
  */
 export function safeSetActiveForLockScreen(
   player: AudioPlayer | AudioPlaylist | null | undefined,
@@ -116,7 +120,7 @@ export function safeSetActiveForLockScreen(
     return;
   }
 
-  // Expo Go on Android lacks AudioControlsService in its manifest
+  // Android ke Expo Go me AudioControlsService hai hi nahi (manifest me nahi)
   if (Platform.OS === "android" && isExpoGo) {
     return;
   }
@@ -125,11 +129,11 @@ export function safeSetActiveForLockScreen(
     if (active) {
       const alreadyActive = Boolean((player as any)._isLockScreenActive);
       const isIOS = Platform.OS === "ios";
-      // On iOS, MediaController.shared is a singleton. Calling setActiveForLockScreen(true)
-      // re-claims the native lock screen and updates MPNowPlayingInfoCenter reliably.
-      // On Android, calling setActiveForLockScreen repeatedly re-creates the foreground service
-      // (calling stopForeground and releasing MediaSession), which kills the lock screen notification.
-      // So on Android, once active, we always update metadata in-place.
+      // iOS pe MediaController.shared ek hi (singleton) hai. setActiveForLockScreen(true) call karne se
+      // lock screen wapas milti hai aur MPNowPlayingInfoCenter pakka update hota hai.
+      // Android pe baar baar setActiveForLockScreen call karne se foreground service naya banta hai
+      // (stopForeground aur MediaSession release), jo lock screen notification mita deta hai.
+      // Isliye Android pe ek baar chalu hone ke baad sirf metadata update karte hain.
       const reactivate = isIOS;
 
       if (alreadyActive && !reactivate) {
@@ -145,15 +149,15 @@ export function safeSetActiveForLockScreen(
         showPreviousTrack: true,
         seekForwardIntervalSeconds: 10,
         seekBackwardIntervalSeconds: 10,
-        // Our songs are VOD. If ExoPlayer misdetects the HLS stream as live,
-        // Android hides/disables the lock screen seekbar; this overrides it.
+        // Hamare gaane VOD (recorded) hain. ExoPlayer galti se HLS ko live samjhe to
+        // Android lock screen ka seekbar chhupa / band kar deta hai; ye use theek karta hai.
         isLiveStream: false,
         ...(options || {}),
       };
 
       player.setActiveForLockScreen(true, meta, cleanOptions);
 
-      // Only mark active after the native call went through
+      // Native call safal ho tabhi active mark karo
       (player as any)._isLockScreenActive = true;
       (player as any)._lastAppliedMetadata = meta;
       (player as any)._lastLockScreenOptions = cleanOptions;
@@ -161,11 +165,11 @@ export function safeSetActiveForLockScreen(
       (player as any)._isLockScreenActive = false;
       (player as any)._lastAppliedMetadata = undefined;
 
-      // iOS: MediaController is a singleton. Activating a new player already
-      // deactivates the previous one, and a native "clear" from an old player can
-      // race with that and wipe the NEW player's Now Playing / remote commands
-      // (lock screen player disappearing on song change). So on iOS we only reset
-      // our JS flags, unless a full stop explicitly asks for a hard clear.
+      // iOS: MediaController singleton hai. Naya player chalu karne se
+      // purana khud band ho jaata hai, aur purane player ka native "clear"
+      // usse takra ke NAYE player ka Now Playing / remote commands mita sakta hai
+      // (gaana badalne pe lock screen player gaayab). Isliye iOS pe sirf
+      // JS flags reset karte hain - jab tak poora stop saaf 'hard clear' na maange.
       if (Platform.OS === "ios" && !hardClear) {
         return;
       }
@@ -177,15 +181,15 @@ export function safeSetActiveForLockScreen(
       }
     }
   } catch (err) {
-    // Leave the flag false on activation failure so the next call retries
+    // Chalu karna fail ho to flag false rehne do - agli call dobara try karegi
     if (active) (player as any)._isLockScreenActive = false;
     console.error("[LockScreen] Exception in setActiveForLockScreen:", err);
   }
 }
 
 /**
- * Safely updates lock screen metadata (title, artist, album, artwork) on an
- * active player without tearing down the MediaSession / Now Playing session.
+ * Active player ki lock screen info (title, artist, album, artwork) safe tareeke se badlo,
+ * MediaSession / Now Playing session tode bina.
  */
 export function safeUpdateLockScreenMetadata(
   player: AudioPlayer | AudioPlaylist | null | undefined,
@@ -197,7 +201,7 @@ export function safeUpdateLockScreenMetadata(
   const meta = cleanMeta(metadata);
   if (!meta) return;
 
-  // Not active yet -> activate (this also records the metadata)
+  // Abhi chalu nahi -> chalu karo (isse metadata bhi lag jaata hai)
   if (!(player as any)._isLockScreenActive) {
     safeSetActiveForLockScreen(player, true, meta, (player as any)._lastLockScreenOptions);
     return;
