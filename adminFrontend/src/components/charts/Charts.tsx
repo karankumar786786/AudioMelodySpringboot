@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Small SVG charts for the analytics pages. The admin UI is dark only, so the dark steps
- * of the reference data-viz palette are used (validated on the zinc-900 surface):
- * categorical blue / orange / aqua, a one-hue blue ramp for magnitude, and the fixed
- * status colours (always with an icon and label, never colour alone).
+ * Analytics pages ke chhote SVG charts. Admin UI sirf dark hai, isliye
+ * reference palette ke dark rang (zinc-900 pe check kiye):
+ * category ke liye neela / orange / aqua, matra ke liye ek neeli ramp, aur fixed
+ * status rang (hamesha icon aur label ke saath, sirf rang kabhi nahi).
  */
 
 import {
@@ -15,7 +15,9 @@ import {
   useState,
 } from "react";
 
+/** SERIES component (kaam upar file header me). */
 export const SERIES = ["#3987e5", "#d95926", "#199e70"] as const;
+/** STATUS component (kaam upar file header me). */
 export const STATUS = {
   good: "#0ca30c",
   warning: "#fab219",
@@ -25,7 +27,7 @@ export const STATUS = {
 const GRID = "rgba(255,255,255,0.06)";
 const AXIS_TEXT = "#a1a1aa";
 const EMPTY_CELL = "#1f1f23";
-/** Blue ramp, dark surface: low values recede toward the surface, high values brighten. */
+/** Neeli ramp: kam value dheemi, zyada value chamakdaar. */
 const RAMP = [
   "#0d366b",
   "#104281",
@@ -41,13 +43,14 @@ const RAMP = [
   "#b7d3f6",
 ];
 
-/** Colour for value/max on the sequential ramp; 0 is an empty cell. */
+/** value/max ke hisaab se rang; 0 = khaali cell. */
 export function rampColor(value: number, max: number): string {
   if (!max || value <= 0) return EMPTY_CELL;
   const t = Math.min(1, value / max);
   return RAMP[Math.min(RAMP.length - 1, Math.floor(t * RAMP.length))];
 }
 
+/** Element ki chaudai (resize pe update) - hook. */
 function useWidth<T extends HTMLElement>(): [
   React.RefObject<T | null>,
   number,
@@ -67,6 +70,7 @@ function useWidth<T extends HTMLElement>(): [
   return [ref, width];
 }
 
+/** Number format (null = "-"). */
 export function fmtNum(n: number | null | undefined, digits = 0): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "–";
   if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -74,16 +78,19 @@ export function fmtNum(n: number | null | undefined, digits = 0): string {
   return n.toLocaleString(undefined, { maximumFractionDigits: digits });
 }
 
+/** 0-1 ko % me. */
 export function fmtPct(n: number | null | undefined, digits = 0): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "–";
   return `${(n * 100).toFixed(digits)}%`;
 }
 
+/** Second -> "m:ss". */
 export function fmtTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** Axis ke liye achha gol max. */
 function niceMax(v: number): number {
   if (v <= 0) return 1;
   const pow = 10 ** Math.floor(Math.log10(v));
@@ -92,6 +99,7 @@ function niceMax(v: number): number {
   return step * pow;
 }
 
+/** Tooltip component (kaam upar file header me). */
 function Tooltip({
   x,
   y,
@@ -114,6 +122,7 @@ function Tooltip({
   );
 }
 
+/** Legend component (kaam upar file header me). */
 export function Legend({
   items,
 }: {
@@ -151,7 +160,7 @@ export interface LineSeries {
   dashed?: boolean;
 }
 
-/** Lines over a shared x (one y axis). Hover: crosshair plus a tooltip with every series. */
+/** Ek x aur ek y axis pe lines. Hover: crosshair + har series ka tooltip. */
 export function LineChart({
   x,
   series,
@@ -183,7 +192,9 @@ export function LineChart({
   );
   const max = yMax ?? niceMax(Math.max(0, ...all));
   const n = x.length;
+  /** Index -> x pixel. */
   const px = (i: number) => pad.l + (n <= 1 ? w / 2 : (i / (n - 1)) * w);
+  /** Value -> y pixel. */
   const py = (v: number) => pad.t + h - (Math.min(v, max) / max) * h;
   const ticks = [0, 0.5, 1].map((t) => t * max);
   const labelEvery = Math.max(
@@ -292,8 +303,8 @@ export function LineChart({
               )}
             </g>
           )}
-          {/* Pointer layer; the same values are in the page's tables and buttons. */}
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: hover/click target over the plot */}
+          {/* Mouse wali layer; yahi values page ki tables / buttons me bhi hain. */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: plot ke upar hover / click ki jagah */}
           <rect
             x={pad.l}
             y={pad.t}
@@ -340,7 +351,7 @@ export function LineChart({
   );
 }
 
-// ---- heat strip (one row of cells, e.g. listens per second) ---------------------------
+// ---- heat strip (cells ki ek line, jaise har second ke listens) -----------------------
 
 export function HeatStrip({
   values,
@@ -367,7 +378,7 @@ export function HeatStrip({
   return (
     <div ref={ref} className="relative w-full" style={{ height: height + 10 }}>
       {width > 0 && n > 0 && (
-        // biome-ignore lint/a11y/useKeyWithClickEvents: hook buttons below give keyboard access to the same seeks
+        // biome-ignore lint/a11y/useKeyWithClickEvents: neeche ke hook buttons se keyboard se wahi seek
         <svg
           width={width}
           height={height + 10}
@@ -390,7 +401,7 @@ export function HeatStrip({
           style={{ cursor: onPick ? "pointer" : "default" }}
         >
           {values.map((v, i) => (
-            // Cells touch at one-second resolution; the strip reads as a continuous band.
+            // Ek second pe cells jude hain; strip ek lagatar patti lagti hai.
             <rect
               key={`s-${i}-${v}`}
               x={i * cw}
@@ -467,7 +478,7 @@ export function HeatGrid({
   label: string;
   cellHeight?: number;
   colLabelEvery?: number;
-  /** Override the sequential colour (e.g. status colours for failed chunks). */
+  /** Ramp ka rang badlo (jaise fail chunks ke liye status rang). */
   colorFor?: (r: number, c: number, v: number | null, max: number) => string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -508,7 +519,7 @@ export function HeatGrid({
               {cols.map((cl, c) => {
                 const v = value(r, c);
                 return (
-                  // biome-ignore lint/a11y/noStaticElementInteractions: hover shows the tooltip only
+                  // biome-ignore lint/a11y/noStaticElementInteractions: hover sirf tooltip dikhata hai
                   <rect
                     key={cl}
                     x={labelW + c * cw}
@@ -563,7 +574,7 @@ export function HeatGrid({
   );
 }
 
-/** Horizontal bars with the value written beside each (single series, no legend). */
+/** Leti bars, har ek ke saath value (ek series, legend nahi). */
 export function BarList({
   items,
   format = (v) => fmtNum(v),

@@ -1,7 +1,9 @@
+/** Artist ke gaano ki table. */
 "use client";
 
 import { getImageUrl } from "@/lib/image-utils";
 
+/** DiscographySong ka shape. */
 export interface DiscographySong {
   id: string;
   title: string;
@@ -14,11 +16,14 @@ export interface DiscographySong {
   totalStreams?: number;
 }
 
+/** ArtistDiscographyTable ke props. */
 interface ArtistDiscographyTableProps {
   songs: DiscographySong[];
 }
 
+/** ArtistDiscographyTable component (kaam upar file header me). */
 export function ArtistDiscographyTable({ songs }: ArtistDiscographyTableProps) {
+  /** Second -> "m:ss". */
   const formatDuration = (num?: number) => {
     if (!num || Number.isNaN(num)) return "0:00";
     const sec = num > 10000 ? Math.floor(num / 1000) : Math.floor(num);

@@ -1,7 +1,9 @@
+/** Badge component. */
 "use client";
 
 import type React from "react";
 
+/** Badge ke props. */
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?:
     | "default"
@@ -17,6 +19,7 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   pulseDot?: boolean;
 }
 
+/** Badge component (kaam upar file header me). */
 export function Badge({
   className = "",
   variant = "default",

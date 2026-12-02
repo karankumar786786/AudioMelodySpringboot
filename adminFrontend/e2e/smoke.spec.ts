@@ -1,3 +1,4 @@
+/** Admin UI ke Playwright smoke tests (nakli API ke saath): login, roles, songs, jobs polling, analytics. */
 import { expect, test } from "@playwright/test";
 import { MockApi } from "./mock-api";
 
@@ -153,6 +154,7 @@ test.describe("admin smoke", () => {
     await expect(
       page.getByText("No ingestion jobs found matching filter criteria."),
     ).toBeVisible();
+    /** Ab tak kitni baar jobs summary call hui. */
     const summaryCalls = () => api.callsTo("GET", "/admin/jobs/summary").length;
     // Dev mode me do baar mount (React StrictMode), isliye tikne ke baad wali ginti se naapo.
     const base = summaryCalls();
@@ -163,6 +165,7 @@ test.describe("admin smoke", () => {
     await page.clock.runFor(1_000);
     await expect.poll(summaryCalls).toBe(base + 1);
 
+    /** Browser tab ki visibility badlo (test ke liye). */
     const setVisibility = (state: "visible" | "hidden") =>
       page.evaluate((s) => {
         Object.defineProperty(document, "visibilityState", {

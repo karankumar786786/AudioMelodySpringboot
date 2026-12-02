@@ -1,3 +1,4 @@
+/** Jobs page: upload aur delete pipelines ka monitor. */
 "use client";
 
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { DeletionPanel } from "./components/DeletionPanel";
 import { IngestionPanel } from "./components/IngestionPanel";
 import { JobsHeader, type JobsTab } from "./components/JobsHeader";
 
+/** JobMonitoringPage component (kaam upar file header me). */
 export default function JobMonitoringPage() {
   const toast = useToast();
   const { can } = usePermissions();
@@ -21,7 +23,7 @@ export default function JobMonitoringPage() {
     initialFilters: { status: "ALL", entityType: "ALL" },
   });
 
-  // Only the visible tab's queries run (and poll every 15 s while the browser tab is visible).
+  // Sirf dikhte tab ki queries chalti hain (browser tab dikhe tab har 15 s).
   const ingestion = useIngestionJobs(
     {
       page: ingestionTable.pagination.pageIndex,
@@ -43,6 +45,7 @@ export default function JobMonitoringPage() {
   );
 
   const current = tab === "INGESTION" ? ingestion : deletion;
+  /** Saari job queries dobara lao. */
   const refresh = () => {
     current.summary.refetch();
     current.active.refetch();
@@ -51,6 +54,7 @@ export default function JobMonitoringPage() {
   const refreshing = current.summary.isFetching || current.list.isFetching;
 
   const sync = useSyncMetadata();
+  /** Metadata sync chalao aur result ka toast dikhao. */
   const handleSync = () =>
     sync.mutate(undefined, {
       onSuccess: () => toast("Pagination metadata synced"),

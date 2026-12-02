@@ -1,3 +1,4 @@
+/** Admin UI ka layout (sidebar, header, audio dock) + role check. */
 "use client";
 
 import { LogOut, Plus, WifiOff } from "lucide-react";
@@ -11,6 +12,7 @@ import { MiniAudioDock } from "./audio/MiniAudioDock";
 import { Sidebar } from "./Sidebar";
 import { StatusPill } from "./ui/StatusPill";
 
+/** AppLayout component (kaam upar file header me). */
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
   const { currentTrack } = useAudio();
@@ -19,11 +21,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
+    /** Event: net wapas aaya. */
     const handleOnline = () => {
       setIsOffline(false);
       setBackOnlineBanner(true);
       timer = setTimeout(() => setBackOnlineBanner(false), 3500);
     };
+    /** Event: net gaya. */
     const handleOffline = () => {
       setIsOffline(true);
       setBackOnlineBanner(false);
@@ -60,7 +64,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     return <AuthScreen />;
   }
 
-  // Restrict access to admin/superadmin roles
+  // Sirf admin / superadmin
   const roleUpper = user.role?.toUpperCase() || "";
   const isAuthorized =
     roleUpper === "ADMIN" ||
@@ -121,10 +125,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-4">
-            {/* Live Infrastructure Node Indicator */}
+            {/* Live system ka nishaan */}
             <StatusPill status="online" label="Cluster Active" size="xs" />
 
-            {/* Quick Upload Action */}
+            {/* Jaldi upload */}
             <Link
               href="/songs"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs transition-all shadow-sm active:scale-95"
@@ -178,7 +182,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Persistent Audio Preview Bar & Video Canvas Modal */}
+      {/* Audio preview bar aur canvas modal */}
       <MiniAudioDock />
       <CanvasPreviewModal />
     </div>

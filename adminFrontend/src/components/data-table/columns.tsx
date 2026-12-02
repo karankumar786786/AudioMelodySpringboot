@@ -1,8 +1,9 @@
+/** Common columns (checkbox). */
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
 
-/** Checkbox column for multi-select; the header box selects the loaded page. */
+/** Kai chunne ka checkbox column; header ka box load hua page chunta hai. */
 export function selectionColumn<T>(): ColumnDef<T> {
   return {
     id: "select",

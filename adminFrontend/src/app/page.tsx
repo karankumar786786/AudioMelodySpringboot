@@ -1,3 +1,4 @@
+/** Dashboard page. */
 "use client";
 
 import { AlertOctagon, AlertTriangle, ChevronDown, Layers } from "lucide-react";
@@ -12,6 +13,7 @@ import { SystemStatusWidget } from "@/components/dashboard/SystemStatusWidget";
 import { QueueBackpressureWidget } from "@/components/QueueBackpressureWidget";
 import { useDashboardStats } from "@/lib/queries/dashboard";
 
+/** DashboardPage component (kaam upar file header me). */
 export default function DashboardPage() {
   const statsQuery = useDashboardStats();
   const stats = statsQuery.data ?? null;
@@ -20,6 +22,7 @@ export default function DashboardPage() {
   const error = statsQuery.error
     ? "Unable to load latest system metrics. Please check server status."
     : null;
+  /** Dashboard stats dobara lao. */
   const fetchStats = (_manual?: boolean) => {
     statsQuery.refetch();
   };
@@ -40,7 +43,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Alert Banner for DLQ failures or failed pipeline jobs */}
+      {/* DLQ ya fail pipeline jobs ka alert */}
       {(stats?.queueStats?.mailDlqSize ?? 0) > 0 && (
         <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -66,18 +69,18 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Metrics Cards Grid */}
+      {/* Metrics cards */}
       <DashboardMetricCards stats={stats} loading={loading} />
 
       <ListeningOverview />
 
-      {/* Primary Catalog & Pipeline Ingestion Activity */}
+      {/* Catalog aur upload pipeline ki activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <RecentSongsWidget songs={stats?.recentSongs} loading={loading} />
         <RecentJobsWidget jobs={stats?.recentJobs} loading={loading} />
       </div>
 
-      {/* Quick Actions & System Health */}
+      {/* Jaldi wale kaam aur system health */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <DashboardQuickActions />
         <SystemStatusWidget
@@ -86,7 +89,7 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Collapsible Queue & DLQ Diagnostics (Accessible on demand) */}
+      {/* Queue aur DLQ ki jaanch (khol ke dekho) */}
       {stats?.queueStats && (
         <div
           id="mail-queue"

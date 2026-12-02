@@ -1,5 +1,6 @@
 const IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/hc29ms4ul";
 
+/** ImageTransformation ka shape. */
 export type ImageTransformation = {
   width?: number;
   height?: number;
@@ -69,6 +70,7 @@ export function getImageUrl(
   return `${IMAGEKIT_URL_ENDPOINT}${path}${transformationQuery}`;
 }
 
+/** ImageKit video URL. */
 export function getVideoUrl(key: string | undefined | null) {
   if (!key) return "";
   if (key.startsWith("http")) return key;

@@ -1,3 +1,4 @@
+/** Roles aur permissions (backend jaisa) + <Can> component. */
 "use client";
 
 import type { ReactNode } from "react";
@@ -11,6 +12,7 @@ import { useAuth } from "./auth-context";
  */
 export type AdminRole = "SUPER_ADMIN" | "ADMIN";
 
+/** Permission ka shape. */
 export type Permission =
   | "song.create"
   | "song.edit"
@@ -79,6 +81,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, ReadonlySet<Permission>> = {
   SUPER_ADMIN: new Set([...ADMIN_PERMISSIONS, ...SUPER_ADMIN_ONLY]),
 };
 
+/** Role ko ek jaisa (upper case, anjaana = null). */
 export function normalizeRole(
   role: string | null | undefined,
 ): AdminRole | null {
@@ -88,6 +91,7 @@ export function normalizeRole(
   return null;
 }
 
+/** Role ke paas ye permission hai? */
 export function can(
   role: string | null | undefined,
   permission: Permission,
@@ -96,6 +100,7 @@ export function can(
   return r ? ROLE_PERMISSIONS[r].has(permission) : false;
 }
 
+/** usePermissions hook. */
 export function usePermissions() {
   const { user } = useAuth();
   const role = normalizeRole(user?.role);

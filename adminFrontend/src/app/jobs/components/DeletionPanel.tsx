@@ -1,3 +1,4 @@
+/** Delete jobs ka panel (list + filters). */
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -14,11 +15,12 @@ import { DeleteJobDetailModal } from "./DeleteJobDetailModal";
 import { JobMetricsCards } from "./JobMetricsCards";
 import { deletionColumns } from "./jobColumns";
 
+/** DeletionTable ka shape. */
 export type DeletionTable = ReturnType<
   typeof useServerTable<{ status: string; entityType: string }>
 >;
 
-// DeleteJob statuses and entity types as the delete pipeline stores them.
+// DeleteJob ke status aur entity types (delete pipeline jaise save karti hai).
 const STATUSES = [
   "ALL",
   "PENDING",
@@ -28,6 +30,7 @@ const STATUSES = [
 ] as const;
 const TYPES = ["ALL", "SONG", "ARTIST", "PLAYLIST"] as const;
 
+/** DeletionPanel component (kaam upar file header me). */
 export function DeletionPanel({
   table,
   summary,
@@ -49,12 +52,14 @@ export function DeletionPanel({
   const selectedJob =
     (selectedId && rows.find((j) => j.id === selectedId)) || null;
 
+  /** Dobara try. */
   const handleRetry = (id: string) =>
     retry.mutate(id, {
       onError: (err) =>
         toast(err.message || "Error retrying delete job", "error"),
     });
 
+  /** Hatao. */
   const handleDelete = async (id: string) => {
     const ok = await confirm({
       title: "Delete this cascade delete audit record?",

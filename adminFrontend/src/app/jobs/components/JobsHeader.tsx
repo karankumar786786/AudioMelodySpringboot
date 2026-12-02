@@ -1,10 +1,13 @@
+/** Jobs page ka header (sync metadata button). */
 "use client";
 
 import { Database, RotateCcw, Trash2, Workflow, Zap } from "lucide-react";
 import { JOBS_REFRESH_MS } from "@/lib/queries/jobs";
 
+/** JobsTab ka shape. */
 export type JobsTab = "INGESTION" | "DELETION";
 
+/** Tab button ki classes. */
 const tabBtn = (active: boolean) =>
   `flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
     active
@@ -12,6 +15,7 @@ const tabBtn = (active: boolean) =>
       : "text-zinc-400 hover:text-white"
   }`;
 
+/** JobsHeader component (kaam upar file header me). */
 export function JobsHeader({
   tab,
   onTabChange,
@@ -30,7 +34,7 @@ export function JobsHeader({
   onLiveChange: (live: boolean) => void;
   refreshing: boolean;
   onRefresh: () => void;
-  /** Left out when the current role may not sync metadata. */
+  /** Role metadata sync na kar sake to nahi milta. */
   onSyncMetadata?: () => void;
   syncing: boolean;
 }) {

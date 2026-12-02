@@ -1,3 +1,4 @@
+/** Ek gaane ka page (analytics + chunk inspector). */
 "use client";
 
 import { ArrowLeft, Edit2, Loader2, Music } from "lucide-react";
@@ -29,6 +30,7 @@ const TABS = [
   ["quality", "Delivery & quality"],
   ["chunks", "Chunk inspector"],
 ] as const;
+/** Tab ka shape. */
 type Tab = (typeof TABS)[number][0];
 
 const RANGES: [AnalyticsRange, string][] = [
@@ -38,6 +40,7 @@ const RANGES: [AnalyticsRange, string][] = [
   ["all", "All time"],
 ];
 
+/** SongAnalyticsPage component (kaam upar file header me). */
 export default function SongAnalyticsPage({
   params,
 }: {
@@ -57,6 +60,7 @@ export default function SongAnalyticsPage({
 
   const data = analytics.data;
   const song = data?.song;
+  /** Preview player me us second pe jao. */
   const seek = (sec: number) => player.current?.seek(sec);
 
   if (analytics.isLoading) {

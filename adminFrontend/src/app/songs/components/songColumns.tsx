@@ -1,3 +1,4 @@
+/** Songs table ke columns. */
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -14,8 +15,9 @@ import {
 import { selectionColumn } from "@/components/data-table/columns";
 import type { Song } from "../types";
 
+/** SongRowActions ka shape. */
 export interface SongRowActions {
-  /** Each handler is left out when the current role may not take that action. */
+  /** Jo action role ko allowed nahi uska handler nahi milta. */
   onToggleFeatured?: (song: Song) => void;
   onEdit?: (song: Song) => void;
   onDelete?: (song: Song) => void;
@@ -23,6 +25,7 @@ export interface SongRowActions {
   busyId?: string | null;
 }
 
+/** Songs table ke columns. */
 export function songColumns(
   actions: SongRowActions,
   selectable: boolean,
@@ -229,5 +232,5 @@ export function songColumns(
   return selectable ? [selectionColumn<Song>(), ...cols] : cols;
 }
 
-/** Hidden until turned on in the column menu; the title cell already shows the artist. */
+/** Column menu se on karne tak chhupa; title cell me artist pehle se hai. */
 export const SONG_DEFAULT_HIDDEN = ["artistName", "language", "createdAt"];

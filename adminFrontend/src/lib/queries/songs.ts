@@ -1,3 +1,4 @@
+/** Songs ke React Query hooks. */
 "use client";
 
 import {
@@ -13,6 +14,7 @@ import { retryIdempotent } from "@/lib/query/client";
 import { queryKeys } from "@/lib/query/keys";
 import { patchPages, restore } from "@/lib/query/optimistic";
 
+/** SongPreset ka shape. */
 export type SongPreset =
   | "ALL"
   | "FEATURED"
@@ -20,6 +22,7 @@ export type SongPreset =
   | "FULL_VIDEO"
   | "LYRICS";
 
+/** SongListParams ka shape. */
 export interface SongListParams {
   page: number;
   size: number;
@@ -48,6 +51,7 @@ export function songListQuery({
   };
 }
 
+/** useSongs hook. */
 export function useSongs(params: SongListParams) {
   return useQuery({
     queryKey: queryKeys.songs.list({ ...params }),
@@ -57,6 +61,7 @@ export function useSongs(params: SongListParams) {
   });
 }
 
+/** useSong hook. */
 export function useSong(id: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.songs.detail(id ?? ""),
@@ -124,6 +129,7 @@ export function useToggleFeatured() {
   });
 }
 
+/** useDeleteSong hook. */
 export function useDeleteSong() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -155,6 +161,7 @@ export function useDeleteSong() {
   });
 }
 
+/** useBulkDeleteSongs hook. */
 export function useBulkDeleteSongs() {
   const qc = useQueryClient();
   const toast = useToast();

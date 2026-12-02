@@ -1,3 +1,4 @@
+/** Upload progress (inline ya overlay), error / retry ke saath. */
 "use client";
 
 import {
@@ -15,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 
+/** UploadProgressBar ke props. */
 export interface UploadProgressBarProps {
   percent: number;
   statusText?: string;
@@ -25,7 +27,7 @@ export interface UploadProgressBarProps {
   totalSteps?: number;
   stepLabels?: string[];
   variant?: "overlay" | "inline";
-  // Error & Recovery Props
+  // Error aur retry ke props
   error?: {
     title?: string;
     message: string;
@@ -38,6 +40,7 @@ export interface UploadProgressBarProps {
   isRetrying?: boolean;
 }
 
+/** UploadProgressBar component (kaam upar file header me). */
 export function UploadProgressBar({
   percent,
   statusText = "Uploading files...",
@@ -56,6 +59,7 @@ export function UploadProgressBar({
 }: UploadProgressBarProps) {
   const safePercent = Math.min(100, Math.max(0, Math.round(percent)));
 
+  /** File type ka icon. */
   const getFileIcon = () => {
     if (!fileName) return <CloudUpload className="w-5 h-5 text-white" />;
     const ext = fileName.split(".").pop()?.toLowerCase();
@@ -193,12 +197,12 @@ export function UploadProgressBar({
   }
 
   // ==========================================
-  // OVERLAY VARIANT (MODAL DIALOG / FULL COVERAGE)
+  // OVERLAY (poori jagah dhakne wala)
   // ==========================================
   if (error) {
     return (
       <div className="w-full max-w-lg flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-200">
-        {/* Error Icon with Halo */}
+        {/* Error icon */}
         <div className="relative mb-5">
           <div className="w-20 h-20 rounded-full border-4 border-rose-500/20 border-t-rose-500 animate-pulse" />
           <div className="absolute inset-0 flex items-center justify-center">
@@ -220,7 +224,7 @@ export function UploadProgressBar({
               : "Upload Interrupted")}
         </h3>
 
-        {/* Error Description Box */}
+        {/* Error ki jaankari */}
         <div className="w-full bg-rose-500/10 border border-rose-500/25 rounded-2xl p-4 text-left mb-6 shadow-inner">
           <p className="text-xs text-rose-200 leading-relaxed">
             {error.message}
@@ -235,7 +239,7 @@ export function UploadProgressBar({
           </div>
         </div>
 
-        {/* Live Auto-Retry Countdown or notice */}
+        {/* Apne aap retry ka countdown / message */}
         {retryStatusText && (
           <div className="w-full bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl px-4 py-2.5 text-xs font-medium flex items-center justify-center gap-2 mb-6 animate-pulse">
             <RotateCw className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -271,7 +275,7 @@ export function UploadProgressBar({
           )}
         </div>
 
-        {/* Step Indicators with Failure Marker */}
+        {/* Steps (fail wala mark) */}
         {step !== undefined && totalSteps > 1 && (
           <div className="grid grid-cols-3 gap-2.5 w-full">
             {stepLabels.map((label, idx) => {
@@ -320,10 +324,10 @@ export function UploadProgressBar({
     );
   }
 
-  // Normal Overlay State (Uploading)
+  // Normal (upload ho raha)
   return (
     <div className="w-full max-w-lg flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-200">
-      {/* Animated Icon with Pulsing Halo */}
+      {/* Dhadakta icon */}
       <div className="relative mb-6">
         <div className="w-20 h-20 rounded-full border-4 border-[#282828] border-t-white animate-spin" />
         <div className="absolute inset-0 flex items-center justify-center">
@@ -337,7 +341,7 @@ export function UploadProgressBar({
         </div>
       </div>
 
-      {/* Main Title & Status */}
+      {/* Title aur status */}
       <h3 className="text-xl font-bold text-white mb-1.5 tracking-tight">
         {statusText}
       </h3>
@@ -348,7 +352,7 @@ export function UploadProgressBar({
         </p>
       )}
 
-      {/* Modern Progress Bar */}
+      {/* Progress bar */}
       <div className="w-full space-y-2 mb-6">
         <div className="flex items-center justify-between text-xs px-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">

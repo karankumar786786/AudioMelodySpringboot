@@ -1,3 +1,4 @@
+/** One Melody ki taraf se short upload modal. */
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,9 +19,10 @@ const MAX_SECONDS = 60;
 const schema = z.object({
   caption: z.string().max(300, "At most 300 characters").optional(),
 });
+/** FormValues ka shape. */
 type FormValues = z.infer<typeof schema>;
 
-/** Reads a local video's duration and size, so obviously bad files are refused before uploading. */
+/** Local video ki duration aur size padho - saaf galat files upload se pehle hi mana. */
 function probe(
   file: File,
 ): Promise<{ duration: number; width: number; height: number }> {
@@ -44,6 +46,7 @@ function probe(
   });
 }
 
+/** ShortUploadModal component (kaam upar file header me). */
 export function ShortUploadModal({
   isOpen,
   onClose,
@@ -65,8 +68,9 @@ export function ShortUploadModal({
 
   if (!isOpen) return null;
 
+  /** Modal band (upload ke beech nahi). */
   const close = () => {
-    if (progress !== null) return; // don't close mid-upload
+    if (progress !== null) return; // upload ke beech band mat karo
     reset();
     setFile(null);
     setFileError(null);
@@ -75,6 +79,7 @@ export function ShortUploadModal({
     onClose();
   };
 
+  /** File chuno aur jaancho (duration / size). */
   const pick = async (f: File | null) => {
     setFileError(null);
     setFile(null);
@@ -105,6 +110,7 @@ export function ShortUploadModal({
     setFile(f);
   };
 
+  /** Event: submit. */
   const onSubmit = handleSubmit(async (values) => {
     if (!file) {
       setFileError("Choose a video first");

@@ -1,3 +1,4 @@
+/** Edit song form ka Zod schema. */
 import { z } from "zod";
 import {
   fileOrNull,
@@ -11,8 +12,8 @@ import {
 import type { SongData } from "./types";
 
 /**
- * Matches `SongDetailView.put`: blank title, artist or language are ignored by the API,
- * so the form requires them; album, genre and country may be cleared; LRCLIB is numeric.
+ * `SongDetailView.put` jaisa: khaali title, artist ya language API ignore karta hai,
+ * isliye form unhe zaroori rakhta hai; album, genre, country khaali ho sakte; LRCLIB number hai.
  */
 export const editSongSchema = z.object({
   title: requiredText("Song title"),
@@ -34,8 +35,10 @@ export const editSongSchema = z.object({
   removeFullVideo: z.boolean(),
 });
 
+/** EditSongValues ka shape. */
 export type EditSongValues = z.infer<typeof editSongSchema>;
 
+/** Gaane se form ki values. */
 export function toFormValues(song: SongData): EditSongValues {
   const start = fromSeconds(song.previewStartTime);
   const end = fromSeconds(song.previewEndTime);
@@ -60,6 +63,7 @@ export function toFormValues(song: SongData): EditSongValues {
   };
 }
 
+/** Form se preview ka shuru / aakhir (second). */
 export function previewTimes(v: EditSongValues) {
   return {
     previewStartTime: toSeconds(v.previewStartMin, v.previewStartSec),

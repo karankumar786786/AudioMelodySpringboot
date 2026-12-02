@@ -1,11 +1,13 @@
 "use client";
 
+/** SkeletonCard ke props. */
 interface SkeletonCardProps {
   variant?: "stat" | "table-row" | "activity" | "card";
   count?: number;
   className?: string;
 }
 
+/** SkeletonCard component (kaam upar file header me). */
 export function SkeletonCard({
   variant = "stat",
   count = 1,
@@ -17,7 +19,7 @@ export function SkeletonCard({
     return (
       <>
         {items.map((_, idx) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
           <tr key={idx} className="animate-pulse border-b border-[#282828]">
             <td className="px-6 py-4">
               <div className="flex items-center gap-3">
@@ -54,7 +56,7 @@ export function SkeletonCard({
       <div className={`space-y-3 ${className}`}>
         {items.map((_, idx) => (
           <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             key={idx}
             className="animate-pulse flex items-center justify-between p-3.5 rounded-2xl bg-black/60 border border-[#282828]"
           >
@@ -79,7 +81,7 @@ export function SkeletonCard({
       >
         {items.map((_, idx) => (
           <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             key={idx}
             className="animate-pulse bg-[#121212] rounded-3xl p-6 border border-[#282828] space-y-4"
           >
@@ -94,12 +96,12 @@ export function SkeletonCard({
     );
   }
 
-  // Default "stat" variant
+  // Default "stat" roop
   return (
     <>
       {items.map((_, idx) => (
         <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
           key={idx}
           className={`animate-pulse relative overflow-hidden bg-[#121212] p-7 rounded-3xl border border-[#282828] shadow-sm ${className}`}
         >

@@ -1,3 +1,4 @@
+/** Nayi playlist banane ka modal. */
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,7 +20,7 @@ import {
   uploadToImageKitWithProgress,
 } from "@/lib/upload-utils";
 
-/** `PlaylistListView.post` requires a name; the cover is required for the app's cards. */
+/** `PlaylistListView.post` ko naam chahiye; app ke cards ke liye cover bhi zaroori. */
 export const playlistSchema = z.object({
   name: requiredText("Playlist name"),
   description: z.string().trim(),
@@ -29,6 +30,7 @@ export const playlistSchema = z.object({
   ),
   videoFile: fileOrNull,
 });
+/** Values ka shape. */
 type Values = z.infer<typeof playlistSchema>;
 const DEFAULTS: Values = {
   name: "",
@@ -44,6 +46,7 @@ const labelCls =
 const fileCls =
   "w-full text-xs text-zinc-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700 cursor-pointer";
 
+/** CreatePlaylistModal component (kaam upar file header me). */
 export function CreatePlaylistModal({
   isOpen,
   onClose,
@@ -72,6 +75,7 @@ export function CreatePlaylistModal({
 
   if (!isOpen) return null;
 
+  /** Form aur uploads reset. */
   const resetAll = () => {
     form.reset(DEFAULTS);
     setCreating(false);
@@ -80,6 +84,7 @@ export function CreatePlaylistModal({
     progress.reset();
   };
 
+  /** Band karo. */
   const handleClose = async () => {
     if (creating) {
       const ok = await confirm({

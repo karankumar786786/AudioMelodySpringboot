@@ -20,6 +20,7 @@ const LEGACY_SESSION_KEYS = [
   "admin_refresh_token",
 ] as const;
 
+/** ADMIN_USER_KEY component (kaam upar file header me). */
 export const ADMIN_USER_KEY = "admin_user";
 
 /** Purane versions ki localStorage session IDs hatao. Session cookies me hai. */
@@ -28,6 +29,7 @@ export function clearLegacyAdminTokens(): void {
   for (const key of LEGACY_SESSION_KEYS) localStorage.removeItem(key);
 }
 
+/** Request headers me X-Admin-Client: web jodo. */
 export function withAdminHeaders(init?: HeadersInit): Headers {
   const headers = new Headers(init);
   for (const [key, value] of Object.entries(ADMIN_WEB_HEADERS))
@@ -80,6 +82,7 @@ export function refreshAdminSession(): Promise<boolean> {
   return refreshPromise;
 }
 
+/** Admin API fetch: cookies ke saath, 401 / 403 pe refresh + dobara. */
 export async function adminFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
@@ -91,6 +94,7 @@ export async function adminFetch(
     url = `${apiBase}${url.startsWith("/") ? "" : "/"}${url}`;
   }
 
+  /** Asli fetch call. */
   const doFetch = () =>
     fetch(url, {
       credentials: "include",

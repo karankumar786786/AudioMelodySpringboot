@@ -1,3 +1,4 @@
+/** Login state ka context (cookie session). */
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,6 +13,7 @@ import {
 } from "./adminFetch";
 import { adminClient } from "./api";
 
+/** User ka shape. */
 interface User {
   id: string;
   email: string;
@@ -19,6 +21,7 @@ interface User {
   role: string;
 }
 
+/** AuthContextType ka shape. */
 interface AuthContextType {
   user: User | null;
   loading: boolean;
@@ -50,6 +53,7 @@ function clearStorage() {
   localStorage.removeItem(ADMIN_USER_KEY);
 }
 
+/** ProfileResponse ka shape. */
 interface ProfileResponse {
   id: string;
   email: string;
@@ -58,6 +62,7 @@ interface ProfileResponse {
   role?: string;
 }
 
+/** API profile -> User. */
 function toUser(profile: ProfileResponse): User {
   return {
     id: profile.id,
@@ -67,6 +72,7 @@ function toUser(profile: ProfileResponse): User {
   };
 }
 
+/** AuthProvider component (kaam upar file header me). */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,6 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // HttpOnly cookies (login pe lagi) session rakhti hain.
     clearLegacyAdminTokens();
 
+    /** Login page pe bhejo. */
     const goToLogin = () => {
       if (typeof window !== "undefined" && window.location.pathname !== "/") {
         router.push("/");
@@ -104,12 +111,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Backend se cookie session check karo, zaroorat ho to ek baar refresh
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    /** Profile lao. */
     const fetchProfile = () =>
       fetch(`${apiBase}/api/user/profile`, {
         headers: withAdminHeaders(),
         credentials: "include",
       });
 
+    /** Session khatam: state saaf aur login. */
     const expire = (reason: string) => {
       console.warn(`[Admin Auth] ${reason} Clearing session.`);
       clearStorage();
@@ -144,6 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // adminFetch ke session-expired events suno
   useEffect(() => {
+    /** adminFetch ka session-expired event. */
     const handleSessionExpired = () => {
       console.warn(
         "[Admin Auth] Session expired event received. Redirecting to login.",
@@ -160,6 +170,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("admin:session-expired", handleSessionExpired);
   }, [router, queryClient]);
 
+  /** Login: OTP bhejo. */
   const login = async (email: string) => {
     try {
       clearStorage();
@@ -172,6 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  /** Register: OTP bhejo. */
   const register = async (name: string, email: string) => {
     try {
       clearStorage();
@@ -186,6 +198,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  /** OTP verify: cookies lagti hain, profile lao. */
   const verifyOtp = async (email: string, otp: string, emailToken: string) => {
     try {
       const res = await adminClient.auth.verifyOtp(emailToken, otp, email);
@@ -202,6 +215,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  /** OTP dobara. */
   const resendOtp = async (email: string, emailToken: string) => {
     try {
       const res = await adminClient.auth.resendOtp(emailToken, email);
@@ -215,6 +229,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  /** Logout. */
   const logout = () => {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
     // Session band aur server se HttpOnly cookies saaf
@@ -246,6 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** useAuth hook. */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {

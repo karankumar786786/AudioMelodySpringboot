@@ -1,3 +1,4 @@
+/** Naye gaane ke form ka Zod schema. */
 import { z } from "zod";
 import {
   fileOrNull,
@@ -9,8 +10,8 @@ import {
 import type { UploadMode } from "../../types";
 
 /**
- * Matches `SongListView.post`: it needs an audio file (tempSongKey) or a full video
- * (tempVideoKey); the app also needs a title, artist and cover image to list the song.
+ * `SongListView.post` jaisa: audio file (tempSongKey) ya poora video
+ * (tempVideoKey) chahiye; app me dikhne ke liye title, artist aur cover bhi.
  */
 export const createSongSchema = z
   .object({
@@ -58,6 +59,7 @@ export const createSongSchema = z
     }
   });
 
+/** CreateSongValues ka shape. */
 export type CreateSongValues = z.infer<typeof createSongSchema>;
 
 export const createSongDefaults = (

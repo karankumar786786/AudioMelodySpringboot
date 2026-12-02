@@ -1,3 +1,4 @@
+/** Confirm dialog (promise wala). */
 "use client";
 
 import { AlertTriangle, X } from "lucide-react";
@@ -12,27 +13,31 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+/** ConfirmOptions ka shape. */
 export interface ConfirmOptions {
   title: string;
   description?: ReactNode;
   confirmLabel?: string;
-  /** Destructive actions are styled in red. */
+  /** Khatarnaak actions laal rang me. */
   destructive?: boolean;
   /**
-   * When set, the confirm button stays disabled until the user types this text exactly.
-   * Required for destructive actions such as delete and block.
+   * Set ho to confirm button tab tak band jab tak user ye text bilkul na likhe.
+   * Delete / block jaise khatarnaak actions ke liye zaroori.
    */
   typeToConfirm?: string;
 }
 
+/** Confirm ka shape. */
 type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 
 const ConfirmContext = createContext<Confirm | null>(null);
 
+/** Pending ka shape. */
 interface Pending extends ConfirmOptions {
   resolve: (ok: boolean) => void;
 }
 
+/** ConfirmProvider component (kaam upar file header me). */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<Pending | null>(null);
 
@@ -60,13 +65,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Promise-based confirmation: `if (!(await confirm({...}))) return;` */
+/** Promise wala confirm: `if (!(await confirm({...}))) return;` */
 export function useConfirm(): Confirm {
   const ctx = useContext(ConfirmContext);
   if (!ctx) throw new Error("useConfirm must be used inside ConfirmProvider");
   return ctx;
 }
 
+/** ConfirmDialog component (kaam upar file header me). */
 function ConfirmDialog({
   options,
   onSettle,
@@ -88,6 +94,7 @@ function ConfirmDialog({
 
   useEffect(() => {
     (typeToConfirm ? inputRef.current : confirmRef.current)?.focus();
+    /** Escape = cancel. */
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onSettle(false);
     };
@@ -96,7 +103,7 @@ function ConfirmDialog({
   }, [typeToConfirm, onSettle]);
 
   return createPortal(
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicking the backdrop closes; Escape is handled on window
+    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop pe click = band; Escape window pe sambhala hai
     <div
       className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
       role="presentation"

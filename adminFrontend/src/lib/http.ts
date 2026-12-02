@@ -13,6 +13,7 @@ export class ApiError extends Error {
   }
 }
 
+/** Jawab se error message (na ho to fallback). */
 function messageFrom(body: unknown, fallback: string): string {
   if (body && typeof body === "object") {
     const b = body as Record<string, unknown>;
@@ -23,6 +24,7 @@ function messageFrom(body: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Body JSON ya text. */
 async function parseBody(res: Response): Promise<unknown> {
   if (res.status === 204) return null;
   const text = await res.text();
@@ -34,6 +36,7 @@ async function parseBody(res: Response): Promise<unknown> {
   }
 }
 
+/** RequestOptions ka shape. */
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
@@ -99,7 +102,9 @@ export interface Page<T> {
   };
 }
 
+/** Kisi bhi page shape ko Page<T> me badlo. */
 export function toPage<T>(data: unknown, page: number, size: number): Page<T> {
+  /** Body ka shape. */
   type Body = {
     content?: T[];
     data?: T[] | { content?: T[]; paginationMetaData?: Page<T>["meta"] };

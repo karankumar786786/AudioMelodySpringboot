@@ -1,17 +1,20 @@
+/** Kai gaano pe ek saath kaam ki patti. */
 "use client";
 
 import { CheckSquare, Search, Sparkles, Trash2, X } from "lucide-react";
 
+/** BulkActionsBar ke props. */
 interface BulkActionsBarProps {
   selectedCount: number;
   onClearSelection: () => void;
-  /** Each action is left out when the current role may not take it. */
+  /** Jo action role ko allowed nahi wo nahi dikhta. */
   onBulkDelete?: () => void;
   onBulkSyncAlgolia?: () => void;
   onBulkSyncRecombee?: () => void;
   isProcessing?: boolean;
 }
 
+/** BulkActionsBar component (kaam upar file header me). */
 export function BulkActionsBar({
   selectedCount,
   onClearSelection,

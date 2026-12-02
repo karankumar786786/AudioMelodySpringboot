@@ -1,15 +1,19 @@
 import type { Page, Request, Route } from "@playwright/test";
 
+/** API component (kaam upar file header me). */
 export const API = "http://api.test";
 
+/** Role ka shape. */
 export type Role = "SUPER_ADMIN" | "ADMIN";
 
+/** ADMIN_USER component (kaam upar file header me). */
 export const ADMIN_USER = {
   id: "admin-1",
   email: "admin@onemelody.test",
   name: "Test Admin",
 };
 
+/** MockSong ka shape. */
 export interface MockSong {
   id: string;
   title: string;
@@ -28,6 +32,7 @@ export interface MockSong {
   createdAt?: string;
 }
 
+/** Test ke nakli gaane. */
 export function makeSongs(): MockSong[] {
   return [
     {
@@ -63,6 +68,7 @@ export function makeSongs(): MockSong[] {
   ];
 }
 
+/** Khaali page wala jawab. */
 const emptyPage = (page = 0, size = 20) => ({
   content: [],
   page,
@@ -75,6 +81,7 @@ const emptyPage = (page = 0, size = 20) => ({
   },
 });
 
+/** Call ka shape. */
 interface Call {
   method: string;
   path: string;
@@ -173,6 +180,7 @@ export class MockApi {
     }
     this.calls.push({ method, path: url.pathname, body });
 
+    /** JSON jawab banao. */
     const json = (status: number, data: unknown) =>
       route.fulfill({
         status,
@@ -342,6 +350,7 @@ export class MockApi {
   }
 }
 
+/** CORS headers. */
 function cors(): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": `http://localhost:${process.env.E2E_PORT ?? 3100}`,
@@ -354,12 +363,15 @@ function cors(): Record<string, string> {
 // ---- HLS + analytics ka nakli data ----------------------------------------------------
 
 export const S3 = "http://s3.test";
+/** HLS_KEY component (kaam upar file header me). */
 export const HLS_KEY = "songs/hls-test";
 const QUALITIES = ["128kbps", "240kbps", "320kbps"];
 
+/** HLS ki nakli files ka jawab. */
 function fulfillHls(route: Route, path: string) {
   const rel = path.slice(`/${HLS_KEY}/`.length);
   const headers = { "Access-Control-Allow-Origin": "*" };
+  /** Text jawab. */
   const text = (body: string) =>
     route.fulfill({ status: 200, headers, contentType: "application/vnd.apple.mpegurl", body });
   if (rel === "master.m3u8") {
@@ -396,6 +408,7 @@ function fulfillHls(route: Route, path: string) {
   return route.fulfill({ status: 200, headers, body: Buffer.alloc((Number.parseInt(q, 10) * 1000 * 4) / 8) });
 }
 
+/** Aaj se peeche n din ki dates. */
 function days(n: number) {
   return Array.from({ length: n }, (_, i) => {
     const d = new Date(Date.UTC(2026, 10, 20 + i));
@@ -422,6 +435,7 @@ const kpis = {
   change: { plays: 0.2, listeners: null, qualifiedStreams: 0.1, completions: 0, completionRate: -0.05, skips: null, listenedHours: 0.3 },
 };
 
+/** Ek gaane ka nakli analytics. */
 export function songAnalytics(song: MockSong) {
   const seconds = Array.from({ length: 12 }, (_, sec) => {
     const listens = sec >= 6 && sec < 9 ? 90 : 100 - sec * 4;
@@ -467,6 +481,7 @@ export function songAnalytics(song: MockSong) {
   };
 }
 
+/** Nakli analytics overview. */
 export function analyticsOverview() {
   return {
     range: { label: "30d", start: "2026-10-28", end: "2026-11-26" },

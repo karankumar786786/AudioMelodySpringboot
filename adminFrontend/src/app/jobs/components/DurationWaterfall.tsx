@@ -1,7 +1,9 @@
+/** Job ke har step ka time (waterfall bar). */
 "use client";
 
 import { formatMs } from "./jobHelpers";
 
+/** DurationWaterfall ke props. */
 export interface DurationWaterfallProps {
   elapsedTotalMs?: number | null;
   transcodingDurationMs?: number | null;
@@ -11,6 +13,7 @@ export interface DurationWaterfallProps {
   className?: string;
 }
 
+/** DurationWaterfall component (kaam upar file header me). */
 export function DurationWaterfall({
   elapsedTotalMs,
   transcodingDurationMs,
@@ -43,7 +46,7 @@ export function DurationWaterfall({
         </span>
       </div>
 
-      {/* Stacked Waterfall Bar */}
+      {/* Ek ke upar ek waterfall bar */}
       <div className="h-2.5 w-full bg-white/5 rounded-full overflow-hidden flex">
         {tPct > 0 && (
           <div

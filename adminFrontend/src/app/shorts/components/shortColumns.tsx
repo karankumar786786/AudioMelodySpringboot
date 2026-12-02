@@ -1,3 +1,4 @@
+/** Shorts table ke columns. */
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -21,6 +22,7 @@ const STATUS_STYLE: Record<string, string> = {
   DELETED: "bg-zinc-800 text-zinc-500 border-zinc-700",
 };
 
+/** Ctx ka shape. */
 interface Ctx {
   canModerate: boolean;
   canBan: boolean;
@@ -30,6 +32,7 @@ interface Ctx {
   onBan: (short: ShortItem) => void;
 }
 
+/** Shorts table ke columns. */
 export function shortColumns(ctx: Ctx): ColumnDef<ShortItem>[] {
   return [
     {

@@ -1,11 +1,13 @@
 "use client";
 
+/** TableSkeleton ke props. */
 export interface TableSkeletonProps {
   columns?: number;
   rows?: number;
   variant?: "default" | "job" | "user" | "audit";
 }
 
+/** TableSkeleton component (kaam upar file header me). */
 export function TableSkeleton({
   columns = 5,
   rows = 5,
@@ -17,7 +19,7 @@ export function TableSkeleton({
     return (
       <>
         {rowList.map((_, rIdx) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
           <tr key={rIdx} className="animate-pulse border-b border-[#282828]">
             <td className="py-3 px-4">
               <div className="flex items-center gap-3">
@@ -62,7 +64,7 @@ export function TableSkeleton({
     return (
       <>
         {rowList.map((_, rIdx) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
           <tr key={rIdx} className="animate-pulse border-b border-[#282828]">
             <td className="px-6 py-4">
               <div className="flex items-center gap-3.5">
@@ -98,7 +100,7 @@ export function TableSkeleton({
     return (
       <>
         {rowList.map((_, rIdx) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
           <tr key={rIdx} className="animate-pulse border-b border-[#282828]">
             <td className="py-3 px-4">
               <div className="flex items-center gap-2">
@@ -134,10 +136,10 @@ export function TableSkeleton({
   return (
     <>
       {rowList.map((_, rIdx) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+        // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
         <tr key={rIdx} className="animate-pulse border-b border-[#282828]">
           {Array.from({ length: columns }).map((_, cIdx) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             <td key={cIdx} className="py-3.5 px-4">
               <div className="h-4 bg-zinc-800 rounded w-3/4" />
             </td>

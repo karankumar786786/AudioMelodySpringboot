@@ -1,3 +1,4 @@
+/** Upar ka global search (songs, artists, playlists). */
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ import { useAddSongToPlaylist, usePlaylists } from "@/lib/queries/playlists";
 import { useDeleteSong, useMergeSong } from "@/lib/queries/songs";
 import { queryKeys } from "@/lib/query/keys";
 
+/** SearchResult ka shape. */
 interface SearchResult {
   id: string;
   title?: string;
@@ -25,12 +27,14 @@ interface SearchResult {
   artistName?: string;
 }
 
+/** UnifiedSearchResponse ka shape. */
 interface UnifiedSearchResponse {
   songs: SearchResult[];
   artists: SearchResult[];
   playlists: SearchResult[];
 }
 
+/** useDebounced hook. */
 function useDebounced(value: string, ms: number) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -40,6 +44,7 @@ function useDebounced(value: string, ms: number) {
   return debounced;
 }
 
+/** GlobalSearch component (kaam upar file header me). */
 export function GlobalSearch() {
   const [query, setQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
@@ -84,12 +89,14 @@ export function GlobalSearch() {
   const addToPlaylist = useAddSongToPlaylist();
   const mergeSong = useMergeSong();
 
+  /** Cache ke search results badlo. */
   const patchResults = (update: (songs: SearchResult[]) => SearchResult[]) =>
     qc.setQueryData<UnifiedSearchResponse>(searchKey, (old) =>
       old ? { ...old, songs: update(old.songs) } : old,
     );
 
   useEffect(() => {
+    /** Bahar click = band. */
     const handleClickOutside = (event: MouseEvent) => {
       if (
         containerRef.current &&
@@ -103,13 +110,14 @@ export function GlobalSearch() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset the search on navigation
+  // biome-ignore lint/correctness/useExhaustiveDependencies: page badle to search reset
   useEffect(() => {
     setIsFocused(false);
     setQuery("");
     setShowPlaylistPicker(null);
   }, [pathname]);
 
+  /** Song hatao. */
   const handleDeleteSong = async (song: SearchResult, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -131,6 +139,7 @@ export function GlobalSearch() {
     );
   };
 
+  /** Playlist me jodo. */
   const handleAddToPlaylist = (playlistId: string, songId: string) => {
     addToPlaylist.mutate(
       { playlistId, songId },
@@ -144,12 +153,14 @@ export function GlobalSearch() {
     );
   };
 
+  /** Gaane ke liye playlist picker kholo. */
   const openPlaylistPicker = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setShowPlaylistPicker(id);
   };
 
+  /** Song badlo. */
   const handleEditSong = async (song: SearchResult, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -175,6 +186,7 @@ export function GlobalSearch() {
     }
   };
 
+  /** Success badlo. */
   const handleEditSuccess = (updatedSong: SongData) => {
     mergeSong(updatedSong);
     patchResults((songs) =>
@@ -338,7 +350,7 @@ export function GlobalSearch() {
                         )}
                       </div>
 
-                      {/* Playlist Picker Overlay */}
+                      {/* Playlist chunne ka overlay */}
                       {showPlaylistPicker === song.id && (
                         <div className="absolute top-0 right-0 mt-12 w-64 bg-[#181818] border border-[#282828] rounded-xl shadow-2xl z-[110] p-2 animate-in fade-in zoom-in-95 duration-150">
                           <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-400 border-b border-[#282828] mb-1 flex justify-between">
@@ -464,7 +476,7 @@ export function GlobalSearch() {
         </div>
       )}
 
-      {/* Edit Song Modal */}
+      {/* Gaana edit modal */}
       <EditSongModal
         song={editingSong}
         isOpen={Boolean(editingSong)}

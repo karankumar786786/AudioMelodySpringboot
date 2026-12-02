@@ -1,3 +1,4 @@
+/** Gaane ki info ke fields. */
 "use client";
 
 import type { UseFormReturn } from "react-hook-form";
@@ -6,6 +7,7 @@ import { GENRE_SUGGESTIONS, TagsField } from "@/components/forms/TagsField";
 import { TimeRangeFields } from "@/components/forms/TimeRangeFields";
 import type { EditSongValues } from "./schema";
 
+/** SongMetadataFields component (kaam upar file header me). */
 export function SongMetadataFields({
   form,
 }: {
@@ -16,6 +18,7 @@ export function SongMetadataFields({
     control,
     formState: { errors },
   } = form;
+  /** Text field ke props. */
   const text = (name: keyof EditSongValues) => ({
     id: `edit-song-${name}`,
     "aria-invalid": Boolean(errors[name]),

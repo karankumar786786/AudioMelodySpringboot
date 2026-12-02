@@ -1,8 +1,10 @@
+/** Table ka toolbar. */
 "use client";
 
 import { Search, X } from "lucide-react";
 import type { ReactNode } from "react";
 
+/** SearchInput component (kaam upar file header me). */
 export function SearchInput({
   value,
   onChange,
@@ -39,12 +41,13 @@ export function SearchInput({
   );
 }
 
+/** FilterOption ka shape. */
 export interface FilterOption<V extends string> {
   value: V;
   label: ReactNode;
 }
 
-/** A row of pill buttons that sets one server-side filter. */
+/** Pill buttons ki line - ek server filter set karti hai. */
 export function SegmentedFilter<V extends string>({
   label,
   value,

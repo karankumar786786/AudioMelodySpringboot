@@ -19,10 +19,12 @@ export const SEGMENT_SECONDS = 4;
 /** Naapa gaya bitrate likhe hue bitrate se itna alag ho sakta hai. */
 export const BITRATE_TOLERANCE = 0.2;
 
+/** Gaane ki master.m3u8 ka URL. */
 export function masterUrl(songKey: string): string {
   return `${S3_BASE_URL}/${songKey.replace(/^\/+|\/+$/g, "")}/master.m3u8`;
 }
 
+/** Variant ka shape. */
 export interface Variant {
   label: string; // "128kbps"
   url: string;
@@ -30,6 +32,7 @@ export interface Variant {
   codecs?: string;
 }
 
+/** Segment ka shape. */
 export interface Segment {
   index: number;
   url: string;
@@ -37,6 +40,7 @@ export interface Segment {
   duration: number;
 }
 
+/** MediaPlaylist ka shape. */
 export interface MediaPlaylist {
   url: string;
   targetDuration?: number;
@@ -45,6 +49,7 @@ export interface MediaPlaylist {
   endList: boolean;
 }
 
+/** Relative URL ko poora banao. */
 function resolve(uri: string, base: string): string {
   try {
     return new URL(uri, base).toString();
@@ -53,6 +58,7 @@ function resolve(uri: string, base: string): string {
   }
 }
 
+/** #EXT tag ke attributes (KEY=value) padho. */
 function attrs(line: string): Record<string, string> {
   const out: Record<string, string> = {};
   const body = line.slice(line.indexOf(":") + 1);
@@ -70,6 +76,7 @@ export function variantLabel(uri: string, bandwidth?: number): string {
   return uri;
 }
 
+/** Master playlist se qualities. */
 export function parseMaster(text: string, baseUrl: string): Variant[] {
   if (!text.trimStart().startsWith("#EXTM3U"))
     throw new Error("Not an HLS playlist");
@@ -103,6 +110,7 @@ export function parseMaster(text: string, baseUrl: string): Variant[] {
   return variants.sort((a, b) => nominalKbps(a) - nominalKbps(b));
 }
 
+/** Media playlist se init + chunks. */
 export function parseMedia(text: string, url: string): MediaPlaylist {
   if (!text.trimStart().startsWith("#EXTM3U"))
     throw new Error("Not an HLS playlist");
@@ -140,6 +148,7 @@ export function parseMedia(text: string, url: string): MediaPlaylist {
   };
 }
 
+/** Quality ka likha bitrate (kbps). */
 export function nominalKbps(v: { label: string; bandwidth?: number }): number {
   const m = v.label.match(/(\d+)kbps/);
   if (m) return Number(m[1]);
@@ -158,6 +167,7 @@ export interface FetchTiming {
   error?: string;
 }
 
+/** URL lao aur time naapo (pehla byte, kul, bytes, status). */
 export async function timedFetch(
   url: string,
   signal?: AbortSignal,
@@ -213,6 +223,7 @@ export async function runPool<T, R>(
 ): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
+  /** Line se agla item uthao aur chalao. */
   const worker = async () => {
     while (next < items.length) {
       const i = next++;
@@ -236,11 +247,13 @@ export interface ChunkResult extends FetchTiming {
   kbps: number | null; // naapa gaya bitrate
 }
 
+/** Chunk ka naapa bitrate. */
 export function chunkKbps(bytes: number, durationSec: number): number | null {
   if (!bytes || !durationSec) return null;
   return Math.round((bytes * 8) / 1000 / durationSec);
 }
 
+/** Values ka p-th percentile. */
 export function percentile(values: number[], p: number): number | null {
   const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   if (!v.length) return null;
@@ -250,6 +263,7 @@ export function percentile(values: number[], p: number): number | null {
   return Math.round(v[lo] + (v[hi] - v[lo]) * (rank - lo));
 }
 
+/** QualityStats ka shape. */
 export interface QualityStats {
   quality: string;
   chunks: number;
@@ -264,6 +278,7 @@ export interface QualityStats {
   throughputKbps: number | null; // download speed
 }
 
+/** Ek quality ke stats (time, speed, errors). */
 export function statsFor(quality: string, rows: ChunkResult[]): QualityStats {
   const media = rows.filter((r) => r.quality === quality && r.index >= 0);
   const ok = media.filter((r) => r.ok);
@@ -297,8 +312,10 @@ export function statsFor(quality: string, rows: ChunkResult[]): QualityStats {
   };
 }
 
+/** CheckStatus ka shape. */
 export type CheckStatus = "pass" | "warn" | "fail";
 
+/** Check ka shape. */
 export interface Check {
   quality: string;
   name: string;
@@ -306,6 +323,7 @@ export interface Check {
   detail: string;
 }
 
+/** Jaanch: chunks ki ginti, lambai, bitrate, errors. */
 export function integrityChecks(
   variant: Variant,
   playlist: MediaPlaylist | null,
@@ -403,6 +421,7 @@ export function integrityChecks(
   return checks;
 }
 
+/** Results ka CSV. */
 export function toCsv(rows: ChunkResult[]): string {
   const header = [
     "quality",
@@ -416,6 +435,7 @@ export function toCsv(rows: ChunkResult[]): string {
     "status",
     "url",
   ];
+  /** CSV cell escape. */
   const esc = (v: unknown) => {
     const s = v === null || v === undefined ? "" : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

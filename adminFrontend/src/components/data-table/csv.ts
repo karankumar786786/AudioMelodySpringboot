@@ -1,5 +1,7 @@
+/** Table se CSV banana (formula injection se bachke). */
 import type { Table } from "@tanstack/react-table";
 
+/** Ek cell CSV ke liye safe (formula injection band, quote). */
 function escapeCell(value: unknown): string {
   if (value === null || value === undefined) return "";
   const s =
@@ -8,12 +10,12 @@ function escapeCell(value: unknown): string {
       : typeof value === "object"
         ? JSON.stringify(value)
         : String(value);
-  // Neutralise spreadsheet formula injection, then quote when needed.
+  // Spreadsheet formula injection rokho, phir zaroorat ho to quote.
   const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-/** Builds CSV from the visible, exportable columns of the selected rows (or every loaded row). */
+/** Chuni rows (ya saari load rows) ke dikhte export wale columns se CSV. */
 export function tableToCsv<T>(table: Table<T>): string {
   const columns = table
     .getVisibleLeafColumns()
@@ -44,6 +46,7 @@ export function tableToCsv<T>(table: Table<T>): string {
   return [header.join(","), ...lines].join("\r\n");
 }
 
+/** CSV file download karwao. */
 export function downloadCsv(csv: string, fileName: string): void {
   const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);

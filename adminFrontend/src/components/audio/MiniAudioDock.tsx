@@ -1,3 +1,4 @@
+/** Neeche ka chhota audio player. */
 "use client";
 
 import {
@@ -14,6 +15,7 @@ import {
 import { useAudio } from "@/lib/audio-context";
 import { getImageUrl } from "@/lib/image-utils";
 
+/** Second -> "m:ss". */
 function formatTime(seconds: number): string {
   if (!seconds || Number.isNaN(seconds) || seconds < 0) return "0:00";
   const mins = Math.floor(seconds / 60);
@@ -21,6 +23,7 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+/** MiniAudioDock component (kaam upar file header me). */
 export function MiniAudioDock() {
   const {
     currentTrack,
@@ -45,7 +48,7 @@ export function MiniAudioDock() {
   return (
     <div className="fixed bottom-0 left-64 right-0 z-40 bg-[#0e0e11]/90 backdrop-blur-2xl border-t border-white/10 px-6 py-3 shadow-[0_-10px_35px_rgba(0,0,0,0.6)] animate-in slide-in-from-bottom-4 duration-200">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-6">
-        {/* Left: Track Information & Cover Art */}
+        {/* Left: gaane ki info aur cover */}
         <div className="flex items-center gap-3.5 min-w-[220px] max-w-xs shrink-0">
           <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-white/12 overflow-hidden shrink-0 flex items-center justify-center relative shadow-sm">
             {coverUrl ? (
@@ -72,7 +75,7 @@ export function MiniAudioDock() {
               {currentTrack.artistName || "Unknown Artist"}
             </span>
 
-            {/* Video Canvas Pill if available */}
+            {/* Canvas ho to pill */}
             {currentTrack.videoKey && (
               <button
                 type="button"
@@ -86,7 +89,7 @@ export function MiniAudioDock() {
           </div>
         </div>
 
-        {/* Center: Playback Controls & Progress Scrubber */}
+        {/* Beech: controls aur progress */}
         <div className="flex-1 max-w-2xl flex flex-col items-center gap-1.5">
           <div className="flex items-center gap-4">
             <button
@@ -141,7 +144,7 @@ export function MiniAudioDock() {
           </div>
         </div>
 
-        {/* Right: Volume & Dismiss */}
+        {/* Right: volume aur band */}
         <div className="flex items-center gap-4 shrink-0">
           <div className="flex items-center gap-2">
             <button

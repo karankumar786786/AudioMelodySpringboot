@@ -1,3 +1,4 @@
+/** Gaane ke analytics tabs (overview, heatmap, quality). */
 "use client";
 
 import { Info } from "lucide-react";
@@ -15,6 +16,7 @@ import {
 } from "@/components/charts/Charts";
 import type { SongAnalytics } from "@/lib/queries/analytics";
 
+/** Card component (kaam upar file header me). */
 export function Card({
   title,
   hint,
@@ -39,6 +41,7 @@ export function Card({
   );
 }
 
+/** Notice component (kaam upar file header me). */
 export function Notice({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-start gap-2 rounded-xl border border-white/8 bg-zinc-900/60 px-3 py-2 text-xs text-zinc-400">
@@ -48,6 +51,7 @@ export function Notice({ children }: { children: ReactNode }) {
   );
 }
 
+/** Change component (kaam upar file header me). */
 function Change({
   value,
   inverse = false,
@@ -74,6 +78,7 @@ function Change({
   );
 }
 
+/** Kpi component (kaam upar file header me). */
 export function Kpi({
   label,
   value,
@@ -107,6 +112,7 @@ export function Kpi({
 }
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** Date ka chhota roop ("12 Mar"). */
 const shortDay = (d: string | number) => {
   const s = String(d);
   return s.length >= 10 ? s.slice(5) : s;
@@ -330,7 +336,7 @@ export function HeatmapTab({
   }
   const s = t.seconds;
   const total = s.reduce((a, x) => a + x.exits, 0);
-  // Drop-off as a share of tracked plays, per 5 s bucket.
+  // Har 5 s me kitne % log chhod ke gaye (tracked plays ka hissa).
   const buckets: {
     start: number;
     exits: number;
@@ -502,7 +508,7 @@ export function HeatmapTab({
   );
 }
 
-// ---- Delivery & quality ------------------------------------------------------------------
+// ---- Delivery aur quality ----------------------------------------------------------------
 
 export function QualityTab({ data }: { data: SongAnalytics }) {
   const rows = data.quality;

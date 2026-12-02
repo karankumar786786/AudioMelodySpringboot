@@ -1,5 +1,6 @@
 import { adminFetch } from "./adminFetch";
 
+/** UploadProgressEvent ka shape. */
 export interface UploadProgressEvent {
   loaded: number;
   total: number;
@@ -9,6 +10,7 @@ export interface UploadProgressEvent {
   speedText: string;
 }
 
+/** Upload ka error (wajah + retry ho sakta hai ya nahi). */
 export class UploadError extends Error {
   isNetworkError: boolean;
   isTimeout: boolean;
@@ -39,6 +41,7 @@ export class UploadError extends Error {
   }
 }
 
+/** Bytes -> "1.2 MB". */
 export function formatBytes(bytes: number, decimals = 1): string {
   if (bytes <= 0 || Number.isNaN(bytes)) return "0 B";
   const k = 1024;
@@ -48,6 +51,7 @@ export function formatBytes(bytes: number, decimals = 1): string {
   return `${parseFloat((bytes / k ** i).toFixed(dm))} ${sizes[i]}`;
 }
 
+/** UploadOptions ka shape. */
 export interface UploadOptions {
   signal?: AbortSignal;
   timeoutMs?: number; // Kul max timeout (default: file size se, kam se kam 15 minute)
@@ -62,6 +66,7 @@ export interface UploadOptions {
   ) => void;
 }
 
+/** Browser online hai? */
 export function isDeviceOnline(): boolean {
   if (
     typeof navigator !== "undefined" &&
@@ -72,6 +77,7 @@ export function isDeviceOnline(): boolean {
   return true;
 }
 
+/** Error se user ke liye title + message. */
 export function getFriendlyUploadErrorMessage(err: unknown): {
   title: string;
   message: string;
@@ -248,6 +254,7 @@ function singleUploadAttempt(
       xhr.setRequestHeader(key, value);
     }
 
+    /** Timers / listeners hatao. */
     const cleanup = () => {
       isSettled = true;
       clearInterval(stallInterval);
@@ -256,6 +263,7 @@ function singleUploadAttempt(
       }
     };
 
+    /** Abort signal: upload roko. */
     const abortHandler = () => {
       cleanup();
       xhr.abort();

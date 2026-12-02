@@ -1,3 +1,4 @@
+/** Upload job ki detail modal. */
 "use client";
 
 import {
@@ -17,6 +18,7 @@ import { DurationWaterfall } from "./DurationWaterfall";
 import { formatFailureNotice, formatTime } from "./jobHelpers";
 import { PipelineDagVisualizer } from "./PipelineDagVisualizer";
 
+/** JobDetailModal ke props. */
 export interface JobDetailModalProps {
   job: JobProgress | null;
   onClose: () => void;
@@ -27,6 +29,7 @@ export interface JobDetailModalProps {
   deletingJobId: string | null;
 }
 
+/** JobDetailModal component (kaam upar file header me). */
 export function JobDetailModal({
   job,
   onClose,
@@ -88,7 +91,7 @@ export function JobDetailModal({
 
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto space-y-6 custom-scrollbar">
-          {/* Interactive Pipeline Execution DAG Flow */}
+          {/* Pipeline ke steps ka chart (DAG) */}
           <PipelineDagVisualizer
             currentStage={job.currentStage}
             status={job.status}
@@ -100,7 +103,7 @@ export function JobDetailModal({
             }}
           />
 
-          {/* Failure Banner if Failed */}
+          {/* Fail ho to banner */}
           {job.status === "FAILED" &&
             (() => {
               const failure = formatFailureNotice(job.failureReason);
@@ -183,7 +186,7 @@ export function JobDetailModal({
               );
             })()}
 
-          {/* Duration Waterfall Latency Breakdown */}
+          {/* Har step kitna time (waterfall) */}
           <DurationWaterfall
             elapsedTotalMs={job.elapsedTotalMs}
             transcodingDurationMs={job.transcodingDurationMs}
@@ -192,7 +195,7 @@ export function JobDetailModal({
             finalizeDurationMs={job.finalizeDurationMs}
           />
 
-          {/* Stage Progress Timeline */}
+          {/* Stages ki timeline */}
           <div>
             <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-3">
               Webhook Execution &amp; Stage Milestones
@@ -280,7 +283,7 @@ export function JobDetailModal({
             </div>
           </div>
 
-          {/* S3 & Key Media Artifacts */}
+          {/* S3 aur media keys */}
           <div className="p-4 rounded-2xl bg-[#0d0d0f] border border-white/8 space-y-2 text-xs font-mono">
             <div className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider mb-2">
               S3 Media &amp; Index Artifacts

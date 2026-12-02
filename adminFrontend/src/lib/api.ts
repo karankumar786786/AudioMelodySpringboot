@@ -1,7 +1,9 @@
+/** Admin API ke saare calls (songs, artists, playlists, jobs, users, auth...). */
 import { withAdminHeaders } from "./adminFetch";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+/** Song ka shape. */
 export interface Song {
   id: string;
   title: string;
@@ -22,6 +24,7 @@ export interface Song {
   createdAt?: string;
 }
 
+/** UserSession ka shape. */
 export interface UserSession {
   id: string;
   deviceId: string;
@@ -30,6 +33,7 @@ export interface UserSession {
   updatedAt: string;
 }
 
+/** Artist ka shape. */
 export interface Artist {
   id: string;
   name: string;
@@ -40,6 +44,7 @@ export interface Artist {
   createdAt?: string;
 }
 
+/** Playlist ka shape. */
 export interface Playlist {
   id: string;
   name: string;
@@ -52,6 +57,7 @@ export interface Playlist {
   updatedAt?: string;
 }
 
+/** User ka shape. */
 export interface User {
   id: string;
   name?: string | null;
@@ -62,6 +68,7 @@ export interface User {
   createdAt?: string;
 }
 
+/** JobStage ka shape. */
 export type JobStage =
   | "QUEUED"
   | "TRANSCODING"
@@ -71,6 +78,7 @@ export type JobStage =
   | "COMPLETED"
   | "FAILED";
 
+/** JobStageDetail ka shape. */
 export interface JobStageDetail {
   stageName: JobStage;
   label: string;
@@ -81,6 +89,7 @@ export interface JobStageDetail {
   formattedDuration: string;
 }
 
+/** JobProgress ka shape. */
 export interface JobProgress {
   id: string;
   title: string;
@@ -116,6 +125,7 @@ export interface JobProgress {
   stages: JobStageDetail[];
 }
 
+/** QueueItem ka shape. */
 export interface QueueItem {
   queueName: string;
   queueKey: string;
@@ -127,6 +137,7 @@ export interface QueueItem {
   highThreshold: number;
 }
 
+/** QueueBackpressureSummary ka shape. */
 export interface QueueBackpressureSummary {
   totalQueued: number;
   overallStatus: "HEALTHY" | "MODERATE" | "HIGH" | "DLQ_ALERT";
@@ -138,6 +149,7 @@ export interface QueueBackpressureSummary {
   timestamp?: string;
 }
 
+/** JobSummaryMetrics ka shape. */
 export interface JobSummaryMetrics {
   totalJobs: number;
   currentlyProcessing: number;
@@ -153,6 +165,7 @@ export interface JobSummaryMetrics {
   queueBackpressure?: QueueBackpressureSummary;
 }
 
+/** DeleteJobStage ka shape. */
 export type DeleteJobStage =
   | "QUEUED"
   | "SEARCH_DELETED"
@@ -162,6 +175,7 @@ export type DeleteJobStage =
   | "COMPLETED"
   | "FAILED";
 
+/** DeleteJobStageDetail ka shape. */
 export interface DeleteJobStageDetail {
   stageName: DeleteJobStage;
   label: string;
@@ -172,6 +186,7 @@ export interface DeleteJobStageDetail {
   formattedDuration: string;
 }
 
+/** DeleteJobProgress ka shape. */
 export interface DeleteJobProgress {
   id: string;
   entityType: "SONG" | "PLAYLIST" | "ARTIST";
@@ -206,6 +221,7 @@ export interface DeleteJobProgress {
   stages: DeleteJobStageDetail[];
 }
 
+/** DeleteJobSummaryMetrics ka shape. */
 export interface DeleteJobSummaryMetrics {
   totalJobs: number;
   currentlyProcessing: number;
@@ -222,6 +238,7 @@ export interface DeleteJobSummaryMetrics {
   deleteQueueDepth?: number;
 }
 
+/** Job ka shape. */
 export interface Job {
   id: string;
   title: string;
@@ -247,6 +264,7 @@ export interface Job {
   createdAt?: string;
 }
 
+/** AudioProcessingTelemetry ka shape. */
 export interface AudioProcessingTelemetry {
   service: string;
   status: "UP" | "DOWN" | "DEGRADED" | string;
@@ -264,18 +282,21 @@ export interface AudioProcessingTelemetry {
   error?: string;
 }
 
+/** AdminBackendHealth ka shape. */
 export interface AdminBackendHealth {
   status: "UP" | "DOWN" | "DEGRADED" | string;
   dbConnected: boolean;
   redisConnected: boolean;
 }
 
+/** SystemHealthTelemetry ka shape. */
 export interface SystemHealthTelemetry {
   timestamp: string;
   adminBackend: AdminBackendHealth;
   audioProcessing?: AudioProcessingTelemetry;
 }
 
+/** DashboardStats ka shape. */
 export interface DashboardStats {
   totalSongs: number;
   activeSongs: number;
@@ -299,6 +320,7 @@ export interface DashboardStats {
   systemHealth?: SystemHealthTelemetry;
 }
 
+/** PaginatedResponse ka shape. */
 export interface PaginatedResponse<T> {
   content: T[];
   page: number;

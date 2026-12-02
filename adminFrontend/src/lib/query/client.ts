@@ -1,3 +1,4 @@
+/** React Query client ki setting (retry, refetch). */
 import { QueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/http";
 
@@ -19,6 +20,7 @@ export function shouldRetry(
 export const retryIdempotent = (failureCount: number, error: Error) =>
   shouldRetry(failureCount, error, 1);
 
+/** Query client banao (retry / refetch rules). */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
@@ -40,6 +42,7 @@ export function createQueryClient(): QueryClient {
 }
 
 declare module "@tanstack/react-query" {
+  /** Register ka shape. */
   interface Register {
     defaultError: Error;
   }

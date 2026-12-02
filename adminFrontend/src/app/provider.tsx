@@ -1,3 +1,4 @@
+/** App providers (React Query, auth, toast, confirm, audio). */
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -9,8 +10,9 @@ import { AudioProvider } from "@/lib/audio-context";
 import { AuthProvider } from "@/lib/auth-context";
 import { createQueryClient } from "@/lib/query/client";
 
+/** Provider component (kaam upar file header me). */
 function Provider({ children }: { children: React.ReactNode }) {
-  // One client per browser session; created lazily so it is never shared across requests.
+  // Har browser session ka ek client; zaroorat pe banta hai taaki requests ke beech share na ho.
   const [queryClient] = useState(createQueryClient);
 
   return (

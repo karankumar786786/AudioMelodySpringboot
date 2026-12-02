@@ -1,11 +1,12 @@
+/** Server pages wali table ki state ka hook. */
 "use client";
 
 import type { PaginationState, RowSelectionState } from "@tanstack/react-table";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * State for a server-paged list: page, page size, a debounced search and typed filters.
- * Changing the search or a filter returns to the first page.
+ * Server se pages wali list ki state: page, size, debounce search aur filters.
+ * Search ya filter badle to pehla page.
  */
 export function useServerTable<F extends Record<string, string>>({
   initialFilters,
@@ -60,7 +61,7 @@ export function useServerTable<F extends Record<string, string>>({
     reset,
     rowSelection,
     setRowSelection,
-    /** Query params common to every adminBackend list endpoint. */
+    /** Admin API ki har list ke common query params. */
     params: {
       page: pagination.pageIndex,
       size: pagination.pageSize,

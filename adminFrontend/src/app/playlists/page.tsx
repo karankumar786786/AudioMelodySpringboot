@@ -1,3 +1,4 @@
+/** Playlists page. */
 "use client";
 
 import { ListMusic, Plus } from "lucide-react";
@@ -19,6 +20,7 @@ import { PlaylistsGrid } from "./components/PlaylistsGrid";
 import { playlistColumns } from "./components/playlistColumns";
 import type { Playlist } from "./types";
 
+/** PlaylistsPage component (kaam upar file header me). */
 export default function PlaylistsPage() {
   const router = useRouter();
   const { can } = usePermissions();
@@ -43,6 +45,7 @@ export default function PlaylistsPage() {
     ? (deletePlaylist.variables?.id ?? null)
     : null;
 
+  /** Hatao. */
   const handleDelete = async (playlist: Pick<Playlist, "id" | "name">) => {
     const ok = await confirm({
       title: `Delete playlist "${playlist.name}"?`,
@@ -53,9 +56,11 @@ export default function PlaylistsPage() {
     });
     if (ok) deletePlaylist.mutate(playlist);
   };
+  /** Hatao. */
   const onDelete = can("playlist.delete") ? handleDelete : undefined;
 
   const columns = playlistColumns({ onDelete, deletingId });
+  /** Playlist page kholo. */
   const open = (p: Playlist) => router.push(`/playlists/${p.id}`);
 
   return (

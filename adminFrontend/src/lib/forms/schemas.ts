@@ -20,6 +20,7 @@ export const optionalWhole = (max?: number) =>
 export const minutes = optionalWhole(999);
 export const seconds = optionalWhole(59);
 
+/** OptionalWhole ka shape. */
 export type OptionalWhole = z.infer<ReturnType<typeof optionalWhole>>;
 
 /** min / sec jode se kul second; dono khaali = null. */
@@ -31,6 +32,7 @@ export function toSeconds(
   return (min === "" ? 0 : min) * 60 + (sec === "" ? 0 : sec);
 }
 
+/** Second -> { min, sec } (null = khaali). */
 export function fromSeconds(total: number | null | undefined): {
   min: OptionalWhole;
   sec: OptionalWhole;
@@ -40,6 +42,7 @@ export function fromSeconds(total: number | null | undefined): {
   return { min: Math.floor(total / 60), sec: total % 60 };
 }
 
+/** Zaroori text field ka rule. */
 export const requiredText = (label: string) =>
   z.string().trim().min(1, `${label} is required`);
 

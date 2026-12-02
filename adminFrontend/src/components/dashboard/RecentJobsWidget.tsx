@@ -1,3 +1,4 @@
+/** Dashboard: haal ke jobs. */
 "use client";
 
 import { ArrowUpRight, Cpu } from "lucide-react";
@@ -5,11 +6,13 @@ import Link from "next/link";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import type { Job } from "@/lib/api";
 
+/** RecentJobsWidget ke props. */
 interface RecentJobsWidgetProps {
   jobs: Job[] | undefined;
   loading: boolean;
 }
 
+/** RecentJobsWidget component (kaam upar file header me). */
 export function RecentJobsWidget({ jobs, loading }: RecentJobsWidgetProps) {
   return (
     <div className="bg-[#121215] rounded-2xl border border-white/8 p-6 shadow-sm">

@@ -1,3 +1,4 @@
+/** Gaana save karne ka hook (upload + reprocess + PUT). */
 "use client";
 
 import { useState } from "react";
@@ -14,14 +15,15 @@ import { type EditSongValues, previewTimes } from "./schema";
 import type { SaveError, SongData } from "./types";
 
 /**
- * Saves an edited song: uploads any replacement media, starts reprocessing when audio or
- * the full video changed, then PUTs the metadata. Same calls and order as before.
+ * Badla gaana save karo: naya media upload, audio ya
+ * poora video badla ho to reprocess, phir metadata PUT. Pehle jaise hi calls aur order.
  */
 export function useSaveSong(song: SongData | null) {
   const progress = useUploadProgress();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<SaveError | null>(null);
 
+  /** Save: media upload, zaroorat ho to reprocess, phir PUT. Fail = null + error. */
   const save = async (values: EditSongValues): Promise<SongData | null> => {
     if (!song) return null;
     if (!isDeviceOnline()) {
@@ -134,7 +136,7 @@ export function useSaveSong(song: SongData | null) {
           genre: values.genre || undefined,
           country: values.country || "India",
           lrclibId: values.lrclibId || "0",
-          // -1 tells the API to clear the preview bound.
+          // -1 = API preview ka time hata de.
           previewStartTime: previewStartTime ?? -1,
           previewEndTime: previewEndTime ?? -1,
           imageKey,
@@ -168,6 +170,7 @@ export function useSaveSong(song: SongData | null) {
     }
   };
 
+  /** Error hatao. */
   const dismissError = () => {
     setError(null);
     setSaving(false);

@@ -1,3 +1,4 @@
+/** Gaano ka card grid. */
 "use client";
 
 import {
@@ -17,6 +18,7 @@ import { useAudio } from "@/lib/audio-context";
 import { getImageUrl } from "@/lib/image-utils";
 import type { Song } from "../types";
 
+/** SongsGrid ke props. */
 interface SongsGridProps {
   songs: Song[];
   loading: boolean;
@@ -28,6 +30,7 @@ interface SongsGridProps {
   onAddToPlaylist?: (song: Song) => void;
 }
 
+/** Second -> "m:ss". */
 const formatDuration = (num?: number) => {
   if (!num || Number.isNaN(num)) return "0:00";
   const sec = num > 10000 ? Math.floor(num / 1000) : Math.floor(num);
@@ -36,6 +39,7 @@ const formatDuration = (num?: number) => {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 };
 
+/** SongsGrid component (kaam upar file header me). */
 export function SongsGrid({
   songs,
   loading,
@@ -49,6 +53,7 @@ export function SongsGrid({
   const { currentTrack, isPlaying, playTrack, pauseTrack, resumeTrack } =
     useAudio();
 
+  /** Song bajao. */
   const handlePlaySong = (song: Song, e: React.MouseEvent) => {
     e.stopPropagation();
     if (currentTrack?.id === song.id) {
@@ -75,7 +80,7 @@ export function SongsGrid({
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {Array.from({ length: 8 }).map((_, i) => (
           <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             key={i}
             className="bg-[#121215] border border-white/8 rounded-2xl p-4 animate-pulse space-y-3"
           >
@@ -116,7 +121,7 @@ export function SongsGrid({
             key={song.id}
             className="group relative bg-[#121215] hover:bg-[#16161b] border border-white/8 hover:border-white/16 rounded-2xl p-3.5 transition-all duration-200 flex flex-col justify-between shadow-sm hover:shadow-lg hover:shadow-black/50"
           >
-            {/* Cover Artwork Container */}
+            {/* Cover ka dabba */}
             <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-black mb-3 group/cover">
               {song.imageKey ? (
                 <img
@@ -136,7 +141,7 @@ export function SongsGrid({
                 </div>
               )}
 
-              {/* Badges Over Cover */}
+              {/* Cover pe badges */}
               <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5 pointer-events-none">
                 {song.isFeatured && (
                   <span className="flex items-center gap-1 bg-amber-400 text-black text-[10px] font-black px-2 py-0.5 rounded-full shadow-md">
@@ -163,7 +168,7 @@ export function SongsGrid({
                 )}
               </div>
 
-              {/* Center Play Button Overlay */}
+              {/* Beech me play button */}
               <button
                 type="button"
                 onClick={(e) => handlePlaySong(song, e)}
@@ -182,7 +187,7 @@ export function SongsGrid({
                 </div>
               </button>
 
-              {/* Bottom Quick Actions Bar */}
+              {/* Neeche jaldi wale buttons */}
               <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-between p-2.5">
                 {onToggleFeatured ? (
                   <button
@@ -210,7 +215,7 @@ export function SongsGrid({
                 )}
 
                 <div className="flex items-center gap-1.5">
-                  {/* Add to Playlist (+) */}
+                  {/* Playlist me jodo (+) */}
                   {onAddToPlaylist && (
                     <button
                       type="button"

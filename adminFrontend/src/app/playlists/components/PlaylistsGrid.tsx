@@ -1,19 +1,22 @@
+/** Playlists ka card grid. */
 "use client";
 
 import { ListMusic, Loader2, Music, Trash2, Video } from "lucide-react";
 import { getImageUrl } from "@/lib/image-utils";
 import type { Playlist } from "../types";
 
+/** PlaylistsGrid ke props. */
 interface PlaylistsGridProps {
   playlists: Playlist[];
   loading: boolean;
   deletingPlaylistId: string | null;
   selectedPlaylistId?: string | null;
   onSelectPlaylist: (playlist: Playlist) => void;
-  /** Left out when the current role may not delete playlists. */
+  /** Role delete na kar sake to nahi milta. */
   onDeletePlaylist?: (id: string, name: string) => void;
 }
 
+/** PlaylistsGrid component (kaam upar file header me). */
 export function PlaylistsGrid({
   playlists,
   loading,
@@ -27,7 +30,7 @@ export function PlaylistsGrid({
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {Array.from({ length: 8 }).map((_, i) => (
           <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             key={i}
             className="bg-[#121215] border border-white/8 rounded-2xl p-4 animate-pulse space-y-3"
           >
@@ -57,7 +60,7 @@ export function PlaylistsGrid({
       {playlists.map((playlist) => {
         const isSelected = selectedPlaylistId === playlist.id;
         return (
-          // biome-ignore lint/a11y/useSemanticElements: the card holds block layout and its own buttons, which a <button> cannot contain
+          // biome-ignore lint/a11y/useSemanticElements: card me block layout aur apne buttons hain, jo <button> ke andar nahi aa sakte
           <div
             key={playlist.id}
             role="button"
@@ -99,7 +102,7 @@ export function PlaylistsGrid({
                 </div>
               )}
 
-              {/* Badges Over Cover */}
+              {/* Cover pe badges */}
               <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
                 <span className="flex items-center gap-1 bg-black/80 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10 shadow-sm">
                   <Music className="w-2.5 h-2.5 text-zinc-300" />
@@ -114,7 +117,7 @@ export function PlaylistsGrid({
                 )}
               </div>
 
-              {/* Delete action overlay */}
+              {/* Delete button */}
               <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-end justify-end p-2.5">
                 {onDeletePlaylist && (
                   <button

@@ -1,3 +1,4 @@
+/** Chal rahe jobs ka live monitor. */
 "use client";
 
 import { ChevronRight, Cpu } from "lucide-react";
@@ -6,11 +7,13 @@ import type { JobProgress } from "@/lib/api";
 import { getImageUrl } from "@/lib/image-utils";
 import { formatMs, getStageBadge } from "./jobHelpers";
 
+/** ActiveJobsLiveMonitor ke props. */
 export interface ActiveJobsLiveMonitorProps {
   activeJobs: JobProgress[];
   onSelectJob: (job: JobProgress) => void;
 }
 
+/** ActiveJobsLiveMonitor component (kaam upar file header me). */
 export function ActiveJobsLiveMonitor({
   activeJobs,
   onSelectJob,
@@ -41,7 +44,7 @@ export function ActiveJobsLiveMonitor({
         {activeJobs.map((job) => {
           const stageBadge = getStageBadge(job.currentStage);
           return (
-            // biome-ignore lint/a11y/useSemanticElements: the card holds block layout and its own buttons, which a <button> cannot contain
+            // biome-ignore lint/a11y/useSemanticElements: card me block layout aur apne buttons hain, jo <button> ke andar nahi aa sakte
             <div
               key={job.id}
               role="button"

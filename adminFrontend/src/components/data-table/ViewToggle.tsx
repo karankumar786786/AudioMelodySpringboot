@@ -1,9 +1,12 @@
+/** Table / grid view toggle. */
 "use client";
 
 import { LayoutGrid, List } from "lucide-react";
 
+/** ViewMode ka shape. */
 export type ViewMode = "table" | "grid";
 
+/** ViewToggle component (kaam upar file header me). */
 export function ViewToggle({
   value,
   onChange,
@@ -11,6 +14,7 @@ export function ViewToggle({
   value: ViewMode;
   onChange: (v: ViewMode) => void;
 }) {
+  /** Toggle ka ek button. */
   const btn = (mode: ViewMode, label: string, Icon: typeof List) => (
     <button
       type="button"

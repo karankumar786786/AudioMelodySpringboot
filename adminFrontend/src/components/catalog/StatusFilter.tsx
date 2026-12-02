@@ -1,10 +1,12 @@
+/** Catalog lists ka status filter. */
 "use client";
 
 import { SegmentedFilter } from "@/components/data-table/Toolbar";
 
+/** CatalogStatus ka shape. */
 export type CatalogStatus = "ACTIVE" | "DELETED" | "ALL";
 
-/** Status filter for catalog lists; the list views default to ACTIVE. */
+/** Catalog lists ka status filter; default ACTIVE. */
 export function CatalogStatusFilter({
   value,
   onChange,

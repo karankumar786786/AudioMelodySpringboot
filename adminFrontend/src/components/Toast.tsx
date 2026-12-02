@@ -1,11 +1,14 @@
+/** Toast (chhota message) component. */
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import { useEffect } from "react";
 
+/** ToastType ka shape. */
 export type ToastType = "success" | "error" | "info";
 
+/** Toast ke props. */
 interface ToastProps {
   message: string | null;
   type?: ToastType;
@@ -13,6 +16,7 @@ interface ToastProps {
   duration?: number;
 }
 
+/** Toast component (kaam upar file header me). */
 export function Toast({
   message,
   type = "success",

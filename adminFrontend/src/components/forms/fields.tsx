@@ -1,3 +1,4 @@
+/** Common form fields (label + error). */
 "use client";
 
 import type { ReactNode } from "react";
@@ -12,6 +13,7 @@ export const fileCls =
 export const timeInputCls =
   "w-full bg-black/60 border border-[#282828] rounded-xl px-2.5 py-1.5 text-xs font-mono text-center font-bold text-white focus:outline-none focus:border-zinc-400 aria-[invalid=true]:border-rose-500/60";
 
+/** FieldErrorText component (kaam upar file header me). */
 export function FieldErrorText({
   error,
   id,
@@ -27,6 +29,7 @@ export function FieldErrorText({
   );
 }
 
+/** Field component (kaam upar file header me). */
 export function Field({
   label,
   htmlFor,

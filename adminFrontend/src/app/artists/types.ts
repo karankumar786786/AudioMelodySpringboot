@@ -1,3 +1,4 @@
+/** Artist ka shape. */
 export interface Artist {
   id: string;
   name: string;
@@ -7,6 +8,7 @@ export interface Artist {
   status?: string;
 }
 
+/** CreateArtistFormData ka shape. */
 export interface CreateArtistFormData {
   name: string;
   about: string;
@@ -14,11 +16,13 @@ export interface CreateArtistFormData {
   coverImage: File | null;
 }
 
+/** ArtistUploadStats ka shape. */
 export interface ArtistUploadStats {
   loadedText?: string;
   speedText?: string;
 }
 
+/** UploadErrorState ka shape. */
 export interface UploadErrorState {
   title?: string;
   message: string;

@@ -1,7 +1,7 @@
 import type { DeleteJobStage, JobStage } from "@/lib/api";
 
 /**
- * Transforms raw system/CLI/Inngest exceptions into user-friendly, actionable failure descriptions.
+ * Kachche system / CLI / Inngest errors ko samajh me aane wale messages me badlo.
  */
 export function formatFailureNotice(reason?: string | null): {
   title: string;
@@ -15,7 +15,7 @@ export function formatFailureNotice(reason?: string | null): {
     };
   }
 
-  // 1. HTTP 413 / Inngest SDK Payload error
+  // 1. HTTP 413 / Inngest payload error
   if (/413|Payload Too Large|before the SDK responded/i.test(reason)) {
     return {
       title: "Worker Payload Limit Exceeded (HTTP 413)",
@@ -25,7 +25,7 @@ export function formatFailureNotice(reason?: string | null): {
     };
   }
 
-  // 2. Corrupted audio or video packets
+  // 2. Kharab audio / video
   if (
     /Invalid data found|channel element.*not allocated|Reserved bit set|decode_pce|Input buffer exhausted|Error submitting packet|Prediction is not allowed|Gain control is not implemented|Corrupt/i.test(
       reason,
@@ -39,7 +39,7 @@ export function formatFailureNotice(reason?: string | null): {
     };
   }
 
-  // 3. S3 Storage
+  // 3. S3 storage
   if (
     /NoSuchKey|The specified key does not exist|Missing tempSongKey|Missing tempVideoKey/i.test(
       reason,
@@ -53,7 +53,7 @@ export function formatFailureNotice(reason?: string | null): {
     };
   }
 
-  // 4. Invalid Duration
+  // 4. Galat duration
   if (/Invalid (audio|video) duration/i.test(reason)) {
     return {
       title: "Invalid Media Duration",
@@ -63,7 +63,7 @@ export function formatFailureNotice(reason?: string | null): {
     };
   }
 
-  // 5. Network Timeout
+  // 5. Network timeout
   if (/ECONNREFUSED|ETIMEDOUT|timeout/i.test(reason)) {
     return {
       title: "Internal Service Timeout",
@@ -73,7 +73,7 @@ export function formatFailureNotice(reason?: string | null): {
     };
   }
 
-  // 6. Generic FFmpeg command failure
+  // 6. Baaki FFmpeg errors
   if (/Command failed:\s*ffmpeg/i.test(reason)) {
     return {
       title: "Transcoder Conversion Failed",
@@ -83,7 +83,7 @@ export function formatFailureNotice(reason?: string | null): {
     };
   }
 
-  // Default clean output
+  // Default: saaf pehli line
   const cleanReason =
     reason.length > 200 ? `${reason.slice(0, 197)}...` : reason;
   return {
@@ -93,12 +93,14 @@ export function formatFailureNotice(reason?: string | null): {
   };
 }
 
+/** ms ko "1.2s" / "350ms" jaisa. */
 export function formatMs(ms?: number | null): string {
   if (ms == null) return "-";
   if (ms < 1000) return `${ms}ms`;
   return `${(ms / 1000).toFixed(1)}s`;
 }
 
+/** Date / time padhne layak. */
 export function formatTime(isoString?: string | null): string {
   if (!isoString) return "-";
   try {
@@ -113,6 +115,7 @@ export function formatTime(isoString?: string | null): string {
   }
 }
 
+/** Status ka badge. */
 export function getStatusBadge(status: string) {
   switch (status) {
     case "COMPLETED":
@@ -154,6 +157,7 @@ export function getStatusBadge(status: string) {
   }
 }
 
+/** Stage ka badge. */
 export function getStageBadge(stage: JobStage) {
   switch (stage) {
     case "QUEUED":
@@ -199,10 +203,12 @@ export function getStageBadge(stage: JobStage) {
   }
 }
 
+/** Delete status ka badge. */
 export function getDeleteStatusBadge(status: string) {
   return getStatusBadge(status);
 }
 
+/** Delete stage ka badge. */
 export function getDeleteStageBadge(stage: DeleteJobStage) {
   switch (stage) {
     case "QUEUED":

@@ -1,9 +1,11 @@
+/** Playlist detail ka side drawer. */
 "use client";
 
 import { Loader2, Music, Trash2, Video, X } from "lucide-react";
 import { getImageUrl } from "@/lib/image-utils";
 import type { Playlist, PlaylistSong } from "../types";
 
+/** PlaylistDetailDrawer ke props. */
 interface PlaylistDetailDrawerProps {
   playlist: Playlist;
   songs: PlaylistSong[];
@@ -17,6 +19,7 @@ interface PlaylistDetailDrawerProps {
   onRemoveVideo: () => void;
 }
 
+/** PlaylistDetailDrawer component (kaam upar file header me). */
 export function PlaylistDetailDrawer({
   playlist,
   songs,
@@ -65,7 +68,7 @@ export function PlaylistDetailDrawer({
           </div>
         </div>
 
-        {/* Video Canvas Controls & Close */}
+        {/* Video canvas controls aur band */}
         <div className="flex items-center gap-3 self-end sm:self-center">
           {playlist.videoKey && (
             <button
@@ -121,7 +124,7 @@ export function PlaylistDetailDrawer({
         </div>
       </div>
 
-      {/* Playlist Songs Table */}
+      {/* Playlist ke gaano ki table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs text-zinc-400 px-2 font-medium">
           <span>Tracks in Collection ({songs.length})</span>

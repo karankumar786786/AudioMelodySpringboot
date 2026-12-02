@@ -1,3 +1,4 @@
+/** Delete job ki detail modal. */
 "use client";
 
 import {
@@ -12,6 +13,7 @@ import { useState } from "react";
 import type { DeleteJobProgress } from "@/lib/api";
 import { formatFailureNotice, formatTime } from "./jobHelpers";
 
+/** DeleteJobDetailModal ke props. */
 export interface DeleteJobDetailModalProps {
   job: DeleteJobProgress | null;
   onClose: () => void;
@@ -21,6 +23,7 @@ export interface DeleteJobDetailModalProps {
   deletingJobId: string | null;
 }
 
+/** DeleteJobDetailModal component (kaam upar file header me). */
 export function DeleteJobDetailModal({
   job,
   onClose,
@@ -66,7 +69,7 @@ export function DeleteJobDetailModal({
 
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto space-y-6">
-          {/* Failure Banner with 1-Click Retry */}
+          {/* Fail banner, ek click retry */}
           {job.status === "FAILED" &&
             (() => {
               const failure = formatFailureNotice(job.failureReason);
@@ -128,7 +131,7 @@ export function DeleteJobDetailModal({
               );
             })()}
 
-          {/* Stage Progress Timeline */}
+          {/* Stages ki timeline */}
           <div>
             <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">
               Cascade Teardown Stage Execution
@@ -216,7 +219,7 @@ export function DeleteJobDetailModal({
             </div>
           </div>
 
-          {/* Media & Key References */}
+          {/* Media aur keys */}
           <div className="p-4 rounded-2xl bg-black/60 border border-[#282828] space-y-2 text-xs font-mono">
             <div className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider mb-2">
               Cloud Keys &amp; Resources Purged

@@ -1,3 +1,4 @@
+/** Dashboard ke React Query hooks. */
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
@@ -43,6 +44,7 @@ async function fallbackStats(signal?: AbortSignal): Promise<DashboardStats> {
   };
 }
 
+/** useDashboardStats hook. */
 export function useDashboardStats() {
   return useQuery({
     queryKey: queryKeys.dashboard.stats(),

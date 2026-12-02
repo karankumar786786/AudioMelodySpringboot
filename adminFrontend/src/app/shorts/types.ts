@@ -1,3 +1,4 @@
+/** ShortStatus ka shape. */
 export type ShortStatus =
   | "UPLOADING"
   | "PROCESSING"
@@ -6,6 +7,7 @@ export type ShortStatus =
   | "HIDDEN"
   | "DELETED";
 
+/** ShortItem ka shape. */
 export interface ShortItem {
   id: string;
   ownerType: "ADMIN" | "LISTENER";
@@ -29,6 +31,7 @@ export interface ShortItem {
   publishedAt: string | null;
 }
 
+/** ShortReportItem ka shape. */
 export interface ShortReportItem {
   id: number;
   shortId: string;
@@ -43,8 +46,10 @@ export interface ShortReportItem {
   createdAt: string | null;
 }
 
+/** ShortAction ka shape. */
 export type ShortAction = "hide" | "unhide" | "delete";
 
+/** SHORT_STATUS_FILTERS component (kaam upar file header me). */
 export const SHORT_STATUS_FILTERS = [
   "ALL",
   "READY",
@@ -53,20 +58,23 @@ export const SHORT_STATUS_FILTERS = [
   "FAILED",
   "HIDDEN",
 ] as const;
+/** ShortStatusFilter ka shape. */
 export type ShortStatusFilter = (typeof SHORT_STATUS_FILTERS)[number];
+/** ShortOwnerFilter ka shape. */
 export type ShortOwnerFilter = "ALL" | "ADMIN" | "LISTENER";
 
 const S3_BASE_URL =
   process.env.NEXT_PUBLIC_S3_BASE_URL ||
   "https://audiomelodyspringboot.s3.ap-south-1.amazonaws.com";
 
-/** Shorts are served from the production bucket, like songs. */
+/** Shorts production bucket se aate hain (songs jaise). */
 export function shortMediaUrl(key: string | null | undefined): string {
   if (!key) return "";
   if (key.startsWith("http")) return key;
   return `${S3_BASE_URL}/${key.replace(/^\/+/, "")}`;
 }
 
+/** ms -> "m:ss". */
 export function formatDuration(ms: number | null | undefined): string {
   if (!ms || ms <= 0) return "–";
   const s = Math.round(ms / 1000);

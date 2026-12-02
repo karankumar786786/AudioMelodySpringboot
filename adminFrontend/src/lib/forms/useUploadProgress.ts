@@ -1,8 +1,10 @@
+/** Uploads ka progress hook. */
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
 import type { UploadProgressEvent } from "@/lib/upload-utils";
 
+/** UploadProgressState ka shape. */
 export interface UploadProgressState {
   text: string;
   percent: number | null;
@@ -67,4 +69,5 @@ export function useUploadProgress() {
   return { ...state, step, settle, reset, ...handlers };
 }
 
+/** UploadProgress ka shape. */
 export type UploadProgress = ReturnType<typeof useUploadProgress>;

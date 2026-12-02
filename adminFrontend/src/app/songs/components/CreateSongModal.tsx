@@ -1,3 +1,4 @@
+/** Naya gaana upload modal. */
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,12 +17,14 @@ import {
 } from "./create-song/schema";
 import { useCreateSong } from "./create-song/useCreateSong";
 
+/** CreateSongModal ke props. */
 interface CreateSongModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
 }
 
+/** CreateSongModal component (kaam upar file header me). */
 export function CreateSongModal({
   isOpen,
   onClose,
@@ -38,6 +41,7 @@ export function CreateSongModal({
 
   if (!isOpen) return null;
 
+  /** Band karo (upload chal raha ho to confirm). */
   const close = async () => {
     if (uploading) {
       const ok = await confirm({

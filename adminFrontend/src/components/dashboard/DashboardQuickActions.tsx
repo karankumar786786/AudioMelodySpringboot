@@ -1,8 +1,10 @@
+/** Dashboard ke jaldi wale buttons. */
 "use client";
 
 import { ListMusic, Mic2, PlusCircle, Shield } from "lucide-react";
 import Link from "next/link";
 
+/** DashboardQuickActions component (kaam upar file header me). */
 export function DashboardQuickActions() {
   const actions = [
     {

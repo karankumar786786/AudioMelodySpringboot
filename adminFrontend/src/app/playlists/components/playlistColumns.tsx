@@ -1,3 +1,4 @@
+/** Playlists table ke columns. */
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -7,6 +8,7 @@ import { selectionColumn } from "@/components/data-table/columns";
 import { getImageUrl } from "@/lib/image-utils";
 import type { Playlist } from "../types";
 
+/** Playlists table ke columns. */
 export function playlistColumns({
   onDelete,
   deletingId,

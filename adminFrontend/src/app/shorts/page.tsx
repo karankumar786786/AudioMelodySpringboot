@@ -1,3 +1,4 @@
+/** Shorts page: list, moderation, reports, ban. */
 "use client";
 
 import { Plus, RefreshCw, X } from "lucide-react";
@@ -28,6 +29,7 @@ import {
 const select =
   "bg-[#181818] border border-[#282828] text-white rounded-full text-xs px-3 py-2 cursor-pointer";
 
+/** ShortsPage component (kaam upar file header me). */
 export default function ShortsPage() {
   const [tab, setTab] = useState<"shorts" | "reports">("shorts");
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -85,6 +87,7 @@ export default function ShortsPage() {
   );
 }
 
+/** ShortsTab component (kaam upar file header me). */
 function ShortsTab() {
   const { can } = usePermissions();
   const confirm = useConfirm();
@@ -109,6 +112,7 @@ function ShortsTab() {
     reported: filters.reported === "yes",
   });
 
+  /** Short pe action (hide / unhide / delete) confirm ke baad. */
   const onAction = async (short: ShortItem, a: ShortAction) => {
     if (a === "delete") {
       const ok = await confirm({
@@ -128,6 +132,7 @@ function ShortsTab() {
     });
   };
 
+  /** Short ke owner ko ban (din chun ke). */
   const onBan = async (short: ShortItem) => {
     if (!short.userId) return;
     const ok = await confirm({
@@ -237,6 +242,7 @@ function ShortsTab() {
   );
 }
 
+/** ReportsTab component (kaam upar file header me). */
 function ReportsTab() {
   const [page, setPage] = useState({ pageIndex: 0, pageSize: 20 });
   const reports = useShortReports({
@@ -334,6 +340,7 @@ function ReportsTab() {
   );
 }
 
+/** PreviewModal component (kaam upar file header me). */
 function PreviewModal({
   short,
   onClose,
@@ -357,8 +364,8 @@ function PreviewModal({
         >
           <X className="w-6 h-6" />
         </button>
-        {/* HLS plays natively in Safari; other browsers show the poster and offer the link. */}
-        {/* biome-ignore lint/a11y/useMediaCaption: shorts are user videos without caption tracks */}
+        {/* Safari HLS khud bajata hai; baaki browsers poster aur link dikhate hain. */}
+        {/* biome-ignore lint/a11y/useMediaCaption: shorts users ke video hain, caption tracks nahi */}
         <video
           src={shortMediaUrl(short.hlsKey)}
           poster={shortMediaUrl(short.thumbnailKey)}

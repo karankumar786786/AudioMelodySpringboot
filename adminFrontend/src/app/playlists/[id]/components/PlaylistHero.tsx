@@ -1,3 +1,4 @@
+/** Playlist page ka upar wala hissa (naam badlo). */
 "use client";
 
 import { Clock, Edit3, Music, Play, Plus } from "lucide-react";
@@ -10,6 +11,7 @@ import { useUpdatePlaylist } from "@/lib/queries/playlists";
 import { PlaylistMetadataForm } from "./PlaylistMetadataForm";
 import { TeaserVideoControls } from "./TeaserVideoControls";
 
+/** Playlist ka kul time. */
 function totalRuntime(songs: PlaylistSong[]) {
   const seconds = songs.reduce((acc, s) => {
     const d = s.duration || 0;
@@ -20,6 +22,7 @@ function totalRuntime(songs: PlaylistSong[]) {
   return hrs > 0 ? `${hrs} hr ${mins} min` : `${mins} min`;
 }
 
+/** PlaylistHero component (kaam upar file header me). */
 export function PlaylistHero({
   playlist,
   songs,
@@ -77,7 +80,7 @@ export function PlaylistHero({
                 saving={update.isPending}
                 onCancel={() => setEditing(false)}
                 onSave={(values) => {
-                  // Optimistic: the hero shows the new name at once and rolls back on failure.
+                  // Optimistic: naya naam turant dikhta hai, fail ho to wapas.
                   setEditing(false);
                   update.mutate(values, {
                     onSuccess: () => toast("Playlist details updated"),

@@ -1,6 +1,8 @@
+/** Optimistic update helpers (rollback ke saath). */
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { Page } from "@/lib/http";
 
+/** Snapshot ka shape. */
 export type Snapshot = Array<[QueryKey, unknown]>;
 
 /**
@@ -26,6 +28,7 @@ export async function patchPages<T>(
   return snapshot;
 }
 
+/** Snapshot se cache wapas (rollback). */
 export function restore(qc: QueryClient, snapshot: Snapshot | undefined): void {
   if (!snapshot) return;
   for (const [key, data] of snapshot) qc.setQueryData(key, data);

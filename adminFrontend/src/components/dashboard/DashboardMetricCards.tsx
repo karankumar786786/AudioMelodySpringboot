@@ -1,3 +1,4 @@
+/** Dashboard ke metric cards. */
 "use client";
 
 import {
@@ -13,11 +14,13 @@ import Link from "next/link";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import type { DashboardStats } from "@/lib/api";
 
+/** DashboardMetricCards ke props. */
 interface DashboardMetricCardsProps {
   stats: DashboardStats | null;
   loading: boolean;
 }
 
+/** 1200 -> "1.2K". */
 export function formatCompactMetric(value: number): string {
   if (value >= 1_000_000_000) {
     return `${(value / 1_000_000_000).toFixed(2).replace(/\.00$/, "")}B`;
@@ -31,6 +34,7 @@ export function formatCompactMetric(value: number): string {
   return value.toLocaleString();
 }
 
+/** DashboardMetricCards component (kaam upar file header me). */
 export function DashboardMetricCards({
   stats,
   loading,

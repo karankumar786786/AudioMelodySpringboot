@@ -1,3 +1,4 @@
+/** Audio ya video mode ke tabs. */
 "use client";
 
 import { Film, Music } from "lucide-react";
@@ -18,6 +19,7 @@ const TABS: {
   },
 ];
 
+/** ModeTabs component (kaam upar file header me). */
 export function ModeTabs({
   mode,
   onChange,

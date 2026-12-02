@@ -1,3 +1,4 @@
+/** Playlist ki info ka form. */
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,13 +8,15 @@ import { z } from "zod";
 import { FieldErrorText } from "@/components/forms/fields";
 import { requiredText } from "@/lib/forms/schemas";
 
-/** `PlaylistDetailView.put` accepts any name; the form keeps it non-blank like the create view. */
+/** `PlaylistDetailView.put` koi bhi naam le leta hai; form create jaisa khaali nahi hone deta. */
 const schema = z.object({
   name: requiredText("Playlist name"),
   description: z.string().trim(),
 });
+/** PlaylistMetadata ka shape. */
 export type PlaylistMetadata = z.infer<typeof schema>;
 
+/** PlaylistMetadataForm component (kaam upar file header me). */
 export function PlaylistMetadataForm({
   initial,
   saving,

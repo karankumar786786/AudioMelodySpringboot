@@ -1,3 +1,4 @@
+/** Analytics ke React Query hooks. */
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import { queryKeys } from "@/lib/query/keys";
 /** Listening analytics (adminBackend catalog/analytics_views.py). */
 export type AnalyticsRange = "7d" | "30d" | "90d" | "all";
 
+/** PeriodKpis ka shape. */
 export interface PeriodKpis {
   source: "events" | "history";
   plays: number;
@@ -22,12 +24,14 @@ export interface PeriodKpis {
   playsPerListener?: number;
 }
 
+/** Kpis ka shape. */
 export interface Kpis {
   current: PeriodKpis;
   previous: PeriodKpis | null;
   change: Record<string, number | null>;
 }
 
+/** DailyPoint ka shape. */
 export interface DailyPoint {
   day: string;
   plays: number;
@@ -38,6 +42,7 @@ export interface DailyPoint {
   listenedHours?: number;
 }
 
+/** TimelineSecond ka shape. */
 export interface TimelineSecond {
   sec: number;
   listens: number;
@@ -48,12 +53,14 @@ export interface TimelineSecond {
   retention: number;
 }
 
+/** Hook ka shape. */
 export interface Hook {
   startSec: number;
   endSec: number;
   score: number;
 }
 
+/** QualityRow ka shape. */
 export interface QualityRow {
   quality: string;
   platform: string;
@@ -65,6 +72,7 @@ export interface QualityRow {
   stallRatio: number;
 }
 
+/** SongAnalytics ka shape. */
 export interface SongAnalytics {
   song: {
     id: string;
@@ -107,6 +115,7 @@ export interface SongAnalytics {
   };
 }
 
+/** SongRef ka shape. */
 export interface SongRef {
   songId: string;
   title: string | null;
@@ -114,6 +123,7 @@ export interface SongRef {
   imageKey: string | null;
 }
 
+/** AnalyticsOverview ka shape. */
 export interface AnalyticsOverview {
   range: { label: AnalyticsRange; start: string | null; end: string };
   kpis: Kpis;
@@ -144,6 +154,7 @@ export interface AnalyticsOverview {
   lake: { available: boolean; error: string | null };
 }
 
+/** useSongAnalytics hook. */
 export function useSongAnalytics(id: string, range: AnalyticsRange) {
   return useQuery({
     queryKey: queryKeys.analytics.song(id, range),
@@ -157,6 +168,7 @@ export function useSongAnalytics(id: string, range: AnalyticsRange) {
   });
 }
 
+/** useAnalyticsOverview hook. */
 export function useAnalyticsOverview(range: AnalyticsRange) {
   return useQuery({
     queryKey: queryKeys.analytics.overview(range),

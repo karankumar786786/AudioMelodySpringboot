@@ -1,9 +1,11 @@
+/** min:sec time range fields. */
 "use client";
 
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import { useController } from "react-hook-form";
 import { FieldErrorText, labelCls, timeInputCls } from "./fields";
 
+/** Ek number input (form se juda). */
 function NumberBox<T extends FieldValues>({
   control,
   name,
@@ -49,7 +51,7 @@ function NumberBox<T extends FieldValues>({
   );
 }
 
-/** A min:sec start and end pair bound to four form fields. */
+/** min:sec shuru aur aakhir ka jod - chaar form fields se juda. */
 export function TimeRangeFields<T extends FieldValues>({
   control,
   title,

@@ -1,3 +1,4 @@
+/** Jobs table ke columns. */
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -14,6 +15,7 @@ import {
   getStatusBadge,
 } from "./jobHelpers";
 
+/** JobRowActions ka shape. */
 export interface JobRowActions {
   onRetry: (id: string) => void;
   onDelete: (id: string) => void;
@@ -22,6 +24,7 @@ export interface JobRowActions {
   deletingId: string | null;
 }
 
+/** StatusCell component (kaam upar file header me). */
 function StatusCell({ status }: { status: string }) {
   const badge = getStatusBadge(status);
   return (
@@ -34,6 +37,7 @@ function StatusCell({ status }: { status: string }) {
   );
 }
 
+/** StageCell component (kaam upar file header me). */
 function StageCell({ badge }: { badge: { bg: string; label: string } }) {
   return (
     <span
@@ -44,6 +48,7 @@ function StageCell({ badge }: { badge: { bg: string; label: string } }) {
   );
 }
 
+/** Click row tak na jaaye (stopPropagation), phir fn. */
 const stop = (fn: () => void) => (e: React.MouseEvent) => {
   e.stopPropagation();
   fn();
@@ -57,6 +62,7 @@ const created: ColumnDef<{ createdAt?: string | null }> = {
   cell: ({ row }) => formatTime(row.original.createdAt),
 };
 
+/** Upload jobs table ke columns. */
 export function ingestionColumns(a: JobRowActions): ColumnDef<JobProgress>[] {
   return [
     {
@@ -209,6 +215,7 @@ export function ingestionColumns(a: JobRowActions): ColumnDef<JobProgress>[] {
   ];
 }
 
+/** Delete jobs table ke columns. */
 export function deletionColumns(
   a: JobRowActions,
 ): ColumnDef<DeleteJobProgress>[] {
