@@ -1,3 +1,4 @@
+/** Home ki "quick picks" grid ka chhota card (Liked Songs wala khaas tile bhi). */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -8,6 +9,7 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { colors, radius, shadows, spacing } from "@/theme";
 
+/** Props. */
 export interface QuickPickCardProps {
   song?: Song | null;
   width: number;
@@ -18,6 +20,7 @@ export interface QuickPickCardProps {
   onPress: () => void;
 }
 
+/** Quick pick card component. */
 export function QuickPickCard({
   song,
   width,
@@ -36,12 +39,14 @@ export function QuickPickCard({
       })
     : null;
 
+  /** Dabane par light haptic, phir onPress. */
+
   const handlePress = () => {
     hapticFeedback.light();
     onPress();
   };
 
-  // Special "Liked Songs" Tile (Spotify signature gradient heart)
+  // Khaas "Liked Songs" tile (gradient wala dil)
   if (isLikedSongs) {
     return (
       <TouchableOpacity
@@ -124,7 +129,7 @@ export function QuickPickCard({
         </View>
       </View>
 
-      {/* Mini Play / Active Indicator */}
+      {/* Chhota play / 'abhi baj raha' nishaan */}
       <View style={styles.actionCol}>
         {isActive ? (
           <View style={styles.activeIconCircle}>

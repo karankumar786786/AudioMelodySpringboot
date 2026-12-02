@@ -1,3 +1,4 @@
+/** List me gaane ki ek row (cover, naam, artist, menu). */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -9,16 +10,18 @@ import { hapticFeedback } from "@/utils/haptics";
 import { splitHighlight } from "@/utils/lyricsMatch";
 import { colors, radius, spacing } from "@/theme";
 
+/** Props. */
 interface SongRowItemProps {
   song: Song;
   index?: number;
   isActive?: boolean;
   isPlaying?: boolean;
   onPress: () => void;
-  /** Algolia lyrics snippet (with <em> tags); shown as a third line when set. */
+  /** Algolia ka lyrics snippet (<em> tags ke saath); ho to teesri line me dikhta hai. */
   lyricsMatch?: string;
 }
 
+/** Song row component. */
 export function SongRowItem({
   song,
   index,
@@ -33,6 +36,8 @@ export function SongRowItem({
     focus: "auto",
     aspectRatio: "1-1",
   });
+
+  /** Dabane par light haptic, phir onPress. */
 
   const handlePress = () => {
     hapticFeedback.light();

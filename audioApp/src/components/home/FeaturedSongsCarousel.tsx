@@ -1,3 +1,4 @@
+/** Featured gaano ka left-right swipe wala carousel (neeche dots). */
 import React, { useState, useRef } from "react";
 import {
   View,
@@ -18,12 +19,14 @@ const CARD_WIDTH = SCREEN_WIDTH - 40;
 const CARD_GAP = 12;
 const ITEM_INTERVAL = CARD_WIDTH + CARD_GAP;
 
+/** Props. */
 interface FeaturedSongsCarouselProps {
   songs: Song[];
   onSongPress: (song: Song) => void;
   onPlayPress?: (song: Song) => void;
 }
 
+/** Carousel component. */
 export function FeaturedSongsCarousel({
   songs,
   onSongPress,
@@ -54,6 +57,7 @@ export function FeaturedSongsCarousel({
 
   if (!songs || songs.length === 0) return null;
 
+  /** Gaana like / unlike (Redux favourites). */
   const handleLike = (song: Song) => {
     dispatch(toggleFavourite(song));
   };
@@ -82,6 +86,7 @@ export function FeaturedSongsCarousel({
     );
   }
 
+  /** Scroll position se abhi ka page (dot) nikalo. */
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = event.nativeEvent.contentOffset.x;
     const nextIndex = Math.round(offsetX / ITEM_INTERVAL);

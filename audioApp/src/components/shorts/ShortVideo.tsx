@@ -1,24 +1,26 @@
+/** Ek short ka video player. */
 import React, { useEffect, useMemo, useRef } from "react";
 import { StyleSheet } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEvent } from "expo";
 import { Short, shortMediaUrl } from "@/service/shortsService";
 
+/** Props. */
 interface Props {
   short: Short;
-  /** This is the short on screen: it plays with sound. */
+  /** Ye wahi short hai jo screen pe hai: awaaz ke saath bajta hai. */
   active: boolean;
-  /** The next short: buffered but paused, so swiping is instant. */
+  /** Agla short: buffer hua par ruka hua - swipe karte hi turant chale. */
   preload: boolean;
   paused: boolean;
   onProgress?: (positionMs: number, durationMs: number) => void;
-  /** Called with how long it was watched when it stops being active. */
+  /** Samne se hatne par kitni der dekha gaya wo batata hai. */
   onWatched?: (watchedMs: number) => void;
 }
 
 /**
- * One short's video with its own audio (HLS). Unlike the canvas background loop it is
- * not muted; only the active item plays.
+ * Ek short ka video apne audio ke saath (HLS). Canvas background loop ke ulat ye
+ * chup nahi hai; sirf active item bajta hai.
  */
 export function ShortVideo({ short, active, preload, paused, onProgress, onWatched }: Props) {
   const source = useMemo(() => ({ uri: shortMediaUrl(short.hlsKey) }), [short.hlsKey]);
@@ -45,7 +47,7 @@ export function ShortVideo({ short, active, preload, paused, onProgress, onWatch
     }
   }, [active, paused, player]);
 
-  // Report the watch time once the short leaves the screen, then start again from 0.
+  // Short screen se hate to dekhne ka time batao, phir 0 se shuru.
   useEffect(() => {
     if (!active && watchedMs.current > 0) {
       onWatched?.(watchedMs.current);

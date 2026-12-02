@@ -1,7 +1,9 @@
+/** Chhota label (badge) - jaise "Explicit", "New", genre tag. */
 import React from "react";
 import { View, Text, StyleSheet, ViewStyle, TextStyle } from "react-native";
 import { colors, radii, spacing, typography } from "@/theme";
 
+/** Badge ke props: text, icon, rang ka style (variant). */
 interface BadgeProps {
   label: string;
   icon?: React.ReactNode;
@@ -10,6 +12,7 @@ interface BadgeProps {
   textStyle?: TextStyle;
 }
 
+/** Badge component. */
 export function Badge({
   label,
   icon,
@@ -17,6 +20,7 @@ export function Badge({
   style,
   textStyle,
 }: BadgeProps) {
+  /** Variant ke hisaab se box ka style. */
   const getContainerStyle = () => {
     switch (variant) {
       case "primary":
@@ -31,6 +35,7 @@ export function Badge({
     }
   };
 
+  /** Variant ke hisaab se text ka style. */
   const getTextStyle = () => {
     switch (variant) {
       case "primary":

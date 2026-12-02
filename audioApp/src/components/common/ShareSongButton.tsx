@@ -1,3 +1,4 @@
+/** Gaana share karne ka button. */
 import React, { memo } from "react";
 import { StyleProp, TouchableOpacity, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,13 +10,15 @@ import type { Song } from "@/types";
 import { shareSong } from "@/utils/shareSong";
 import { hapticFeedback } from "@/utils/haptics";
 
+/** Share ke zaroori fields. */
 type ShareableSong = Pick<Song, "id" | "title" | "artistName" | "imageKey">;
 
+/** Props. */
 interface ShareSongButtonProps {
   /**
-   * Song to share. When omitted (player top bar), it resolves the song the player
-   * screen shows: the route's song id, matched against the current song, the queue,
-   * then the cached ["song", id] query, falling back to the current song.
+   * Share karne wala gaana. Na diya ho (player top bar) to player screen jo gaana dikha raha hai
+   * wo dhoondta hai: route ka song id - abhi ke gaane, queue,
+   * phir cached ["song", id] query se; na mile to abhi wala gaana.
    */
   song?: ShareableSong | null;
   size?: number;
@@ -23,6 +26,7 @@ interface ShareSongButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
+/** Share button component. */
 export const ShareSongButton = memo(function ShareSongButton({
   song,
   size = 20,
@@ -34,6 +38,7 @@ export const ShareSongButton = memo(function ShareSongButton({
   const currentSong = useSelector((state: AppState) => state.player.currentSong);
   const queue = useSelector((state: AppState) => state.queue.queue);
 
+  /** Kaunsa gaana share karna (upar ka tareeka). */
   const resolveSong = (): ShareableSong | null | undefined => {
     if (song) return song;
     const id = typeof routeId === "string" ? routeId : undefined;

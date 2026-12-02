@@ -1,14 +1,16 @@
+/** Song screen ka artwork wala hissa. */
 import { View, Animated } from "react-native";
 import { Image } from "expo-image";
 import { songStyles as styles } from "@/styles";
 
+/** Props. */
 export interface PlayerArtworkStageProps {
   visible: boolean;
   posterUrl?: string;
   scale: Animated.Value;
 }
 
-/** Centred 1:1 artwork that shrinks slightly while paused. Keeps its box when hidden. */
+/** Beech me 1:1 artwork, pause pe thoda chhota. Chhupa ho tab bhi jagah rakhta hai. */
 export function PlayerArtworkStage({ visible, posterUrl, scale }: PlayerArtworkStageProps) {
   return (
     <View style={styles.artworkStageBox} pointerEvents={visible ? "auto" : "none"}>

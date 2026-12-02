@@ -1,3 +1,4 @@
+/** Shabd suggestions ki goli (pill) wali line - tap karo to wahi search. */
 import React from "react";
 import {
   ScrollView,
@@ -10,12 +11,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { WordSuggestion } from "@/types";
 import { hapticFeedback } from "@/utils/haptics";
 
+/** Props. */
 interface WordSuggestionPillsProps {
   suggestions: WordSuggestion[];
   onSelectWord: (word: string) => void;
   onFillWord: (word: string) => void;
 }
 
+/** Pills component. */
 export function WordSuggestionPills({
   suggestions,
   onSelectWord,

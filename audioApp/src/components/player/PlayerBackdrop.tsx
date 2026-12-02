@@ -1,3 +1,4 @@
+/** Song screen ka background. */
 import { View, StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -12,14 +13,15 @@ const CANVAS_SCRIM_COLORS = [
   "#121212",
 ] as const;
 
+/** Props. */
 export interface PlayerBackdropProps {
   posterUrl?: string;
   gradientColors: readonly [string, string, ...string[]];
-  /** When set, a full-screen canvas video is drawn over the blurred artwork. */
+  /** Set ho to blur artwork ke upar poori screen ka canvas video. */
   canvas?: { videoUrl?: string; videoKey: string; isPlaying: boolean } | null;
 }
 
-/** Blurred artwork + dominant-colour gradient, optionally overlaid by the canvas video. */
+/** Blur artwork + main rang ka gradient, upar se chahe to canvas video. */
 export function PlayerBackdrop({ posterUrl, gradientColors, canvas }: PlayerBackdropProps) {
   return (
     <>

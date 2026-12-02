@@ -1,3 +1,4 @@
+/** Song screen ka "About the artist" card (Wikipedia photo + bio). */
 import React, { memo } from "react";
 import {
   View,
@@ -18,6 +19,7 @@ const WIKI_IMAGE_HEADERS = {
     "OneMelodyAudioApp/1.0 (https://onemelody.com; support@onemelody.com)",
 };
 
+/** Props. */
 interface PlayerArtistAboutProps {
   artistName: string;
   songInfo?: SongInfoResult | null;
@@ -30,6 +32,7 @@ interface PlayerArtistAboutProps {
   onOpenImageModal: () => void;
 }
 
+/** Artist about component. */
 export const PlayerArtistAbout = memo(function PlayerArtistAbout({
   artistName,
   songInfo,
@@ -46,7 +49,7 @@ export const PlayerArtistAbout = memo(function PlayerArtistAbout({
           <Text style={styles.artistCardHeaderTitle}>About the Artist</Text>
         </View>
 
-        {/* Artist Hero Banner - Displays full Wikipedia artist photo */}
+        {/* Artist ka bada banner - Wikipedia ki poori photo */}
         <TouchableOpacity
           activeOpacity={0.9}
           onPress={() => {
@@ -81,14 +84,14 @@ export const PlayerArtistAbout = memo(function PlayerArtistAbout({
             </View>
           )}
 
-          {/* Dark Gradient Overlay */}
+          {/* Gehra gradient upar se */}
           <LinearGradient
             colors={["transparent", "rgba(0,0,0,0.3)", "rgba(0,0,0,0.92)"]}
             locations={[0, 0.55, 1]}
             style={StyleSheet.absoluteFill}
           />
 
-          {/* Bottom Info on Hero */}
+          {/* Banner ke neeche info */}
           <View style={styles.artistHeroBottomBar}>
             <TouchableOpacity
               style={{ flex: 1 }}
@@ -119,7 +122,7 @@ export const PlayerArtistAbout = memo(function PlayerArtistAbout({
           </View>
         </TouchableOpacity>
 
-        {/* Artist Biography Description */}
+        {/* Artist ki jeevani (bio) */}
         <View style={styles.artistBioContainer}>
           {songInfo?.artist?.description ? (
             <>

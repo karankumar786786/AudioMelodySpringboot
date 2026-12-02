@@ -1,3 +1,4 @@
+/** Playlist ka card (cover + naam + play button). */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -7,11 +8,13 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { colors, radius, shadows, spacing } from "@/theme";
 
+/** Props. */
 interface PlaylistCardProps {
   playlist: Playlist;
   onPress: () => void;
 }
 
+/** Playlist card component. */
 export function PlaylistCard({ playlist, onPress }: PlaylistCardProps) {
   const imageUrl = getImageUrl(playlist.coverImageKey, {
     width: 400,
@@ -19,6 +22,8 @@ export function PlaylistCard({ playlist, onPress }: PlaylistCardProps) {
     focus: "auto",
     aspectRatio: "1-1",
   });
+
+  /** Dabane par light haptic, phir onPress. */
 
   const handlePress = () => {
     hapticFeedback.light();
@@ -46,7 +51,7 @@ export function PlaylistCard({ playlist, onPress }: PlaylistCardProps) {
           </View>
         )}
 
-        {/* Floating White Play Button */}
+        {/* Tairta hua safed play button */}
         <View style={styles.playButtonOverlay}>
           <Ionicons name="play" size={15} color="#000000" style={{ marginLeft: 2 }} />
         </View>
@@ -66,7 +71,7 @@ const styles = StyleSheet.create({
   card: {
     width: 148,
     marginRight: spacing.md,
-    backgroundColor: "transparent", // strictly transparent, no white bg!
+    backgroundColor: "transparent", // bilkul transparent, safed background nahi!
   },
   imageContainer: {
     width: 148,

@@ -1,9 +1,11 @@
+/** Song screen pe naam / artist + playlist me jodo + like. */
 import React, { memo } from "react";
 import { View, Text, TouchableOpacity, Animated } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { MarqueeText } from "../common/MarqueeText";
 import { songStyles as styles } from "@/styles";
 
+/** Props. */
 interface PlayerMetaRowProps {
   title: string;
   artistName: string;
@@ -15,6 +17,7 @@ interface PlayerMetaRowProps {
   onToggleLike: () => void;
 }
 
+/** Meta row component. */
 export const PlayerMetaRow = memo(function PlayerMetaRow({
   title,
   artistName,
@@ -43,7 +46,7 @@ export const PlayerMetaRow = memo(function PlayerMetaRow({
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        {/* Add to Playlist Button */}
+        {/* Playlist me jodo button */}
         <TouchableOpacity
           hitSlop={14}
           onPress={onOpenAddToPlaylist}
@@ -58,7 +61,7 @@ export const PlayerMetaRow = memo(function PlayerMetaRow({
           />
         </TouchableOpacity>
 
-        {/* Like / Heart Button */}
+        {/* Like (dil) button */}
         <TouchableOpacity
           hitSlop={14}
           onPress={onToggleLike}

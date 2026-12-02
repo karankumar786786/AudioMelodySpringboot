@@ -1,3 +1,4 @@
+/** Song screen ka "About this song" card. */
 import React, { memo } from "react";
 import { View, Text, TouchableOpacity, Linking, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -5,6 +6,7 @@ import { Song, PlayerSong } from "@/types";
 import { SongInfoResult } from "@/service/songInfoService";
 import { songStyles as styles } from "@/styles";
 
+/** Props. */
 interface PlayerTrackAboutProps {
   song: Song | PlayerSong;
   songInfo?: SongInfoResult | null;
@@ -12,6 +14,7 @@ interface PlayerTrackAboutProps {
   onOpenAlbum?: () => void;
 }
 
+/** Track about component. */
 export const PlayerTrackAbout = memo(function PlayerTrackAbout({
   song,
   songInfo,
@@ -23,7 +26,7 @@ export const PlayerTrackAbout = memo(function PlayerTrackAbout({
   return (
     <View style={styles.aboutSection}>
       <View style={styles.aboutCard}>
-        {/* Header: Title and Streams Badge */}
+        {/* Header: title aur streams badge */}
         <View style={styles.aboutHeader}>
           <View style={styles.aboutTitleRow}>
             <Ionicons name="information-circle-outline" size={18} color="#FFFFFF" />
@@ -40,7 +43,7 @@ export const PlayerTrackAbout = memo(function PlayerTrackAbout({
           ) : null}
         </View>
 
-        {/* Track Name & Artist */}
+        {/* Gaane ka naam aur artist */}
         <View style={styles.aboutIdentityContainer}>
           <Text style={styles.aboutSongTitle} numberOfLines={2}>
             {song.title}
@@ -49,7 +52,7 @@ export const PlayerTrackAbout = memo(function PlayerTrackAbout({
             {song.artistName}
           </Text>
 
-          {/* Optional Album / Genre / Language Pills */}
+          {/* Album / genre / language ki goliyan (ho to) */}
           {(song.album || song.genre || (song as any).language) ? (
             <View style={styles.aboutPillsRow}>
               {song.album ? (
@@ -86,7 +89,7 @@ export const PlayerTrackAbout = memo(function PlayerTrackAbout({
           ) : null}
         </View>
 
-        {/* Wikipedia Story / Description */}
+        {/* Wikipedia ki kahani / jaankari */}
         <View style={styles.aboutBioContainer}>
           {songInfo?.song?.description ? (
             <>

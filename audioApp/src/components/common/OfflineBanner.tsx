@@ -1,3 +1,4 @@
+/** Offline / "request fail" banner. */
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,9 +10,10 @@ import {
   RequestFailureKind,
 } from "@/service/network";
 
-// A failure message stays until a request succeeds, or at most this long.
+// Fail wala message kisi request ke safal hone tak, ya zyada se zyada itni der rehta hai.
 const FAILURE_MESSAGE_MAX_MS = 8000;
 
+/** Online hai ya nahi (NetInfo se) - hook. */
 function useIsOnline(): boolean {
   const [online, setOnline] = useState(() => onlineManager.isOnline());
   useEffect(() => onlineManager.subscribe(setOnline), []);
@@ -19,10 +21,10 @@ function useIsOnline(): boolean {
 }
 
 /**
- * Small, non-blocking banner pinned to the top of the screen.
- * - Offline: stays up until the connection returns.
- * - Online but a request failed after retries: shows until a request succeeds (max 8s).
- * It never intercepts touches.
+ * Screen ke upar chhota banner jo kuch nahi rokta.
+ * - Offline: net wapas aane tak dikhta hai.
+ * - Online par request retries ke baad bhi fail: koi request safal hone tak (max 8s).
+ * Ye kabhi touch nahi rokta.
  */
 export function OfflineBanner() {
   const insets = useSafeAreaInsets();

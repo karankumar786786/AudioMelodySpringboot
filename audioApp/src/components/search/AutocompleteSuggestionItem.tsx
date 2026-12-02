@@ -1,3 +1,4 @@
+/** Type karte waqt dikhne wali ek suggestion row (shabd / song / artist / playlist). */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -7,6 +8,7 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { formatFollowerCount, formatStreams } from "@/utils/formatUtils";
 import { hapticFeedback } from "@/utils/haptics";
 
+/** Suggestion kis cheez ki hai. */
 export type AutocompleteItemData =
   | { kind: "word"; suggestion: WordSuggestion }
   | { kind: "song"; song: Song }
@@ -14,6 +16,7 @@ export type AutocompleteItemData =
   | { kind: "playlist"; playlist: Playlist }
   | { kind: "userPlaylist"; userPlaylist: UserPlaylist };
 
+/** Props. */
 interface AutocompleteSuggestionItemProps {
   item: AutocompleteItemData;
   onPress: () => void;
@@ -21,6 +24,7 @@ interface AutocompleteSuggestionItemProps {
   onPlaySong?: (song: Song) => void;
 }
 
+/** Suggestion row component - type ke hisaab se alag look. */
 export function AutocompleteSuggestionItem({
   item,
   onPress,
@@ -206,7 +210,7 @@ export function AutocompleteSuggestionItem({
     );
   }
 
-  // Playlist / Community Playlist
+  // Playlist / users ki public playlist
   const isUserPlaylist = item.kind === "userPlaylist";
   const playlist = isUserPlaylist ? item.userPlaylist : item.playlist;
   const imageKey = isUserPlaylist ? undefined : (playlist as Playlist).coverImageKey;

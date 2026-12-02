@@ -1,3 +1,4 @@
+/** "Add to playlist" bottom sheet: playlists me gaana jodo / hatao, ya nayi playlist banao. */
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -35,12 +36,14 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { colors, radii, spacing, typography } from "@/theme";
 
+/** Props. */
 interface AddToPlaylistModalProps {
   visible: boolean;
   onClose: () => void;
   song: Song | { id: string; title: string; artistName?: string; imageKey?: string; coverUrl?: string };
 }
 
+/** Modal component. */
 export function AddToPlaylistModal({
   visible,
   onClose,
@@ -64,7 +67,7 @@ export function AddToPlaylistModal({
 
   const songId = song?.id ? String(song.id) : "";
 
-  // Load playlists and cache songs for each playlist when modal opens
+  // Modal khule to playlists aur har playlist ke gaane lao
   useEffect(() => {
     if (visible) {
       dispatch(loadUserPlaylists());
@@ -75,7 +78,7 @@ export function AddToPlaylistModal({
     }
   }, [visible, dispatch]);
 
-  // Load songs for any playlist not yet in the map (skip empty playlists to prevent race conditions)
+  // Jin playlists ke gaane map me nahi, unke lao (khaali playlists chhodo - warna race condition)
   useEffect(() => {
     if (visible && playlists.length > 0) {
       playlists.forEach((pl) => {
@@ -88,6 +91,7 @@ export function AddToPlaylistModal({
     }
   }, [visible, playlists, playlistSongMap, dispatch]);
 
+  /** Neeche chhota message ~2.4 second ke liye. */
   const showFeedback = (msg: string) => {
     setFeedbackMessage(msg);
     setTimeout(() => {
@@ -95,6 +99,7 @@ export function AddToPlaylistModal({
     }, 2400);
   };
 
+  /** Gaana playlist me ho to hatao, warna jodo; result ka message dikhao. */
   const handleTogglePlaylist = async (playlist: UserPlaylist) => {
     if (!songId) return;
     const isAlreadyIn = (playlistSongMap[playlist.id] || []).includes(songId);
@@ -128,6 +133,7 @@ export function AddToPlaylistModal({
     }
   };
 
+  /** Nayi playlist banao aur usme gaana jodo. */
   const handleCreateAndAdd = async () => {
     const trimmed = newPlaylistName.trim();
     if (!trimmed || isSubmitting || !songId) return;
@@ -188,7 +194,7 @@ export function AddToPlaylistModal({
             { paddingBottom: Math.max(insets.bottom, 16) },
           ]}
         >
-          {/* Drag Handle Indicator */}
+          {/* Upar ki drag patti */}
           <View style={styles.handleContainer}>
             <View style={styles.handleBar} />
           </View>
@@ -231,7 +237,7 @@ export function AddToPlaylistModal({
             </View>
           ) : null}
 
-          {/* Create New Playlist Action */}
+          {/* Nayi playlist banao */}
           {isCreating ? (
             <View style={styles.createBox}>
               <TextInput
@@ -245,7 +251,7 @@ export function AddToPlaylistModal({
                 onSubmitEditing={handleCreateAndAdd}
               />
 
-              {/* Privacy Selector (Default is Private) */}
+              {/* Privacy chuno (default Private) */}
               <View style={styles.privacyContainer}>
                 <Text style={styles.privacyLabel}>Privacy</Text>
                 <View style={styles.privacyRow}>

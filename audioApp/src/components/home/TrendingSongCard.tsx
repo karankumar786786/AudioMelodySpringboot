@@ -1,3 +1,4 @@
+/** Trending gaane ka card (rank number ke saath). */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -8,12 +9,14 @@ import { formatStreams, formatSongSubtitle } from "@/utils/formatUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { colors, radius, shadows, spacing } from "@/theme";
 
+/** Props. */
 interface TrendingSongCardProps {
   song: Song;
   rank?: number;
   onPress: () => void;
 }
 
+/** Trending card component. */
 export function TrendingSongCard({ song, rank, onPress }: TrendingSongCardProps) {
   const imageUrl = getImageUrl(song.imageKey, {
     width: 400,
@@ -21,6 +24,8 @@ export function TrendingSongCard({ song, rank, onPress }: TrendingSongCardProps)
     focus: "auto",
     aspectRatio: "1-1",
   });
+
+  /** Dabane par light haptic, phir onPress. */
 
   const handlePress = () => {
     hapticFeedback.light();
@@ -55,7 +60,7 @@ export function TrendingSongCard({ song, rank, onPress }: TrendingSongCardProps)
           </View>
         ) : null}
 
-        {/* Floating White Play Button */}
+        {/* Tairta hua safed play button */}
         <View style={styles.playButtonOverlay}>
           <Ionicons name="play" size={15} color="#000000" style={{ marginLeft: 2 }} />
         </View>

@@ -1,3 +1,4 @@
+/** Gaane ka progress bar jise khinch ke seek kar sakte hain. */
 import React, { useState, memo } from "react";
 import {
   View,
@@ -14,18 +15,20 @@ import { songStyles as styles } from "@/styles";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SIDE = 18;
 
+/** Props. */
 interface PlayerScrubberProps {
   duration: number;
   bufferedTime: number;
   onSeek: (targetSeconds: number) => void;
 }
 
+/** Scrubber component. */
 export const PlayerScrubber = memo(function PlayerScrubber({
   duration,
   bufferedTime,
   onSeek,
 }: PlayerScrubberProps) {
-  // Isolate high-frequency currentTime subscription so parent components don't re-render on audio ticks
+  // currentTime (jo baar baar badalta hai) sirf yahan padho, taaki parent components har tick pe re-render na hon
   const currentTime = useSelector((state: AppState) => state.player.currentTime);
 
   const [progressBarWidth, setProgressBarWidth] = useState(0);
@@ -45,6 +48,7 @@ export const PlayerScrubber = memo(function PlayerScrubber({
       ? Math.min(100, Math.max(progressPercent, (effectiveBuffer / effectiveDuration) * 100))
       : 0;
 
+  /** Touch ki jagah se second nikalo (0 se duration). */
   const calculateSecondsFromEvent = (e: GestureResponderEvent) => {
     const barWidth =
       progressBarWidth > 0 ? progressBarWidth : SCREEN_WIDTH - SIDE * 2;
@@ -53,6 +57,7 @@ export const PlayerScrubber = memo(function PlayerScrubber({
     return ratio * effectiveDuration;
   };
 
+  /** Khinchna shuru. */
   const handleSeekStart = (e: GestureResponderEvent) => {
     hapticFeedback.selection();
     const targetSeconds = calculateSecondsFromEvent(e);
@@ -60,11 +65,13 @@ export const PlayerScrubber = memo(function PlayerScrubber({
     setScrubTime(targetSeconds);
   };
 
+  /** Khinchte waqt position. */
   const handleSeekMove = (e: GestureResponderEvent) => {
     const targetSeconds = calculateSecondsFromEvent(e);
     setScrubTime(targetSeconds);
   };
 
+  /** Chhoda - wahan seek. */
   const handleSeekEnd = (e: GestureResponderEvent) => {
     hapticFeedback.medium();
     const targetSeconds = calculateSecondsFromEvent(e);
@@ -73,6 +80,7 @@ export const PlayerScrubber = memo(function PlayerScrubber({
     onSeek(targetSeconds);
   };
 
+  /** Khinchna cancel. */
   const handleSeekCancel = () => {
     setIsScrubbing(false);
     setScrubTime(null);
@@ -96,17 +104,17 @@ export const PlayerScrubber = memo(function PlayerScrubber({
         hitSlop={{ top: 14, bottom: 14, left: 0, right: 0 }}
       >
         <View style={styles.progressBarBackground} pointerEvents="none">
-          {/* Buffered Track Bar */}
+          {/* Buffer hua hissa */}
           <View
             style={[styles.progressBarBuffer, { width: `${bufferPercent}%` }]}
             pointerEvents="none"
           />
-          {/* Active Played Progress Fill Bar */}
+          {/* Bajaya hua hissa (bhara) */}
           <View
             style={[styles.progressBarFill, { width: `${progressPercent}%` }]}
             pointerEvents="none"
           >
-            {/* Scrubber Knob (Enlarges on touch) */}
+            {/* Scrubber ka gola (chhoone par bada) */}
             <View
               style={[
                 styles.progressThumb,

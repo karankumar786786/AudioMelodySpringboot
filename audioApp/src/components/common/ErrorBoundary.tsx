@@ -1,22 +1,25 @@
+/** App ka error boundary (crash screen + crash report). */
 import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { crashReporter } from "@/service/crashReporter";
 
+/** Props: andar ke components. */
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
 }
 
+/** Error aaya hai ya nahi. */
 interface State {
   hasError: boolean;
   error: Error | null;
 }
 
 /**
- * Root-level error boundary that catches unhandled render errors
- * and shows a user-friendly fallback instead of a white screen crash.
- * Mounting it also installs the crash reporter's global JS error handler;
- * both are no-ops unless EXPO_PUBLIC_CRASH_REPORT_URL is set.
+ * Sabse upar ka error boundary: render me aaye bina sambhale errors pakadta hai
+ * aur safed screen crash ke bajaye ek achha 'kuch galat hua' screen dikhata hai.
+ * Mount hote hi crash reporter ka global JS error handler bhi lagta hai;
+ * EXPO_PUBLIC_CRASH_REPORT_URL set na ho to dono kuch nahi karte.
  */
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
@@ -24,14 +27,17 @@ export class ErrorBoundary extends Component<Props, State> {
     this.state = { hasError: false, error: null };
   }
 
+  /** Error aaya - state me daalo taaki fallback dikhe. */
   static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
   }
 
+  /** Global JS error handler lagao. */
   componentDidMount() {
     crashReporter.installGlobalHandler();
   }
 
+  /** Error log karo aur crash report bhejo. */
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("[ErrorBoundary] Uncaught render error:", error, errorInfo);
     void crashReporter.report({
@@ -41,6 +47,7 @@ export class ErrorBoundary extends Component<Props, State> {
     });
   }
 
+  /** "Try again" - error hatao aur dobara render. */
   private handleRetry = () => {
     this.setState({ hasError: false, error: null });
   };

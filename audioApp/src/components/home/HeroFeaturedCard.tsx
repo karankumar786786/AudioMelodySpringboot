@@ -1,3 +1,4 @@
+/** Home ka bada "hero" card: badi image, naam, like aur play button. */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -8,6 +9,7 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { shadows } from "@/theme";
 
+/** Props. */
 interface HeroFeaturedCardProps {
   song: Song;
   onPress: () => void;
@@ -23,6 +25,7 @@ interface HeroFeaturedCardProps {
   activeIndex?: number;
 }
 
+/** Hero card component. */
 export function HeroFeaturedCard({
   song,
   onPress,
@@ -47,11 +50,13 @@ export function HeroFeaturedCard({
     crop: "at_least",
   });
 
+  /** Like dabaya: haptic + onLike. */
   const handleLike = () => {
     hapticFeedback.light();
     onLikePress?.();
   };
 
+  /** Play dabaya: haptic + onPlay. */
   const handlePlay = () => {
     hapticFeedback.medium();
     onPlayPress?.();
@@ -66,7 +71,7 @@ export function HeroFeaturedCard({
       onPress={onPress}
       activeOpacity={0.95}
     >
-      {/* 1. Top Image Preview Area: 260px rounded container */}
+      {/* 1. Upar image wala hissa: 260px gol kono wala box */}
       <View style={styles.imageContainer}>
         {imageUrl ? (
           <Image
@@ -86,7 +91,7 @@ export function HeroFeaturedCard({
           </View>
         )}
 
-        {/* Pager Dots at bottom of the image container */}
+        {/* Image ke neeche page dots */}
         {totalSlides > 1 ? (
           <View style={styles.pagerContainer} pointerEvents="none">
             {Array.from({ length: totalSlides }).map((_, i) => {
@@ -105,7 +110,7 @@ export function HeroFeaturedCard({
         ) : null}
       </View>
 
-      {/* 2. Bottom Metadata & Controls Area: Transparent like video / song cards */}
+      {/* 2. Neeche naam aur buttons: transparent (video / song cards jaisa) */}
       <View style={styles.bottomBar}>
         <View style={styles.metaInfo}>
           <Text style={styles.title} numberOfLines={1}>
@@ -117,7 +122,7 @@ export function HeroFeaturedCard({
         </View>
 
         <View style={styles.actionsRow}>
-          {/* Favourite / Heart Button */}
+          {/* Like (dil) button */}
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.heartButton}
@@ -133,7 +138,7 @@ export function HeroFeaturedCard({
             />
           </TouchableOpacity>
 
-          {/* White Circular Play/Pause Button */}
+          {/* Safed gol play / pause button */}
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.playButton}

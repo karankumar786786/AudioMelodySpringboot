@@ -1,3 +1,4 @@
+/** Search page pe genre ka rangeen card ("Browse all"). */
 import React from "react";
 import {
   Text,
@@ -9,6 +10,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
+/** Genre card ka data (naam, rang, image). */
 export interface GenreCategory {
   id: string;
   name: string;
@@ -29,19 +31,21 @@ export const POPULAR_GENRES: GenreCategory[] = [
   { id: "classical", name: "Classical", color: "#455A64", icon: "library" },
 ];
 
+/** Props. */
 interface CategoryGenreCardProps {
   category: GenreCategory;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }
 
+/** Genre card component. */
 export function CategoryGenreCard({
   category,
   onPress,
   style,
 }: CategoryGenreCardProps) {
   const { width } = useWindowDimensions();
-  // 2-column grid: 18px horizontal padding on left & right (36px total) + 12px gap = 48px
+  // 2 column grid: left + right 18px padding (36px) + beech me 12px gap = 48px
   const cardWidth = Math.floor((width - 48) / 2);
 
   return (

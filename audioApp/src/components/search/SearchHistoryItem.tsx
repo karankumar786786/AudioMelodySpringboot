@@ -1,3 +1,4 @@
+/** Recent search ki ek row (hatane ke button ke saath). */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -5,12 +6,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { UserSearchHistoryItem, RecentSearchItem } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 
+/** Props. */
 interface SearchHistoryItemProps {
   item: UserSearchHistoryItem | RecentSearchItem;
   onPress: () => void;
   onDelete: () => void;
 }
 
+/** Row component. */
 export function SearchHistoryItem({
   item,
   onPress,

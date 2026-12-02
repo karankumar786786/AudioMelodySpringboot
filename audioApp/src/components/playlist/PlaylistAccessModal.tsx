@@ -1,3 +1,4 @@
+/** Playlist access / share modal: public, link se share, ya private. */
 import React, { useState } from "react";
 import {
   View,
@@ -21,6 +22,7 @@ import { updateUserPlaylistPrivacy } from "@/store/userPlaylistSlice";
 import { UserPlaylist } from "@/types";
 import { hapticFeedback } from "@/utils/haptics";
 
+/** Props. */
 interface PlaylistAccessModalProps {
   visible: boolean;
   onClose: () => void;
@@ -28,6 +30,7 @@ interface PlaylistAccessModalProps {
   isOwner?: boolean;
 }
 
+/** Privacy ke teen options. */
 type PrivacyOptionKey = "PUBLIC" | "SHARE_BY_LINK" | "PRIVATE";
 
 const PRIVACY_OPTIONS: {
@@ -44,7 +47,7 @@ const PRIVACY_OPTIONS: {
     label: "Public",
     description: "Anyone can discover, search, and listen to this playlist.",
     icon: "globe-outline",
-    color: "#10B981", // Emerald
+    color: "#10B981", // hara (emerald)
     badgeBg: "rgba(16, 185, 129, 0.15)",
     badgeBorder: "rgba(16, 185, 129, 0.4)",
   },
@@ -53,7 +56,7 @@ const PRIVACY_OPTIONS: {
     label: "Share by link",
     description: "Unlisted. Only people with the direct share link can listen.",
     icon: "link-outline",
-    color: "#3B82F6", // Blue
+    color: "#3B82F6", // neela
     badgeBg: "rgba(59, 130, 246, 0.15)",
     badgeBorder: "rgba(59, 130, 246, 0.4)",
   },
@@ -62,12 +65,13 @@ const PRIVACY_OPTIONS: {
     label: "Private",
     description: "Only you can see and listen to this playlist.",
     icon: "lock-closed-outline",
-    color: "#F59E0B", // Amber
+    color: "#F59E0B", // peela (amber)
     badgeBg: "rgba(245, 158, 11, 0.15)",
     badgeBorder: "rgba(245, 158, 11, 0.4)",
   },
 ];
 
+/** Modal component. */
 export function PlaylistAccessModal({
   visible,
   onClose,
@@ -90,6 +94,7 @@ export function PlaylistAccessModal({
   const shareTokenOrId = playlist.shareToken || playlist.id;
   const shareUrl = `https://audiomelody.com/playlists/shared/${shareTokenOrId}`;
 
+  /** Chhota message thodi der ke liye. */
   const showFeedback = (msg: string) => {
     setFeedbackMessage(msg);
     setTimeout(() => {
@@ -97,6 +102,7 @@ export function PlaylistAccessModal({
     }, 2500);
   };
 
+  /** Nayi privacy server pe save karo (owner hi); message dikhao. */
   const handleSelectPrivacy = async (newPrivacy: PrivacyOptionKey) => {
     if (!isOwner || isUpdating || newPrivacy === currentPrivacy) return;
 
@@ -127,6 +133,7 @@ export function PlaylistAccessModal({
     }
   };
 
+  /** Playlist link share sheet se bhejo. */
   const handleShare = async () => {
     if (isCurrentlyPrivate) {
       showFeedback("Change privacy before sharing");
@@ -142,7 +149,7 @@ export function PlaylistAccessModal({
         url: shareUrl,
       });
     } catch {
-      // Ignored if user dismissed share dialog
+      // User ne share band kiya to ignore
     }
   };
 
@@ -162,7 +169,7 @@ export function PlaylistAccessModal({
             { paddingBottom: Math.max(insets.bottom, 20) },
           ]}
         >
-          {/* Drag Handle Bar */}
+          {/* Upar ki drag patti */}
           <View style={styles.handleContainer}>
             <View style={styles.handleBar} />
           </View>
@@ -198,7 +205,7 @@ export function PlaylistAccessModal({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
-            {/* Private Warning Banner */}
+            {/* Private hone ki warning */}
             {isCurrentlyPrivate && isOwner ? (
               <View style={styles.warningCard}>
                 <View style={styles.warningLeft}>
@@ -222,7 +229,7 @@ export function PlaylistAccessModal({
               </View>
             ) : null}
 
-            {/* Privacy Options (Owner Controls) */}
+            {/* Privacy options (sirf owner ke liye) */}
             {isOwner ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeaderRow}>
@@ -294,7 +301,7 @@ export function PlaylistAccessModal({
               </View>
             ) : null}
 
-            {/* Shareable Link Box */}
+            {/* Share link wala box */}
             <View style={styles.section}>
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionLabel}>SHAREABLE LINK</Text>

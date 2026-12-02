@@ -1,3 +1,4 @@
+/** User playlist ka thumbnail (cover / 2x2 / ek image / icon). */
 import React from "react";
 import { View, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import { Image } from "expo-image";
@@ -7,6 +8,7 @@ import { playlistService } from "@/service";
 import { Song } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 
+/** Props. */
 export interface UserPlaylistThumbnailProps {
   playlist: {
     id: string;
@@ -14,7 +16,7 @@ export interface UserPlaylistThumbnailProps {
     name?: string;
     totalSongs?: number;
   };
-  /** Pre-loaded songs if already available (e.g., from the playlist details page) */
+  /** Gaane pehle se hon to yahan do (jaise playlist detail page se) */
   songs?: Song[];
   size?: number;
   borderRadius?: number;
@@ -22,11 +24,11 @@ export interface UserPlaylistThumbnailProps {
 }
 
 /**
- * Square user playlist thumbnail:
- *   1. Custom cover (coverImageKey)        -> full cover image
- *   2. 4 or more songs, no custom cover    -> 2x2 mosaic from first 4 song arts
- *   3. 1-3 songs, no custom cover          -> first song's art
- *   4. Empty playlist, no custom cover     -> musical notes icon placeholder
+ * User playlist ka chaukor thumbnail:
+ *   1. Apna cover (coverImageKey)          -> poori cover image
+ *   2. 4 ya zyada gaane, cover nahi        -> pehle 4 gaano ki images ka 2x2 jod
+ *   3. 1-3 gaane, cover nahi               -> pehle gaane ki image
+ *   4. Khaali playlist, cover nahi         -> music note wala icon
  */
 export function UserPlaylistThumbnail({
   playlist,
@@ -38,7 +40,7 @@ export function UserPlaylistThumbnail({
   const totalSongsCount = (playlist as any)?.totalSongs;
   const isKnownEmpty = totalSongsCount === 0;
 
-  // Only fetch songs when there is no custom cover, no songs passed in, and it's not confirmed empty
+  // Gaane tabhi lao jab cover na ho, gaane diye na hon, aur playlist pakka khaali na ho
   const needsSongs =
     !playlist.coverImageKey &&
     (!initialSongs || initialSongs.length === 0) &&
@@ -60,6 +62,7 @@ export function UserPlaylistThumbnail({
   const targetDimension = Math.max(Math.round(size * 2), 120);
   const mosaicDimension = Math.max(Math.round(size), 80);
 
+  /** Gaane ki image ka URL (diye size me). */
   const getSongArt = (song?: Song | any, dimension = 120): string | undefined => {
     if (!song) return undefined;
     const raw = song.imageKey || song.coverImageKey || song.posterUrl || song.coverUrl;
@@ -102,7 +105,7 @@ export function UserPlaylistThumbnail({
     style,
   ];
 
-  // 1. Custom Cover Image
+  // 1. Apna cover
   if (coverUrl) {
     return (
       <View style={containerStyle}>
@@ -116,8 +119,9 @@ export function UserPlaylistThumbnail({
     );
   }
 
-  // 2. 2x2 Mosaic (4 or more songs)
+  // 2. 2x2 jod (4 ya zyada gaane)
   if (showMosaic) {
+    /** 2x2 grid ka ek khana. */
     const renderCell = (imgUrl: string | undefined, idx: number) => (
       <View key={idx} style={styles.mosaicCell}>
         {imgUrl ? (
@@ -155,7 +159,7 @@ export function UserPlaylistThumbnail({
     );
   }
 
-  // 3. Single Song Art (1 to 3 songs)
+  // 3. Ek gaane ki image (1-3 gaane)
   if (showSingle && singleImg) {
     return (
       <View style={containerStyle}>
@@ -169,7 +173,7 @@ export function UserPlaylistThumbnail({
     );
   }
 
-  // 4. Fallback Placeholder
+  // 4. Fallback icon
   return (
     <View style={[containerStyle, styles.emptyFallback]}>
       <Ionicons

@@ -1,15 +1,17 @@
+/** Canvas / Artwork / Video badalne wali pill. */
 import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { songStyles as styles } from "@/styles";
 import type { StageMode } from "@/hooks/player/usePlayerStageModes";
 
+/** Props. */
 export interface PlayerModeSwitcherProps {
   modes: Array<{ key: StageMode; label: string }>;
   activeMode: StageMode;
   onSelect: (mode: StageMode) => void;
 }
 
-/** Canvas / Artwork / Video pill. Hidden when only one mode is available. */
+/** Canvas / Artwork / Video wali goli (pill). Ek hi mode ho to chhupi. */
 export function PlayerModeSwitcher({ modes, activeMode, onSelect }: PlayerModeSwitcherProps) {
   if (modes.length <= 1) return null;
   return (

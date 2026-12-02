@@ -1,3 +1,4 @@
+/** Liked songs list ki ek row. */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Image } from "expo-image";
@@ -7,6 +8,7 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { formatDuration, formatSongSubtitle } from "@/utils/formatUtils";
 import { ShareSongButton } from "@/components/common/ShareSongButton";
 
+/** Props. */
 interface FavouriteSongItemProps {
   song: Song;
   index?: number;
@@ -16,6 +18,7 @@ interface FavouriteSongItemProps {
   onRemove: () => void;
 }
 
+/** Row component. */
 export function FavouriteSongItem({
   song,
   isActive = false,

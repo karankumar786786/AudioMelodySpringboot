@@ -1,3 +1,4 @@
+/** Player settings sheet: quality, speed, sleep timer, crossfade, video fit, share, dislike. */
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -24,6 +25,7 @@ import {
 } from "@/service/player/transitionMath";
 import { VideoQuality, AudioQuality } from "@/types";
 
+/** Ek quality ka option. */
 export interface QualityChoice<T extends string> {
   id: T;
   label: string;
@@ -35,8 +37,10 @@ export const DEFAULT_AUDIO_QUALITIES: QualityChoice<AudioQuality>[] = [
   { id: "standard", label: "Standard (128 kbps)" },
 ];
 
+/** Video kaise fit ho. */
 export type VideoResizeMode = "16:9" | "fit" | "cover" | "fill";
 
+/** Props. */
 export interface PlayerSettingsModalProps {
   visible: boolean;
   onClose: () => void;
@@ -46,8 +50,8 @@ export interface PlayerSettingsModalProps {
   onShare?: () => void;
   onDislike?: () => void;
   /**
-   * Qualities that actually exist for the current media. "Auto" is always added.
-   * If a mode has no real choices, its Quality row is hidden.
+   * Abhi ke media me sach me jo qualities hain. "Auto" hamesha judta hai.
+   * Kisi mode me asli choice na ho to uski Quality row chhupi.
    */
   videoQualities?: QualityChoice<VideoQuality>[];
   audioQualities?: QualityChoice<AudioQuality>[];
@@ -58,10 +62,12 @@ export interface PlayerSettingsModalProps {
   onAudioQualityChange?: (quality: AudioQuality) => void;
 }
 
+/** Sheet ka kaunsa page khula hai. */
 type SettingsSubView = "main" | "quality" | "speed" | "timer" | "aspectRatio" | "crossfade";
 
 const CROSSFADE_PRESETS = [0, 3, 6, 9, 12];
 
+/** 0 = "Off", warna "Ns". */
 function formatCrossfade(seconds: number): string {
   return seconds <= 0 ? "Off" : `${seconds}s`;
 }
@@ -94,6 +100,7 @@ const SLEEP_TIMER_OPTIONS: Array<{ value: number | null; label: string; isDefaul
   { value: -1, label: "End of track" },
 ];
 
+/** Settings ki ek row (icon, label, value, tick). */
 function OptionRow({
   label,
   selected,
@@ -126,6 +133,7 @@ function OptionRow({
   );
 }
 
+/** Settings modal component. */
 export function PlayerSettingsModal({
   visible,
   onClose,
@@ -163,7 +171,7 @@ export function PlayerSettingsModal({
       ? audioQualities
       : DEFAULT_AUDIO_QUALITIES;
 
-  // Only offer what the current media really has, plus Auto
+  // Sirf wahi dikhao jo is media me sach me hai, aur Auto
   const qualityOptions: QualityChoice<string>[] = [
     { id: "auto", label: "Auto" },
     ...((mode === "audio" ? effectiveAudioQualities : videoQualities) ?? []).filter(
@@ -173,7 +181,7 @@ export function PlayerSettingsModal({
   const hasQualityChoices = qualityOptions.length > 1;
 
   const storedQuality = mode === "audio" ? audioQuality : selectedQuality;
-  // If the stored choice isn't available for this media, we're effectively on Auto
+  // Saved choice is media me na ho to asal me Auto hi chal raha hai
   const effectiveQuality = qualityOptions.some((o) => o.id === storedQuality)
     ? storedQuality
     : "auto";
@@ -194,6 +202,7 @@ export function PlayerSettingsModal({
       ? "Stretch to fit"
       : "Fit to screen";
 
+  /** Speed chuno aur lagao. */
   const handleSelectSpeed = (rate: number) => {
     dispatch(setPlaybackRate(rate));
     audioPlayerService.setPlaybackRate(rate);
@@ -201,6 +210,7 @@ export function PlayerSettingsModal({
     onClose();
   };
 
+  /** Quality chuno aur lagao. */
   const handleSelectQuality = (id: string) => {
     if (mode === "audio") {
       dispatch(setAudioQuality(id as AudioQuality));
@@ -212,13 +222,14 @@ export function PlayerSettingsModal({
     onClose();
   };
 
-  // Stays open so the user can step through values; saved on every change.
+  // Khula rehta hai taaki user values badal badal ke dekhe; har badlav pe save.
   const handleSetCrossfade = (seconds: number) => {
     const next = Math.min(MAX_CROSSFADE_SECONDS, Math.max(MIN_CROSSFADE_SECONDS, seconds));
     if (next === crossfadeSeconds) return;
     audioPlayerService.setCrossfade(next);
   };
 
+  /** Sleep timer lagao / hatao. */
   const handleSelectSleepTimer = (val: number | null) => {
     dispatch(setSleepTimer(val));
     audioPlayerService.setSleepTimer(val);
@@ -342,7 +353,7 @@ export function PlayerSettingsModal({
                   </TouchableOpacity>
                 ))}
 
-              {/* Action Rows: Share & Dislike */}
+              {/* Action rows: share aur dislike */}
               {(onShare || onDislike) ? <View style={styles.divider} /> : null}
 
               {onShare ? (

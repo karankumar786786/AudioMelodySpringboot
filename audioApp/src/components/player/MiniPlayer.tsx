@@ -1,3 +1,4 @@
+/** Neeche ka mini player (har screen pe): gaana, like, next, play / pause, progress; swipe se gaana badlo. */
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -30,6 +31,7 @@ import { colors, radii, shadows, spacing, typography } from "@/theme";
 
 const SWIPE_THRESHOLD = 50;
 
+/** Mini player component (koi gaana na ho to kuch nahi dikhata). */
 export function MiniPlayer() {
   const router = useRouter();
   const dispatch = useDispatch();
@@ -64,7 +66,7 @@ export function MiniPlayer() {
     fallbackKey
   );
 
-  // Sync extracted dominant color into Redux store so all screens stay consistent
+  // Nikala gaya main rang Redux me daalo taaki saari screens ek jaisi dikhein
   useEffect(() => {
     if (extractedColor && currentSong?.id) {
       dispatch(setDominantColor(extractedColor));
@@ -79,12 +81,14 @@ export function MiniPlayer() {
   const bufferPercent =
     duration > 0 ? Math.min(100, Math.max(progressPercent, (effectiveBuffer / duration) * 100)) : 0;
 
+  /** Poora player (song screen) kholo. */
   const handleOpenFullPlayer = () => {
     if (!currentSong) return;
     hapticFeedback.selection();
     router.push(`/song/${currentSong.id}`);
   };
 
+  /** Play / pause (card ka tap na chale isliye stopPropagation). */
   const handleTogglePlay = (e?: any) => {
     e?.stopPropagation?.();
     hapticFeedback.medium();
@@ -92,17 +96,20 @@ export function MiniPlayer() {
     audioPlayerService.togglePlay();
   };
 
+  /** Agla gaana. */
   const handleNext = (e?: any) => {
     e?.stopPropagation?.();
     hapticFeedback.light();
     (dispatch as any)(nextTrack(true));
   };
 
+  /** Pichhla gaana. */
   const handlePrev = () => {
     hapticFeedback.light();
     (dispatch as any)(prevTrack());
   };
 
+  /** Like / unlike. */
   const handleToggleLike = (e?: any) => {
     e?.stopPropagation?.();
     if (!currentSong) return;
@@ -110,21 +117,21 @@ export function MiniPlayer() {
     (dispatch as any)(toggleFavourite(currentSong));
   };
 
-  // Pan gesture: swipe horizontally to skip tracks, swipe up to expand full player
-  // NOTE: No visual stretching or translation during the gesture so the miniplayer stays perfectly stable
+  // Pan gesture: left / right swipe se gaana badlo, upar swipe se poora player
+  // DHYAN: gesture ke beech miniplayer hilta / khinchta nahi - bilkul sthir rehta hai
   const panGesture = Gesture.Pan()
     .activeOffsetX([-20, 20])
     .activeOffsetY([-20, 20])
     .onEnd((event) => {
-      // Swipe Up -> Open full player
+      // Upar swipe -> poora player
       if (event.translationY < -40) {
         runOnJS(handleOpenFullPlayer)();
       }
-      // Swipe Left -> Next Track
+      // Left swipe -> agla gaana
       else if (event.translationX < -SWIPE_THRESHOLD) {
         runOnJS(handleNext)();
       }
-      // Swipe Right -> Previous Track
+      // Right swipe -> pichhla gaana
       else if (event.translationX > SWIPE_THRESHOLD) {
         runOnJS(handlePrev)();
       }
@@ -143,26 +150,26 @@ export function MiniPlayer() {
           },
         ]}
       >
-        {/* Dynamic Majority Color Ambient Linear Gradient */}
+        {/* Main rang ka gradient (gaane ke hisaab se) */}
         <LinearGradient
           colors={[
-            `${dominantColor}FA`, // ~98% vibrant majority color at top-left
-            `${dominantColor}CC`, // ~80% mid tone
-            "rgba(14, 14, 14, 0.90)", // smooth deep contrast on bottom-right
+            `${dominantColor}FA`, // upar-left ~98% main rang
+            `${dominantColor}CC`, // beech ~80%
+            "rgba(14, 14, 14, 0.90)", // neeche-right gehra
           ]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
 
-        {/* Frosted Glass Overlay */}
+        {/* Frosted glass upar se */}
         <BlurView
           intensity={Platform.OS === "ios" ? 35 : 20}
           tint="dark"
           style={styles.blurContainer}
         >
           <View style={styles.contentRow}>
-            {/* Track Info Touch Area */}
+            {/* Gaane ki info (tap karne ki jagah) */}
             <TouchableOpacity
               style={styles.trackInfoTouchArea}
               activeOpacity={0.85}
@@ -192,9 +199,9 @@ export function MiniPlayer() {
               </View>
             </TouchableOpacity>
 
-            {/* Quick Actions Row */}
+            {/* Jaldi wale buttons */}
             <View style={styles.actionsRow}>
-              {/* Like / Heart Button */}
+              {/* Like (dil) button */}
               <TouchableOpacity
                 style={styles.iconButton}
                 hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
@@ -208,7 +215,7 @@ export function MiniPlayer() {
                 />
               </TouchableOpacity>
 
-              {/* Next Track Button */}
+              {/* Agla gaana button */}
               <TouchableOpacity
                 style={styles.iconButton}
                 hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
@@ -222,7 +229,7 @@ export function MiniPlayer() {
                 />
               </TouchableOpacity>
 
-              {/* Play / Pause Pill Button with High Contrast Solid White */}
+              {/* Play / pause button (safed, tez contrast) */}
               <TouchableOpacity
                 style={styles.playButton}
                 hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
@@ -243,7 +250,7 @@ export function MiniPlayer() {
             </View>
           </View>
 
-          {/* Active Progress Bar at the bottom edge */}
+          {/* Neeche kinare pe progress bar */}
           <View style={styles.progressBarBackground}>
             <View
               style={[styles.progressBarBuffer, { width: `${bufferPercent}%` }]}

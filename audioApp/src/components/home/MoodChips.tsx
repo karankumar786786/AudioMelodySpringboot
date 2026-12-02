@@ -1,3 +1,4 @@
+/** Mood chips (chill, workout, focus...) - dabao to mood radio. */
 import React, { useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
 import { useDispatch } from "react-redux";
@@ -16,12 +17,13 @@ const MOODS: { mood: Mood; label: string }[] = [
   { mood: "sad", label: "Sad" },
 ];
 
-/** Row of mood chips; tapping one fetches mood radio and replaces the queue with it. */
+/** Mood chips ki line; kisi pe tap karo to mood radio aata hai aur queue usse badal jaati hai. */
 export function MoodChips() {
   const dispatch = useDispatch<AppDispatch>();
   const [loadingMood, setLoadingMood] = useState<Mood | null>(null);
   const [emptyMood, setEmptyMood] = useState<Mood | null>(null);
 
+  /** Mood radio lao aur queue use se badlo. Khaali aaye to "kuch nahi mila" dikhao. Ek waqt me ek hi mood load. */
   const startMood = async (mood: Mood) => {
     if (loadingMood) return;
     hapticFeedback.light();

@@ -1,3 +1,4 @@
+/** Sirf icon wala button (haptic + accessibility ke saath). */
 import React from "react";
 import {
   TouchableOpacity,
@@ -10,16 +11,17 @@ import {
 import { hapticFeedback } from "@/utils/haptics";
 import { colors, radii } from "@/theme";
 
+/** IconButton ke props. */
 interface IconButtonProps {
   onPress: (e: GestureResponderEvent) => void;
   icon: React.ReactNode;
   /**
-   * Required: an icon has no text for screen readers to announce, so say what
-   * the button does ("Close", "Play", "Add to favourites").
+   * Zaroori: icon me text nahi hota jo screen reader bol sake, isliye batao button
+   * kya karta hai ("Close", "Play", "Add to favourites").
    */
   accessibilityLabel: string;
   accessibilityHint?: string;
-  /** Defaults to "button". Use "togglebutton" with accessibilityState.checked for toggles. */
+  /** Default "button". On / off wale button ke liye "togglebutton" + accessibilityState.checked. */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
   size?: number;
@@ -30,6 +32,7 @@ interface IconButtonProps {
   disabled?: boolean;
 }
 
+/** Icon button component. */
 export function IconButton({
   onPress,
   icon,
@@ -44,6 +47,7 @@ export function IconButton({
   hitSlop = 8,
   disabled,
 }: IconButtonProps) {
+  /** Dabane par haptic (prop ke hisaab se, "none" ho to nahi), phir onPress. */
   const handlePress = (e: GestureResponderEvent) => {
     if (haptic !== "none") {
       hapticFeedback[haptic]();

@@ -1,3 +1,4 @@
+/** Marquee text: lamba text jagah me na aaye to dheere dheere left scroll karta hai (gaane ke naam ke liye). */
 import React, { useEffect, useRef, useState, memo, useCallback } from "react";
 import {
   View,
@@ -14,20 +15,22 @@ import {
   AppStateStatus,
 } from "react-native";
 
+/** Props. */
 export interface MarqueeTextProps {
   children?: React.ReactNode;
   style?: StyleProp<TextStyle>;
   containerStyle?: StyleProp<ViewStyle>;
-  /** Scrolling speed in pixels per second (default: 34) */
+  /** Scroll speed, pixels per second (default 34) */
   speed?: number;
-  /** Delay in milliseconds before scrolling starts (default: 1400) */
+  /** Scroll shuru hone se pehle kitne ms ruko (default 1400) */
   delay?: number;
-  /** Gap in pixels between repeated text instances in loop (default: 40) */
+  /** Loop me dohraye text ke beech kitne pixel (default 40) */
   gap?: number;
-  /** When true, disables marquee animation and behaves like standard text */
+  /** true ho to scroll band - normal text jaisa */
   disabled?: boolean;
 }
 
+/** Marquee component (text chhota ho to normal text). */
 export const MarqueeText = memo(function MarqueeText({
   children,
   style,
@@ -44,7 +47,7 @@ export const MarqueeText = memo(function MarqueeText({
 
   const translateX = useRef(new Animated.Value(0)).current;
 
-  // Reset measurements when text string changes
+  // Text badle to naap dobara
   useEffect(() => {
     setTextWidth(0);
     translateX.setValue(0);
@@ -79,6 +82,7 @@ export const MarqueeText = memo(function MarqueeText({
     const scrollDistance = textWidth + gap;
     const duration = (scrollDistance / Math.max(10, speed)) * 1000;
 
+    /** Ek chakkar: ruko, scroll karo, 0 pe wapas, dohrao. */
     const runCycle = () => {
       if (!isMounted) return;
       translateX.setValue(0);
@@ -96,9 +100,9 @@ export const MarqueeText = memo(function MarqueeText({
         anim.start(({ finished }) => {
           if (!isMounted) return;
           if (finished) {
-            // Instantly snap to 0 (visually seamless as duplicate text has reached x=0)
+            // Turant 0 pe wapas (dikhta nahi kyunki copy text x=0 pe pahunch chuka hai)
             translateX.setValue(0);
-            // Brief pause before scrolling again
+            // Dobara scroll se pehle thoda ruko
             timer = setTimeout(() => {
               if (isMounted) runCycle();
             }, 1000);
@@ -109,7 +113,7 @@ export const MarqueeText = memo(function MarqueeText({
 
     runCycle();
 
-    // Re-trigger animation when app returns from background / lockscreen
+    // App background / lock se wapas aaye to animation dobara shuru
     const appStateSub = AppState.addEventListener("change", (nextState: AppStateStatus) => {
       if (nextState === "active" && isMounted && shouldScroll) {
         if (timer) clearTimeout(timer);
@@ -168,7 +172,7 @@ export const MarqueeText = memo(function MarqueeText({
         </Text>
       )}
 
-      {/* Invisible measurement layer: unconstrained horizontal ScrollView guarantees full single-line text measurement */}
+      {/* Chhupi naap wali layer: bina limit wala horizontal ScrollView - poori ek line ka text sahi naapa jaata hai */}
       <View
         style={styles.measureContainer}
         pointerEvents="none"
