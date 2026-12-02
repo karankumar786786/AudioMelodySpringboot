@@ -1,3 +1,4 @@
+/** Naye user ka genre onboarding: pasand ke genres chuno. */
 import React, { useState, useCallback } from "react";
 import {
   View,
@@ -20,7 +21,7 @@ const COLUMN_COUNT = 3;
 const CHIP_MARGIN = 6;
 const CHIP_WIDTH = (width - 40 - CHIP_MARGIN * 2 * COLUMN_COUNT) / COLUMN_COUNT;
 const MIN_SELECTION = 3;
-// Must match UserGenrePreferenceService.MAX_GENRES on the backend
+// Backend ke UserGenrePreferenceService.MAX_GENRES jitna hi ho
 const MAX_SELECTION = 10;
 
 const GENRES = [
@@ -50,6 +51,7 @@ const GENRES = [
   "Drill",
 ];
 
+/** Onboarding screen component. */
 export default function OnboardingGenreScreen() {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -61,7 +63,7 @@ export default function OnboardingGenreScreen() {
       router.replace("/(authenticated)/(tabs)/home");
     },
     onError: () => {
-      // Still navigate — preferences are nice-to-have, not blocking
+      // Phir bhi aage jao - pasand achhi cheez hai, zaroori nahi
       router.replace("/(authenticated)/(tabs)/home");
     },
   });
@@ -78,11 +80,13 @@ export default function OnboardingGenreScreen() {
     });
   }, []);
 
+  /** Kam se kam MIN_SELECTION genres hon to save karo; save ke baad (fail ho to bhi) home pe. */
   const handleContinue = () => {
     if (selected.size < MIN_SELECTION) return;
     saveMutation.mutate(Array.from(selected));
   };
 
+  /** Ek genre ka chip. */
   const renderGenre = ({ item }: { item: string }) => {
     const isSelected = selected.has(item);
     return (

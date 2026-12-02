@@ -1,3 +1,4 @@
+/** Artist screen: photo, followers, gaane, follow / share. */
 import React, { useState, useMemo } from "react";
 import {
   View,
@@ -25,6 +26,7 @@ import { getImageUrl } from "@/utils";
 import { artistDetailStyles as styles } from "@/styles";
 
 
+/** Artist screen component. */
 export default function ArtistDetailScreen() {
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const router = useRouter();
@@ -93,6 +95,7 @@ export default function ArtistDetailScreen() {
   const followersCount =
     followStatus?.followersCount ?? artist?.followersCount ?? 0;
 
+  /** Followers ki ginti chhote roop me (1.2K). */
   const formatFollowers = (count: number) => {
     if (count >= 1_000_000) {
       return `${(count / 1_000_000).toFixed(1)}M monthly listeners`;
@@ -103,6 +106,7 @@ export default function ArtistDetailScreen() {
     return `${count} ${count === 1 ? "follower" : "followers"}`;
   };
 
+  /** Gaana bajao (artist ke gaane queue me). */
   const handleSongPress = (song: Song) => {
     dispatch(playWithSimilarSongs(song, songs));
     router.push({
@@ -111,6 +115,7 @@ export default function ArtistDetailScreen() {
     });
   };
 
+  /** Saare gaane shuru se. */
   const handlePlayAll = () => {
     if (songs.length > 0) {
       dispatch(playAll(songs));
@@ -121,6 +126,7 @@ export default function ArtistDetailScreen() {
     }
   };
 
+  /** Follow / unfollow (UI pehle, fail ho to wapas). */
   const handleToggleFollow = async () => {
     if (!id || isFollowMutating) return;
     setIsFollowMutating(true);
@@ -151,6 +157,7 @@ export default function ArtistDetailScreen() {
     }
   };
 
+  /** Artist share karo. */
   const handleShare = async () => {
     if (!artist) return;
     try {
@@ -158,10 +165,11 @@ export default function ArtistDetailScreen() {
         message: `Listen to ${artist.name} on Melody!`,
       });
     } catch {
-      // Ignore share cancellation
+      // Share cancel hua to ignore
     }
   };
 
+  /** Wapas jao (history na ho to home). */
   const handleBack = () => {
     if (router.canGoBack()) {
       router.back();
@@ -170,6 +178,7 @@ export default function ArtistDetailScreen() {
     }
   };
 
+  /** Data dobara lao. */
   const handleRefresh = () => {
     refetchArtist();
     refetchFollowStatus();
@@ -183,6 +192,7 @@ export default function ArtistDetailScreen() {
     aspectRatio: "1-1",
   });
 
+  /** List ka header (photo, naam, buttons). */
   const renderHeader = () => (
     <View style={styles.headerContainer}>
       <View style={styles.heroImageWrapper}>
@@ -201,7 +211,7 @@ export default function ArtistDetailScreen() {
           </View>
         )}
 
-        {/* Bottom scrim fades the photo into pure black; it replaces the old text shadows */}
+        {/* Neeche ka scrim photo ko kaale me ghola deta hai; purani text shadows ki jagah */}
         <LinearGradient
           colors={["transparent", "rgba(0, 0, 0, 0.55)", "#000000"]}
           locations={[0, 0.6, 1]}
@@ -221,7 +231,7 @@ export default function ArtistDetailScreen() {
           <Text style={styles.followersText}>{formatFollowers(followersCount)}</Text>
 
           <View style={styles.heroActions}>
-            {/* White = primary, dark pill = secondary, same as the filter pills */}
+            {/* Safed = main, gehri pill = doosra (filter pills jaisa) */}
             <TouchableOpacity
               style={[styles.followButton, isFollowing && styles.followingButton]}
               onPress={handleToggleFollow}
@@ -264,6 +274,7 @@ export default function ArtistDetailScreen() {
     </View>
   );
 
+  /** List ka footer (loading / khaali). */
   const renderFooter = () => (
     <View style={styles.footerContainer}>
       {isFetchingNextPage ? (
@@ -327,7 +338,7 @@ export default function ArtistDetailScreen() {
         showsVerticalScrollIndicator={false}
       />
 
-      {/* Floating back / share (the styles and handler already existed, but nothing rendered them) */}
+      {/* Tairte back / share (styles aur handler pehle se the, par dikhte nahi the) */}
       <View style={[styles.floatingNav, { top: insets.top + 8 }]} pointerEvents="box-none">
         <TouchableOpacity
           accessibilityRole="button"

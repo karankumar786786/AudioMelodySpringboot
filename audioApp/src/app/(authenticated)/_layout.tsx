@@ -1,10 +1,11 @@
 import { Stack } from "expo-router";
 
-// Deep links (e.g. audioapp://song/<id>) open on top of the tabs, so "back" lands on home.
+// Deep links (jaise audioapp://song/<id>) tabs ke upar khulte hain, isliye "back" home pe aata hai.
 export const unstable_settings = {
   anchor: "(tabs)",
 };
 
+/** Login ke baad wali screens ka stack. */
 export default function AuthenticatedLayout() {
   return (
     <Stack
@@ -31,7 +32,7 @@ export default function AuthenticatedLayout() {
         }}
       />
 
-      {/* Dynamic Detail Screens (pushed on top of tabs) */}
+      {/* Detail screens (tabs ke upar khulti hain) */}
       <Stack.Screen
         name="artist/[id]"
         options={{

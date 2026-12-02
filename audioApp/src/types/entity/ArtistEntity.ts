@@ -1,3 +1,4 @@
+/** Artist ka data shape (server se jaisa aata hai). */
 export interface Artist {
   id: string;
   name: string;

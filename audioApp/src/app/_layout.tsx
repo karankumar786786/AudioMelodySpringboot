@@ -1,3 +1,4 @@
+/** App ka root layout: Redux, React Query (disk cache), error boundary, splash aur login ke hisaab se redirect. */
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -25,31 +26,33 @@ import { queryClient, persistOptions } from "@/service/queryClient";
 import { setupNetworkAwareness } from "@/service/network";
 
 
-// Configure global exclusive audio priority as soon as the app starts
+// App shuru hote hi audio ki exclusive priority set karo
 if (Platform.OS !== "web") {
   configureAudioPriority().catch(() => {});
 }
 
-// Prevent splash screen from auto-hiding until initial token/device loading is done
+// Token / device load hone tak splash screen apne aap na hate
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-// Pause/resume React Query with the device connection and app foreground state
+// Net aur app foreground ke hisaab se React Query rok / chalao
 setupNetworkAwareness();
 
+/** Tokens / device / pichhla gaana load hone tak splash; phir login ke hisaab se sahi screen. */
 function RootNavigator() {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
   const segments = useSegments();
   const authToken: AuthToken = useSelector((state: AppState) => state.auth);
   const [isReady, setIsReady] = useState(false);
-  // Keep the splash up until the on-disk query cache is restored, so home renders
-  // cached rows on the first frame instead of a skeleton.
+  // Disk ka query cache wapas aane tak splash rakho, taaki home
+  // pehle hi frame me cache wala data dikhaye, skeleton nahi.
   const isRestoringCache = useIsRestoring();
   const isAppReady = isReady && !isRestoringCache;
 
   useEffect(() => {
     let isMounted = true;
 
+    /** Tokens, device id aur pichhla playback ek saath load (fail = log). */
     async function initializeApp() {
       try {
         await Promise.all([
@@ -94,12 +97,12 @@ function RootNavigator() {
     const isAuthenticated = Boolean(authToken.accessToken);
 
     if (!isAuthenticated) {
-      // If unauthenticated and currently in protected group, redirect to signin
+      // Login nahi hai aur protected screen pe ho to signin pe bhejo
       if (inAuthGroup) {
         router.replace("/login");
       }
     } else {
-      // If authenticated and trying to access auth screens, redirect to home
+      // Login hai aur login screens pe ho to home pe bhejo
       if (!inAuthGroup && (segments[0] === "login" || segments[0] === "register")) {
         router.replace("/(authenticated)/(tabs)/home");
       }
@@ -127,6 +130,7 @@ function RootNavigator() {
 
 
 
+/** Sabse bahar ka component - saare providers. */
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>

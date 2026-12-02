@@ -1,3 +1,4 @@
+/** Mere Shorts screen. */
 import React from "react";
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -16,7 +17,7 @@ const STATUS_LABEL: Record<string, { text: string; color: string }> = {
   HIDDEN: { text: "Hidden", color: "#ffb74d" },
 };
 
-/** The listener's own shorts in every state, so they can see processing and failures. */
+/** User ke apne shorts har haalat me - processing aur fail bhi dikhein. */
 export default function MyShortsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -25,13 +26,14 @@ export default function MyShortsScreen() {
   const shorts = mine.data?.pages.flatMap((p) => p.items) ?? [];
   const processing = shorts.some((s) => s.status === "PROCESSING" || s.status === "UPLOADING");
 
-  // Refresh while something is processing.
+  // Kuch processing me ho tab tak refresh karte raho.
   React.useEffect(() => {
     if (!processing) return;
     const t = setInterval(() => mine.refetch(), 8000);
     return () => clearInterval(t);
   }, [processing, mine]);
 
+  /** Short dabaya: options ka alert (delete wagairah) dikhao. */
   const onPress = (s: Short) => {
     const options = [
       {

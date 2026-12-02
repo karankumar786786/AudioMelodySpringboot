@@ -1,3 +1,4 @@
+/** Liked Songs screen. */
 import React, { useMemo } from "react";
 import {
   View,
@@ -19,6 +20,7 @@ import { Song } from "@/types";
 import { FavouriteSongItem } from "@/components";
 import { favouriteStyles as styles } from "@/styles";
 
+/** Liked songs screen component. */
 export default function FavouritesScreen() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -60,7 +62,7 @@ export default function FavouritesScreen() {
     const seen = new Set<string>();
     const combined: Song[] = [];
 
-    // Redux favourite songs (includes newly liked songs immediately)
+    // Redux ke liked gaane (naye like turant shamil)
     for (const song of reduxFavouriteSongs) {
       if (reduxFavouriteIds.includes(song.id) && !seen.has(song.id)) {
         seen.add(song.id);
@@ -68,7 +70,7 @@ export default function FavouritesScreen() {
       }
     }
 
-    // Add query songs that are still in Redux favouriteIds
+    // Query wale wo gaane jodo jo abhi bhi Redux favouriteIds me hain
     for (const song of querySongs) {
       if (!seen.has(song.id) && (reduxFavouriteIds.length === 0 || reduxFavouriteIds.includes(song.id))) {
         seen.add(song.id);
@@ -84,6 +86,7 @@ export default function FavouritesScreen() {
     data?.pages[0]?.paginationMetaData?.activeCount ??
     allSongs.length;
 
+  /** Gaana bajao (liked list queue ban jaati hai). */
   const handleSongPress = (song: Song) => {
     dispatch(playWithSimilarSongs(song, allSongs));
     router.push({
@@ -97,6 +100,7 @@ export default function FavouritesScreen() {
     return allSongs.some((s) => s.id === currentSong.id);
   }, [currentSong, isPlaying, allSongs]);
 
+  /** Saare liked gaane shuru se. */
   const handlePlayAll = () => {
     if (allSongs.length === 0) return;
 
@@ -117,11 +121,12 @@ export default function FavouritesScreen() {
     });
   };
 
+  /** Like hatao: Redux toggle + query cache se turant hatao. */
   const handleRemoveFavourite = async (songId: string) => {
     const targetSong = allSongs.find((s) => s.id === songId) || ({ id: songId } as Song);
     (dispatch as any)(toggleFavourite(targetSong));
 
-    // Optimistic UI update for query cache
+    // Query cache ka optimistic (turant) update
     queryClient.setQueryData<any>(["favourites"], (oldData: any) => {
       if (!oldData || !Array.isArray(oldData.pages)) return oldData;
       return {
@@ -134,6 +139,7 @@ export default function FavouritesScreen() {
     });
   };
 
+  /** List ka header. */
   const renderHeader = () => (
     <View style={styles.header}>
       <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>

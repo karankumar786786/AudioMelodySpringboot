@@ -1,3 +1,4 @@
+/** Neeche ke tabs (Home, Search, Shorts, Library, Profile) + unke upar MiniPlayer. */
 
 import { useEffect } from "react";
 import { View, StyleSheet, Platform } from "react-native";
@@ -8,10 +9,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MiniPlayer } from "@/components";
 import { configureAudioPriority } from "@/utils/audioConfig";
 
+/** Tabs ka layout. */
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  // iOS UITabBar is 49pt + insets.bottom. Android Material 3 NavigationBar is 80dp + insets.bottom.
+  // iOS ka UITabBar 49pt + insets.bottom. Android Material 3 NavigationBar 80dp + insets.bottom.
   const tabHeight = Platform.OS === "ios" ? 49 + insets.bottom : 80 + insets.bottom;
   const isShortsTab = pathname.includes("shorts") || pathname.includes("canvas");
 
@@ -87,7 +89,7 @@ export default function TabLayout() {
         </NativeTabs.Trigger>
       </NativeTabs>
 
-      {/* Floating persistent MiniPlayer docked above the tab bar (hidden when on Shorts tab) */}
+      {/* Tab bar ke upar hamesha rehne wala MiniPlayer (Shorts tab pe chhupa) */}
       {!isShortsTab ? (
         <View
           pointerEvents="box-none"

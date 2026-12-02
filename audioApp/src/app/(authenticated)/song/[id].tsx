@@ -1,3 +1,4 @@
+/** Song screen (poora player): background, artwork / canvas / video, controls, lyrics, about, modals. */
 import { useState, useCallback } from "react";
 import { View, ScrollView, Dimensions, useWindowDimensions } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -38,6 +39,7 @@ import { configureAudioPriority } from "@/utils";
 import { hapticFeedback } from "@/utils/haptics";
 import { songStyles as styles } from "@/styles";
 
+/** Song screen component. */
 export default function SongDetailScreen() {
   const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
   const router = useRouter();
@@ -86,6 +88,7 @@ export default function SongDetailScreen() {
   const { heartScaleAnim, handleToggleLike, handleDislikeSong, handleShareSong } =
     useSongActions({ activeSong, fetchedSong, targetSongId, isLiked });
 
+  /** Video band karke artwork pe wapas. */
   const closeVideoToArtwork = () => {
     stage.setIsVideoModalOpen(false);
     stage.setViewMode("artwork");
@@ -94,6 +97,7 @@ export default function SongDetailScreen() {
   const { handleVideoTrackEnd, handleVideoNextTrack, handleVideoPrevTrack } =
     useVideoQueueNavigation({ activeSong, queue, currentIndex, repeatMode, closeVideoToArtwork });
 
+  /** Artist page kholo. */
   const handleOpenArtist = () => {
     if (artistFollowData?.artistId) {
       router.push({
@@ -106,13 +110,14 @@ export default function SongDetailScreen() {
     }
   };
 
+  /** Album page kholo. */
   const handleOpenAlbum = () => {
     if (activeSong?.album) {
       router.push(`/album/${encodeURIComponent(activeSong.album)}` as any);
     }
   };
 
-  // Screen focus hook: ensure lock screen controls and audio priority remain solid
+  // Screen focus pe: lock screen controls aur audio priority pakki karo
   useFocusEffect(
     useCallback(() => {
       const timer = setTimeout(async () => {
@@ -125,6 +130,7 @@ export default function SongDetailScreen() {
     }, [currentSong?.id])
   );
 
+  /** Player band (wapas pichhli screen). */
   const handleDismissPlayer = () => {
     if (router.canGoBack()) {
       router.back();
@@ -133,6 +139,7 @@ export default function SongDetailScreen() {
     }
   };
 
+  /** Video band: audio wahi time pe le aao. */
   const handleVideoModalClose = (finalTimestamp: number) => {
     closeVideoToArtwork();
     router.setParams({ mode: "" });
@@ -163,7 +170,7 @@ export default function SongDetailScreen() {
 
   return (
     <View style={styles.root}>
-      {/* 1 & 2. Ambient blurred backdrop, dominant-colour gradient and canvas video */}
+      {/* 1 aur 2. Blur background, main rang ka gradient aur canvas video */}
       <PlayerBackdrop
         posterUrl={posterUrl}
         gradientColors={dominantTheme.gradientColors}
@@ -190,7 +197,7 @@ export default function SongDetailScreen() {
             { paddingBottom: Math.max(36, insets.bottom + 24) },
           ]}
         >
-          {/* Main Full-Screen Player: exactly 100% viewport height */}
+          {/* Main player: poori screen ki height */}
           <View
             style={[
               styles.playerScreenSection,
@@ -200,7 +207,7 @@ export default function SongDetailScreen() {
               },
             ]}
           >
-            {/* Top Navigation Bar with Down-Swipe Gesture */}
+            {/* Upar ki patti (neeche swipe se band) */}
             <PlayerTopBar
               album={activeSong.album}
               genre={activeSong.genre}
@@ -218,7 +225,7 @@ export default function SongDetailScreen() {
               }}
             />
 
-            {/* Center Stage: Canvas / Artwork with Slide Gestures between Modes */}
+            {/* Beech ka stage: canvas / artwork (swipe se badlo) */}
             <GestureDetector gesture={stagePanGesture}>
               <View style={styles.centerStage}>
                 <PlayerModeSwitcher
@@ -234,7 +241,7 @@ export default function SongDetailScreen() {
               </View>
             </GestureDetector>
 
-            {/* Song Metadata & Primary Actions (Add to Playlist, Like) */}
+            {/* Gaane ki info aur buttons (playlist me jodo, like) */}
             <PlayerMetaRow
               title={activeSong.title}
               artistName={activeSong.artistName}
@@ -249,14 +256,14 @@ export default function SongDetailScreen() {
               onToggleLike={handleToggleLike}
             />
 
-            {/* Interactive Timeline / Scrubber (Isolated component, 0 re-renders on parent) */}
+            {/* Scrubber (alag component - parent re-render nahi hota) */}
             <PlayerScrubber
               duration={effectiveDuration}
               bufferedTime={bufferedTime}
               onSeek={(targetSeconds) => audioPlayerService.seek(targetSeconds)}
             />
 
-            {/* Main Playback Controls (Shuffle, Previous, Play/Pause, Next, Repeat) */}
+            {/* Main buttons (shuffle, previous, play / pause, next, repeat) */}
             <PlayerControlsRow
               isPlaying={isPlaying}
               isLoading={isLoading}
@@ -270,7 +277,7 @@ export default function SongDetailScreen() {
             />
           </View>
 
-          {/* Synchronized Lyrics Preview Card (Spotify-Style, isolated re-renders) */}
+          {/* Lyrics preview card (alag re-render) */}
           <PlayerLyricsPreviewCard
             song={activeSong}
             dominantColor={dominantTheme?.dominantColor}
@@ -285,10 +292,10 @@ export default function SongDetailScreen() {
             }}
           />
 
-          {/* Shorts that use this song (hidden when there are none) */}
+          {/* Is gaane wale Shorts (na hon to chhupa) */}
           <SongShortsLink songId={activeSong?.id} />
 
-          {/* About the Track Section (Plays count, album/genre pills, story) */}
+          {/* Gaane ke baare me (plays, album / genre, kahani) */}
           <PlayerTrackAbout
             song={activeSong}
             songInfo={songInfo}
@@ -296,7 +303,7 @@ export default function SongDetailScreen() {
             onOpenAlbum={handleOpenAlbum}
           />
 
-          {/* About the Artist Section (Hero banner, Wikipedia bio, expand image) */}
+          {/* Artist ke baare me (banner, Wikipedia bio, badi photo) */}
           <PlayerArtistAbout
             artistName={activeSong.artistName}
             songInfo={songInfo}
@@ -314,7 +321,7 @@ export default function SongDetailScreen() {
           onClose={() => setIsQueueOpen(false)}
         />
 
-        {/* Playback Settings & Secondary Options Modal (Quality, Speed, Timer, Share, Dislike) */}
+        {/* Settings modal (quality, speed, timer, share, dislike) */}
         <PlayerSettingsModal
           visible={isSettingsOpen}
           onClose={() => setIsSettingsOpen(false)}
@@ -327,7 +334,7 @@ export default function SongDetailScreen() {
           onAudioQualityChange={(quality) => audioPlayerService.setAudioQuality(quality)}
         />
 
-        {/* Full Video Modal */}
+        {/* Poora video modal */}
         {isVideoModalOpen && effectiveVideoUrl ? (
           <FullVideoPlayerModal
             visible={isVideoModalOpen}
@@ -343,7 +350,7 @@ export default function SongDetailScreen() {
           />
         ) : null}
 
-        {/* Full Artist Image Modal: View uncropped, full-resolution Wikipedia image */}
+        {/* Artist photo modal (bina kaate, poori quality) */}
         <ArtistImageModal
           visible={isArtistImageModalOpen}
           onClose={() => setIsArtistImageModalOpen(false)}
@@ -351,7 +358,7 @@ export default function SongDetailScreen() {
           imageUrl={songInfo?.artist?.image}
         />
 
-        {/* Add To Playlist Modal */}
+        {/* Playlist me jodo modal */}
         <AddToPlaylistModal
           visible={isAddToPlaylistOpen}
           onClose={() => setIsAddToPlaylistOpen(false)}

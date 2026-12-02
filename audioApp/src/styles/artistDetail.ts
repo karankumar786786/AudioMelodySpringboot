@@ -1,3 +1,4 @@
+/** Artist screen ke StyleSheet styles. */
 import { StyleSheet, Dimensions } from "react-native";
 const SIDE = 18;
 

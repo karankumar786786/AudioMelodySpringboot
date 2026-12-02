@@ -12,6 +12,11 @@ import Constants, { ExecutionEnvironment } from "expo-constants";
 export const isExpoGo =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
+// Audio session ek baar set hua ya nahi, notification permission maangi ya nahi, aur chal rahi setting ka promise
+let isConfigured = false;
+let permissionRequested = false;
+let configuringPromise: Promise<void> | null = null;
+
 /**
  * One Melody ke liye audio ko sabse upar wali (exclusive) priority do.
  * - `playsInSilentMode: true`: phone silent / vibrate pe ho tab bhi gaana bajta rahe.
@@ -22,10 +27,6 @@ export const isExpoGo =
  * Tab use karo jab kisi aur cheez (jaise expo-video ka canvas player) ne
  * chupke se iOS AVAudioSession ki setting badal di ho.
  */
-let isConfigured = false;
-let permissionRequested = false;
-let configuringPromise: Promise<void> | null = null;
-
 export async function configureAudioPriority(force = false): Promise<void> {
   if (Platform.OS === "web") return;
   if (!force && isConfigured) return;

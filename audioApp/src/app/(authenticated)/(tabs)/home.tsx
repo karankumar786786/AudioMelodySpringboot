@@ -1,3 +1,4 @@
+/** Home screen: quick picks, mood radio, Jump Back In, Made For You, artists, trending. */
 import React, { useState, useMemo } from "react";
 import {
   View,
@@ -36,12 +37,13 @@ const GRID_GAP = 8;
 const GRID_PADDING = 18 * 2;
 const CARD_WIDTH = Math.floor((SCREEN_WIDTH - GRID_PADDING - GRID_GAP) / 2);
 
+/** Home screen component. */
 export default function HomeScreen() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const [refreshing, setRefreshing] = useState(false);
 
-  // Exact tight spacing so content ends right above the miniplayer (or tab bar) without excess free space
+  // Content theek miniplayer (ya tab bar) ke upar khatam ho, faltu jagah na bache
   const { bottomSpace } = useBottomBarSpacing({ hasMarginBottom: 28, gap: 8 });
 
   const profile = useSelector((state: AppState) => state.user.profile);
@@ -51,7 +53,7 @@ export default function HomeScreen() {
     (state: AppState) => state.favourites.favouriteIds || []
   );
 
-  // 1. Recently Played Songs (User History)
+  // 1. Haal me sune gaane (history)
   const {
     data: recentlyPlayed = [],
     isLoading: isRecentLoading,
@@ -62,7 +64,7 @@ export default function HomeScreen() {
     staleTime: 2 * 60 * 1000,
   });
 
-  // 2. Personalized Recommendations (Made For You via Recombee)
+  // 2. Personal recommendations (Recombee se 'Made For You')
   const {
     data: recommendations = [],
     isLoading: isRecsLoading,
@@ -73,7 +75,7 @@ export default function HomeScreen() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 3. Trending Songs (Trending Now)
+  // 3. Trending gaane
   const {
     data: trendingSongs = [],
     isLoading: isTrendingLoading,
@@ -84,7 +86,7 @@ export default function HomeScreen() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 4. Featured Songs (Lightweight fallback pool)
+  // 4. Featured gaane (halka fallback)
   const {
     data: featuredSongs = [],
     isLoading: isFeaturedLoading,
@@ -95,7 +97,7 @@ export default function HomeScreen() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 5. Top Artists Catalog
+  // 5. Top artists
   const {
     data: artistsData,
     isLoading: isArtistsLoading,
@@ -106,7 +108,7 @@ export default function HomeScreen() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Pull-to-refresh
+  // Neeche kheench ke refresh
   const onRefresh = async () => {
     hapticFeedback.light();
     setRefreshing(true);
@@ -121,6 +123,7 @@ export default function HomeScreen() {
     setRefreshing(false);
   };
 
+  /** Gaana bajao - context list di ho to wo queue ban jaati hai. */
   const playSong = (song: Song, context?: Song[]) => {
     hapticFeedback.medium();
     configureAudioPriority().catch(() => {});
@@ -142,12 +145,12 @@ export default function HomeScreen() {
 
   const userName = profile?.userName || profile?.email?.split("@")[0] || "there";
 
-  // Spotify-style 6-Pack Quick Access Grid (Liked Songs + Top 5 Recent/Personalized)
+  // 6 tiles wala quick grid (Liked Songs + 5 recent / personal)
   const quickAccessItems = useMemo(() => {
     const items: Song[] = [];
     const seen = new Set<string>();
 
-    // 1. Fill from recently played
+    // 1. Pehle haal me sune se bharo
     for (const song of recentlyPlayed) {
       if (!song || !song.id || seen.has(song.id)) continue;
       seen.add(song.id);
@@ -155,7 +158,7 @@ export default function HomeScreen() {
       if (items.length >= 5) break;
     }
 
-    // 2. Supplement from personalized recommendations
+    // 2. Kam pade to recommendations se
     if (items.length < 5) {
       for (const song of recommendations) {
         if (!song || !song.id || seen.has(song.id)) continue;
@@ -165,7 +168,7 @@ export default function HomeScreen() {
       }
     }
 
-    // 3. Supplement from trending / featured pool if brand new user
+    // 3. Bilkul naya user ho to trending / featured se
     if (items.length < 5) {
       const fallback = trendingSongs.length > 0 ? trendingSongs : featuredSongs;
       for (const song of fallback) {
@@ -179,7 +182,7 @@ export default function HomeScreen() {
     return items;
   }, [recentlyPlayed, recommendations, trendingSongs, featuredSongs]);
 
-  // Jump Back In pool: user history or graceful fallback
+  // Jump Back In: history, na ho to fallback
   const hasRecentHistory = Boolean(recentlyPlayed && recentlyPlayed.length > 0);
   const jumpBackInSongs = useMemo(() => {
     if (hasRecentHistory) {
@@ -194,7 +197,7 @@ export default function HomeScreen() {
     ? "Your recent listening"
     : "Handpicked tracks to start your journey";
 
-  // Made For You: personalized algorithmic tracks or distinct fallback
+  // Made For You: personal gaane, na ho to alag fallback
   const hasRecommendations = Boolean(recommendations && recommendations.length > 0);
   const madeForYouSongs = useMemo(() => {
     if (hasRecommendations) {
@@ -209,7 +212,7 @@ export default function HomeScreen() {
     return [];
   }, [hasRecommendations, recommendations, hasRecentHistory, featuredSongs, trendingSongs]);
 
-  // Trending Now Shelf: deduplicated from fallback shelves
+  // Trending shelf: baaki shelves se duplicate hata ke
   const trendingShelfSongs = useMemo(() => {
     if (hasRecommendations || hasRecentHistory) {
       return trendingSongs.slice(0, 12);
@@ -268,9 +271,9 @@ export default function HomeScreen() {
           <HomeSkeleton />
         ) : (
           <>
-            {/* Spotify-style 6-Pack Quick Access Grid */}
+            {/* 6 tiles wala quick grid */}
             <View style={styles.quickAccessGrid}>
-              {/* Tile 1: Liked Songs with Spotify purple gradient heart */}
+              {/* Tile 1: Liked Songs (purple gradient dil) */}
               <QuickPickCard
                 width={CARD_WIDTH}
                 isLikedSongs={true}
@@ -281,7 +284,7 @@ export default function HomeScreen() {
                 }}
               />
 
-              {/* Tiles 2-6: Personalized Quick Picks */}
+              {/* Tiles 2-6: personal quick picks */}
               {quickAccessItems.map((song, index) => {
                 const active = currentSong?.id === song.id;
                 return (
@@ -297,13 +300,13 @@ export default function HomeScreen() {
               })}
             </View>
 
-            {/* Mood radio: one tap starts a queue matching the mood's sound */}
+            {/* Mood radio: ek tap se mood jaise gaano ki queue */}
             <View style={styles.section}>
               <SectionHeader title="Pick a mood" subtitle="Radio tuned to how it sounds" />
               <MoodChips />
             </View>
 
-            {/* 1. Jump Back In Shelf (User Listening History or Featured Fallback) */}
+            {/* 1. Jump Back In shelf (history ya featured) */}
             {jumpBackInSongs.length > 0 ? (
               <View style={styles.section}>
                 <SectionHeader
@@ -333,7 +336,7 @@ export default function HomeScreen() {
               </View>
             ) : null}
 
-            {/* 2. Made For You Shelf (Algorithmic Recommendations) */}
+            {/* 2. Made For You shelf (recommendations) */}
             {madeForYouSongs.length > 0 ? (
               <View style={styles.section}>
                 <SectionHeader
@@ -363,7 +366,7 @@ export default function HomeScreen() {
               </View>
             ) : null}
 
-            {/* 3. Artists You Love (Top Artists) */}
+            {/* 3. Artists You Love (top artists) */}
             {topArtists.length > 0 ? (
               <View style={styles.section}>
                 <SectionHeader
@@ -394,7 +397,7 @@ export default function HomeScreen() {
               </View>
             ) : null}
 
-            {/* 4. Trending Now Shelf */}
+            {/* 4. Trending shelf */}
             {trendingShelfSongs.length > 0 ? (
               <View style={styles.section}>
                 <SectionHeader

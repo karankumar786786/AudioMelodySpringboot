@@ -1,3 +1,4 @@
+/** User ki playlist screen: gaane, hatao, delete, share, privacy. */
 import { useState, useMemo } from "react";
 import {
   View,
@@ -27,6 +28,7 @@ import { PlaylistTrackItem, UserPlaylistThumbnail, PlaylistAccessModal } from "@
 import { userPlaylistDetailStyles as styles } from "@/styles";
 
 
+/** Screen component. */
 export default function UserPlaylistDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -94,6 +96,7 @@ export default function UserPlaylistDetailScreen() {
     songsData?.pages[0]?.paginationMetaData?.totalCount ??
     songs.length;
 
+  /** Gaana bajao. */
   const handleSongPress = (song: Song) => {
     dispatch(playWithSimilarSongs(song, songs));
     router.push({
@@ -102,6 +105,7 @@ export default function UserPlaylistDetailScreen() {
     });
   };
 
+  /** Saare bajao. */
   const handlePlayAll = () => {
     if (songs.length > 0) {
       dispatch(playAll(songs));
@@ -112,10 +116,11 @@ export default function UserPlaylistDetailScreen() {
     }
   };
 
+  /** Gaana hatao: cache turant update; fail ho to cache dobara server se laao (wapas sahi haalat). */
   const handleRemoveTrack = async (songId: string) => {
     if (!id) return;
 
-    // Optimistic UI update
+    // Optimistic (turant) UI update
     queryClient.setQueryData<any>(
       ["user-playlist-songs", id],
       (oldData: any) => {
@@ -141,6 +146,7 @@ export default function UserPlaylistDetailScreen() {
     }
   };
 
+  /** Playlist delete (confirm ke baad). */
   const handleDeletePlaylist = () => {
     if (!id) return;
     Alert.alert(
@@ -166,6 +172,7 @@ export default function UserPlaylistDetailScreen() {
     );
   };
 
+  /** Share. */
   const handleShare = async () => {
     if (!playlist) return;
     try {
@@ -173,10 +180,11 @@ export default function UserPlaylistDetailScreen() {
         message: `Listen to "${playlist.name}" on Melody!`,
       });
     } catch {
-      // Ignore share cancellation
+      // Share cancel hua to ignore
     }
   };
 
+  /** Dobara lao. */
   const handleRefresh = () => {
     refetchPlaylist();
     refetchSongs();
@@ -227,6 +235,7 @@ export default function UserPlaylistDetailScreen() {
     </View>
   );
 
+  /** List ka header. */
   const renderHeader = () => (
     <View style={styles.header}>
       <View style={styles.coverWrap}>
@@ -240,7 +249,7 @@ export default function UserPlaylistDetailScreen() {
 
       <View style={styles.titleRow}>
         <View style={styles.titleText}>
-          {/* Access / Privacy Pill and Category */}
+          {/* Access / privacy pill */}
           <View style={localStyles.badgeRow}>
             <Text style={localStyles.categoryLabel}>
               {isOwner ? "YOUR PLAYLIST" : "COMMUNITY PLAYLIST"}
@@ -409,7 +418,7 @@ export default function UserPlaylistDetailScreen() {
         showsVerticalScrollIndicator={false}
       />
 
-      {/* Playlist Access & Sharing Modal */}
+      {/* Playlist access aur share modal */}
       <PlaylistAccessModal
         visible={isAccessModalOpen}
         onClose={() => setIsAccessModalOpen(false)}

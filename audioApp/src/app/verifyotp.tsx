@@ -1,3 +1,4 @@
+/** OTP verify screen. */
 import React, { useState } from "react";
 import {
   View,
@@ -23,11 +24,12 @@ import { verifyOtpStyles as styles } from "@/styles";
 
 
 
+/** OTP screen component. */
 export default function VerifyOtpScreen() {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
   const [otp, setOtp] = useState<string>("");
-  const [isFocused, setIsFocused] = useState(true); // the input autofocuses
+  const [isFocused, setIsFocused] = useState(true); // input khud focus ho jaata hai
 
   const deviceId = useSelector((state: AppState) => state.device.deviceId);
   const tempToken = useSelector((state: AppState) => state.tempToken.tempToken);
@@ -53,7 +55,7 @@ export default function VerifyOtpScreen() {
     mutationFn: authService.verifyOtp,
     onSuccess: (response: VerifyOtpResponse) => {
       dispatch(saveAuthToken(response));
-      // P6: Route new users to genre onboarding; existing users go straight home
+      // Naye user genre onboarding pe; purane user seedha home
       if (response.isNewUser) {
         router.replace("/(authenticated)/onboarding" as any);
       } else {
@@ -69,6 +71,7 @@ export default function VerifyOtpScreen() {
     },
   });
 
+  /** OTP dobara bhejo. */
   function handleResendOtp() {
     if (!tempToken) {
       Alert.alert("Session Expired", "Please log in again.");
@@ -78,6 +81,7 @@ export default function VerifyOtpScreen() {
     resendOtpMutation.mutate({ tempToken });
   }
 
+  /** OTP check: sahi ho to tokens save, naya user ho to onboarding warna home. */
   function handleVerifyOtp() {
     const trimmedOtp = otp.trim();
     if (trimmedOtp.length !== 6) {
@@ -105,7 +109,7 @@ export default function VerifyOtpScreen() {
         >
           {/* Header */}
           <View style={styles.header}>
-            {/* Inverted mark: white circle, black glyph */}
+            {/* Ulta rang: safed gola, kaala icon */}
             <View style={styles.iconCircle}>
               <Ionicons name="key" size={30} color="#000000" />
             </View>
@@ -160,7 +164,7 @@ export default function VerifyOtpScreen() {
               )}
             </TouchableOpacity>
 
-            {/* Secondary pill: same anatomy as an unselected filter pill */}
+            {/* Doosra (secondary) button: bina chune filter pill jaisa */}
             <TouchableOpacity
               style={styles.resendButton}
               onPress={handleResendOtp}

@@ -1,16 +1,17 @@
 /**
- * Rewrites incoming links before expo-router resolves them.
+ * Aane wale links ko expo-router se pehle badal deta hai.
  *
- * Supported song links (all open the song screen):
+ * Ye song links chalte hain (sab song screen kholte hain):
  *   audioapp://song/<id>
- *   https://<web player>/song/<id>?t=...&a=...&c=...   (share links; query is preview-only)
- *   https://<web player>/songs/<id>                    (older web share links)
- *   https://<web player>/home?song=<id>                (web player share modal)
+ *   https://<web player>/song/<id>?t=...&a=...&c=...   (share links; query sirf preview ke liye)
+ *   https://<web player>/songs/<id>                    (purane web share links)
+ *   https://<web player>/home?song=<id>                (web player ka share modal)
  *
- * Parsed by hand rather than with `URL`, whose React Native implementation is partial.
+ * Haath se parse karte hain, `URL` se nahi - React Native me `URL` adhoora hai.
  */
 const SONG_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
+/** Song id ko "/song/<id>" route banao; id galat ho to null. */
 function songRoute(rawId: string | undefined): string | null {
   if (!rawId) return null;
   let id = rawId;
@@ -20,9 +21,10 @@ function songRoute(rawId: string | undefined): string | null {
   return SONG_ID.test(id) ? `/song/${id}` : null;
 }
 
+/** Expo router ka hook: aaya path song link ho to song screen ka route, warna waisa hi. */
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
   try {
-    // Strip the scheme + host: "https://host/a/b?x" -> "/a/b?x", "audioapp://song/1" -> "song/1".
+    // Scheme + host hatao: "https://host/a/b?x" -> "/a/b?x", "audioapp://song/1" -> "song/1".
     let rest = path.replace(/^[a-z][a-z0-9+.-]*:\/\//i, (scheme) =>
       /^https?:\/\//i.test(scheme) ? "" : "/",
     );
@@ -42,7 +44,7 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
       if (route) return route;
     }
   } catch {
-    // Fall through to expo-router's default handling.
+    // Baaki expo-router ke normal tareeke se.
   }
   return path;
 }

@@ -1,3 +1,4 @@
+/** OTP screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
 
 const SIDE = 18;
@@ -62,7 +63,7 @@ export const verifyOtpStyles = StyleSheet.create({
     letterSpacing: 8,
     fontVariant: ["tabular-nums"],
   },
-  // Solid white pill, no glow
+  // Safed pill button, chamak nahi
   primaryButton: {
     backgroundColor: "#FFFFFF",
     height: 54,

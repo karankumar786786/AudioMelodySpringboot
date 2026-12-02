@@ -1,3 +1,4 @@
+/** Short upload screen. */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -25,7 +26,7 @@ import { Song } from "@/types";
 
 const GUIDELINES_KEY = "shorts_guidelines_accepted_v1";
 
-/** Post a short: pick or record a vertical video, add a caption and an optional song, upload. */
+/** Short post karo: khada video chuno ya record karo, caption aur (chahe to) gaana jodo, upload. */
 export default function ShortUploadScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -45,7 +46,7 @@ export default function ShortUploadScreen() {
     p.play();
   });
 
-  // One-time content guidelines before the first post.
+  // Pehli post se pehle ek baar content ke niyam.
   useEffect(() => {
     AsyncStorage.getItem(GUIDELINES_KEY).then((v) => {
       if (v) return;
@@ -60,7 +61,7 @@ export default function ShortUploadScreen() {
     });
   }, [router]);
 
-  // Song search (debounced).
+  // Gaana search (debounce ke saath - har akshar pe request nahi).
   useEffect(() => {
     const q = songQuery.trim();
     if (q.length < 2) {

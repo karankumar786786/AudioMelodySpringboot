@@ -1,3 +1,4 @@
+/** Gaane ke artwork se main rang nikalna (background ke liye). */
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
@@ -268,6 +269,7 @@ export function useDominantColor(
   fallbackKey?: string,
 ): DominantColorTheme {
   const cacheKey = fallbackKey || imageUrl || "default";
+  /** Abhi ke liye turant rang (cache se, warna text-hash wala). */
   const getImmediateColor = () =>
     dominantColorCache.get(cacheKey) || stringToSolidDarkColor(fallbackKey || "default");
 

@@ -1,3 +1,4 @@
+/** Search screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
 
 export const searchStyles = StyleSheet.create({

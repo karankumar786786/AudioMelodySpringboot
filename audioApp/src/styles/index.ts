@@ -1,3 +1,4 @@
+/** Saare screen styles ke exports. */
 export * from "./favourites";
 export * from "./home";
 export * from "./profile";

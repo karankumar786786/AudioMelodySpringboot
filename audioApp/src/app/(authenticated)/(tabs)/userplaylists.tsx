@@ -1,3 +1,4 @@
+/** Library: user ki playlists (filter ke saath) + nayi playlist banana. */
 import React, { useState, useMemo } from "react";
 import {
   View,
@@ -36,6 +37,7 @@ import { hapticFeedback } from "@/utils/haptics";
 import { colors, radii, spacing, typography, shadows } from "@/theme";
 import { userPlaylistStyles as styles } from "@/styles";
 
+/** Privacy filter ke options. */
 type PrivacyFilter = "All" | "Private" | "Link" | "Public";
 
 const PRIVACY_FILTERS: {
@@ -49,6 +51,7 @@ const PRIVACY_FILTERS: {
   { key: "Public", label: "Public", icon: "globe-outline" },
 ];
 
+/** Library screen component. */
 export default function UserPlaylistsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -97,10 +100,12 @@ export default function UserPlaylistsScreen() {
     return playlists;
   }, [playlists, selectedFilter]);
 
+  /** Nayi playlist sheet band. */
   const closeModal = () => {
     setIsCreateModalOpen(false);
   };
 
+  /** Nayi playlist banao (naam zaroori). */
   const handleCreatePlaylist = async () => {
     if (!newPlaylistName.trim() || isSubmitting) return;
 
@@ -131,9 +136,10 @@ export default function UserPlaylistsScreen() {
     }
   };
 
+  /** List ka header (title, filters, Liked Songs card). */
   const renderHeader = () => (
     <View style={localStyles.headerWrapper}>
-      {/* Top Title & Add Button */}
+      {/* Upar title aur add button */}
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text style={styles.title}>Your Library</Text>
@@ -157,7 +163,7 @@ export default function UserPlaylistsScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Filter Chips Bar (Private, Link, Public, All) */}
+      {/* Filter chips (Private, Link, Public, All) */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -199,7 +205,7 @@ export default function UserPlaylistsScreen() {
         })}
       </ScrollView>
 
-      {/* Pinned Liked Songs Card */}
+      {/* Upar chipka Liked Songs card */}
       {(selectedFilter === "All" || selectedFilter === "Private") && (
         <TouchableOpacity
           style={localStyles.likedSongsCard}
@@ -363,7 +369,7 @@ export default function UserPlaylistsScreen() {
         />
       )}
 
-      {/* New playlist sheet */}
+      {/* Nayi playlist ki sheet */}
       <Modal
         visible={isCreateModalOpen}
         transparent

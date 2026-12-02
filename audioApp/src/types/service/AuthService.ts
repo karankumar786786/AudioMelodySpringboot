@@ -1,3 +1,4 @@
+/** AuthService ka interface (kaunse functions hone chahiye). */
 import { LoginRequest, LoginResponse } from "../api/LoginApi";
 import {
   RefreshTokenRequest,
@@ -7,6 +8,7 @@ import { RegisterRequest, RegisterResponse } from "../api/RegisterApi";
 import { ResendOtpRequest, ResendOtpResponse } from "../api/ResendOtpApi";
 import { VerifyOtpRequest, VerifyOtpResponse } from "../api/VerifyOtpApi";
 
+/** AuthService ka data shape. */
 export interface AuthService {
   register(request: RegisterRequest): Promise<RegisterResponse>;
   login(request: LoginRequest): Promise<LoginResponse>;

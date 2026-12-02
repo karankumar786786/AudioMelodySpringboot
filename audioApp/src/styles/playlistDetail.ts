@@ -1,3 +1,4 @@
+/** Admin playlist screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
 
 

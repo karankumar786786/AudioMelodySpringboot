@@ -1,3 +1,4 @@
+/** Home screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
 import { colors, radius, spacing } from "@/theme";
 

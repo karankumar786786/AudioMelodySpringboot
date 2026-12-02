@@ -1,9 +1,10 @@
+/** Song (player) screen ke StyleSheet styles. */
 import { Dimensions, StyleSheet } from "react-native";
 
 const SIDE = 18;
 
-// Cards float over the blurred artwork / canvas, so they use translucent black
-// with the same hairline weight as the home screen's #262626 borders.
+// Cards blur artwork / canvas ke upar tairte hain, isliye aadha-transparent kaala
+// aur home screen ke #262626 borders jaisi patli line.
 const CARD_BG = "rgba(0, 0, 0, 0.5)";
 const CARD_BORDER = "rgba(255, 255, 255, 0.14)";
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
@@ -112,7 +113,7 @@ export const songStyles = StyleSheet.create({
     marginVertical: 4,
   },
   modeSwitcherContainer: { position: "absolute", top: 6, zIndex: 10 },
-  // Same anatomy as the home filter pills: fully rounded, white = selected
+  // Home ke filter pills jaisa: poora gol, safed = chuna hua
   modeSwitcherPill: {
     flexDirection: "row",
     backgroundColor: "rgba(0, 0, 0, 0.6)",
@@ -200,7 +201,7 @@ export const songStyles = StyleSheet.create({
     alignItems: "center",
   },
 
-  // Progress (flat white, no glow)
+  // Progress (seedha safed, chamak nahi)
   progressContainer: { paddingHorizontal: SIDE, marginBottom: 10 },
   progressBarTouchArea: { paddingVertical: 8 },
   progressBarBackground: {
@@ -294,7 +295,7 @@ export const songStyles = StyleSheet.create({
     fontWeight: "900",
     lineHeight: 10,
   },
-  // The inverted hero: solid white, black glyph, subtle elevation
+  // Ulta hero button: safed, kaala icon, halki parchhai
   mainPlayButton: {
     width: 72,
     height: 72,
@@ -379,7 +380,7 @@ export const songStyles = StyleSheet.create({
     paddingLeft: 16,
   },
 
-  // About the track
+  // Gaane ke baare me
   aboutSection: { paddingHorizontal: SIDE, paddingTop: 10, paddingBottom: 8 },
   aboutCard: {
     backgroundColor: CARD_BG,
@@ -475,7 +476,7 @@ export const songStyles = StyleSheet.create({
     textDecorationLine: "underline",
   },
 
-  // About the artist
+  // Artist ke baare me
   artistSection: { paddingHorizontal: SIDE, paddingTop: 8, paddingBottom: 48 },
   artistCard: {
     backgroundColor: CARD_BG,
@@ -559,7 +560,7 @@ export const songStyles = StyleSheet.create({
     fontWeight: "400",
   },
 
-  // Full artist photo modal
+  // Artist ki poori photo ka modal
   fullImageModalRoot: { flex: 1, backgroundColor: "#000000" },
   fullImageModalHeader: {
     flexDirection: "row",
