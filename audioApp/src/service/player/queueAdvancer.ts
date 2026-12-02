@@ -1,3 +1,4 @@
+/** Queue ke hisaab se aage badhna (agla gaana, auto-play, preload). */
 import { PlayerSong, RepeatMode, Song } from "@/types";
 import { store } from "@/store/hook";
 import { selectCurrentSongFromQueue } from "@/store/queueSlice";
@@ -5,12 +6,13 @@ import { PlayerStore } from "@/storage/PlayerStore";
 import { AudioPlayerPool } from "../audioPlayerPool";
 import { isEndOfTrackSleep } from "./sleepTimer";
 
-/** How long a natural track end blocks a second advance. */
+/** Gaana khatam hone ke baad itni der tak doosra 'aage badho' ignore (do baar skip na ho). */
 const ADVANCE_GUARD_MS = 1200;
 
+/** Gaana khatam hone par kya karna. */
 export type TrackEndAction = "pause-for-sleep" | "repeat-one" | "advance";
 
-/** Pure: what to do when the current track finishes naturally. */
+/** Pure: gaana khatam hone par kya karna - sleep ke liye ruko, wahi dobara (repeat-one), ya agla. */
 export function decideTrackEndAction(params: {
   sleepTimer: number | null;
   repeatMode: RepeatMode;
@@ -22,9 +24,9 @@ export function decideTrackEndAction(params: {
 }
 
 /**
- * Follows the Redux queue: persists it, auto-plays when the current index or song
- * changes from outside the service, and keeps the pool's standby slots primed with
- * the next two tracks.
+ * Redux queue ko follow karta hai: use save karta hai, bahar se (service ke alawa) index ya gaana
+ * badle to apne aap bajata hai, aur pool ke standby slots me agle do gaane
+ * taiyar rakhta hai.
  */
 export class QueueAdvancer {
   private unsubscribe: (() => void) | null = null;
@@ -36,6 +38,7 @@ export class QueueAdvancer {
 
   constructor(private pool: AudioPlayerPool) {}
 
+  /** Abhi aage badh rahe hain? */
   public get isAdvancing(): boolean {
     return this.advancing;
   }
@@ -44,7 +47,7 @@ export class QueueAdvancer {
     this.advancing = value;
   }
 
-  /** Marks an advance in progress for a short window, so a second end event is ignored. */
+  /** Thodi der ke liye 'aage badh rahe hain' mark karo, taaki doosra khatam event ignore ho. */
   public beginAdvance(): void {
     this.advancing = true;
     setTimeout(() => {
@@ -52,25 +55,30 @@ export class QueueAdvancer {
     }, ADVANCE_GUARD_MS);
   }
 
+  /** Agli baar queue badle to apne aap mat bajao. */
   public suppressAutoPlayOnce(): void {
     this.isAutoPlaySuppressed = true;
   }
 
+  /** Aakhri bajaya gaana aur index yaad rakho (taaki wahi dobara auto-play na ho). */
   public setLastPlayed(songId: string, index: number): void {
     this.lastPlayedSongId = songId;
     this.lastPlayedIndex = index;
   }
 
+  /** Sirf aakhri gaane ka id set karo. */
   public setLastPlayedSongId(songId: string | null): void {
     this.lastPlayedSongId = songId;
   }
 
+  /** Sab bhool jao (logout / stop). */
   public reset(): void {
     this.lastPlayedSongId = null;
     this.lastPlayedIndex = -1;
     this.advancing = false;
   }
 
+  /** Redux store sunna shuru: queue badle to save karo; index / gaana badla ho to onPlay (suppress na ho to). Ek hi baar subscribe hota hai. */
   public subscribe(onPlay: (song: Song | PlayerSong) => Promise<void>): void {
     if (this.unsubscribe) return;
 
@@ -116,7 +124,7 @@ export class QueueAdvancer {
   }
 
   /**
-   * Synchronizes the upcoming 2 songs in the Redux queue into Standby 1 & 2.
+   * Redux queue ke agle 2 gaane Standby 1 aur 2 me load karo.
    */
   public syncUpcomingPreload(): void {
     const state = store.getState();

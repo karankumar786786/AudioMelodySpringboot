@@ -1,17 +1,19 @@
+/** Lock screen (Now Playing) ko player ke saath sync rakhne wala controller. */
 import { AppState, Platform } from "react-native";
 import { AudioPlayer } from "expo-audio";
 import { Song, PlayerSong } from "@/types";
 import { configureAudioPriority } from "@/utils";
 import { activateLockScreenFor } from "./lockScreenMetadata";
 
+/** Controller ko service se kya chahiye (active player, abhi ka gaana). */
 interface LockScreenDeps {
   getActivePlayer: () => AudioPlayer | null;
   getCurrentSong: () => PlayerSong | null;
 }
 
 /**
- * Keeps the lock screen / Now Playing widget in sync with the active player:
- * re-asserts it on app-state transitions and whenever the playing state flips.
+ * Lock screen / Now Playing widget ko active player ke saath milaye rakho:
+ * app background / foreground hone par aur play / pause badalne par dobara set karo.
  */
 export class LockScreenController {
   private hasSyncedActive = false;
@@ -21,12 +23,13 @@ export class LockScreenController {
 
   constructor(private deps: LockScreenDeps) {}
 
-  /** Forget what was reported, so the next playing status re-registers Now Playing. */
+  /** Jo report hua tha bhool jao, taaki agla playing status Now Playing dobara register kare. */
   public resetSync(lastReported: boolean | null = null): void {
     this.hasSyncedActive = false;
     this.lastReportedPlayingState = lastReported;
   }
 
+  /** Lock screen pe gaane ki info lagao (song na diya ho to abhi wala). */
   public update(song?: PlayerSong | Song | null, force = true): void {
     const targetSong = song || this.deps.getCurrentSong();
     const player = this.deps.getActivePlayer();
@@ -34,13 +37,14 @@ export class LockScreenController {
     activateLockScreenFor(player, targetSong, force);
   }
 
+  /** Abhi wale gaane ke liye lock screen dobara set. */
   public refresh(force = true): void {
     const song = this.deps.getCurrentSong();
     if (!this.deps.getActivePlayer() || !song) return;
     this.update(song, force);
   }
 
-  /** Refreshes again 100ms and 300ms later, after native players settle at rate 1.0. */
+  /** 100ms aur 300ms baad phir refresh - native players rate 1.0 pe tik jaayein tab. */
   public refreshStaggered(isStillPlaying: () => boolean): void {
     setTimeout(() => {
       if (isStillPlaying()) this.refresh(true);
@@ -51,8 +55,8 @@ export class LockScreenController {
   }
 
   /**
-   * Called on every active-player status update. Confirms Now Playing once audio is
-   * actually emitting with a known duration, and re-syncs when play/pause flips.
+   * Active player ke har status update pe call. Awaaz sach me nikal rahi ho aur duration
+   * pata ho to Now Playing pakka karo; play / pause badle to dobara sync.
    */
   public onStatus(isPlaying: boolean, durationSeconds: number): void {
     if (isPlaying && durationSeconds > 0 && !this.hasSyncedActive) {
@@ -67,6 +71,7 @@ export class LockScreenController {
     }
   }
 
+  /** App ki haalat (active / inactive / background) badle to lock screen sambhalo. */
   public subscribeToAppState(): void {
     if (this.appStateSubscription) return;
     this.appStateSubscription = AppState.addEventListener("change", (nextState) => {
@@ -74,8 +79,8 @@ export class LockScreenController {
       this.clearResumeTimer();
       if (!this.deps.getActivePlayer() || !this.deps.getCurrentSong()) return;
       if (nextState === "active") {
-        // Back in foreground: iOS may have dropped Now Playing / remote commands.
-        // Re-assert both after a short delay so iOS finishes unlock transitions.
+        // Wapas foreground: iOS ne Now Playing / remote commands chhod diye ho sakte hain.
+        // Thoda ruk ke dono dobara set karo, taaki iOS unlock animation poora kar le.
         this.resumeTimer = setTimeout(() => {
           this.resumeTimer = null;
           configureAudioPriority(true)
@@ -84,30 +89,31 @@ export class LockScreenController {
         }, 300);
       } else if (nextState === "inactive") {
         if (Platform.OS === "ios") {
-          // iOS: "inactive" fires BEFORE "background" during lock.
-          // Re-assert audio session and ensure lock screen controls are active.
+          // iOS: lock karte waqt "inactive" "background" se PEHLE aata hai.
+          // Audio session dobara set karo aur lock screen controls chalu rakho.
           configureAudioPriority(true).catch(() => {});
           this.refresh(true);
         }
       } else {
-        // "background":
+        // "background" me:
         if (Platform.OS === "ios") {
           this.refresh(true);
-          // One single safety retry after transition stabilizes
+          // Transition tikne ke baad ek baar aur (safety)
           setTimeout(() => {
             if (AppState.currentState !== "active") {
               this.refresh(true);
             }
           }, 350);
         } else {
-          // Android: AudioControlsService remains running in the foreground.
-          // Safe in-place metadata sync without tearing down the MediaSession / notification.
+          // Android: AudioControlsService foreground me chalta rehta hai.
+          // MediaSession / notification tode bina sirf metadata update - safe.
           this.refresh(false);
         }
       }
     });
   }
 
+  /** Baaki refresh timers band. */
   public clearResumeTimer(): void {
     if (this.resumeTimer) {
       clearTimeout(this.resumeTimer);

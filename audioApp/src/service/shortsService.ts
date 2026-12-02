@@ -1,21 +1,25 @@
+/** Shorts ki API + upload (XHR) + view tracking. */
 import { api } from "./baseApi";
 import { S3_BASE_URL } from "@/utils/playerUtils";
 
 /**
- * Shorts: standalone vertical videos with their own audio, posted by One Melody or by
- * listeners, optionally linked to a catalog song. Backed by /api/shorts on the core API.
+ * Shorts: khade (vertical) chhote videos, apne audio ke saath - One Melody ya users post karte hain,
+ * chahe to kisi catalog song se jude. Core API ke /api/shorts pe chalte hain.
  */
 
+/** Short ki haalat, feed ki sort, aur report ki wajah. */
 export type ShortStatus = "UPLOADING" | "PROCESSING" | "READY" | "FAILED" | "HIDDEN" | "DELETED";
 export type ShortSort = "foryou" | "latest" | "popular";
 export type ReportReason = "SPAM" | "NUDITY" | "VIOLENCE" | "HATE" | "COPYRIGHT" | "OTHER";
 
+/** Short kisne post kiya. */
 export interface ShortOwner {
   type: "ADMIN" | "LISTENER";
   userId: string | null;
   userName: string | null;
 }
 
+/** Short se juda song (ho to). */
 export interface ShortSong {
   id: string;
   title: string;
@@ -25,6 +29,7 @@ export interface ShortSong {
   duration: number | null;
 }
 
+/** Ek short (video keys, caption, likes, views, status...). */
 export interface Short {
   id: string;
   caption: string | null;
@@ -45,11 +50,13 @@ export interface Short {
   createdAt: string | null;
 }
 
+/** Feed ka ek page + agla cursor. */
 export interface ShortsPage {
   items: Short[];
   nextCursor: string | null;
 }
 
+/** Upload shuru karne pe mila: shortId aur upload URL. */
 export interface UploadTicket {
   shortId: string;
   uploadUrl: string;
@@ -58,7 +65,7 @@ export interface UploadTicket {
   expiresInSeconds: number;
 }
 
-/** Shorts are served from the production bucket, like songs. */
+/** Shorts production bucket se aate hain (songs jaise). Key khaali = "". */
 export function shortMediaUrl(key: string | null | undefined): string {
   if (!key) return "";
   if (/^https?:\/\//.test(key)) return key;
@@ -66,6 +73,7 @@ export function shortMediaUrl(key: string | null | undefined): string {
 }
 
 export const shortsService = {
+  /** Feed (foryou / latest / popular), cursor se agla page. */
   async feed(params: { sort?: ShortSort; cursor?: string | null; size?: number } = {}): Promise<ShortsPage> {
     const { data } = await api.get<ShortsPage>("/shorts/feed", {
       params: { sort: params.sort ?? "foryou", cursor: params.cursor || undefined, size: params.size ?? 8 },
@@ -73,6 +81,7 @@ export const shortsService = {
     return data;
   },
 
+  /** Ek song ke shorts. */
   async bySong(songId: string, cursor?: string | null): Promise<ShortsPage> {
     const { data } = await api.get<ShortsPage>(`/shorts/song/${encodeURIComponent(songId)}`, {
       params: { cursor: cursor || undefined, size: 12 },
@@ -80,49 +89,59 @@ export const shortsService = {
     return data;
   },
 
+  /** Mere post kiye shorts. */
   async mine(cursor?: string | null): Promise<ShortsPage> {
     const { data } = await api.get<ShortsPage>("/shorts/mine", { params: { cursor: cursor || undefined, size: 24 } });
     return data;
   },
 
+  /** Mere like kiye shorts. */
   async liked(cursor?: string | null): Promise<ShortsPage> {
     const { data } = await api.get<ShortsPage>("/shorts/liked", { params: { cursor: cursor || undefined, size: 24 } });
     return data;
   },
 
+  /** Ek short. */
   async get(id: string): Promise<Short> {
     const { data } = await api.get<Short>(`/shorts/${encodeURIComponent(id)}`);
     return data;
   },
 
+  /** Short like karo; nayi like haalat + ginti. */
   async like(id: string): Promise<{ liked: boolean; likesCount: number }> {
     const { data } = await api.post(`/shorts/${encodeURIComponent(id)}/like`);
     return data;
   },
 
+  /** Like hatao; nayi haalat + ginti. */
   async unlike(id: string): Promise<{ liked: boolean; likesCount: number }> {
     const { data } = await api.delete(`/shorts/${encodeURIComponent(id)}/like`);
     return data;
   },
 
+  /** Short report karo (wajah + note). */
   async report(id: string, reason: ReportReason, note?: string): Promise<void> {
     await api.post(`/shorts/${encodeURIComponent(id)}/report`, { reason, note });
   },
 
+  /** Apna short delete karo. */
   async remove(id: string): Promise<void> {
     await api.delete(`/shorts/${encodeURIComponent(id)}`);
   },
 
+  /** Upload shuru: server shortId + presigned URL deta hai. */
   async startUpload(body: { contentType: string; sizeBytes: number; caption?: string; songId?: string | null }): Promise<UploadTicket> {
     const { data } = await api.post<UploadTicket>("/shorts/uploads", body);
     return data;
   },
 
+  /** File upload ho gayi - server processing shuru karta hai. */
   async completeUpload(id: string): Promise<Short> {
     const { data } = await api.post<Short>(`/shorts/${encodeURIComponent(id)}/complete`);
     return data;
   },
 
+  /** Views ka batch bhejo. */
   async recordViews(views: { shortId: string; watchedMs: number }[]): Promise<void> {
     if (views.length === 0) return;
     await api.post("/shorts/views", { views });
@@ -130,8 +149,8 @@ export const shortsService = {
 };
 
 /**
- * PUTs a local file to a pre-signed URL. XMLHttpRequest reports upload progress, which
- * fetch doesn't, and React Native's XHR can send a local file URI directly.
+ * Local file ko presigned URL pe PUT karo. XMLHttpRequest isliye kyunki wo upload progress batata hai
+ * (fetch nahi batata), aur React Native ka XHR local file URI seedha bhej sakta hai.
  */
 export function putFile(
   url: string,
@@ -149,25 +168,26 @@ export function putFile(
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
     xhr.onerror = () => reject(new Error("Upload failed: check your connection"));
     xhr.onabort = () => reject(new Error("Upload cancelled"));
-    // React Native accepts { uri, type, name } as an XHR body for local files.
+    // React Native local file ke liye XHR body me { uri, type, name } le leta hai.
     xhr.send(file as unknown as Blob);
   });
   return { promise, cancel: () => xhr.abort() };
 }
 
-/** Collects views and sends them in batches, so scrolling the feed isn't one request per short. */
+/** Views jama karke batch me bhejo - feed scroll karte waqt har short pe ek request na jaaye. */
 export function createViewTracker(
   send: (views: { shortId: string; watchedMs: number }[]) => Promise<void> = shortsService.recordViews,
   maxBatch = 50,
 ) {
   let pending: { shortId: string; watchedMs: number }[] = [];
   return {
-    /** Call when a short stops being the active one. Views under a second aren't sent. */
+    /** Jab short samne se hate tab call karo. 1 second se kam dekha ho to nahi bhejte. */
     record(shortId: string, watchedMs: number) {
       if (watchedMs < 1000) return;
       pending.push({ shortId, watchedMs: Math.min(Math.round(watchedMs), 600_000) });
       if (pending.length >= maxBatch) void this.flush();
     },
+    /** Jama views bhejo; fail ho to phenk do. */
     async flush() {
       if (pending.length === 0) return;
       const batch = pending.slice(0, maxBatch);
@@ -175,7 +195,7 @@ export function createViewTracker(
       try {
         await send(batch);
       } catch {
-        // Views are best effort; drop the batch rather than retry forever.
+        // Views 'best effort' hain; hamesha retry karne ke bajaye batch phenk do.
       }
     },
     size: () => pending.length,

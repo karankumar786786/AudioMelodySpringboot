@@ -1,10 +1,11 @@
 /**
- * The listener upload flow as a small state machine, kept free of React and native
- * modules so it can be unit tested:
+ * User ka short upload karna, ek chhoti "state machine" ki tarah (har waqt upload kis haalat me hai).
+ * React aur native modules se alag rakha hai taaki unit test ho sake:
  *   idle → checking → uploading(progress) → finalizing → done
- *                 ↘ error (any step), retry from idle
+ *                 ↘ error (kisi bhi step pe), idle se dobara try
  */
 
+/** Upload ki har possible haalat. */
 export type UploadState =
   | { step: "idle" }
   | { step: "checking" }
@@ -13,6 +14,7 @@ export type UploadState =
   | { step: "done"; shortId: string }
   | { step: "error"; message: string };
 
+/** Gallery se chuna video (Expo image picker ka data). */
 export interface PickedVideo {
   uri: string;
   mimeType?: string | null;
@@ -26,7 +28,7 @@ export interface PickedVideo {
 export const MAX_SHORT_MS = 60_000;
 export const MAX_SHORT_BYTES = 100 * 1024 * 1024;
 
-/** Why a picked video can't be posted, or null. Mirrors the server and pipeline checks. */
+/** Chuna hua video post kyun nahi ho sakta (wajah), ya theek ho to null. Server aur pipeline jaise hi checks. */
 export function validatePick(v: PickedVideo): string | null {
   const type = normalizeType(v);
   if (type !== "video/mp4" && type !== "video/quicktime") return "Choose an MP4 or MOV video";
@@ -35,6 +37,7 @@ export function validatePick(v: PickedVideo): string | null {
   return null;
 }
 
+/** Video ka MIME type: picker ne diya ho to wahi, warna file extension se andaza (mp4 / mov). */
 export function normalizeType(v: PickedVideo): string {
   const t = (v.mimeType || "").toLowerCase();
   if (t === "video/mp4" || t === "video/quicktime") return t;
@@ -44,13 +47,14 @@ export function normalizeType(v: PickedVideo): string {
   return t || "video/mp4";
 }
 
+/** Upload ke bahar wale kaam (API calls, file PUT) - test me nakli de sakte hain. */
 export interface UploadDeps {
   startUpload: (body: { contentType: string; sizeBytes: number; caption?: string; songId?: string | null }) => Promise<{ shortId: string; uploadUrl: string }>;
   putFile: (url: string, file: { uri: string; type: string; name: string }, onProgress: (f: number) => void) => Promise<void>;
   completeUpload: (shortId: string) => Promise<unknown>;
 }
 
-/** Runs one upload, reporting each state to `onState`. Resolves with the final state. */
+/** Ek upload chalao, har nayi state `onState` ko batao. Aakhri state (done ya error) lautata hai - error phenkta nahi. */
 export async function runUpload(
   video: PickedVideo,
   input: { caption?: string; songId?: string | null },
@@ -86,6 +90,7 @@ export async function runUpload(
   }
 }
 
+/** Error se user ke liye message: server ka message ho to wahi, warna status / network ke hisaab se. */
 function errorMessage(e: unknown): string {
   const status = (e as { response?: { status?: number; data?: { message?: string } } })?.response;
   if (status?.data?.message) return status.data.message;

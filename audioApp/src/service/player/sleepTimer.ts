@@ -1,18 +1,20 @@
-/** Sleep-timer value that means "pause when the current track ends". */
+/** Sleep timer: kuch minute baad (ya gaana khatam hone par) music rok do. */
+/** Sleep timer ki wo value jiska matlab "abhi wala gaana khatam ho tab ruko". */
 export const SLEEP_AT_END_OF_TRACK = -1;
 
-/** Pure: true when the sleep timer is set to stop at the end of the current track. */
+/** Pure (sirf input se output): sleep timer "gaana khatam hone par" pe set hai to true. */
 export function isEndOfTrackSleep(sleepTimer: number | null | undefined): boolean {
   return sleepTimer === SLEEP_AT_END_OF_TRACK;
 }
 
 /**
- * Timed sleep timer. "End of track" (-1) is not a timeout: it is checked by the
- * track-end logic, so `set(-1)` only clears any running countdown.
+ * Minute wala sleep timer. "Gaana khatam hone par" (-1) timeout nahi hai: use
+ * gaana-khatam wala logic check karta hai, isliye `set(-1)` sirf chal rahi ginti band karta hai.
  */
 export class SleepTimer {
   private timeout: ReturnType<typeof setTimeout> | null = null;
 
+  /** Timer lagao: minutes > 0 = itni der baad callback; baaki (null / -1) = sirf purana timer band. */
   public set(minutes: number | null, onFire: (minutes: number) => void): void {
     this.clear();
     if (typeof minutes === "number" && minutes > 0) {
@@ -23,6 +25,7 @@ export class SleepTimer {
     }
   }
 
+  /** Chal raha timer band. */
   public clear(): void {
     if (this.timeout) {
       clearTimeout(this.timeout);

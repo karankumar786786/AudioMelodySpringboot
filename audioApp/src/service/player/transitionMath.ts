@@ -1,6 +1,6 @@
 /**
- * Pure math and decisions for track transitions (gapless handover and crossfade).
- * Nothing here touches players, the store or timers, so it can be unit tested directly.
+ * Gaane badalne (gapless aur crossfade) ka pure hisaab-kitaab aur faisle.
+ * Yahan players, store ya timers kuch nahi chhoote, isliye seedha unit test ho sakta hai.
  */
 import type { RepeatMode } from "@/types";
 import { isEndOfTrackSleep } from "./sleepTimer";
@@ -10,40 +10,41 @@ export const MAX_CROSSFADE_SECONDS = 12;
 export const DEFAULT_CROSSFADE_SECONDS = 0;
 
 /**
- * Gapless: start the preloaded next track this many seconds before the current one
- * ends. The outgoing player keeps playing to its real end, so nothing is cut off; the
- * lead only has to cover the JS → native start latency.
+ * Gapless: abhi wala gaana khatam hone se itne second pehle agla (pehle se load) gaana shuru karo.
+ * Jaane wala player apne asli aakhir tak bajta hai, isliye kuch katta nahi; ye pehle shuru
+ * karna sirf JS → native start ki der ko dhakne ke liye hai.
  */
 export const GAPLESS_LEAD_SECONDS = 0.15;
 
-/** Make sure the next track is buffered at least this long before the current one ends. */
+/** Abhi wala gaana khatam hone se kam se kam itna pehle agla gaana buffer ho chuka ho. */
 export const PRELOAD_DEADLINE_SECONDS = 30;
 
-/** Start the fast transition ticker this long before a handover/fade is due. */
+/** Handover / fade se itna pehle tez wala ticker shuru karo. */
 export const TRANSITION_WATCH_WINDOW_SECONDS = 2;
 
-/** A fade shorter than this is not worth doing; fall back to a gapless handover. */
+/** Isse chhota fade bekaar hai; gapless handover karo. */
 const MIN_EFFECTIVE_FADE_SECONDS = 1;
 
-/** Don't start a fade with less than this left (e.g. right after a seek to the end). */
+/** Itne se kam bacha ho to fade shuru mat karo (jaise aakhir pe seek karne ke baad). */
 const MIN_REMAINING_TO_START_FADE = 0.5;
 
-/** Clamp a stored/entered setting to a whole number of seconds in 0..12. Invalid → 0. */
+/** Saved / daali setting ko 0..12 ke poore second me rakho. Galat value → 0. */
 export function clampCrossfadeSeconds(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n)) return DEFAULT_CROSSFADE_SECONDS;
   return Math.min(MAX_CROSSFADE_SECONDS, Math.max(MIN_CROSSFADE_SECONDS, Math.round(n)));
 }
 
+/** Dono players ki volume (0-1). */
 export interface CrossfadeVolumes {
   outgoing: number;
   incoming: number;
 }
 
 /**
- * Equal-power crossfade curve. `elapsed` is seconds since the fade began.
- * At 0 → {1, 0}; at the midpoint both are ~0.707 (constant perceived loudness);
- * at `duration` → {0, 1}. A zero/negative duration is an instant cut.
+ * Equal-power crossfade curve. `elapsed` = fade shuru hue kitne second.
+ * 0 pe → {1, 0}; beech me dono ~0.707 (sunne me awaaz barabar lagti hai, beech me dhimi nahi);
+ * `duration` pe → {0, 1}. Duration 0 / negative = turant badlo.
  */
 export function crossfadeVolumes(elapsed: number, duration: number): CrossfadeVolumes {
   if (!(duration > 0)) {
@@ -57,8 +58,8 @@ export function crossfadeVolumes(elapsed: number, duration: number): CrossfadeVo
 }
 
 /**
- * The fade length actually used: the user's setting, capped at half of each track so a
- * fade never eats more than half a song. Returns 0 (gapless) when that is under 1s.
+ * Asal me kitna lamba fade: user ki setting, par har gaane ke aadhe se zyada nahi -
+ * taaki fade aadha gaana na kha jaaye. 1 second se kam bache to 0 (gapless).
  */
 export function effectiveCrossfadeDuration(
   settingSeconds: number,
@@ -76,36 +77,37 @@ export function effectiveCrossfadeDuration(
 }
 
 /**
- * Seconds into the fade, derived from the outgoing track's position (so pausing the
- * player freezes the fade). Negative means the fade has not started yet.
+ * Fade me kitne second ho gaye - jaane wale gaane ki position se nikaalte hain (isliye pause
+ * karne se fade bhi ruk jaata hai). Negative = fade abhi shuru nahi hua.
  */
 export function fadeElapsed(position: number, trackDuration: number, fadeDuration: number): number {
   return fadeDuration - (trackDuration - position);
 }
 
-/** The lock screen / queue switch to the incoming track once the fade passes halfway. */
+/** Fade aadha paar ho jaaye tab lock screen / queue naye gaane pe jaate hain. */
 export function hasPassedFadeMidpoint(elapsed: number, fadeDuration: number): boolean {
   return fadeDuration > 0 && elapsed >= fadeDuration / 2;
 }
 
-/** The fade is over: outgoing silent, incoming at full volume. */
+/** Fade khatam: jaane wala chup, aane wala poori awaaz. */
 export function isFadeComplete(elapsed: number, fadeDuration: number): boolean {
   return elapsed >= fadeDuration;
 }
 
+/** Transition ho sakta hai ya nahi, ye tay karne ka data. */
 export interface TransitionEligibility {
   repeatMode: RepeatMode;
   sleepTimer: number | null;
-  /** The pool's standby 1 holds the queue's next song and has finished loading. */
+  /** Pool ke standby 1 me queue ka agla gaana hai aur wo load ho chuka hai. */
   nextReady: boolean;
   isSeeking: boolean;
   isPlaying: boolean;
 }
 
 /**
- * Whether the current track may hand over early to the preloaded next one.
- * Not with repeat-one (the same track restarts), not when the sleep timer is set
- * to stop at the end of this track, and not without a ready next track (last in queue).
+ * Kya abhi wala gaana jaldi agle (pehle se load) gaane ko saunp sakta hai?
+ * Repeat-one me nahi (wahi gaana dobara chalta hai), na jab sleep timer
+ * 'is gaane ke aakhir pe ruko' pe ho, aur na jab agla gaana taiyar na ho (queue ka aakhri).
  */
 export function canTransition(e: TransitionEligibility): boolean {
   return (
@@ -117,14 +119,15 @@ export function canTransition(e: TransitionEligibility): boolean {
   );
 }
 
+/** Abhi kya shuru karna: kuch nahi, gapless, ya crossfade (kitna lamba). */
 export type TransitionStart =
   | { kind: "none" }
   | { kind: "gapless" }
   | { kind: "crossfade"; fadeDuration: number };
 
 /**
- * What to start right now, given the play head. A crossfade starts once the remaining
- * time is within the fade length; a gapless handover starts within GAPLESS_LEAD_SECONDS.
+ * Play position dekh ke abhi kya shuru karna. Bacha time fade ki lambai ke andar aaye to
+ * crossfade; GAPLESS_LEAD_SECONDS ke andar aaye to gapless handover.
  */
 export function decideTransitionStart(params: {
   position: number;
@@ -139,12 +142,12 @@ export function decideTransitionStart(params: {
       return { kind: "crossfade", fadeDuration };
     }
     if (remaining > MIN_REMAINING_TO_START_FADE) return { kind: "none" };
-    // Too close to the end for a fade (e.g. seeked there): fall through to gapless.
+    // Fade ke liye aakhir ke bahut paas (jaise wahan seek kiya): gapless pe chalo.
   }
   return remaining <= GAPLESS_LEAD_SECONDS ? { kind: "gapless" } : { kind: "none" };
 }
 
-/** Whether the play head is close enough to a transition to need the fast ticker. */
+/** Kya play position transition ke itne paas hai ki tez ticker chahiye? */
 export function isInTransitionWindow(
   position: number,
   trackDuration: number,
@@ -154,7 +157,7 @@ export function isInTransitionWindow(
   return trackDuration - position <= fadeDuration + TRANSITION_WATCH_WINDOW_SECONDS;
 }
 
-/** Whether the next track should be (re)preloaded now so it is ready before the end. */
+/** Kya agla gaana abhi (dobara) preload karna chahiye taaki aakhir se pehle taiyar ho? */
 export function shouldEnsurePreload(params: {
   position: number;
   trackDuration: number;

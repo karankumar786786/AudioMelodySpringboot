@@ -1,17 +1,20 @@
+/** Crash reporter (OpenTelemetry logs) - neeche detail. */
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 
 /**
- * Minimal crash reporter: sends caught render errors and unhandled JS errors
- * as OpenTelemetry log records (OTLP/HTTP, JSON encoding) to the endpoint in
- * EXPO_PUBLIC_CRASH_REPORT_URL, e.g. "https://collector.example.com/v1/logs".
+ * Chhota crash reporter: screen render ke pakde errors aur bina sambhale JS errors ko OpenTelemetry
+ * log records (OTLP/HTTP, JSON) bana ke EXPO_PUBLIC_CRASH_REPORT_URL pe bhejta hai,
+ * jaise "https://collector.example.com/v1/logs".
  *
- * With the variable unset, every function here is a no-op. EXPO_PUBLIC_ values
- * are baked into the app bundle, so never put a secret in the URL.
+ * Variable set na ho to yahan ka har function kuch nahi karta. EXPO_PUBLIC_ values app ke bundle
+ * me pak jaati hain (koi bhi padh sakta hai), isliye URL me kabhi secret mat daalo.
  */
 
+/** Error kahan se aaya: ErrorBoundary, global handler, ya haath se report. */
 export type CrashSource = "error-boundary" | "global-handler" | "manual";
 
+/** Ek crash report ka data. */
 export interface CrashReport {
   error: unknown;
   source: CrashSource;
@@ -19,23 +22,27 @@ export interface CrashReport {
   componentStack?: string | null;
 }
 
+/** fetch jaisa function (test me nakli de sakte hain). */
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<unknown>;
 
+/** Reporter ki settings. */
 export interface CrashReporterOptions {
   endpoint?: string | null;
   fetchImpl?: FetchLike;
-  /** Most reports sent per app session, so a render loop cannot flood the collector. */
+  /** Ek app session me zyada se zyada itni reports - taaki baar baar render error collector ko na bhar de. */
   maxReports?: number;
-  /** The same error (type + message) is sent at most once in this window. */
+  /** Ek hi error (type + message) is samay me sirf ek baar bheja jaata hai. */
   dedupeWindowMs?: number;
   now?: () => number;
   resource?: Record<string, string>;
 }
 
+/** OTel severity numbers: 17 = ERROR, 21 = FATAL. Stack 8000 akshar tak. */
 const SEVERITY_ERROR = 17;
 const SEVERITY_FATAL = 21;
 const MAX_STACK_CHARS = 8000;
 
+/** Kuch bhi (Error / string / object) -> { type, message, stack }. */
 function normalizeError(error: unknown): { type: string; message: string; stack?: string } {
   if (error instanceof Error) {
     return { type: error.name || "Error", message: error.message, stack: error.stack };
@@ -48,8 +55,10 @@ function normalizeError(error: unknown): { type: string; message: string; stack?
   }
 }
 
+/** OTel ka string attribute { stringValue }. */
 const str = (value: string) => ({ stringValue: value });
 
+/** Report ko OTLP logs JSON me badlo (resource attributes, time, severity, message, stack). */
 export function buildOtlpLogPayload(
   report: CrashReport,
   resource: Record<string, string>,
@@ -93,6 +102,7 @@ export function buildOtlpLogPayload(
   };
 }
 
+/** App ki pehchaan wale attributes: service naam / version, OS, environment. */
 function defaultResource(): Record<string, string> {
   return {
     "service.name": "audioapp",
@@ -103,6 +113,7 @@ function defaultResource(): Record<string, string> {
   };
 }
 
+/** Reporter banao. Output: { isEnabled, report, installGlobalHandler }. */
 export function createCrashReporter(options: CrashReporterOptions = {}) {
   const endpoint = options.endpoint?.trim() || null;
   const fetchImpl: FetchLike | undefined = options.fetchImpl ?? (globalThis.fetch as FetchLike | undefined);
@@ -113,8 +124,10 @@ export function createCrashReporter(options: CrashReporterOptions = {}) {
   let sent = 0;
   let installed = false;
 
+  /** URL aur fetch dono ho to hi chalu. */
   const isEnabled = () => !!endpoint && !!fetchImpl;
 
+  /** Ek report bhejo - limit ya dedupe window me pehle bhej chuke ho to chhod do. Kabhi reject nahi hota. */
   function report(r: CrashReport): Promise<void> {
     if (!isEnabled() || sent >= maxReports) return Promise.resolve();
     const { type, message } = normalizeError(r.error);
@@ -126,7 +139,7 @@ export function createCrashReporter(options: CrashReporterOptions = {}) {
     sent += 1;
 
     const body = JSON.stringify(buildOtlpLogPayload(r, options.resource ?? defaultResource(), t));
-    // Reporting must never throw or cause another error report.
+    // Report karna khud kabhi error nahi phenke, warna ek aur crash report ban jaati.
     return Promise.resolve()
       .then(() => fetchImpl!(endpoint!, { method: "POST", headers: { "Content-Type": "application/json" }, body }))
       .then(
@@ -135,7 +148,7 @@ export function createCrashReporter(options: CrashReporterOptions = {}) {
       );
   }
 
-  /** Chains onto React Native's global JS error handler; safe to call more than once. */
+  /** React Native ke global JS error handler se judo (purana handler bhi chalta rahe); do baar call karna safe hai. */
   function installGlobalHandler() {
     if (installed || !isEnabled()) return;
     const errorUtils = (globalThis as { ErrorUtils?: typeof ErrorUtils }).ErrorUtils;
@@ -151,7 +164,8 @@ export function createCrashReporter(options: CrashReporterOptions = {}) {
   return { isEnabled, report, installGlobalHandler };
 }
 
-// Read statically so Expo inlines the value at build time.
+// Seedha process.env.X likha hai taaki Expo build ke time value andar daal de (dynamic padhne se nahi hota).
+/** App ka ek crash reporter (URL env se). */
 export const crashReporter = createCrashReporter({
   endpoint: process.env.EXPO_PUBLIC_CRASH_REPORT_URL,
 });

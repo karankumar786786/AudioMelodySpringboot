@@ -1,3 +1,4 @@
+/** User ki apni jaankari: profile aur haal hi me sune gaane. */
 import {
   UserProfileResponse,
   UpdateProfileRequest,
@@ -8,6 +9,7 @@ import {
 import { api } from "./baseApi";
 
 export const userService: UserService = {
+  /** Logged-in user ka profile lao. Fail = error phenkta hai. */
   async getProfile(): Promise<UserProfileResponse> {
     const response = await api.get<UserProfileResponse>("/user/profile");
     return response.data;
@@ -21,6 +23,7 @@ export const userService: UserService = {
     );
     return response.data;
   },
+  /** Haal hi me sune gaane. Server kabhi { song: {...} } aur kabhi seedha song bhejta hai - dono ko Song shape me badalte hain. Fail = []. */
   async getRecentlyPlayed(): Promise<Song[]> {
     try {
       const response = await api.get<any[]>("/user/history/recent");

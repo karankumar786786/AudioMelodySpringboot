@@ -1,3 +1,4 @@
+/** Telemetry events record karna (play, skip, search...) - neeche detail. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, AppStateStatus } from "react-native";
 import { api } from "./baseApi";
@@ -6,15 +7,17 @@ import { createTelemetryQueue, FLUSH_INTERVAL_MS, TelemetryEvent, TelemetryType 
 
 const LEGACY_QUEUE_KEY = "audiomelody_telemetry_outbox";
 
+/** Ek hi telemetry queue poore app ke liye. */
 const telemetry = createTelemetryQueue({
   post: (url, body) => api.post(url, body),
   storage: AsyncStorage,
 });
 
+/** Queue me pade events abhi bhejo. */
 export const flushTelemetryQueue = (): Promise<void> => telemetry.flush();
 
-// Events from app versions before batching used a different key; they carried no ids,
-// so drop them rather than risk counting a listen twice.
+// Batching se pehle ke app versions ke events doosri key me the; unme id nahi tha,
+// isliye unhe phenk do - warna ek listen do baar gin sakta tha.
 AsyncStorage.removeItem(LEGACY_QUEUE_KEY).catch(() => {});
 
 if (typeof setInterval !== "undefined") {
@@ -23,7 +26,7 @@ if (typeof setInterval !== "undefined") {
   }, FLUSH_INTERVAL_MS);
 }
 
-// Flush when the app comes back and before the OS may suspend it.
+// App wapas aaye ya OS use rok (suspend) sakta ho, tab queue bhej do.
 if (typeof AppState !== "undefined" && AppState.addEventListener) {
   AppState.addEventListener("change", (status: AppStateStatus) => {
     if (status === "active" || status === "background" || status === "inactive") {
@@ -32,27 +35,29 @@ if (typeof AppState !== "undefined" && AppState.addEventListener) {
   });
 }
 
+/** Event ke wo fields jo caller deta hai (type / id / time hum khud bharte hain). */
 type EventFields = Omit<TelemetryEvent, "type" | "eventId" | "occurredAt">;
 
+/** Event queue me daalo; flushNow ho to turant bhejo bhi. */
 async function record(type: TelemetryType, fields: EventFields, flushNow = false): Promise<void> {
   await telemetry.enqueue({ type, ...fields });
   if (flushNow) flushTelemetryQueue().catch(() => {});
 }
 
 /**
- * Interaction Telemetry Service
+ * User ke kaam (play, skip, search click...) ke telemetry events.
  *
- * Every call becomes an event with its own id and device time, kept in AsyncStorage
- * until the server accepts it and sent in batches (see telemetryQueue.ts), so
- * listens made offline or during a server outage are not lost or double counted.
+ * Har call ek event banta hai jiska apna id aur device ka time hota hai. Server maan na le tab tak
+ * AsyncStorage me rehta hai aur batch me bheja jaata hai (dekho telemetryQueue.ts) - isliye offline
+ * ya server down hone par bhi listens na khote hain na do baar gine jaate hain.
  */
 export const interactionService = {
   /**
-   * Records a play with the listen completion percentage. Sent right away (track change).
-   * @param songId — ID of the song that was played
-   * @param percentage — 0.0 to 1.0 of the track that was listened to
-   * @param durationSec — track length, if known (lets the server apply the 30-second rule)
-   * @param detail — what was played, seeks, quality and stalls (song analytics)
+   * Ek play record karo, kitna % suna uske saath. Turant bheja jaata hai (gaana badalne par).
+   * @param songId — chalaya gaya song
+   * @param percentage — gaane ka kitna hissa suna, 0.0 se 1.0
+   * @param durationSec — gaane ki lambai, pata ho to (server "30 second rule" laga sake)
+   * @param detail — kya chala, seeks, quality aur stalls (song analytics ke liye)
    */
   async recordPlay(songId: string, percentage: number, durationSec?: number, detail?: ListenDetail | null): Promise<void> {
     if (!songId) return;
@@ -61,7 +66,7 @@ export const interactionService = {
     await record("play", { songId, percentage: safePercentage, durationMs, ...(detail ?? {}) }, true);
   },
 
-  /** Records a skip (the user pressed next), with the position it happened at if known. */
+  /** Skip record karo (user ne next dabaya), kis second pe - pata ho to. */
   async recordSkip(songId: string, positionSec?: number): Promise<void> {
     if (!songId) return;
     const positionMs =
@@ -71,33 +76,37 @@ export const interactionService = {
     await record("skip", { songId, positionMs });
   },
 
-  /** Records a play that started from a search result. */
+  /** Search result se shuru hua play. */
   async recordSearchPlay(songId: string): Promise<void> {
     if (!songId) return;
     await record("search-play", { songId });
   },
 
-  /** Records a click on a search result. */
+  /** Search result pe click. */
   async recordSearchClick(type: "SONG" | "ARTIST" | "PLAYLIST", id: string): Promise<void> {
     if (!id) return;
     await record("search-click", { entityType: type, entityId: id });
   },
 
+  /** Gaana queue me joda. */
   async recordQueueAdd(songId: string): Promise<void> {
     if (!songId) return;
     await record("queue-add", { songId });
   },
 
+  /** Gaana queue se hataya. */
   async recordQueueRemove(songId: string): Promise<void> {
     if (!songId) return;
     await record("queue-remove", { songId });
   },
 
+  /** Gaana dislike kiya. */
   async recordDislike(songId: string): Promise<void> {
     if (!songId) return;
     await record("dislike", { songId });
   },
 
+  /** Gaana share kiya. */
   async recordShare(songId: string): Promise<void> {
     if (!songId) return;
     await record("share", { songId });

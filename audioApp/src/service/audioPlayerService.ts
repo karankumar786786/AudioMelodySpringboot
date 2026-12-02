@@ -1,3 +1,4 @@
+/** App ka audio player (singleton `audioPlayerService`). Screens / Redux isi se play, pause, seek karte hain. */
 import { AudioPlayer, AudioStatus } from "expo-audio";
 import { Platform } from "react-native";
 import { Song, PlayerSong, AudioQuality } from "@/types";
@@ -36,9 +37,9 @@ import {
 } from "./player/playbackStatus";
 
 /**
- * Public facade for audio playback. Owns the player lifecycle (init, play, pause,
- * resume, seek) and routes native status updates to the focused modules in
- * `./player/`: queue advancement, lock screen, sleep timer, progress reporting.
+ * Audio playback ka bahar wala darwaza (facade): player ka poora jeevan (init, play, pause,
+ * resume, seek) yahin hai, aur native status updates `./player/` ke chhote modules ko
+ * bhejta hai: queue aage badhana, lock screen, sleep timer, progress report.
  */
 export class AudioPlayerService {
   private pool = audioPlayerPool;
@@ -79,18 +80,20 @@ export class AudioPlayerService {
     ensurePreload: () => this.syncUpcomingPreload(),
   });
 
+  /** Abhi ka gaana. */
   public get currentSong(): PlayerSong | null {
     return this.currentPlayingSong;
   }
 
+  /** Abhi ke gaane ka listen report ho chuka - dobara mat bhejna. */
   public markCurrentTrackReported(): void {
     this.progress.markReported();
   }
 
   /**
-   * The user skipped the current track: report what they heard (when it's at least 5%,
-   * flagged as skipped, so the song's heatmap and drop-off include skipped listens),
-   * then mark it reported so the track change doesn't report it again.
+   * User ne gaana skip kiya: jitna suna wo report karo (kam se kam 5% ho to,
+   * 'skipped' mark ke saath - taaki gaane ke heatmap / drop-off me skip bhi gine),
+   * phir 'report ho gaya' mark karo taaki gaana badalne par dobara report na ho.
    */
   public reportSkippedListen(): void {
     this.progress.reportPartialListen(this.activePlayer, true);
@@ -105,14 +108,17 @@ export class AudioPlayerService {
     if (handlers.onPrev) this.onRemotePreviousTrack = handlers.onPrev;
   }
 
+  /** Abhi bajne wala native player (pool ka active slot). */
   private get activePlayer(): AudioPlayer | null {
     return this.pool.getActiveSlot()?.player || null;
   }
 
+  /** Gaana khatam hone par extra callback. */
   public setOnTrackEnd(callback: (() => void) | null) {
     this.onTrackEndCallback = callback;
   }
 
+  /** Ek baar setup: audio priority, 3-player pool, queue subscription, Redux sync heartbeat, lock screen, crossfade setting. Fail = log, crash nahi. */
   async init(): Promise<void> {
     if (this.isInitialized) return;
 
@@ -141,6 +147,7 @@ export class AudioPlayerService {
     }
   }
 
+  /** Har 1 second: Redux ka isPlaying native player se alag ho (aur buffering na ho) to Redux theek karo - lock screen se pause / play ke baad UI sahi rahe. */
   private startRemoteSyncHeartbeat(): void {
     if (this.remoteSyncInterval) return;
     this.remoteSyncInterval = setInterval(() => {
@@ -158,18 +165,22 @@ export class AudioPlayerService {
     }, 1000);
   }
 
+  /** Agli queue change pe apne aap mat bajao (ek baar). */
   public suppressAutoPlayOnce(): void {
     this.queue.suppressAutoPlayOnce();
   }
 
+  /** Queue ko batao ki aakhri kaunsa gaana / index chala. */
   public setLastPlayed(songId: string, index: number): void {
     this.queue.setLastPlayed(songId, index);
   }
 
+  /** Redux queue ka gaana badle to play() chalao. */
   public initQueueSubscription(): void {
     this.queue.subscribe((song) => this.play(song));
   }
 
+  /** Lock screen / headphone ke commands (next, previous, +-10s). Command tha to true. */
   private handleRemoteCommand(status: AudioStatus): boolean {
     const command = getRemoteCommand(status);
     if (!command) return false;
@@ -193,21 +204,22 @@ export class AudioPlayerService {
     return true;
   }
 
+  /** Native player ke har status update pe: time, duration, buffering, preload, lock screen, progress save, crossfade aur gaana khatam - sab yahin se. */
   private handlePlaybackStatusUpdate(status: AudioStatus, slotSong: PlayerSong | null): void {
     if (!status) return;
 
-    // Lock screen scrub & skip commands
+    // Lock screen se aaye seek / skip commands
     if (this.handleRemoteCommand(status)) return;
 
     const dispatch = store.dispatch;
     const reportedTime = finiteOrNull(status.currentTime);
 
-    // Sync current time with seek guard
+    // Abhi ka time seek guard ke saath milao (seek ke beech purana time na dikhe)
     if (reportedTime !== null && this.seekGuard.acceptTime(reportedTime)) {
       dispatch(setCurrentTime(reportedTime));
     }
 
-    // Sync duration
+    // Duration sync
     if (
       typeof status.duration === "number" &&
       !isNaN(status.duration) &&
@@ -220,12 +232,12 @@ export class AudioPlayerService {
     const isBuffering = Boolean(status.isBuffering);
     const isLoaded = Boolean((status as any).isLoaded ?? true);
 
-    // Listening detail (what was played, seeks, stalls) for the track on screen only.
+    // Listening detail (kya chala, seeks, stalls) - sirf screen wale gaane ki.
     if (!slotSong || slotSong.id === this.currentPlayingSong?.id) {
       this.progress.onStatus(reportedTime, isPlaying, isBuffering);
     }
 
-    // Only log buffer transitions during active playback to prevent noise while paused
+    // Buffering ka log sirf bajte waqt - pause me faltu logs na bharein
     if (isPlaying && isBuffering !== this.lastLoggedBuffering) {
       this.lastLoggedBuffering = isBuffering;
       console.log(
@@ -247,8 +259,8 @@ export class AudioPlayerService {
       )
     );
 
-    // One-time preload trigger: start buffering upcoming songs into Standby 1 & 2
-    // only AFTER current song is actually playing, so it never competes for bandwidth
+    // Ek baar ka preload: agle gaane Standby 1 aur 2 me buffer karna shuru karo,
+    // lekin SIRF jab abhi wala gaana sach me bajne lage - taaki bandwidth ke liye ladai na ho
     if (
       isPlaying &&
       !isBuffering &&
@@ -259,11 +271,11 @@ export class AudioPlayerService {
       this.syncUpcomingPreload();
     }
 
-    // Confirm lock screen active status once playback actually starts emitting audio & duration is known
+    // Awaaz sach me nikalne lage aur duration pata ho, tab lock screen active pakka karo
     const dur = resolveDuration(status, this.currentPlayingSong?.duration || 0);
     this.lockScreen.onStatus(isPlaying, dur);
 
-    // Save playback position periodically (local + server sync)
+    // Beech beech me position save karo (phone + server)
     if (
       status.playing &&
       typeof status.currentTime === "number" &&
@@ -272,7 +284,7 @@ export class AudioPlayerService {
       this.progress.onPlayingStatus(status.currentTime, status.duration);
     }
 
-    // Sync buffered time to Redux
+    // Kitna buffer hua, Redux me
     const buffered = estimateBufferedSeconds({
       nativeBuffered:
         (status as any)?.bufferedPosition ?? (this.activePlayer as any)?.bufferedPosition,
@@ -291,10 +303,10 @@ export class AudioPlayerService {
       this.lastProgressRatio = Math.min(1, reportedTime / dur);
     }
 
-    // Gapless / crossfade: watch the play head and hand over to the preloaded next track
+    // Gapless / crossfade: play position dekho aur sahi waqt pe agle (pehle se load) gaane ko saunp do
     this.transition.onStatus();
 
-    // Handle track completion on natural track end
+    // Gaana apne aap khatam hua to aage ka kaam
     if (
       isNaturalTrackEnd(status) &&
       !this.seekGuard.isSeeking &&
@@ -306,9 +318,9 @@ export class AudioPlayerService {
   }
 
   /**
-   * A gapless/crossfade transition reached its handover point: advance the queue as a
-   * natural track end would. The queue calls play(next), which promotes the incoming
-   * player without stopping the outgoing one (see play()).
+   * Gapless / crossfade transition saunpne ke point pe pahunchi: queue waise hi aage badhao jaise
+   * gaana khatam hone par. Queue play(next) call karti hai, jo aane wale player ko
+   * aage laata hai bina jaane wale ko roke (dekho play()).
    */
   private handleTransitionHandover(): void {
     this.queue.beginAdvance();
@@ -316,6 +328,7 @@ export class AudioPlayerService {
     this.onTrackEndCallback?.();
   }
 
+  /** Gaana khatam: sleep timer ho to ruko, repeat-one ho to wahi dobara, warna agla. */
   private handleNaturalTrackEnd(): void {
     this.queue.beginAdvance();
     this.progress.reportFullListen();
@@ -348,16 +361,16 @@ export class AudioPlayerService {
   }
 
   /**
-   * Synchronizes the upcoming 2 songs in the Redux queue into Standby 1 & 2.
+   * Redux queue ke agle 2 gaane Standby 1 aur 2 me load karo.
    */
   public syncUpcomingPreload(): void {
     this.queue.syncUpcomingPreload();
   }
 
   /**
-   * Maps to a PlayerSong and, when the stream key is missing, fetches the full song.
-   * `fetched` says whether a network round-trip happened (so callers can re-check
-   * that their play request is still current).
+   * PlayerSong me badlo; stream key na ho to poora gaana API se lao.
+   * `fetched` batata hai ki network call hui ya nahi (taaki caller dobara check kar sake
+   * ki uski play request ab bhi taaza hai - beech me user ne doosra gaana na daba diya ho).
    */
   private async hydrate(
     song: Song | PlayerSong
@@ -381,9 +394,9 @@ export class AudioPlayerService {
   }
 
   /**
-   * Plays `song` at the current queue index.
-   * If `song` matches Standby 1 or Standby 2, performs an instant 0ms handover.
-   * Otherwise loads directly into the Active slot and primes upcoming standby slots.
+   * `song` ko queue ke abhi wale index pe chalao.
+   * Gaana Standby 1 ya 2 me pehle se ho to turant (0ms) badal do.
+   * Warna seedha Active slot me load karo aur agle gaane standby me taiyar karo.
    */
   public async play(
     song: Song | PlayerSong,
@@ -397,7 +410,7 @@ export class AudioPlayerService {
     await this.init();
     if (requestId !== this.playRequestId) return;
 
-    // Replaying the same track (quality change, restart) isn't a skip.
+    // Wahi gaana dobara (quality badli, restart) - ye skip nahi hai.
     this.progress.reportPartialListen(this.activePlayer, song.id !== this.currentPlayingSong?.id);
 
     const { playerSong, fetched } = await this.hydrate(song);
@@ -421,7 +434,7 @@ export class AudioPlayerService {
         ? currentIndex
         : Math.max(0, queueSongs.findIndex((s) => s.id === playerSong.id));
 
-    // If already playing the same song at same position and no force, resume
+    // Wahi gaana wahi position pe pehle se hai aur force nahi - bas resume
     if (
       !force &&
       this.currentPlayingSong?.id === playerSong.id &&
@@ -455,8 +468,8 @@ export class AudioPlayerService {
     );
     this.lastTrackChangeAt = now;
 
-    // 0. Gapless / crossfade handover: the incoming player is already playing.
-    //    Promote it without stopping the outgoing one, which fades out / plays to its end.
+    // 0. Gapless / crossfade: aane wala player pehle se baj raha hai.
+    //    Use aage lao, jaane wale ko roke bina - wo fade out hoga / aakhir tak bajega.
     const handover =
       startTime === 0 && !force && this.transition.isHandoverFor(playerSong.id)
         ? this.transition.handoverTarget()
@@ -480,10 +493,10 @@ export class AudioPlayerService {
       this.syncUpcomingPreload();
       return;
     }
-    // Any other play request (skip, jump, quality change) cancels a running transition.
+    // Koi aur play request (skip, jump, quality) chal rahi transition ko cancel karti hai.
     if (this.transition.isRunning) await this.transition.cancel("skip");
 
-    // 1 & 2. Song is ready in Standby 1 or Standby 2: 0ms instant handover
+    // 1 aur 2. Gaana Standby 1 ya 2 me taiyar hai: turant (0ms) badal do
     for (const role of ["standby1", "standby2"] as const) {
       const standby = this.pool.getStandbySlot(role);
       if (startTime === 0 && !force && standby.song?.id === playerSong.id) {
@@ -499,20 +512,20 @@ export class AudioPlayerService {
         await this.pool.promoteStandby(role, currentQuality);
         PlayerStore.saveLastSong(playerSong, 0);
 
-        // Re-prime pool for newly upcoming songs
+        // Naye agle gaane pool me taiyar karo
         this.syncUpcomingPreload();
         return;
       }
     }
 
-    // 3. FALLBACK: Load directly into Active slot (cold start / random jump)
+    // 3. FALLBACK: seedha Active slot me load (app start / kahin bhi jump)
     await this.pool.loadActive(playerSong, currentQuality, startTime, autoplay);
 
     store.dispatch(setIsPlaying(autoplay));
     store.dispatch(setIsLoading(false));
     PlayerStore.saveLastSong(playerSong, startTime);
 
-    // Prime Standby 1 & 2 for upcoming tracks
+    // Agle gaanon ke liye Standby 1 aur 2 taiyar
     this.syncUpcomingPreload();
 
     if (autoplay) {
@@ -521,7 +534,7 @@ export class AudioPlayerService {
   }
 
   /**
-   * Pre-primes the active slot with a restored song and position without starting playback.
+   * App khulne pe pichhla gaana aur position active slot me load karo, bajao mat.
    */
   public async primeRestoredPlayback(
     song: Song | PlayerSong,
@@ -541,6 +554,7 @@ export class AudioPlayerService {
     this.refreshLockScreen(true);
   }
 
+  /** Pause karo aur position yaad rakho (user ne roka - apne aap resume nahi). */
   public pause(): void {
     const player = this.activePlayer;
     if (!player) return;
@@ -557,6 +571,7 @@ export class AudioPlayerService {
     this.refreshLockScreen(true);
   }
 
+  /** Resume karo. Koi gaana load na ho to load karke chalao; gaana khatam pe ho to shuru se. */
   public resume(): void {
     this.isExplicitlyPaused = false;
     configureAudioPriority(true).catch(() => {});
@@ -565,7 +580,7 @@ export class AudioPlayerService {
     const activeSlot = this.pool.getActiveSlot();
     const hasSongLoaded = Boolean(activeSlot?.song && activeSlot?.resolvedUri);
 
-    // If active player has no song loaded yet (cold start fallback)
+    // Active player me abhi koi gaana nahi (app start ka fallback)
     if (!hasSongLoaded || !this.currentPlayingSong) {
       const state = store.getState();
       const songToPlay =
@@ -582,8 +597,8 @@ export class AudioPlayerService {
     const player = this.activePlayer;
     if (!player) return;
 
-    // Un-mute active player (in case it was loaded in muted/standby state),
-    // or restore its place on the curve if a crossfade is paused mid-way.
+    // Active player ki awaaz kholo (shayad chup / standby haalat me load hua tha),
+    // ya crossfade beech me ruka ho to volume curve pe wahi jagah wapas.
     player.volume = this.transition.activeVolume() ?? 1.0;
     this.transition.resume();
     const curTime = player.currentTime || 0;
@@ -600,18 +615,21 @@ export class AudioPlayerService {
     store.dispatch(setIsPlaying(true));
     store.dispatch(setIsLoading(false));
 
-    // Staggered refresh after native AVPlayer/ExoPlayer transitions to rate = 1.0
+    // Native AVPlayer / ExoPlayer rate = 1.0 pe aane ke baad thoda thoda ruk ke lock screen refresh
     this.lockScreen.refreshStaggered(() => store.getState().player.isPlaying);
   }
 
+  /** Lock screen pe gaane ki info update. */
   public updateLockScreen(song?: PlayerSong | Song | null, force = true): void {
     this.lockScreen.update(song, force);
   }
 
+  /** Lock screen dobara set. */
   public refreshLockScreen(force = true): void {
     this.lockScreen.refresh(force);
   }
 
+  /** Baj raha hai to pause, warna resume. */
   public togglePlay(): void {
     const player = this.activePlayer;
     if (!player) {
@@ -625,13 +643,14 @@ export class AudioPlayerService {
     }
   }
 
+  /** Diye second pe jao (seek guard ke saath, transition ke beech bhi sahi). */
   public async seek(seconds: number): Promise<void> {
     const player = this.activePlayer;
     if (!player) return;
     const safeTime = Math.max(0, seconds);
     const seekId = this.seekGuard.begin(safeTime);
-    // Seeking mid-transition: before the midpoint roll the fade back (it restarts if the
-    // new position is still in the fade window); after it, finish on the incoming track.
+    // Transition ke beech seek: aadhe se pehle fade wapas lo (nayi position fade window me ho
+    // to dobara shuru hota hai); aadhe ke baad aane wale gaane pe khatam karo.
     if (this.transition.isRunning) await this.transition.cancel("seek");
 
     this.bufferedSeconds = Math.max(this.bufferedSeconds, safeTime + 20);
@@ -649,6 +668,7 @@ export class AudioPlayerService {
     }
   }
 
+  /** Volume (0-1). */
   public setVolume(vol: number): void {
     const player = this.activePlayer;
     if (player) {
@@ -656,6 +676,7 @@ export class AudioPlayerService {
     }
   }
 
+  /** Speed (1 = normal). */
   public setPlaybackRate(rate: number): void {
     const player = this.activePlayer;
     if (player) {
@@ -664,7 +685,7 @@ export class AudioPlayerService {
   }
 
   /**
-   * Crossfade length in seconds: 0 (off, gapless) to 12. Saved with the player storage.
+   * Crossfade kitne second: 0 (band, gapless) se 12. Player storage me save hota hai.
    */
   public setCrossfade(seconds: number): void {
     const value = clampCrossfadeSeconds(seconds);
@@ -672,10 +693,12 @@ export class AudioPlayerService {
     PlayerStore.saveCrossfadeSeconds(value);
   }
 
+  /** Abhi ka crossfade (second). */
   public getCrossfade(): number {
     return store.getState().player.crossfadeSeconds ?? 0;
   }
 
+  /** Storage se crossfade setting wapas lao. */
   private restoreCrossfadeSetting(): void {
     PlayerStore.getCrossfadeSeconds().then((saved) => {
       if (saved !== null) {
@@ -685,8 +708,8 @@ export class AudioPlayerService {
   }
 
   /**
-   * Timed sleep timer. If it fires mid-crossfade, both players pause together and the
-   * fade resumes where it stopped on the next play.
+   * Sleep timer (minute me). Crossfade ke beech chale to dono players saath ruk jaate hain aur
+   * agli baar play pe fade wahin se chalta hai.
    */
   public setSleepTimer(minutes: number | null): void {
     this.sleepTimer.set(minutes, (m) => {
@@ -696,6 +719,7 @@ export class AudioPlayerService {
     });
   }
 
+  /** Quality badlo - koi gaana load ho to nayi quality se wahi position pe dobara load (baj raha tha to bajta rahe). */
   public setAudioQuality(quality: AudioQuality): void {
     store.dispatch(setAudioQuality(quality));
     console.log(
@@ -710,18 +734,22 @@ export class AudioPlayerService {
     }
   }
 
+  /** Abhi kitne second. */
   public getCurrentTime(): number {
     return this.activePlayer?.currentTime ?? 0;
   }
 
+  /** Baj raha hai? */
   public isPlaying(): boolean {
     return this.activePlayer?.playing ?? false;
   }
 
+  /** Abhi ka gaana. */
   public getCurrentSong(): PlayerSong | null {
     return this.currentPlayingSong;
   }
 
+  /** Sab band aur saaf (logout pe): timers, transition, queue, lock screen, pool. Error = log. */
   public stopAndReset(): void {
     try {
       if (this.remoteSyncInterval) {
@@ -746,4 +774,5 @@ export class AudioPlayerService {
   }
 }
 
+/** Poore app ka ek hi player service. */
 export const audioPlayerService = new AudioPlayerService();

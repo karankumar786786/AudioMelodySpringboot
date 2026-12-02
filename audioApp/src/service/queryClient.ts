@@ -1,3 +1,4 @@
+/** React Query ka client + disk pe cache (AsyncStorage). App band karke kholo to bhi data turant dikhe. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import { Query, QueryClient } from "@tanstack/react-query";
@@ -7,8 +8,8 @@ import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-cl
 const ONE_DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Bump this when the shape of cached API data changes, so old caches are thrown away.
- * The app version is part of the buster too, so every release starts fresh.
+ * Cache wale API data ka shape badle to ise badhao - purana cache phenk diya jaayega.
+ * App version bhi buster me hai, isliye har release naye cache se shuru hoti hai.
  */
 const CACHE_SCHEMA_VERSION = "1";
 const CACHE_BUSTER = `${Constants.expoConfig?.version ?? "dev"}-${CACHE_SCHEMA_VERSION}`;
@@ -16,12 +17,12 @@ const CACHE_BUSTER = `${Constants.expoConfig?.version ?? "dev"}-${CACHE_SCHEMA_V
 const CACHE_STORAGE_KEY = "one-melody-query-cache";
 
 /**
- * Only these query roots are written to disk. It is an allowlist on purpose: new queries
- * (sessions, favourites, playlists, search, anything auth related) stay memory-only
- * unless someone decides they are safe to persist.
+ * Sirf yeh query roots disk pe save hote hain. Jaan boojh ke "allowlist" hai: nayi queries (sessions,
+ * favourites, playlists, search, auth wali cheezein) sirf memory me rehti hain, jab tak koi soch samajh ke
+ * unhe safe na maane.
  *
- * The two personalised home rows (recently played, recommendations) are included so
- * home can render instantly; the whole cache is wiped on logout.
+ * Home ki do personal rows (recently played, recommendations) shamil hain taaki home turant dikhe;
+ * logout pe poora cache mita diya jaata hai.
  */
 const PERSISTED_QUERY_ROOTS = new Set<string>([
   "home-recently-played",
@@ -38,12 +39,14 @@ const PERSISTED_QUERY_ROOTS = new Set<string>([
   "playlist-songs",
 ]);
 
+/** Ye query disk pe save karni hai? (allowlist me ho aur safal ho) */
 function shouldPersistQuery(query: Query): boolean {
   if (query.state.status !== "success") return false;
   const root = query.queryKey[0];
   return typeof root === "string" && PERSISTED_QUERY_ROOTS.has(root);
 }
 
+/** 4xx error hai? (retry ka faayda nahi) */
 function isClientError(error: unknown): boolean {
   const status = (error as any)?.response?.status;
   return typeof status === "number" && status >= 400 && status < 500;
@@ -52,10 +55,10 @@ function isClientError(error: unknown): boolean {
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Must be at least maxAge, or restored queries get garbage collected straight away.
+      // Kam se kam maxAge jitna ho, warna disk se laayi queries turant garbage collect ho jaati hain.
       gcTime: ONE_DAY,
-      // baseApi already retries GETs on network errors and 5xx, so keep this low
-      // and never retry 4xx (auth, not found, validation).
+      // baseApi pehle hi GET ko network error / 5xx pe retry karta hai, isliye yahan kam rakho
+      // aur 4xx (auth, not found, validation) pe kabhi retry nahi.
       retry: (failureCount, error) => !isClientError(error) && failureCount < 1,
     },
     mutations: {
@@ -64,6 +67,7 @@ export const queryClient = new QueryClient({
   },
 });
 
+/** AsyncStorage me cache likhne / padhne wala persister. */
 export const queryPersister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: CACHE_STORAGE_KEY,
@@ -80,7 +84,7 @@ export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
   },
 };
 
-/** Drops every cached query, in memory and on disk. Called on logout. */
+/** Saari cached queries hatao - memory aur disk dono se. Logout pe call hota hai. */
 export async function clearQueryCache(): Promise<void> {
   queryClient.cancelQueries().catch(() => {});
   queryClient.clear();

@@ -1,3 +1,4 @@
+/** Search: Algolia search + autocomplete, server ki search history, aur phone pe "recent searches". */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "./baseApi";
 import {
@@ -17,9 +18,11 @@ import { getAlgoliaClient } from "./algoliaClient";
 import { normalizeSong } from "@/utils/normalizeSong";
 import { LYRICS_SNIPPET_PARAMS } from "@/utils/lyricsMatch";
 
+/** Phone pe recent searches ki key aur max ginti (12). */
 const RECENT_SEARCHES_STORAGE_KEY = "@one_melody_recent_searches_v2";
 const MAX_RECENT_ITEMS = 12;
 
+/** Type kiye shabd se poore shabd suggestions banao (highlight + titles se), bina duplicate. */
 export function extractWordSuggestions(query: string, hits: any[]): WordSuggestion[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
@@ -27,7 +30,7 @@ export function extractWordSuggestions(query: string, hits: any[]): WordSuggesti
   const results: WordSuggestion[] = [];
   const seen = new Set<string>();
 
-  // 1. Extract exact matching word from Algolia's _highlightResult
+  // 1. Algolia ke _highlightResult se poora milta shabd nikalo
   for (const hit of hits) {
     const highlights = [
       hit._highlightResult?.title?.value,
@@ -54,7 +57,7 @@ export function extractWordSuggestions(query: string, hits: any[]): WordSuggesti
     if (results.length >= 2) break;
   }
 
-  // 2. Add top matching song / artist titles
+  // 2. Upar ke song / artist naam bhi suggestions me
   for (const hit of hits) {
     const title = (hit.title || hit.name || "").trim();
     if (!title) continue;
@@ -72,6 +75,7 @@ export function extractWordSuggestions(query: string, hits: any[]): WordSuggesti
   return results.slice(0, 4);
 }
 
+/** Algolia artist hit -> Artist. */
 function mapArtistHit(hit: any): Artist {
   return {
     id: hit.objectID || hit.id,
@@ -82,6 +86,7 @@ function mapArtistHit(hit: any): Artist {
   };
 }
 
+/** Algolia playlist hit -> admin Playlist ya user ki UserPlaylist. */
 function mapPlaylistHit(hit: any): {
   isUserPlaylist: boolean;
   playlist?: Playlist;
@@ -115,6 +120,7 @@ function mapPlaylistHit(hit: any): {
   };
 }
 
+/** Search service ke functions. */
 export interface SearchService {
   search(query: string): Promise<SearchResult>;
   autocomplete(query: string): Promise<AutocompleteResult>;
@@ -134,9 +140,8 @@ export interface SearchService {
 
 export const searchService: SearchService = {
   /**
-   * Direct Algolia search identical to audioFrontend architecture:
-   * Queries Algolia index directly using the Algolia client with typo-tolerance
-   * and facet filters for artists, songs, and playlists.
+   * Seedha Algolia search (web app jaisa): typo-tolerance ke saath artists, songs aur playlists
+   * alag-alag queries ek round-trip me. Wo fail ho to ek badi (100 hits) query; wo bhi fail = khaali result.
    */
   async search(query: string): Promise<SearchResult> {
     const trimmed = query.trim();
@@ -146,7 +151,7 @@ export const searchService: SearchService = {
 
     const { client, indexName } = getAlgoliaClient();
 
-    // 1. Primary: Multi-search category queries with typo tolerance
+    // 1. Pehle: har category ki alag query (typo tolerance ke saath)
     try {
       const response = await client.search({
         requests: [
@@ -200,10 +205,10 @@ export const searchService: SearchService = {
 
       return { songs, artists, playlists, userPlaylists };
     } catch {
-      // Continue to single query fallback
+      // Neeche wali ek-query fallback pe chalo
     }
 
-    // 2. Fallback to single index query with larger hitsPerPage (100)
+    // 2. Fallback: ek hi query, 100 hits
     try {
       const singleRes = await client.searchSingleIndex({
         indexName,
@@ -252,6 +257,7 @@ export const searchService: SearchService = {
     }
   },
 
+  /** Server pe save search history (type ke hisaab se groups). */
   async getSearchHistory(): Promise<UserSearchHistoryGrouped> {
     const response = await api.get<UserSearchHistoryGrouped>(
       "/user/history/search"
@@ -259,41 +265,46 @@ export const searchService: SearchService = {
     return response.data;
   },
 
+  /** History me jodo - fail ho to chupchap. */
   async saveSearchHistory(data: SaveSearchHistoryRequest): Promise<void> {
     try {
       await api.post("/user/history/search", data);
     } catch {
-      // Fire-and-forget: do not block UX if search history fails
+      // Bhejo aur bhool jao: history save fail ho to bhi UI na ruke
     }
   },
 
+  /** History ki ek entry hatao. */
   async deleteSearchHistoryItem(id: string): Promise<void> {
     await api.delete(`/user/history/search/${id}`);
   },
 
+  /** Poori history saaf. */
   async clearSearchHistory(): Promise<void> {
     await api.delete("/user/history/search");
   },
 
+  /** Search result click track karo (fail = ignore). */
   async trackSearchClick(type: SearchHistoryType, id: string): Promise<void> {
     try {
       await api.post("/interaction/search-click", { type, id });
     } catch {
-      // Non-blocking interaction tracking
+      // Tracking fail ho to bhi kuch na roko
     }
   },
 
+  /** Search se play track karo (fail = ignore). */
   async trackSearchPlay(songId: string): Promise<void> {
     try {
       await api.post("/interaction/search-play", { songId });
     } catch {
-      // Non-blocking interaction tracking
+      // Tracking fail ho to bhi kuch na roko
     }
   },
 
   /**
-   * Fast multi-search Algolia autocomplete identical to audioFrontend:
-   * Requests word highlight suggestions, top songs, artists, and playlists in one round-trip.
+   * Tez autocomplete (type karte waqt suggestions, web app jaisa): shabd suggestions, top songs,
+   * artists aur playlists - sab ek hi Algolia round-trip me. Fail = khaali result.
    */
   async autocomplete(query: string): Promise<AutocompleteResult> {
     const trimmed = query.trim();
@@ -313,7 +324,7 @@ export const searchService: SearchService = {
     try {
       const response = await client.search({
         requests: [
-          // 1. General query for word suggestions (unfiltered hits)
+          // 1. Shabd suggestions ke liye general query (bina filter)
           {
             indexName,
             query: trimmed,
@@ -337,7 +348,7 @@ export const searchService: SearchService = {
             hitsPerPage: 3,
             typoTolerance: true,
           },
-          // 4. Playlists & Community Playlists
+          // 4. Playlists aur users ki public playlists
           {
             indexName,
             query: trimmed,
@@ -412,6 +423,7 @@ export const searchService: SearchService = {
     }
   },
 
+  /** Phone pe saved recent searches. Na ho / galat = []. */
   async getStoredRecentSearches(): Promise<RecentSearchItem[]> {
     try {
       const raw = await AsyncStorage.getItem(RECENT_SEARCHES_STORAGE_KEY);
@@ -423,6 +435,7 @@ export const searchService: SearchService = {
     }
   },
 
+  /** Recent search jodo: same id (ya same shabd) pehle se ho to hatao, naya sabse upar, max 12. Fail = []. */
   async saveRecentSearchItem(
     entry: Omit<RecentSearchItem, "timestamp">
   ): Promise<RecentSearchItem[]> {
@@ -450,6 +463,7 @@ export const searchService: SearchService = {
     }
   },
 
+  /** Ek recent search hatao; nayi list lautao. Fail = []. */
   async removeRecentSearchItem(id: string): Promise<RecentSearchItem[]> {
     try {
       const existing = await searchService.getStoredRecentSearches();
@@ -465,6 +479,7 @@ export const searchService: SearchService = {
     }
   },
 
+  /** Saari recent searches mita do. */
   async clearAllRecentSearches(): Promise<void> {
     try {
       await AsyncStorage.removeItem(RECENT_SEARCHES_STORAGE_KEY);

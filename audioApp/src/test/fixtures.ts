@@ -1,3 +1,4 @@
+/** Tests ke liye nakli (sample) data. */
 import type { Song } from "@/types";
 
 export function makeSong(id: string, extra: Partial<Song> = {}): Song {

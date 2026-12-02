@@ -1,3 +1,4 @@
+/** Shorts ke tests: video chunna, upload state machine, like, PUT upload aur view tracker. */
 import { applyLike, patchShortInPages } from "@/hooks/useShortsFeed";
 import { createViewTracker, putFile, Short, shortMediaUrl } from "@/service/shortsService";
 import { normalizeType, runUpload, UploadState, validatePick } from "@/service/shortUploadMachine";

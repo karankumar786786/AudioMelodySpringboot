@@ -1,9 +1,11 @@
+/** Milte-julte gaane dhoondna (similar songs / "aage kya chale") - kai sources jod ke apna score. */
 import { Song } from "@/types";
 import { PlayerSong } from "@/types/player";
 import { getAlgoliaClient } from "./algoliaClient";
 import { normalizeSong } from "@/utils/normalizeSong";
 import { api } from "./baseApi";
 
+/** findSimilarSongs ke options: kitne gaane, kaunse hatane, disliked, aas-paas ke gaane. */
 interface FindSimilarOptions {
   count?: number;
   excludeIds?: string[];
@@ -14,23 +16,25 @@ interface FindSimilarOptions {
 
 export const similarityService = {
   /**
-   * Computes a multi-factor similarity score between a candidate song and a seed song.
-   * Evaluates:
-   * 1. Genre alignment (exact match +35, partial overlap +20)
-   * 2. Artist alignment (primary artist match +30, collaborator match +18)
-   * 3. Album / Movie Soundtrack alignment (same album +25)
-   * 4. Tempo / BPM proximity (<=5 bpm +20, <=12 bpm +14, <=25 bpm +8, <=40 bpm +3)
-   * 5. Energy proximity (<=0.12 diff +8, <=0.25 diff +4)
-   * 6. Danceability proximity (<=0.12 diff +7, <=0.25 diff +3)
-   * 7. Valence / mood proximity (<=0.15 diff +6, <=0.30 diff +3)
-   * 8. Acousticness proximity (<=0.15 diff +5)
-   * 9. Language consistency (+10)
+   * Candidate gaana seed (jis gaane pe click hua) se kitna milta hai - points jod ke ek score.
+   * (Neeche ke points code se liye hain.)
+   * 1. Genre: saare same +40, kuch same 25 + 15 * Jaccard, sub-genre milta (jaise "dance-pop" me "pop") +20
+   * 2. Artist: saare same +12, koi ek same +10, naam ka hissa milta +5
+   * 3. Album / movie soundtrack same +8
+   * 4. Tempo (BPM) ka farak: <=5 +20, <=12 +14, <=25 +8, <=40 +3
+   * 5. Energy ka farak: <=0.12 +10, <=0.25 +5
+   * 6. Danceability ka farak: <=0.12 +8, <=0.25 +4
+   * 7. Valence (mood) ka farak: <=0.15 +7, <=0.30 +3
+   * 8. Acousticness ka farak: <=0.15 +5
+   * 9. Language same +15
+   * Jaccard = dono sets me common items / kul alag items (0 se 1).
    */
   scoreSimilarity(candidate: Song, seed: Song | PlayerSong): number {
     if (!candidate || !seed || candidate.id === seed.id) return -1;
 
     let score = 0;
 
+    /** "Pop, Dance" jaisi string -> chhote akshar wale genres ka set. */
     const parseGenres = (genreStr?: string): Set<string> => {
       if (!genreStr) return new Set();
       return new Set(
@@ -50,9 +54,9 @@ export const similarityService = {
     const seedAlbum = (seed.album || "").trim().toLowerCase();
     const candAlbum = (candidate.album || "").trim().toLowerCase();
 
-    // 1. Genre alignment (up to 40 pts)
-    // Multi-genre aware: handles comma-separated genres with exact set equality,
-    // Jaccard token overlap for partial multi-genre matches, and subgenre substring matching.
+    // 1. Genre (40 points tak)
+    // Kai genres (comma se alag) sambhalta hai: poora set same,
+    // kuch genres same (Jaccard), ya sub-genre naam ke andar.
     if (seedGenres.size > 0 && candGenres.size > 0) {
       let intersectionCount = 0;
       seedGenres.forEach((g) => {
@@ -67,7 +71,7 @@ export const similarityService = {
           (seedGenres.size + candGenres.size - intersectionCount);
         score += 25 + Math.round(15 * jaccard);
       } else {
-        // Subgenre / partial overlap across tokens (e.g. "dance-pop" contains "pop")
+        // Sub-genre / naam ka hissa (jaise "dance-pop" me "pop")
         let subgenreMatch = false;
         for (const sg of seedGenres) {
           for (const cg of candGenres) {
@@ -84,7 +88,8 @@ export const similarityService = {
       }
     }
 
-    // 2. Artist alignment (controlled: up to 12 pts, multi-artist / comma-separated aware)
+    // 2. Artist (12 points tak - kam rakha taaki sirf ek artist ke gaane na bharein; kai artists sambhalta hai)
+    /** "A, B & C ft. D" -> artists ka set. */
     const parseArtists = (artistStr?: string): Set<string> => {
       if (!artistStr) return new Set();
       return new Set(
@@ -105,11 +110,11 @@ export const similarityService = {
       });
 
       if (seedArtists.size === candArtists.size && sharedArtistCount === seedArtists.size) {
-        score += 12; // All artists match (e.g. duo/band/exact collaborators)
+        score += 12; // saare artists same (jaise duo / band)
       } else if (sharedArtistCount > 0) {
-        score += 10; // Collaborator / shared artist match
+        score += 10; // koi ek artist same
       } else {
-        // Substring / partial artist token match (e.g. "dj snake" vs "snake")
+        // Naam ka hissa milta hai (jaise "dj snake" aur "snake")
         let submatch = false;
         for (const sa of seedArtists) {
           for (const ca of candArtists) {
@@ -126,12 +131,12 @@ export const similarityService = {
       }
     }
 
-    // 3. Album / Movie Soundtrack (up to 8 pts)
+    // 3. Album / movie soundtrack (8 points)
     if (seedAlbum && candAlbum && seedAlbum === candAlbum) {
       score += 8;
     }
 
-    // 4. Tempo / BPM similarity (up to 20 pts)
+    // 4. Tempo / BPM (20 points tak)
     const seedBpm = typeof seed.tempo === "number" ? seed.tempo : 0;
     const candBpm = typeof candidate.tempo === "number" ? candidate.tempo : 0;
     if (seedBpm > 0 && candBpm > 0) {
@@ -142,7 +147,7 @@ export const similarityService = {
       else if (bpmDiff <= 40) score += 3;
     }
 
-    // 5. Energy vibe proximity (up to 10 pts)
+    // 5. Energy (10 points tak)
     const seedEnergy = typeof seed.energy === "number" ? seed.energy : 0;
     const candEnergy = typeof candidate.energy === "number" ? candidate.energy : 0;
     if (seedEnergy > 0 && candEnergy > 0) {
@@ -151,7 +156,7 @@ export const similarityService = {
       else if (energyDiff <= 0.25) score += 5;
     }
 
-    // 6. Danceability vibe proximity (up to 8 pts)
+    // 6. Danceability (8 points tak)
     const seedDance = typeof seed.danceability === "number" ? seed.danceability : 0;
     const candDance = typeof candidate.danceability === "number" ? candidate.danceability : 0;
     if (seedDance > 0 && candDance > 0) {
@@ -160,7 +165,7 @@ export const similarityService = {
       else if (danceDiff <= 0.25) score += 4;
     }
 
-    // 7. Valence (mood / emotion) proximity (up to 7 pts)
+    // 7. Valence / mood (7 points tak)
     const seedValence = typeof seed.valence === "number" ? seed.valence : 0;
     const candValence = typeof candidate.valence === "number" ? candidate.valence : 0;
     if (seedValence > 0 && candValence > 0) {
@@ -169,7 +174,7 @@ export const similarityService = {
       else if (valenceDiff <= 0.3) score += 3;
     }
 
-    // 8. Acousticness proximity (up to 5 pts)
+    // 8. Acousticness (5 points)
     const seedAcoustic = typeof seed.acousticness === "number" ? seed.acousticness : 0;
     const candAcoustic = typeof candidate.acousticness === "number" ? candidate.acousticness : 0;
     if (seedAcoustic > 0 && candAcoustic > 0) {
@@ -177,7 +182,7 @@ export const similarityService = {
       if (acousticDiff <= 0.15) score += 5;
     }
 
-    // 9. Language match (up to 15 pts)
+    // 9. Language (15 points)
     if (
       seed.language &&
       candidate.language &&
@@ -190,8 +195,9 @@ export const similarityService = {
   },
 
   /**
-   * Fetches similar songs using Algolia based on genre, artist, album, and tempo range.
-   * Multi-query fallback with removeWordsIfNoResults ensures non-empty, highly-aligned candidates.
+   * Algolia se milte-julte gaane: genre, artist, album aur tempo range ki kai queries ek saath.
+   * removeWordsIfNoResults = kuch na mile to Algolia query ke shabd kam karke dobara dhoondta hai.
+   * Kam mile (< 10) to catalog se bhar do. Error = [].
    */
   async fetchAlgoliaCandidates(
     seed: Song | PlayerSong,
@@ -210,7 +216,7 @@ export const similarityService = {
         .filter((a) => a.length > 1);
       const primaryArtist = artists[0] || "";
 
-      // 1. Target queries prioritizing genre and musical vibe
+      // 1. Genre aur vibe pe zor dene wali queries
       const queries: string[] = [];
 
       const genreTokens = (seed.genre || "")
@@ -219,30 +225,30 @@ export const similarityService = {
         .filter(Boolean);
       const primaryGenre = genreTokens[0] || "";
 
-      // Query A: Primary genre alone (discovers tracks by all artists in the same genre)
+      // Query A: sirf pehla genre (us genre ke saare artists ke gaane milte hain)
       if (primaryGenre) {
         queries.push(primaryGenre);
       }
-      // Query B: Primary genre + primary artist
+      // Query B: pehla genre + pehla artist
       if (primaryGenre && primaryArtist) {
         queries.push(`${primaryGenre} ${primaryArtist}`);
       }
-      // Query C: Additional individual genres
+      // Query C: baaki genres alag-alag
       for (let i = 1; i < genreTokens.length; i++) {
         queries.push(genreTokens[i]);
       }
       if (seed.genre && genreTokens.length > 1) {
         queries.push(seed.genre);
       }
-      // Query D: Primary artist alone (single query, capped)
+      // Query D: sirf pehla artist (ek query, limit ke saath)
       if (primaryArtist) {
         queries.push(primaryArtist);
       }
-      // Query E: Additional individual collaborator artists
+      // Query E: saath wale (collaborator) artists alag-alag
       for (let i = 1; i < artists.length; i++) {
         queries.push(artists[i]);
       }
-      // Query F: Album
+      // Query F: album
       if (seed.album) {
         queries.push(seed.album);
       }
@@ -273,7 +279,7 @@ export const similarityService = {
         }
       }
 
-      // Query F: Tempo / BPM range query if tempo is available
+      // Query G: tempo pata ho to BPM range wali query
       const bpm = typeof seed.tempo === "number" ? seed.tempo : 0;
       if (bpm > 40 && results.length < limit) {
         try {
@@ -299,7 +305,7 @@ export const similarityService = {
         }
       }
 
-      // Catalog fallback if fewer than 10 candidates
+      // 10 se kam mile to catalog se bharo
       if (results.length < 10) {
         try {
           const res = await client.searchSingleIndex({
@@ -329,7 +335,7 @@ export const similarityService = {
   },
 
   /**
-   * Fetches collaborative-filtering recommendations from Spring Boot backend.
+   * Core API (Recombee) se "jo log ye sunte hain wo ye bhi sunte hain" wale gaane. Fail = [].
    */
   async fetchBackendCandidates(seedId: string, limit = 15): Promise<Song[]> {
     if (!seedId) return [];
@@ -347,7 +353,7 @@ export const similarityService = {
   },
 
   /**
-   * Fetches radio stream recommendations from Spring Boot backend.
+   * Core API ke radio se gaane (excludeIds hata ke). Fail = [].
    */
   async fetchBackendRadioCandidates(
     seedId: string,
@@ -373,9 +379,10 @@ export const similarityService = {
   },
 
   /**
-   * Primary entry point: finds genuinely similar songs for a clicked song.
-   * Merges Recombee AI recommendations, Algolia search, and contextual pool,
-   * then sorts all candidates using the multi-factor scoring model.
+   * MAIN function: click hue gaane jaise gaane dhoondo.
+   * Recombee, Algolia search, radio aur (diya ho to) aas-paas ke gaane - sab jodo, upar wale score se sort karo,
+   * aur ek artist / album ke max 2 gaane rakho (variety ke liye; kam pade to ye shart dheeli).
+   * Output: zyada se zyada `count` gaane. Seed na ho = [].
    */
   async findSimilarSongs(
     seedSong: Song | PlayerSong,
@@ -390,7 +397,7 @@ export const similarityService = {
       ...(options.dislikedSongIds || []),
     ]);
 
-    // Hydrate seed song if missing crucial similarity metadata
+    // Seed me genre / tempo jaisi zaroori jaankari na ho to Algolia se poora record lao
     let hydratedSeed: Song | PlayerSong = seedSong;
     if (
       hydratedSeed.id &&
@@ -411,7 +418,7 @@ export const similarityService = {
       } catch {}
     }
 
-    // 1. Concurrently fetch candidates from Algolia, Backend Recombee, and Backend Radio
+    // 1. Algolia, Recombee aur radio - teeno se ek saath candidates lao
     const [algoliaResults, backendResults, radioResults] = await Promise.allSettled([
       this.fetchAlgoliaCandidates(hydratedSeed, count * 2),
       this.fetchBackendCandidates(hydratedSeed.id, count),
@@ -427,10 +434,11 @@ export const similarityService = {
     const radioCandidates =
       radioResults.status === "fulfilled" ? radioResults.value : [];
 
-    // 2. Gather candidates from all sources (backend, algolia, radio, and context pool)
+    // 2. Sab jagah ke candidates ek list me (duplicate aur exclude wale hata ke)
     const seenCandidateIds = new Set<string>();
     const candidates: Song[] = [];
 
+    /** Candidate jodo - pehle se ho ya exclude list me ho to nahi. */
     const addCandidate = (s: Song | null | undefined) => {
       if (!s || !s.id || !s.title || s.title.trim().length === 0) return;
       if (excludeSet.has(s.id) || seenCandidateIds.has(s.id)) return;
@@ -438,19 +446,19 @@ export const similarityService = {
       candidates.push(s);
     };
 
-    // Priority 1: Backend Recombee AI recommendations
+    // Pehle: Recombee ke recommendations
     backendCandidates.forEach(addCandidate);
     radioCandidates.forEach(addCandidate);
 
-    // Priority 2: Algolia genre/artist/album/tempo search
+    // Phir: Algolia genre / artist / album / tempo search
     algoliaCandidates.forEach(addCandidate);
 
-    // Priority 3: Optional contextual pool (e.g. tracks from the current feed / album / explore list)
+    // Phir: aas-paas ke gaane (jaise abhi ki feed / album / explore list), diye hon to
     if (options.contextPool && options.contextPool.length > 0) {
       options.contextPool.forEach(addCandidate);
     }
 
-    // 3. Fallback to trending catalog songs if total pool is low
+    // 3. 5 se kam candidates hon to trending gaane bhi jodo
     if (candidates.length < 5) {
       try {
         const { homeService } = await import("./homeService");
@@ -459,10 +467,10 @@ export const similarityService = {
       } catch {}
     }
 
-    // 4. Rank candidates using multi-factor similarity scorer with tie-breaker
+    // 4. Har candidate ka score + thoda random (barabar score me order badle)
     const scored = candidates.map((c) => {
       const baseScore = this.scoreSimilarity(c, hydratedSeed);
-      // P5: True random jitter — same seed produces fresh queue each session
+      // Thoda random - ek hi seed se har baar thodi alag queue bane
       const jitter = Math.random() * 0.5;
       return {
         song: c,
@@ -470,10 +478,10 @@ export const similarityService = {
       };
     });
 
-    // Sort descending by score
+    // Bade score pehle
     scored.sort((a, b) => b.score - a.score);
 
-    // 5. Select with strict artist and album diversity caps (max 2 songs per artist, max 2 per album)
+    // 5. Variety: ek artist ke max 2 aur ek album ke max 2 gaane
     const MAX_PER_ARTIST = 2;
     const MAX_PER_ALBUM = 2;
 
@@ -502,7 +510,7 @@ export const similarityService = {
       if (albumKey) albumCounts.set(albumKey, albumHits + 1);
     }
 
-    // Relax diversity constraints if total matches were too few to fulfill count
+    // Count poora na ho to roke gaye gaane bhi daal do
     if (diverse.length < count && deferred.length > 0) {
       for (const song of deferred) {
         if (diverse.length >= count) break;
