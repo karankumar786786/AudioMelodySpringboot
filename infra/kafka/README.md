@@ -2,8 +2,8 @@
 
 ```
  app ──POST /interaction/batch──▶ core API ──Avro──▶ Redpanda ──▶ streams/ (one JVM, profiles)
-                                  │  (telemetry: play, skip, search, queue, feedback)      ├─ stats      → song_stats, song_daily_stats, artist_stats
- core API / admin API             │                                                       ├─ activity   → listening_sessions, user_history (+ total_streams)
+                                  │  (telemetry: play, skip, search, queue, feedback)      ├─ activity   → user_history (+ total_streams)
+ core API / admin API             │                                                       ├─ analytics  → S3 lake, song_listen_daily, song_quality_daily
    write change + outbox row ─────┘  outbox_events ──outbox-relay──▶ Redpanda            ├─ sync       → Recombee batch API, Algolia partial updates
    in one transaction                (favourites, follows, playlist songs,                └─ notification → SMTP / SES / Resend (+ retry topic, DLQ)
                                       sign-up, catalog, OTP emails)
@@ -15,44 +15,37 @@
   `communication/src/test/resources/schema-snapshots`; after a compatible change run
   `./mvnw -pl communication test -Dschemas.update=true` and commit the snapshots.
 - **Duplicates:** every event has an `event_id` (UUID v7). Kafka Streams dedupes for 24 h,
-  `user_history` is keyed by it, stats sinks write absolute totals, sync and email keep a
+  `user_history` is keyed by it, sync and email keep a
   recent-ids cache. Resending is always safe.
 - **No Postgres polling:** the relay sweeps when a writer sends a wake-up record
   (`outbox.wakeup.v1`; Django uses the Redpanda HTTP proxy), at start-up and every 6 h.
   Sinks keep no idle connections. Neon can still sleep.
 
-## Modes (`EVENTS_MODE` on the core and admin APIs)
+## How the APIs use it
 
-| Mode | Core API | Admin API | streams/ switches |
-|---|---|---|---|
-| `LEGACY` (default) | today's behaviour; no Kafka | Redis mail queue | n/a |
-| `DUAL` | legacy path does the work, events are also sent; Kafka errors never fail a request | outbox | history + sync **off**; stats, sessions and email run |
-| `KAFKA` | events only; telemetry answers 202, or 503 if Kafka can't take it (the app retries) | outbox | `STREAMS_HISTORY_SINK_ENABLED=true`, `STREAMS_SYNC_ENABLED=true` |
+Kafka is the only event path; there is no legacy mode.
 
-OTP emails: in `DUAL`/`KAFKA` they go through the outbox. If a row isn't published within
-30 s, the API claims it and pushes it to the Redis mail queue, so login never waits on Kafka.
-That fallback needs the Bun mail worker until it is replaced by a direct send.
+- **Core API:** telemetry answers 202, or 503 if Kafka can't take it (the app keeps the
+  events and retries). Favourites, follows, playlist songs and sign-up write an outbox row
+  in the same transaction.
+- **Admin API:** catalog changes and admin login emails go through the outbox.
+- **streams/:** the history sink and Recombee/Algolia sync always run.
 
-## Rollout
+OTP emails go through the outbox. If a row isn't published within 30 s, the API claims it and
+pushes it to the Redis mail queue, so login never waits on Kafka. That fallback needs the Bun
+mail worker (`workers/mailEvents`) until it is replaced by a direct send.
+
+## Fresh setup
 
 1. `terraform apply` in `infra/environments/production` (security-group rules for 9092/8081
    within the instances' group, the 30 GB Kafka volume, the `kafka` output).
-2. Apply migrations V15–V17 with the migration app (additive only).
-3. Processing server: create `Docker/admin/streams.env` from the example, add
-   `EVENTS_MODE=LEGACY` and `KAFKA_REST_PROXY_URL=http://redpanda:8082` to `admin.env`,
-   then `Docker/admin/deploy.sh` (mounts `/mnt/kafka`, starts Redpanda, creates topics,
-   starts `streams`).
-4. Core server: add `KAFKA_BOOTSTRAP_SERVERS` and `SCHEMA_REGISTRY_URL` from
-   `terraform output kafka` to `core.env`, and set `EVENTS_MODE=DUAL` on the core and admin APIs.
-5. Watch for a week: `song_stats.qualified_streams` vs `song_metadata` stream growth, the
-   `pipeline.dlq.v1` topic, and consumer lag (`rpk group list` / `rpk group describe`).
-6. Cut over in one deploy: `EVENTS_MODE=KAFKA` (core and admin) and
-   `STREAMS_HISTORY_SINK_ENABLED=true`, `STREAMS_SYNC_ENABLED=true` (streams).
-7. After a week on KAFKA: remove `workers/mailEvents`, `MailQueue`'s Redis path,
-   `TelemetryEventListener`, the unused `audioProcessing/jobseeker` workers and the
-   `mail_queue` settings (give the OTP fallback a direct SMTP/SES send first).
-
-Rollback at any step: set `EVENTS_MODE=LEGACY` (and the two streams switches to false).
+2. Apply all migrations (V1–V20) with the migration app.
+3. Processing server: create `Docker/admin/streams.env` from the example and set
+   `KAFKA_REST_PROXY_URL=http://redpanda:8082` in `admin.env`, then `Docker/admin/deploy.sh`
+   (mounts `/mnt/kafka`, starts Redpanda, creates topics, starts `streams`).
+4. Core server: put `KAFKA_BOOTSTRAP_SERVERS` and `SCHEMA_REGISTRY_URL` from
+   `terraform output kafka` in the `onemelody/prod/kafka` secret, then deploy core.
+5. Watch the `pipeline.dlq.v1` topic and consumer lag (`rpk group list` / `rpk group describe`).
 
 ## Local development
 

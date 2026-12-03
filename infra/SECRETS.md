@@ -31,7 +31,7 @@ Only `prod` is wired to the servers today; `staging` and `dev` are empty placeho
 | core | `onemelody/prod/db;onemelody/prod/redis;onemelody/prod/kafka;onemelody/prod/core` |
 | mail | `onemelody/prod/redis,onemelody/prod/mail` |
 | admin | `onemelody/prod/db,onemelody/prod/redis,onemelody/prod/admin` |
-| process | `onemelody/prod/redis,onemelody/prod/processing` |
+| process | `onemelody/prod/processing` |
 | streams | not yet: still reads `streams.env` (see Follow-ups) |
 
 ## Which keys go in which secret
@@ -43,7 +43,7 @@ non-secret setting and lives in the compose file.
 |---|---|---|
 | `db` | `DB_URL` (jdbc form), `DB_USER`, `DB_PASSWORD` | `core/core.env` (admin uses the same values) |
 | `redis` | `REDIS_HOST`, `REDIS_PASSWORD`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | `core/core.env` (same in every file) |
-| `kafka` | `KAFKA_BOOTSTRAP_SERVERS`, `SCHEMA_REGISTRY_URL`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, `KAFKA_SASL_JAAS_CONFIG` | `core/core.env`; `{}` until Kafka is in use |
+| `kafka` | `KAFKA_BOOTSTRAP_SERVERS`, `SCHEMA_REGISTRY_URL`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, `KAFKA_SASL_JAAS_CONFIG` | `core/core.env`; required: core sends every event to Kafka |
 | `core` | `APPLICATION_API_KEY`, `JWT_SECRET`, `ADMIN_ID`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_SEARCH_API_KEY`, `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `AUDIO_PROCESSING_API_KEY` | `core/core.env` |
 | `mail` | `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_FROM`, `MAIL_PROVIDER`, `QUEUE_BLOCK_TIMEOUT_SECS`, `QUEUE_EMPTY_DELAY_MS`, `QUEUE_POLL_TIMEOUT_SECS`, `RESEND_API_KEY`, `SES_REGION`, `SES_CONFIGURATION_SET` | `core/mail.env` |
 | `admin` | `APPLICATION_API_KEY`, `JWT_SECRET`, `ADMIN_ID`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_URL`, `AUDIO_PROCESSING_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` | `admin/admin.env` |

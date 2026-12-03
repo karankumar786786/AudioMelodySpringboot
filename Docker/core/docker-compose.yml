@@ -9,14 +9,12 @@ services:
       # at start-up with the EC2 instance role (no keys on disk); see infra/SECRETS.md.
       SPRING_PROFILES_ACTIVE: aws
       SECRET_IDS: onemelody/prod/db;onemelody/prod/redis;onemelody/prod/kafka;onemelody/prod/core
-      EVENTS_MODE: LEGACY
       AWS_REGION: ap-south-1
       APPLICATION_NAME: one_melody
       PORT: "9090"
       REDIS_PORT: "6379"
       REDIS_SSL_ENABLED: "true"
       REDIS_MAIL_QUEUE: mail_queue
-      REDIS_AUDIO_PROCESSING_QUEUE: audio_processing_queue
       ALGOLIA_INDEX_NAME: one_melody_springboot
       RECOMBEE_DATABASE_REGION: EU_WEST
       SMTP_HOST: smtp.gmail.com

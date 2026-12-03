@@ -410,7 +410,7 @@ document.getElementById("tierlegend").innerHTML = Object.entries(TIER_NAME).map(
   arrow(P("admin", "b", 0.2), P("kafka", "t", 0.85), "k", "catalog.song.v1 (outbox)", 590, 372);
   arrow(P("kafka", "l"), P("streams", "r"), "k", "");
   arrow(P("kafka", "r"), P("lake", "l"), "k", "");
-  arrow(P("streams", "b"), P("pg", "t"), "", "stats · history · analytics", 50, 540);
+  arrow(P("streams", "b"), P("pg", "t"), "", "history · analytics", 50, 540);
   arrow(P("lake", "b"), P("s3", "t", 0.7), "", "Parquet / 15 min", 700, 540);
   arrow(P("core", "b", 0.15), P("pg", "t", 0.4), "", "", 0, 0);
   arrow(P("core", "b", 0.5), P("redis", "t", 0.3), "", "", 0, 0);
@@ -420,7 +420,7 @@ document.getElementById("tierlegend").innerHTML = Object.entries(TIER_NAME).map(
   arrow(P("media", "b", 0.2), P("s3", "t", 0.95), "", "", 0, 0);
   arrow(P("streams", "b", 0.9), P("ext", "t", 0.1), "", "", 0, 0, 30);
   s += `<text class="al" x="40" y="700">Deployed on 2 EC2 hosts by Terraform: <tspan font-weight="600">core host</tspan> (core API, mail worker, Caddy) and <tspan font-weight="600">admin host</tspan> (admin API, media pipeline, Redpanda, stream processors, lake-writer, Caddy).</text>`;
-  s += `<text class="al" x="40" y="720">EVENTS_MODE on the core API decides the telemetry path: LEGACY (direct Recombee/Algolia/DB calls), DUAL (both) or KAFKA (Kafka only, 503 when Kafka is down).</text>`;
+  s += `<text class="al" x="40" y="720">All telemetry goes through Kafka: the core API answers 202, or 503 when Kafka is down (the apps retry).</text>`;
   s += `<text class="al" x="40" y="740">Apps stream audio straight from S3 (HLS master.m3u8 + 4 s chunks); the APIs only hand out the song key. Postgres is written by the core API (JPA), the admin API (Django ORM, unmanaged models), and the stream sinks (JdbcTemplate). Only Flyway changes the schema.</text>`;
   svg.innerHTML = s;
   svg.addEventListener("click", (ev) => { const g = ev.target.closest(".box"); if (g?.dataset.target) openTarget(g.dataset.target); });
