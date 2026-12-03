@@ -1,5 +1,5 @@
-/** Telemetry queue ke tests: uuidv7, batch, retry, 404 pe purane endpoints, aur limits. */
-import { BATCH_SIZE, createTelemetryQueue, legacyRequest, MAX_QUEUE, uuidv7 } from "@/service/telemetryQueue";
+/** Telemetry queue ke tests: uuidv7, batch, retry aur limits. */
+import { BATCH_SIZE, createTelemetryQueue, MAX_QUEUE, uuidv7 } from "@/service/telemetryQueue";
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -64,23 +64,6 @@ describe("createTelemetryQueue", () => {
     expect(await q.size()).toBe(0);
   });
 
-  it("falls back to the single endpoints when the server has no batch endpoint", async () => {
-    const post = jest.fn((url: string, _body?: unknown) => (url === "/interaction/batch" ? Promise.reject(httpError(404)) : Promise.resolve({})));
-    const q = createTelemetryQueue({ post, storage: memoryStorage() });
-    await q.enqueue({ type: "play", songId: "s1", percentage: 0.5 });
-    await q.enqueue({ type: "search-click", entityType: "ARTIST", entityId: "a1" });
-    await q.flush();
-
-    expect(post.mock.calls.map((c) => c[0])).toEqual(["/interaction/batch", "/interaction/play", "/interaction/search-click"]);
-    expect(post.mock.calls[2][1]).toEqual({ type: "ARTIST", id: "a1" });
-    expect(await q.size()).toBe(0);
-
-    // Kuch der batching band rehti hai: doosri baar 404 wali request nahi jaati.
-    await q.enqueue({ type: "skip", songId: "s2" });
-    await q.flush();
-    expect(post.mock.calls[3][0]).toBe("/interaction/skip");
-  });
-
   it("splits large queues into batches of 50 and caps the stored queue", async () => {
     const post = jest.fn().mockResolvedValue({});
     const storage = memoryStorage();
@@ -102,35 +85,5 @@ describe("createTelemetryQueue", () => {
     const second = createTelemetryQueue({ post, storage });
     await second.flush();
     expect(post.mock.calls[0][1].events[0].songId).toBe("s1");
-  });
-
-  it("maps events to the old endpoints", () => {
-    expect(legacyRequest({ type: "queue-add", eventId: "x", occurredAt: 0, songId: "s" })).toEqual({
-      url: "/interaction/queue-add",
-      body: { songId: "s" },
-    });
-  });
-
-  it("keeps listening detail on the old play and skip endpoints", () => {
-    const play = legacyRequest({
-      type: "play",
-      eventId: "x",
-      occurredAt: 0,
-      songId: "s",
-      percentage: 0.5,
-      durationMs: 200_000,
-      ranges: [[0, 100_000]],
-      exitMs: 100_000,
-      skipped: true,
-      quality: "auto",
-      platform: "ios",
-    });
-    expect(play.url).toBe("/interaction/play");
-    expect(play.body).toMatchObject({ ranges: [[0, 100_000]], exitMs: 100_000, skipped: true, platform: "ios" });
-    expect(play.body).not.toHaveProperty("startupMs");
-    expect(legacyRequest({ type: "skip", eventId: "y", occurredAt: 0, songId: "s", positionMs: 12_000 })).toEqual({
-      url: "/interaction/skip",
-      body: { songId: "s", positionMs: 12_000 },
-    });
   });
 });

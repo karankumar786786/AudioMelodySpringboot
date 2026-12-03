@@ -129,7 +129,7 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
       )}
 
       {/* Poora video modal */}
-      {isFullVideoOpen && (currentSong.fullVideoKey || (currentSong as any).full_video_key) && (
+      {isFullVideoOpen && (currentSong.fullVideoKey) && (
         <FullVideoModal
           songId={currentSong.id}
           hlsUrl={getFullVideoHlsUrl(currentSong)!}

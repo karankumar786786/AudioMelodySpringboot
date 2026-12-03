@@ -27,7 +27,6 @@ export function buildLockScreenMetadata(song: Song | PlayerSong): LockScreenMeta
     (song as any).coverUrl ||
     (song as any).posterUrl ||
     (song as any).imageKey ||
-    (song as any).image_key ||
     (song as any).imageUrl;
 
   const artworkUrl =

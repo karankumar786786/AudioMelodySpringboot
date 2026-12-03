@@ -83,8 +83,8 @@ describe("mapToPlayerSong", () => {
     expect(p.videoStreamUrl).toBe(`${S3_BASE_URL}/videos/1/master.m3u8`);
   });
 
-  it("falls back to the full video key for audio and accepts snake_case keys", () => {
-    const p = mapToPlayerSong({ id: "1", title: "t", artistName: "a", full_video_key: "v/1" });
+  it("falls back to the full video key for audio", () => {
+    const p = mapToPlayerSong({ id: "1", title: "t", artistName: "a", fullVideoKey: "v/1" });
     expect(p.audioStreamUrl).toBe(`${S3_BASE_URL}/v/1/master.m3u8`);
   });
 
@@ -108,10 +108,5 @@ describe("mapToPlayerSong", () => {
     const p = mapToPlayerSong({ id: "1", title: "t", artistName: "a", coverUrl: url });
     expect(p.coverUrl).toBe(url);
     expect(p.posterUrl).toBe(url);
-  });
-
-  it("maps lrclib_id to lrclibId", () => {
-    const p = mapToPlayerSong({ id: "1", title: "t", artistName: "a", lrclib_id: "99" });
-    expect(p.lrclibId).toBe("99");
   });
 });

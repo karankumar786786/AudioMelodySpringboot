@@ -44,12 +44,12 @@ export function formatDuration(val?: number | string | null): string {
 
 /** Song -> PlayerSong (stream / image URLs ke saath). */
 export function mapToPlayerSong(song: any): PlayerSong {
-  const songKey = song.songKey || song.song_key;
-  const fullVideoKey = song.fullVideoKey || song.full_video_key || undefined;
+  const songKey = song.songKey;
+  const fullVideoKey = song.fullVideoKey || undefined;
   const effectiveKey = songKey || fullVideoKey;
   const streamBase = effectiveKey ? `${S3_BASE_URL}/${effectiveKey}` : "";
-  const videoKey = song.videoKey || song.video_key || undefined;
-  const imageKey = song.imageKey || song.image_key || "";
+  const videoKey = song.videoKey || undefined;
+  const imageKey = song.imageKey || "";
 
   return {
     ...song,
@@ -82,12 +82,12 @@ export function mapToPlayerSong(song: any): PlayerSong {
 
 /** Kisi bhi shape ka gaana -> PlayerSong. */
 export function normalizePlayerSong(song: any): PlayerSong {
-  const songKey = song.songKey || song.song_key;
-  const fullVideoKey = song.fullVideoKey || song.full_video_key || undefined;
+  const songKey = song.songKey;
+  const fullVideoKey = song.fullVideoKey || undefined;
   const effectiveKey = songKey || fullVideoKey;
   const streamBase = effectiveKey ? `${S3_BASE_URL}/${effectiveKey}` : "";
-  const videoKey = song.videoKey || song.video_key || undefined;
-  const imageKey = song.imageKey || song.image_key || "";
+  const videoKey = song.videoKey || undefined;
+  const imageKey = song.imageKey || "";
 
   return {
     ...song,
@@ -127,14 +127,14 @@ export function mapListToPlayerSongs(songs: Song[]): PlayerSong[] {
 
 /** Gaane ke poore video ka HLS URL (S3 pe Shaka se bana) */
 export function getFullVideoHlsUrl(song: any): string | undefined {
-  const fullVideoKey = song?.fullVideoKey || song?.full_video_key;
+  const fullVideoKey = song?.fullVideoKey;
   if (!fullVideoKey) return undefined;
   return `${S3_BASE_URL}/${fullVideoKey}/master.m3u8`;
 }
 
 /** Poore video ka DASH URL */
 export function getFullVideoDashUrl(song: any): string | undefined {
-  const fullVideoKey = song?.fullVideoKey || song?.full_video_key;
+  const fullVideoKey = song?.fullVideoKey;
   if (!fullVideoKey) return undefined;
   return `${S3_BASE_URL}/${fullVideoKey}/master.mpd`;
 }

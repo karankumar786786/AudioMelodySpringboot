@@ -92,7 +92,7 @@ export const interactionsApi = {
       const userId = playerStore.state.systemUser?.id;
       if (!userId) return;
 
-      // Recombee telemetry server pe TelemetryEventListener (AFTER_COMMIT) sambhalta hai
+      // Recombee ko play event Kafka -> streams (sync profile) pahunchata hai,
       // sahi % wale rating ke saath - frontend se dobara bhejne ki zaroorat nahi.
 
       const safePercentage = Math.min(

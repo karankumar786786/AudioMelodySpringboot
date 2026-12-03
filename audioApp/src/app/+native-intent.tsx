@@ -4,7 +4,6 @@
  * Ye song links chalte hain (sab song screen kholte hain):
  *   audioapp://song/<id>
  *   https://<web player>/song/<id>?t=...&a=...&c=...   (share links; query sirf preview ke liye)
- *   https://<web player>/songs/<id>                    (purane web share links)
  *   https://<web player>/home?song=<id>                (web player ka share modal)
  *
  * Haath se parse karte hain, `URL` se nahi - React Native me `URL` adhoora hai.
@@ -33,7 +32,7 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     const [pathPart, queryPart = ""] = rest.split("#")[0].split("?");
     const segments = pathPart.split("/").filter(Boolean);
 
-    if (segments[0] === "song" || segments[0] === "songs") {
+    if (segments[0] === "song") {
       const route = songRoute(segments[1]);
       if (route) return route;
     }

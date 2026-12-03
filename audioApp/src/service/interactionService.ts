@@ -5,8 +5,6 @@ import { api } from "./baseApi";
 import type { ListenDetail } from "./player/listenTracker";
 import { createTelemetryQueue, FLUSH_INTERVAL_MS, TelemetryEvent, TelemetryType } from "./telemetryQueue";
 
-const LEGACY_QUEUE_KEY = "audiomelody_telemetry_outbox";
-
 /** Ek hi telemetry queue poore app ke liye. */
 const telemetry = createTelemetryQueue({
   post: (url, body) => api.post(url, body),
@@ -15,10 +13,6 @@ const telemetry = createTelemetryQueue({
 
 /** Queue me pade events abhi bhejo. */
 export const flushTelemetryQueue = (): Promise<void> => telemetry.flush();
-
-// Batching se pehle ke app versions ke events doosri key me the; unme id nahi tha,
-// isliye unhe phenk do - warna ek listen do baar gin sakta tha.
-AsyncStorage.removeItem(LEGACY_QUEUE_KEY).catch(() => {});
 
 if (typeof setInterval !== "undefined") {
   setInterval(() => {

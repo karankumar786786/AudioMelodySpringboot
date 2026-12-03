@@ -7,7 +7,6 @@ import type React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
 import {
   ADMIN_USER_KEY,
-  clearLegacyAdminTokens,
   refreshAdminSession,
   withAdminHeaders,
 } from "./adminFetch";
@@ -49,7 +48,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 /** Browser ki cache state saaf. Session khud HttpOnly cookies me hai. */
 function clearStorage() {
   if (typeof window === "undefined") return;
-  clearLegacyAdminTokens();
   localStorage.removeItem(ADMIN_USER_KEY);
 }
 
@@ -81,10 +79,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    // Purane versions ki session IDs ab localStorage me nahi; backend ki
-    // HttpOnly cookies (login pe lagi) session rakhti hain.
-    clearLegacyAdminTokens();
-
     /** Login page pe bhejo. */
     const goToLogin = () => {
       if (typeof window !== "undefined" && window.location.pathname !== "/") {

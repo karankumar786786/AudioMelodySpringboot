@@ -43,27 +43,11 @@ export function normalizeSong(raw: any, source: SongSource = "api"): Song {
         ? String(raw.id || data.id || "")
         : String(data.id || "");
 
-  // --- Keys (alag sources se camelCase aur snake_case dono) ---
-  const songKey = data.songKey || data.audioKey || data.song_key || "";
-  const audioKey = data.audioKey || data.songKey || data.audio_key || "";
-  const imageKey = data.imageKey || data.coverImageKey || data.image_key || "";
-  const videoKey = data.videoKey || data.canvasKey || data.video_key || null;
-  const canvasKey = data.canvasKey || data.videoKey || data.canvas_key || null;
-  const fullVideoKey = data.fullVideoKey || data.full_video_key || null;
-
-  // --- Clip / canvas ka time ---
-  const clipStartSec =
-    typeof data.clipStartSec === "number"
-      ? data.clipStartSec
-      : typeof data.canvasStartTime === "number"
-        ? data.canvasStartTime
-        : undefined;
-  const clipEndSec =
-    typeof data.clipEndSec === "number"
-      ? data.clipEndSec
-      : typeof data.canvasEndTime === "number"
-        ? data.canvasEndTime
-        : undefined;
+  // --- Keys (sab sources camelCase bhejte hain; Algolia artist/playlist hits me coverImageKey) ---
+  const songKey = data.songKey || "";
+  const imageKey = data.imageKey || data.coverImageKey || "";
+  const videoKey = data.videoKey || null;
+  const fullVideoKey = data.fullVideoKey || null;
 
   return {
     id,
@@ -71,37 +55,18 @@ export function normalizeSong(raw: any, source: SongSource = "api"): Song {
     artistName: data.artistName || data.artist || "",
     duration: typeof data.duration === "number" ? data.duration : 0,
     songKey,
-    audioKey,
     imageKey,
     videoKey,
-    canvasKey,
     fullVideoKey,
-    previewStartTime:
-      typeof data.previewStartTime === "number"
-        ? data.previewStartTime
-        : undefined,
-    previewEndTime:
-      typeof data.previewEndTime === "number"
-        ? data.previewEndTime
-        : undefined,
-    clipStartSec,
-    clipEndSec,
-    canvasStartTime: clipStartSec,
-    canvasEndTime: clipEndSec,
     album: data.album || undefined,
     genre: data.genre || undefined,
     language: data.language || "",
-    lrclibId: data.lrclibId || data.lrclib_id || "",
+    lrclibId: data.lrclibId || "",
     isFeatured: Boolean(data.isFeatured),
     status: data.status || "ACTIVE",
     jobId: data.jobId || undefined,
     createdAt: data.createdAt || undefined,
-    totalStreams:
-      typeof data.totalStreams === "number"
-        ? data.totalStreams
-        : typeof data.listenCount === "number"
-          ? data.listenCount
-          : 0,
+    totalStreams: typeof data.totalStreams === "number" ? data.totalStreams : 0,
     tempo:
       data.tempo != null && !isNaN(Number(data.tempo))
         ? Number(data.tempo)

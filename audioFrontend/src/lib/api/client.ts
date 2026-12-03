@@ -38,8 +38,6 @@ export function getDeviceId(): string {
  */
 export const WEB_CLIENT_HEADERS = { "X-Melody-Client": "web" } as const;
 
-/** Purani localStorage keys jinme JWT the. Load pe hatate hain; dobara kabhi nahi likhte. */
-const LEGACY_TOKEN_KEYS = ["system_token", "system_refresh_token"] as const;
 const USER_KEY = "system_user";
 
 export const sessionStorageKeys = { USER_KEY };
@@ -55,42 +53,10 @@ export const tokenStorage = {
   },
   clearTokens: (): void => {
     if (typeof window === "undefined") return;
-    for (const key of LEGACY_TOKEN_KEYS) localStorage.removeItem(key);
     localStorage.removeItem(USER_KEY);
     notifySessionCleared();
   },
 };
-
-let legacyMigration: Promise<void> | null = null;
-
-/**
- * Cookie auth se pehle login hue browsers ke liye ek baar ka upgrade: purana
- * localStorage refresh token dekar HttpOnly cookies lo, phir purani keys hatao.
- * Baar baar call safe; har page load pe zyada se zyada ek baar chalta hai.
- */
-export function migrateLegacyTokens(): Promise<void> {
-  if (typeof window === "undefined") return Promise.resolve();
-  if (legacyMigration) return legacyMigration;
-  legacyMigration = (async () => {
-    const legacyRefresh = localStorage.getItem("system_refresh_token");
-    for (const key of LEGACY_TOKEN_KEYS) localStorage.removeItem(key);
-    if (!legacyRefresh || !localStorage.getItem(USER_KEY)) return;
-    try {
-      await axios.post(
-        `${API_BASE_URL}/auth/refresh-token`,
-        { refreshToken: legacyRefresh, deviceId: getDeviceId() },
-        {
-          timeout: 15000,
-          withCredentials: true,
-          headers: { "Content-Type": "application/json", ...WEB_CLIENT_HEADERS },
-        },
-      );
-    } catch {
-      // Expire / revoke: agli API call ko 401 milega aur normal tareeke se logout.
-    }
-  })();
-  return legacyMigration;
-}
 
 /** Poore app ko "session khatam" event bhejo. */
 export function notifySessionCleared(): void {
@@ -119,7 +85,7 @@ export const apiClient = axios.create({
   },
 });
 
-// Request interceptor: offline check (+ pehle purane token ka migration)
+// Request interceptor: offline check
 apiClient.interceptors.request.use(async (config) => {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     const offlineErr = new Error("Device is offline");
@@ -128,7 +94,6 @@ apiClient.interceptors.request.use(async (config) => {
     return Promise.reject(offlineErr);
   }
 
-  await migrateLegacyTokens();
   return config;
 });
 
@@ -237,7 +202,6 @@ apiClient.interceptors.response.use(
  */
 export async function refreshAccessToken(): Promise<RefreshResult> {
   try {
-    await migrateLegacyTokens();
     const deviceId = getDeviceId();
 
     // Jaldi check: device bilkul offline ho to na try na mitao

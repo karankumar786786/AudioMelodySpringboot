@@ -11,7 +11,7 @@ import { LeftSidebar } from "@/components/LeftSidebar";
 import { playerStore } from "@/store/player.store";
 import { RightInfoPanel } from "@/components/RightInfoPanel";
 import { NetworkStatusBanner } from "@/components/NetworkStatusBanner";
-import { migrateLegacyTokens, tokenStorage } from "@/lib/api/client";
+import { tokenStorage } from "@/lib/api/client";
 
 /** ClientLayout ke props. */
 interface ClientLayoutProps {
@@ -41,8 +41,6 @@ export function ClientLayout({ children }: ClientLayoutProps) {
   // Shuru me localStorage se user lao
   useEffect(() => {
     setMounted(true);
-    // Purane versions ke localStorage JWT hatao (ek baar cookies se badal ke).
-    void migrateLegacyTokens();
     if (tokenStorage.hasSession()) {
       if (!playerStore.state.systemUser) {
         const stored = localStorage.getItem("system_user");

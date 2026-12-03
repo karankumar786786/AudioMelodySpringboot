@@ -68,7 +68,6 @@ export function resolveStreamUrl(
   if (!uri) {
     const key =
       song.songKey ||
-      (song as any).audioKey ||
       (song as any).fullVideoKey;
     if (key) {
       const cleanKey = String(key).replace(/^\/+/, "");

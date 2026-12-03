@@ -15,10 +15,10 @@ export function generateQueueId(prefix = "song"): string {
  * Kachhe Song ko poore PlayerSong me badlo - stream aur image ke CDN URLs ke saath.
  */
 export function mapToPlayerSong(song: Song | any, existingQueueId?: string): PlayerSong {
-  const songKey = song.songKey || song.song_key;
-  const fullVideoKey = song.fullVideoKey || song.full_video_key;
-  const videoKey = song.videoKey || song.video_key;
-  const imageKey = song.imageKey || song.image_key;
+  const songKey = song.songKey;
+  const fullVideoKey = song.fullVideoKey;
+  const videoKey = song.videoKey;
+  const imageKey = song.imageKey;
 
   // Stream URL Shaka Packager ki banayi master.m3u8 (HLS) playlist pe jaate hain
   const effectiveAudioKey = songKey || fullVideoKey;
@@ -79,7 +79,7 @@ export function mapToPlayerSong(song: Song | any, existingQueueId?: string): Pla
     posterUrl,
     canvasVideoUrl,
     duration: typeof song.duration === "number" ? song.duration : 0,
-    lrclibId: song.lrclibId || song.lrclib_id || undefined,
+    lrclibId: song.lrclibId || undefined,
   };
 }
 
