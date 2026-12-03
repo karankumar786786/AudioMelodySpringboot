@@ -1,3 +1,4 @@
+/** Common data table (TanStack Table): chunav, sort, columns, CSV. */
 "use client";
 
 import "./types";
@@ -27,18 +28,19 @@ import { PaginationBar } from "@/components/PaginationBar";
 import { ColumnVisibilityMenu } from "./ColumnVisibilityMenu";
 import { downloadCsv, tableToCsv } from "./csv";
 
+/** DataTable ke props. */
 export interface DataTableProps<T> {
-  // biome-ignore lint/suspicious/noExplicitAny: column value types differ per column
+  // biome-ignore lint/suspicious/noExplicitAny: har column ka value type alag
   columns: ColumnDef<T, any>[];
   data: T[];
   getRowId: (row: T) => string;
-  /** Total rows on the server for the current filters. */
+  /** In filters ke saath server pe kul rows. */
   rowCount: number;
   pagination: PaginationState;
   onPaginationChange: (next: PaginationState) => void;
-  /** True while there is no data to show yet. */
+  /** Abhi dikhane ko data nahi to true. */
   loading?: boolean;
-  /** True during any fetch, including background refreshes. */
+  /** Koi bhi fetch chal rahi ho (background bhi) to true. */
   fetching?: boolean;
   error?: unknown;
   onRetry?: () => void;
@@ -46,40 +48,41 @@ export interface DataTableProps<T> {
   enableRowSelection?: boolean;
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: OnChangeFn<RowSelectionState>;
-  /** Shown above the table while rows are selected. */
+  /** Rows chuni hon tab table ke upar. */
   renderBulkActions?: (
     selectedIds: string[],
     clearSelection: () => void,
   ) => ReactNode;
 
   /**
-   * Sorting. The adminBackend list endpoints have a fixed `-created_at` order, so by
-   * default the table sorts the loaded page. Pass `manualSorting` with `onSortingChange`
-   * once an endpoint accepts a sort parameter.
+   * Sorting. Admin API ki lists ka order fixed `-created_at` hai, isliye
+   * default me table load hua page sort karti hai. `manualSorting` + `onSortingChange` do
+   * jab endpoint sort param le.
    */
   manualSorting?: boolean;
   sorting?: SortingState;
   onSortingChange?: OnChangeFn<SortingState>;
 
   onRowClick?: (row: T) => void;
-  /** Filters and search, left of the toolbar. */
+  /** Toolbar ke left: filters aur search. */
   toolbar?: ReactNode;
-  /** Extra buttons, right of the toolbar. */
+  /** Toolbar ke right: extra buttons. */
   actions?: ReactNode;
   emptyState?: ReactNode;
-  /** CSV file name; leave out to hide the export button. */
+  /** CSV file ka naam; na do to export button chhupa. */
   exportFileName?: string;
-  /** localStorage key for the column choice. */
+  /** Columns ki pasand ki localStorage key. */
   storageKey?: string;
-  /** Columns hidden until the user turns them on. */
+  /** User on kare tab tak chhupe columns. */
   defaultHiddenColumns?: string[];
   itemLabel?: string;
   pageSizeOptions?: number[];
-  /** Render the rows some other way (for example a card grid) instead of the table body. */
+  /** Rows kisi aur tarah dikhao (jaise cards) table body ke bajaye. */
   renderRows?: (rows: Row<T>[], loading: boolean) => ReactNode;
   className?: string;
 }
 
+/** localStorage se columns ki pasand (fail = default). */
 function readVisibility(
   key: string | undefined,
   fallback: VisibilityState,
@@ -93,6 +96,7 @@ function readVisibility(
   }
 }
 
+/** Data table component. */
 export function DataTable<T>({
   columns,
   data,
@@ -135,7 +139,7 @@ export function DataTable<T>({
   );
   const [internalSorting, setInternalSorting] = useState<SortingState>([]);
 
-  // Load the saved column choice after mount so server and client render the same markup.
+  // Saved columns mount ke baad lao - server aur browser ka HTML ek jaisa rahe.
   useEffect(() => {
     setColumnVisibility(readVisibility(storageKey, defaultVisibility));
   }, [storageKey, defaultVisibility]);
@@ -148,7 +152,7 @@ export function DataTable<T>({
         JSON.stringify(columnVisibility),
       );
     } catch {
-      // Storage can be unavailable (private mode); the choice then lasts for this visit.
+      // Storage na mile (private mode) to pasand sirf is visit tak.
     }
   }, [storageKey, columnVisibility]);
 
@@ -182,6 +186,7 @@ export function DataTable<T>({
   const selectedIds = Object.keys(rowSelection).filter(
     (id) => rowSelection[id],
   );
+  /** Chunav saaf. */
   const clearSelection = () => setRowSelection({});
   const rows = table.getRowModel().rows;
   const visibleColumnCount = table.getVisibleLeafColumns().length;
@@ -337,12 +342,12 @@ export function DataTable<T>({
                   ? Array.from(
                       { length: Math.min(pagination.pageSize, 8) },
                       (_, i) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton rows
+                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed skeleton rows
                         <tr key={i} className="animate-pulse">
                           {Array.from(
                             { length: visibleColumnCount },
                             (_, j) => (
-                              // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton cells
+                              // biome-ignore lint/suspicious/noArrayIndexKey: fixed skeleton cells
                               <td key={j} className="py-4 px-4">
                                 <div
                                   className="h-3 rounded bg-white/6"

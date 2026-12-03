@@ -1,3 +1,4 @@
+/** Home ki quick picks grid (Liked Songs + haal ke gaane). */
 "use client";
 
 import { motion } from "framer-motion";
@@ -32,6 +33,7 @@ import {
 import { previewPlayer } from "../lib/preview-player";
 import { playerActions } from "../store/player.store";
 
+/** QuickPicksGrid ke props. */
 interface QuickPicksGridProps {
   songs: Song[];
   isLoading?: boolean;
@@ -39,6 +41,7 @@ interface QuickPicksGridProps {
   onLikedSongsClick?: () => void;
 }
 
+/** QuickPicksGrid component (kaam upar file header me). */
 export function QuickPicksGrid({
   songs,
   isLoading = false,
@@ -71,13 +74,14 @@ export function QuickPicksGrid({
   }
 
   const hasLikedTile = favouritesCount !== undefined;
-  // If Liked Songs tile is present, show 5 songs; otherwise 6
+  // Liked Songs tile ho to 5 gaane, warna 6
   const displaySongs = songs.slice(0, hasLikedTile ? 5 : 6);
 
   if (displaySongs.length === 0 && !hasLikedTile) {
     return null;
   }
 
+  /** Liked Songs tile: liked page kholo. */
   const handleLikedTileClick = () => {
     previewPlayer.stopPreview(true);
     if (onLikedSongsClick) {
@@ -87,6 +91,7 @@ export function QuickPicksGrid({
     }
   };
 
+  /** Liked Songs seedha bajao. */
   const handleLikedPlayClick = async (e?: React.MouseEvent) => {
     e?.stopPropagation();
     previewPlayer.stopPreview(true);
@@ -103,7 +108,7 @@ export function QuickPicksGrid({
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-2.5 select-none">
-      {/* Spotify Signature Liked Songs Tile */}
+      {/* Liked Songs tile */}
       {hasLikedTile && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -112,7 +117,7 @@ export function QuickPicksGrid({
           onClick={handleLikedTileClick}
           className="group relative flex items-center h-11 sm:h-12 rounded-lg overflow-hidden transition-all duration-200 cursor-pointer border bg-white/6 hover:bg-white/12 border-white/5 hover:border-white/10 select-none"
         >
-          {/* Left Cover Gradient */}
+          {/* Left cover gradient */}
           <div className="w-11 sm:w-12 h-11 sm:h-12 shrink-0 relative bg-linear-to-br from-[#450af5] to-[#8e8ee5] flex items-center justify-center shadow-inner">
             <Heart className="w-5 h-5 text-white fill-white drop-shadow-sm" />
           </div>
@@ -127,7 +132,7 @@ export function QuickPicksGrid({
             </p>
           </div>
 
-          {/* Hover Play Action Button */}
+          {/* Hover pe play button */}
           <div className="pr-2.5 pl-1 shrink-0 flex items-center justify-center">
             <button
               type="button"
@@ -145,7 +150,7 @@ export function QuickPicksGrid({
         const isCurrent = currentSong?.id === song.id;
         const isCurrentActive = isCurrent && isPlaying;
 
-        // Preview state for this specific song
+        // Is gaane ki preview haalat
         const isPreviewTarget = previewState.songId === song.id;
         const isCountingDown =
           isPreviewTarget && previewState.status === "countdown";
@@ -266,7 +271,7 @@ export function QuickPicksGrid({
                     : "bg-white/6 hover:bg-white/12 border-white/5 hover:border-white/10"
                 }`}
               >
-                {/* Left Cover Artwork */}
+                {/* Left cover artwork */}
                 <div className="w-11 sm:w-12 h-11 sm:h-12 shrink-0 relative bg-zinc-800 overflow-hidden">
                   {imageUrl ? (
                     <img
@@ -281,7 +286,7 @@ export function QuickPicksGrid({
                     </div>
                   )}
 
-                  {/* Mini playing equalizer overlay on thumbnail if currently playing full track or preview */}
+                  {/* Gaana / preview baj raha ho to thumbnail pe chhota equalizer */}
                   {(isCurrentActive || isPreviewPlaying) && (
                     <div className="absolute inset-0 bg-black/45 flex items-center justify-center gap-0.5 z-10">
                       <span className="w-0.5 h-2 bg-white rounded-full animate-bounce [animation-delay:-0.3s]" />
@@ -335,7 +340,7 @@ export function QuickPicksGrid({
                   </p>
                 </div>
 
-                {/* Floating Play / Pause Action Button with Hover Preview (SongCard Style) */}
+                {/* Tairta play / pause button (hover preview ke saath) */}
                 <div className="pr-2.5 pl-1 shrink-0 flex items-center justify-center">
                   <div
                     className={`relative w-8 h-8 flex items-center justify-center transition-all duration-200 ${
@@ -344,7 +349,7 @@ export function QuickPicksGrid({
                         : "opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0"
                     }`}
                   >
-                    {/* Circular SVG countdown ring when hovering before preview begins */}
+                    {/* Preview shuru hone se pehle gol countdown ring */}
                     {isCountingDown && (
                       <svg
                         className="absolute -top-1 -left-1 w-10 h-10 -rotate-90 pointer-events-none z-20"
@@ -375,7 +380,7 @@ export function QuickPicksGrid({
                       </svg>
                     )}
 
-                    {/* Real-time Progress Ring & Pulsing Beat Expansion when preview is actively playing */}
+                    {/* Preview chal raha ho to progress ring aur dhadkan */}
                     {isPreviewPlaying && (
                       <>
                         <span className="absolute -inset-0.5 rounded-full border border-white animate-ping opacity-50 pointer-events-none" />

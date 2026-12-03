@@ -1,3 +1,4 @@
+/** Artists ka card grid. */
 "use client";
 
 import { ExternalLink, Mic2, Trash2 } from "lucide-react";
@@ -5,20 +6,22 @@ import Link from "next/link";
 import { getImageUrl } from "@/lib/image-utils";
 import type { Artist } from "../types";
 
+/** ArtistsGrid ke props. */
 interface ArtistsGridProps {
   artists: Artist[];
   loading: boolean;
-  /** Left out when the current role may not delete artists. */
+  /** Role delete na kar sake to nahi milta. */
   onDelete?: (id: string) => void;
 }
 
+/** ArtistsGrid component (kaam upar file header me). */
 export function ArtistsGrid({ artists, loading, onDelete }: ArtistsGridProps) {
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {Array.from({ length: 6 }).map((_, i) => (
           <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             key={i}
             className="bg-[#121215] rounded-3xl border border-white/8 p-6 animate-pulse"
           >

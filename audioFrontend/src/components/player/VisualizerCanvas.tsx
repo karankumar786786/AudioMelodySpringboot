@@ -1,13 +1,16 @@
+/** Audio visualizer (bars) canvas. */
 "use client";
 
 import React, { useEffect, useRef } from "react";
 
+/** VisualizerCanvas ke props. */
 interface VisualizerCanvasProps {
   analyser: AnalyserNode | null;
   isPlaying: boolean;
   className?: string;
 }
 
+/** VisualizerCanvas component (kaam upar file header me). */
 export function VisualizerCanvas({
   analyser,
   isPlaying,
@@ -23,7 +26,7 @@ export function VisualizerCanvas({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Handle high DPI displays
+    // High DPI screens sambhalo
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
     canvas.width = rect.width * dpr;
@@ -33,6 +36,7 @@ export function VisualizerCanvas({
     const bufferLength = analyser ? analyser.frequencyBinCount : 64;
     const dataArray = new Uint8Array(bufferLength);
 
+    /** Ek frame banao (har animation frame pe). */
     const render = () => {
       const width = rect.width;
       const height = rect.height;
@@ -42,14 +46,14 @@ export function VisualizerCanvas({
       if (analyser && isPlaying) {
         analyser.getByteFrequencyData(dataArray);
       } else {
-        // Idle gentle wave animation when paused or no audio
+        // Pause / audio nahi to halki lehar
         const time = Date.now() * 0.002;
         for (let i = 0; i < bufferLength; i++) {
           dataArray[i] = Math.sin(time + i * 0.15) * 12 + 18;
         }
       }
 
-      // Flat Clean White Bars Spectrum
+      // Safed bars ka spectrum
       const barCount = 36;
       const spacing = 3.5;
       const totalSpacing = spacing * (barCount - 1);
@@ -74,7 +78,7 @@ export function VisualizerCanvas({
         ctx.roundRect(x, y, barWidth, barHeight, [2, 2, 0, 0]);
         ctx.fill();
 
-        // White glowing cap
+        // Upar safed topi
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.roundRect(x, Math.max(0, y - 2), barWidth, 1.5, 0.75);

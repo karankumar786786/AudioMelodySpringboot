@@ -1,7 +1,9 @@
+/** Player me gaane ka naam / artist. */
 import React from "react";
 import { Plus } from "lucide-react";
 import { HeartButton } from "@/components/HeartButton";
 
+/** PlayerTrackInfo ke props. */
 interface PlayerTrackInfoProps {
   title: string;
   artistName: string;

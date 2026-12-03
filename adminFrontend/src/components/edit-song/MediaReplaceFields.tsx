@@ -1,3 +1,4 @@
+/** Gaane ka media badalne ke fields. */
 "use client";
 
 import { CheckCircle2, Music } from "lucide-react";
@@ -14,6 +15,7 @@ const optional = (
   <span className="text-zinc-500 normal-case font-normal">(optional)</span>
 );
 
+/** InlineProgress component (kaam upar file header me). */
 function InlineProgress({
   progress,
   show,
@@ -38,6 +40,7 @@ function InlineProgress({
   );
 }
 
+/** RemoveToggle component (kaam upar file header me). */
 function RemoveToggle({
   active,
   onToggle,
@@ -63,6 +66,7 @@ function RemoveToggle({
   );
 }
 
+/** MediaReplaceFields component (kaam upar file header me). */
 export function MediaReplaceFields({
   form,
   song,

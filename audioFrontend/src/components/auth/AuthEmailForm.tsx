@@ -1,8 +1,10 @@
+/** Login / signup ka email (aur naam) form. */
 "use client";
 
 import React from "react";
 import { Loader2, Mail, User } from "lucide-react";
 
+/** AuthEmailForm ke props. */
 interface AuthEmailFormProps {
   view: "login" | "register";
   email: string;
@@ -14,6 +16,7 @@ interface AuthEmailFormProps {
   onSwitchView: (v: "login" | "register") => void;
 }
 
+/** AuthEmailForm component (kaam upar file header me). */
 export function AuthEmailForm({
   view,
   email,

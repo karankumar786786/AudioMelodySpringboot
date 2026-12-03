@@ -1,3 +1,4 @@
+/** Player bar ke right side ke buttons. */
 "use client";
 
 import React from "react";
@@ -13,6 +14,7 @@ import { PlayerVolumeSlider } from "./PlayerVolumeSlider";
 import { PlayerMoreMenu } from "./PlayerMoreMenu";
 import { PlayerQualitySelector, type QualityTrack } from "./PlayerQualitySelector";
 
+/** PlayerRightControls ke props. */
 interface PlayerRightControlsProps {
   currentSong: PlayerSong;
   isLyricsOpen: boolean;
@@ -66,7 +68,7 @@ export const PlayerRightControls: React.FC<PlayerRightControlsProps> = ({
 
   return (
     <div className="flex items-center justify-end gap-1.5 sm:gap-2 md:gap-2.5 w-[34%] md:w-[38%] max-w-100">
-      {/* Watch Full Video Button */}
+      {/* Poora video button */}
       <PlayerTooltip
         content={hasFullVideo ? "Watch Full Video" : "Watch Full Video (Not available)"}
         shortcut={hasFullVideo ? "V" : undefined}
@@ -94,7 +96,7 @@ export const PlayerRightControls: React.FC<PlayerRightControlsProps> = ({
         </button>
       </PlayerTooltip>
 
-      {/* Zen Focus Mode Button (Disabled when lyrics are not available) */}
+      {/* Zen mode button (lyrics na hon to band) */}
       <PlayerTooltip
         content={hasLyrics ? "Zen Focus Mode" : "Zen Focus Mode (Lyrics not available)"}
         shortcut={hasLyrics ? "Z" : undefined}
@@ -133,7 +135,7 @@ export const PlayerRightControls: React.FC<PlayerRightControlsProps> = ({
         </button>
       </PlayerTooltip>
 
-      {/* Queue Drawer Button */}
+      {/* Queue button */}
       <PlayerTooltip content="Queue" shortcut="Q">
         <button
           type="button"
@@ -153,17 +155,17 @@ export const PlayerRightControls: React.FC<PlayerRightControlsProps> = ({
         </button>
       </PlayerTooltip>
 
-      {/* Quality Selector directly on bottom player */}
+      {/* Quality chunne ka button */}
       <PlayerQualitySelector
         selectedQuality={selectedQuality}
         qualityTracks={qualityTracks}
         onSelectQuality={(q) => playerActions.setSelectedQuality(q)}
       />
 
-      {/* Volume Slider & Mute Toggle */}
+      {/* Volume slider aur mute */}
       <PlayerVolumeSlider volume={volume} isMuted={isMuted} />
 
-      {/* 3-Dot More Menu (Audio FX, Equalizer, Sleep Timer, Speed, Share) */}
+      {/* 3-dot menu (audio FX, equalizer, sleep timer, speed, share) */}
       <PlayerMoreMenu
         showEqualizerModal={showEqualizerModal}
         setShowEqualizerModal={setShowEqualizerModal}

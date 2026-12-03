@@ -1,3 +1,4 @@
+/** Shared playlist ke gaane. */
 "use client";
 
 import React from "react";
@@ -8,6 +9,7 @@ import { formatDuration } from "@/lib/player-utils";
 import { SongThumbnail } from "@/components/SongThumbnail";
 import type { Song } from "@/lib/api/types";
 
+/** SharedPlaylistTrackList ke props. */
 interface SharedPlaylistTrackListProps {
   songs: Song[];
   currentSong: Song | null;
@@ -53,7 +55,7 @@ export const SharedPlaylistTrackList: React.FC<SharedPlaylistTrackListProps> = (
                   <div className="h-3 w-3 rounded bg-zinc-800" />
                 </div>
 
-                {/* Title + Thumbnail */}
+                {/* Title + thumbnail */}
                 <div className="col-span-6 md:col-span-4 lg:col-span-3 flex items-center gap-3 min-w-0 pr-3">
                   <div className="h-10 w-10 shrink-0 rounded-md bg-zinc-800" />
                   <div className="flex-1 space-y-1.5 min-w-0">
@@ -165,7 +167,7 @@ export const SharedPlaylistTrackList: React.FC<SharedPlaylistTrackListProps> = (
                   </span>
                 </div>
 
-                {/* Actions / Duration */}
+                {/* Buttons / duration */}
                 <div className="col-span-5 flex items-center justify-end gap-3 text-xs tabular-nums text-zinc-400 md:col-span-2 lg:col-span-3 xl:col-span-2">
                   <button
                     onClick={(e) => {

@@ -1,8 +1,10 @@
+/** Button component (variants, loading). */
 "use client";
 
 import { Loader2 } from "lucide-react";
 import React from "react";
 
+/** Button ke props. */
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "outline" | "ghost" | "danger";
@@ -12,6 +14,7 @@ export interface ButtonProps
   rightIcon?: React.ReactNode;
 }
 
+/** Button component (kaam upar file header me). */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {

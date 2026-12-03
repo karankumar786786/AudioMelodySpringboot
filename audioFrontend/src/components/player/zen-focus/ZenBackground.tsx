@@ -1,3 +1,4 @@
+/** Zen mode ka background. */
 "use client";
 
 import React from "react";
@@ -6,6 +7,7 @@ import Image from "next/image";
 import type { Song } from "@/lib/api/types";
 import { Particles } from "@/components/ui/particles";
 
+/** ZenBackground ke props. */
 interface ZenBackgroundProps {
   currentSong: Song;
   videoKey?: string;
@@ -29,7 +31,7 @@ export const ZenBackground: React.FC<ZenBackgroundProps> = ({
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 select-none">
       <AnimatePresence mode="wait">
         {canvasVideoUrl ? (
-          /* Looping Canvas Video in Low Brightness for Canvas-enabled tracks */
+          /* Canvas wale gaano me dheemi roshni ka loop video */
           <motion.div
             key={`zen-canvas-video-${currentSong.id}-${videoKey}`}
             initial={{ opacity: 0 }}
@@ -60,7 +62,7 @@ export const ZenBackground: React.FC<ZenBackgroundProps> = ({
               }}
               className="w-full h-full object-cover scale-105 filter brightness-[0.45] contrast-[1.08] saturate-[1.25]"
             />
-            {/* Color Tint Overlay over video */}
+            {/* Video pe rang ki parat */}
             <div
               style={{
                 background: `radial-gradient(ellipse 90% 80% at 50% 35%, ${solidBgColor}40 0%, ${solidBgColor}15 60%, rgba(0,0,0,0.85) 100%)`,
@@ -69,7 +71,7 @@ export const ZenBackground: React.FC<ZenBackgroundProps> = ({
             />
           </motion.div>
         ) : coverUrl ? (
-          /* Blurred Song Image with Majority Background Color Blur */
+          /* Blur gaane ki image */
           <motion.div
             key={`zen-blur-bg-${currentSong.id}`}
             initial={{ opacity: 0 }}
@@ -85,7 +87,7 @@ export const ZenBackground: React.FC<ZenBackgroundProps> = ({
               priority
               className="object-cover blur-[85px] scale-125 opacity-35 saturate-150"
             />
-            {/* Majority Song Color Ambient Glow Backdrop with Blur */}
+            {/* Main rang ki chamak */}
             <div
               style={{
                 background: `radial-gradient(ellipse 90% 75% at 50% 35%, ${solidBgColor}55 0%, ${solidBgColor}25 50%, rgba(0,0,0,0.92) 85%)`,
@@ -96,14 +98,14 @@ export const ZenBackground: React.FC<ZenBackgroundProps> = ({
         ) : null}
       </AnimatePresence>
 
-      {/* Floating Magic UI Particles for Dreamy Zen Mood */}
+      {/* Tairte kan (Zen mood) */}
       <Particles
         quantity={30}
         color={solidBgColor || "#ffffff"}
         className="absolute inset-0 z-1 opacity-30 pointer-events-none"
       />
 
-      {/* Dynamic Audio Pulsing Aura */}
+      {/* Awaaz ke saath dhadakti chamak */}
       <div
         aria-hidden="true"
         style={{
@@ -114,7 +116,7 @@ export const ZenBackground: React.FC<ZenBackgroundProps> = ({
         }`}
       />
 
-      {/* Cinematic Dark Vignette Overlay for Ultra-Crisp Lyric Legibility */}
+      {/* Gehra vignette - lyrics saaf dikhein */}
       <div className="absolute inset-0 bg-linear-to-b from-black/70 via-black/35 to-black/80 pointer-events-none z-3" />
     </div>
   );

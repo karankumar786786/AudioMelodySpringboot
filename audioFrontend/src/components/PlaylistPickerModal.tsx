@@ -1,3 +1,4 @@
+/** "Add to playlist" modal: kisi playlist me gaana jodo ya nayi banao. */
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { Skeleton } from "@/components/ui/skeleton";
 
+/** PlaylistPickerModal ke props. */
 interface PlaylistPickerModalProps {
   songId: string;
   songTitle: string;
@@ -36,6 +38,7 @@ interface PlaylistPickerModalProps {
   onClose: () => void;
 }
 
+/** PlaylistPickerModal component (kaam upar file header me). */
 export function PlaylistPickerModal({
   songId,
   songTitle,
@@ -48,7 +51,7 @@ export function PlaylistPickerModal({
   const [newName, setNewName] = useState("");
   const [newPrivacy, setNewPrivacy] = useState<PlaylistPrivacy>("PRIVATE");
 
-  // Reset state when modal closes
+  // Modal band ho to state reset
   useEffect(() => {
     if (!isOpen) {
       setIsCreating(false);
@@ -178,7 +181,7 @@ export function PlaylistPickerModal({
                 />
               </div>
 
-              {/* Privacy Selector Pills */}
+              {/* Privacy chunne ki goliyan */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-300">
                   Privacy
@@ -242,7 +245,7 @@ export function PlaylistPickerModal({
             </motion.div>
           ) : (
             <div className="space-y-3">
-              {/* Create New Button */}
+              {/* Nayi playlist button */}
               <button
                 type="button"
                 onClick={() => setIsCreating(true)}

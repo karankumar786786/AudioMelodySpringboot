@@ -1,3 +1,4 @@
+/** Songs page: list, filters, upload, edit. */
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
@@ -27,6 +28,7 @@ import { SongsGrid } from "./components/SongsGrid";
 import { SONG_DEFAULT_HIDDEN, songColumns } from "./components/songColumns";
 import type { Song } from "./types";
 
+/** SongsContent component (kaam upar file header me). */
 function SongsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -56,7 +58,7 @@ function SongsContent() {
   const [editingSong, setEditingSong] = useState<SongData | null>(null);
   const [playlistTarget, setPlaylistTarget] = useState<Song | null>(null);
 
-  // `?edit=<id>` opens the editor, from the loaded page or by fetching the song.
+  // `?edit=<id>` editor kholta hai - load hue page se ya gaana la ke.
   const editFromList = editId ? rows.find((s) => s.id === editId) : undefined;
   const editFetch = useSong(editId && !editFromList ? editId : null);
   const editTarget: SongData | null =
@@ -75,6 +77,7 @@ function SongsContent() {
     (id) => rowSelection[id],
   );
 
+  /** Hatao. */
   const handleDelete = async (song: Song) => {
     const ok = await confirm({
       title: `Delete "${song.title}"?`,
@@ -93,6 +96,7 @@ function SongsContent() {
     deleteSong.mutate(song);
   };
 
+  /** Chune gaane delete (confirm ke baad). */
   const handleBulkDelete = async () => {
     const count = selectedIds.length;
     const phrase = `delete ${count} tracks`;
@@ -108,6 +112,7 @@ function SongsContent() {
     bulkDelete.mutate(selectedIds, { onSuccess: () => setRowSelection({}) });
   };
 
+  /** Reindex / sync chalao (kaunsa - "what"). */
   const handleSync = (what: string) => () => {
     toast(`Triggering ${what} sync...`, "info");
     syncMetadata.mutate(undefined, {
@@ -141,6 +146,7 @@ function SongsContent() {
   const selectable = can("song.delete") || can("system.syncMetadata");
   const columns = songColumns(actions, selectable);
 
+  /** Edit band aur URL se ?edit hatao. */
   const closeEdit = () => {
     setEditingSong(null);
     if (editId) router.replace("/songs");
@@ -264,6 +270,7 @@ function SongsContent() {
   );
 }
 
+/** SongsPage component (kaam upar file header me). */
 export default function SongsPage() {
   return (
     <Suspense

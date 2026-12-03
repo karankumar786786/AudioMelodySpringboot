@@ -1,3 +1,4 @@
+/** Upload jobs ka panel (list + filters). */
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import { JobMetricsCards } from "./JobMetricsCards";
 import { ingestionColumns } from "./jobColumns";
 import { RecoverJobMediaModal } from "./RecoverJobMediaModal";
 
+/** IngestionTable ka shape. */
 export type IngestionTable = ReturnType<
   typeof useServerTable<{ status: string }>
 >;
@@ -35,6 +37,7 @@ const STATUSES = [
   "FAILED",
 ] as const;
 
+/** IngestionPanel component (kaam upar file header me). */
 export function IngestionPanel({
   table,
   summary,
@@ -61,19 +64,21 @@ export function IngestionPanel({
 
   const rows = list.data?.rows ?? [];
   const activeJobs = active.data ?? [];
-  // Read the selected job from the live data so the modal follows each refresh.
+  // Chuna job live data se padho - modal har refresh ke saath update.
   const selectedJob =
     (selectedId &&
       (rows.find((j) => j.id === selectedId) ??
         activeJobs.find((j) => j.id === selectedId))) ||
     null;
 
+  /** Dobara try. */
   const handleRetry = (id: string) =>
     retry.mutate(id, {
       onError: (err) =>
         toast(err.message || "Error retrying ingestion job", "error"),
     });
 
+  /** Hatao. */
   const handleDelete = async (id: string) => {
     const job =
       rows.find((j) => j.id === id) ?? activeJobs.find((j) => j.id === id);
@@ -95,6 +100,7 @@ export function IngestionPanel({
     });
   };
 
+  /** Saare fail jobs hatao (confirm ke baad). */
   const handlePurge = async () => {
     const ok = await confirm({
       title: "Purge all failed jobs?",

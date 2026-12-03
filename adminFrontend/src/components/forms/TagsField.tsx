@@ -1,3 +1,4 @@
+/** Tags field (comma string). */
 "use client";
 
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
@@ -5,6 +6,7 @@ import { useController } from "react-hook-form";
 import { MultiSelectTagInput } from "@/components/ui/MultiSelectTagInput";
 import { FieldErrorText } from "./fields";
 
+/** GENRE_SUGGESTIONS component (kaam upar file header me). */
 export const GENRE_SUGGESTIONS = [
   "Pop",
   "Hip-Hop",
@@ -17,7 +19,7 @@ export const GENRE_SUGGESTIONS = [
   "Ambient",
 ];
 
-/** A comma-separated string field edited as tags (artists, genres). */
+/** Comma wali string jo tags ki tarah edit hoti hai (artists, genres). */
 export function TagsField<T extends FieldValues>({
   control,
   name,

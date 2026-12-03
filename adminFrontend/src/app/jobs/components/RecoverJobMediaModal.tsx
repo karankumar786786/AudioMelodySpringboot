@@ -1,3 +1,4 @@
+/** Fail job ka media dobara upload karke recover karne ka modal. */
 "use client";
 
 import {
@@ -20,12 +21,14 @@ import {
   uploadToS3WithProgress,
 } from "@/lib/upload-utils";
 
+/** RecoverJobMediaModal ke props. */
 interface RecoverJobMediaModalProps {
   job: JobProgress | null;
   onClose: () => void;
   onSuccess: (updated: JobProgress) => void;
 }
 
+/** RecoverErrorState ka shape. */
 interface RecoverErrorState {
   title?: string;
   message: string;
@@ -68,6 +71,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
 
   if (!job) return null;
 
+  /** Band karo. */
   const handleClose = () => {
     if (isRecovering) return;
     setRecoverAudioFile(null);
@@ -76,6 +80,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
     onClose();
   };
 
+  /** Naya media upload karo aur recovery shuru. */
   const handleRecoverJobSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!job) return;
@@ -117,7 +122,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
       let tempSongKey: string | null = null;
       let tempVideoKey: string | null = null;
 
-      // 1. Upload replacement audio if selected
+      // 1. Naya audio chuna ho to upload
       if (recoverAudioFile) {
         setRecoverProgressText("Uploading replacement audio to S3...");
         setRecoverPercent(0);
@@ -142,7 +147,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
         tempSongKey = s3AudioRes.key;
       }
 
-      // 2. Upload replacement video if selected
+      // 2. Naya video chuna ho to upload
       if (recoverVideoFile) {
         setRecoverProgressText("Uploading replacement video to S3...");
         setRecoverPercent(0);
@@ -167,7 +172,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
         tempVideoKey = s3VideoRes.key;
       }
 
-      // 3. Parse optional canvas clip timestamps
+      // 3. Canvas clip ka time (optional)
       let clipStartMin: number | undefined;
       let clipStartSec: number | undefined;
       let clipEndMin: number | undefined;
@@ -182,7 +187,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
       if (recoverClipEndSec !== "")
         clipEndSec = parseInt(String(recoverClipEndSec), 10) || 0;
 
-      // 4. Trigger recovery endpoint on coreEngine
+      // 4. Recovery endpoint call (admin API)
       setRecoverProgressText("Re-enqueueing job with healthy media...");
       setRecoverPercent(100);
 
@@ -249,12 +254,12 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
           </button>
         </div>
 
-        {/* Body / Form */}
+        {/* Form */}
         <form
           onSubmit={handleRecoverJobSubmit}
           className="p-6 space-y-4 relative"
         >
-          {/* Recovery Upload Overlay with animated real-time progress bar & error/retry controls */}
+          {/* Upload overlay: live progress, error / retry */}
           {(isRecovering || recoverError) && (
             <div className="absolute inset-0 z-30 bg-black/95 backdrop-blur-md rounded-2xl flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
               <UploadProgressBar
@@ -292,7 +297,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
             </div>
           )}
 
-          {/* Failure Notice Reminder */}
+          {/* Fail hone ki yaad */}
           {job.failureReason && (
             <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-2xl flex items-start gap-2.5 text-xs text-rose-300">
               <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
@@ -406,7 +411,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
             )}
           </div>
 
-          {/* Canvas Timestamps (Optional) */}
+          {/* Canvas time (optional) */}
           {recoverVideoFile && (
             <div className="p-3 bg-black/50 border border-[#282828] rounded-2xl space-y-2">
               <span className="text-[11px] font-bold text-zinc-300 block">

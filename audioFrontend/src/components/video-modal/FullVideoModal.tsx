@@ -1,3 +1,4 @@
+/** Poora video modal (Shaka player), audio player ke saath sync. */
 "use client";
 
 import React, {
@@ -29,18 +30,18 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
   const playerRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Subscribe to store — used for two-way sync
+  // Store suno - dono taraf sync ke liye
   const storeIsPlaying = useStore(playerStore, (s) => s.isPlaying);
   const storeVolume = useStore(playerStore, (s) => s.volume);
   const storeIsMuted = useStore(playerStore, (s) => s.isMuted);
   const storeSeekTarget = useStore(playerStore, (s) => s.seekTarget);
 
-  // Determine if this full video is for the currently active song in the audio player
+  // Ye video audio player ke abhi wale gaane ka hai?
   const isCurrentSong = songId
     ? playerStore.state.currentSong?.id === songId
     : true;
 
-  // Capture the starting time at mount time so Shaka gets a stable value.
+  // Mount pe shuru ka time pakad lo - Shaka ko sthir value mile.
   const startTimeRef = useRef<number>(
     typeof initialTime === "number" && initialTime >= 0
       ? initialTime
@@ -49,10 +50,10 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
         : 0,
   );
 
-  // Keep a ref to the latest currentTime so unmount cleanup always has the exact timestamp
+  // Taaza currentTime ref me - unmount pe sahi time mile
   const currentTimeRef = useRef<number>(startTimeRef.current);
 
-  // Activate video playback mode in store on mount and reset on unmount
+  // Mount pe store me video mode on, unmount pe reset
   useEffect(() => {
     playerActions.setIsVideoActive(true);
     return () => {
@@ -82,8 +83,9 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
   const [showControls, setShowControls] = useState(true);
   const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Sync fullscreen state
+  // Fullscreen haalat sync
   useEffect(() => {
+    /** Fullscreen hua / hata - state update. */
     const handleFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement));
     };
@@ -104,7 +106,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
   const manifestUrl = dashUrl || hlsUrl;
   const isBufferingRef = useRef<boolean>(false);
 
-  /* ─── Shaka Player init ─── */
+  /* ─── Shaka Player setup ─── */
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !manifestUrl) {
@@ -114,7 +116,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let player: any;
 
-    // Reset UI state for new manifest
+    // Naye manifest ke liye UI reset
     setIsInitializing(true);
     setIsLoading(false);
     setError(null);
@@ -136,7 +138,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
           return;
         }
 
-        // Destroy previous Shaka instance if it exists (for song transitions)
+        // Pichhla Shaka instance hatao (gaana badalne par)
         if (playerRef.current) {
           try {
             await playerRef.current.destroy();
@@ -175,7 +177,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
           setCurrentTime(startTime);
         }
 
-        // Extract quality levels from variant tracks
+        // Variant tracks se qualities nikalo
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const tracks: any[] = player.getVariantTracks?.() ?? [];
         const seen = new Set<number>();
@@ -196,7 +198,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
           setIsPlaying(true);
           playerActions.setIsPlaying(true);
         } catch {
-          // Autoplay may be blocked by browser policy
+          // Browser autoplay rok sakta hai
         }
       } catch (err: unknown) {
         if (!destroyed) {
@@ -215,7 +217,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
     };
   }, [manifestUrl]);
 
-  /* ─── Two-Way Website Player Sync Listeners ─── */
+  /* ─── Website player ke saath dono taraf sync ─── */
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
@@ -245,11 +247,12 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
     setIsMuted(v.muted);
   }, [storeVolume, storeIsMuted]);
 
-  /* ─── Video Native Events ─── */
+  /* ─── Video ke events ─── */
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
+    /** Kitna buffer hua - update. */
     const updateBuffer = () => {
       if (!video) return;
       if (video.buffered && video.buffered.length > 0) {
@@ -263,6 +266,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
       }
     };
 
+    /** Video ka time - store me bhi. */
     const onTimeUpdate = () => {
       const t = video.currentTime;
       currentTimeRef.current = t;
@@ -273,6 +277,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
       updateBuffer();
     };
 
+    /** Duration aayi. */
     const onDurationChange = () => {
       const dur = video.duration || 0;
       setDuration(dur);
@@ -282,18 +287,21 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
       updateBuffer();
     };
 
+    /** Event: bajna shuru. */
     const onPlay = () => {
       if (isBufferingRef.current) return;
       setIsPlaying(true);
       playerActions.setIsPlaying(true);
     };
 
+    /** Event: ruka. */
     const onPause = () => {
       if (video.seeking || video.ended || isBufferingRef.current) return;
       setIsPlaying(false);
       playerActions.setIsPlaying(false);
     };
 
+    /** Event: khatam. */
     const onEnded = () => {
       if (isCurrentSong) {
         const v = videoRef.current;
@@ -345,6 +353,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
     playerActions.setIsMuted(nextMuted);
   }, []);
 
+  /** Band karo. */
   const handleClose = useCallback(() => {
     const v = videoRef.current;
     const finalTime = v && isFinite(v.currentTime) ? v.currentTime : currentTimeRef.current;
@@ -365,6 +374,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
     onClose(finalTime);
   }, [isCurrentSong, onClose]);
 
+  /** -1 = auto (ABR on); warna ABR band karke us height wali quality chuno. */
   const applyQuality = (height: number) => {
     const player = playerRef.current;
     if (!player) return;
@@ -383,6 +393,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
     setShowQualityMenu(false);
   };
 
+  /** Seek karo. */
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = videoRef.current;
     if (!v) return;
@@ -435,6 +446,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
 
   // Keyboard shortcuts
   useEffect(() => {
+    /** Keyboard shortcuts (video me). */
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (
@@ -512,6 +524,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
     return () => window.removeEventListener("keydown", handler, { capture: true });
   }, [handleClose, togglePlay, toggleMute, toggleFullscreen, togglePip, duration]);
 
+  /** Second ko "m:ss" me badlo. */
   const fmt = (s: number) => {
     if (!s || isNaN(s) || !isFinite(s) || s < 0) return "0:00";
     const m = Math.floor(s / 60);

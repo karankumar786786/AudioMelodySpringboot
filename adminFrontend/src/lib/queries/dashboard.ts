@@ -1,3 +1,4 @@
+/** Dashboard ke React Query hooks. */
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
@@ -5,7 +6,7 @@ import type { DashboardStats, QueueBackpressureSummary } from "@/lib/api";
 import { ApiError, apiGet, fetchPage } from "@/lib/http";
 import { queryKeys } from "@/lib/query/keys";
 
-/** Builds the stats from the list endpoints when the aggregate endpoint is unavailable. */
+/** Stats wala endpoint na chale to list endpoints se stats banao. */
 async function fallbackStats(signal?: AbortSignal): Promise<DashboardStats> {
   const safe = <T>(p: Promise<T>) => p.catch(() => null);
   const [songs, artists, playlists, users, queues] = await Promise.all([
@@ -43,6 +44,7 @@ async function fallbackStats(signal?: AbortSignal): Promise<DashboardStats> {
   };
 }
 
+/** useDashboardStats hook. */
 export function useDashboardStats() {
   return useQuery({
     queryKey: queryKeys.dashboard.stats(),

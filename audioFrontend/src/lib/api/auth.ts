@@ -1,3 +1,4 @@
+/** Login / register / OTP / logout ki API (cookies wala auth). */
 import { clearSessionStorage, getDeviceId, request } from "./client";
 import type { SessionStatus, User } from "./types";
 
@@ -36,8 +37,8 @@ export const authApi = {
       body: JSON.stringify({ tempToken: token, otp: code, deviceId }),
     });
 
-    // The API sets HttpOnly auth cookies on this response; nothing secret is stored here.
-    // Fetch profile and cache the (non-secret) user identity for client-side state
+    // API is jawab pe HttpOnly cookies laga deta hai; yahan koi secret save nahi hota.
+    // Profile lao aur user ki (secret nahi) pehchaan browser state ke liye cache karo
     const profile = await request("/api/user/profile");
     const userPayload = {
       ...profile,
@@ -66,13 +67,13 @@ export const authApi = {
   logout: async (allDevices = false) => {
     try {
       const deviceId = getDeviceId();
-      // Revokes the session and clears the HttpOnly cookies (works even if the access cookie expired)
+      // Session band aur HttpOnly cookies saaf (access cookie expire ho tab bhi chalta hai)
       await request("/auth/logout", {
         method: "POST",
         body: JSON.stringify({ deviceId, allDevices }),
       });
     } catch {
-      // Silently handle logout failure on network error
+      // Network error pe logout fail ho to chupchap
     } finally {
       clearSessionStorage();
     }

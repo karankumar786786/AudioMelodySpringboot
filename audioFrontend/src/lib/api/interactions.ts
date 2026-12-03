@@ -1,3 +1,4 @@
+/** Recommendations aur telemetry (play, skip, search...) ki API. */
 import type { ListenDetail } from "@/lib/listenTracker";
 import { request } from "./client";
 import type { Song } from "./types";
@@ -11,7 +12,7 @@ export const interactionsApi = {
     return { data: { data: list } };
   },
   getRecommendations: async (count = 10) => {
-    // 1. Personalized recommendations from backend /api/recommendations/user (Recombee + DB fallback)
+    // 1. Backend /api/recommendations/user se personal recommendations (Recombee + DB fallback)
     try {
       const res = await request<Song[]>(
         `/api/recommendations/user?count=${count}`,
@@ -24,7 +25,7 @@ export const interactionsApi = {
       console.warn("[InteractionsApi] /api/recommendations/user failed:", err);
     }
 
-    // 2. Fallback: Trending catalog tracks
+    // 2. Fallback: trending gaane
     try {
       const res = await request<Song[]>(`/api/songs/trending?limit=${count}`);
       const list = Array.isArray(res) ? res : [];
@@ -33,7 +34,7 @@ export const interactionsApi = {
       }
     } catch {}
 
-    // 3. Fallback: Paginated songs
+    // 3. Fallback: songs list
     try {
       const res = await request(`/api/songs?page=0&size=${count}`);
       const list = res.content || (Array.isArray(res) ? res : []);
@@ -43,7 +44,7 @@ export const interactionsApi = {
     }
   },
   getSimilarSongs: async (songId: string, count = 10) => {
-    // 1. Direct query to backend Spring Boot item similarity endpoint (hydrated directly from DB)
+    // 1. Seedha core API ka similar songs endpoint (DB se poora data)
     try {
       const res = await request<Song[]>(
         `/api/recommendations/similar/${songId}?count=${count}`,
@@ -63,7 +64,7 @@ export const interactionsApi = {
     excludeIds: string[] = [],
     count = 10,
   ) => {
-    // 1. Direct query to backend Spring Boot radio endpoint (hydrated directly from DB with exclusions)
+    // 1. Seedha core API ka radio endpoint (exclusions ke saath)
     try {
       const excludeParam =
         excludeIds.length > 0
@@ -80,7 +81,7 @@ export const interactionsApi = {
       console.warn(`[InteractionsApi] Backend /api/recommendations/radio failed for ${seedSongId}:`, err);
     }
 
-    // 2. Direct fallback: Backend similar songs
+    // 2. Fallback: backend similar songs
     return interactionsApi.getSimilarSongs(seedSongId, count);
   },
   recordListen: async (songId: string, percentage = 0.05, detail?: ListenDetail | null, durationSec?: number) => {
@@ -91,8 +92,8 @@ export const interactionsApi = {
       const userId = playerStore.state.systemUser?.id;
       if (!userId) return;
 
-      // Recombee telemetry is handled server-side by TelemetryEventListener (AFTER_COMMIT)
-      // with accurate percentage-based rating scale — no frontend duplicate needed.
+      // Recombee telemetry server pe TelemetryEventListener (AFTER_COMMIT) sambhalta hai
+      // sahi % wale rating ke saath - frontend se dobara bhejne ki zaroorat nahi.
 
       const safePercentage = Math.min(
         1.0,
@@ -109,7 +110,7 @@ export const interactionsApi = {
         keepalive: true,
       });
     } catch {
-      // Silently catch background telemetry drops
+      // Background telemetry fail ho to chupchap chhod do
     }
   },
   recordSkip: async (songId: string, positionSec?: number) => {
@@ -118,7 +119,7 @@ export const interactionsApi = {
       const userId = playerStore.state.systemUser?.id;
       if (!userId) return;
 
-      // Recombee skip telemetry is handled server-side by InteractionApiService.trackSkip
+      // Recombee skip telemetry server pe InteractionApiService.trackSkip sambhalta hai
 
       await request("/api/interaction/skip", {
         method: "POST",
@@ -132,7 +133,7 @@ export const interactionsApi = {
         keepalive: true,
       });
     } catch {
-      // Silently catch background telemetry drops
+      // Background telemetry fail ho to chupchap chhod do
     }
   },
   recordSearchPlay: async (songId: string, query?: string) => {
@@ -146,7 +147,7 @@ export const interactionsApi = {
         keepalive: true,
       });
     } catch {
-      // Silently catch background telemetry drops
+      // Background telemetry fail ho to chupchap chhod do
     }
   },
   recordSearchClick: async (
@@ -164,7 +165,7 @@ export const interactionsApi = {
         keepalive: true,
       });
     } catch {
-      // Silently catch background telemetry drops
+      // Background telemetry fail ho to chupchap chhod do
     }
   },
   recordQueueAdd: async (songId: string) => {
@@ -178,7 +179,7 @@ export const interactionsApi = {
         keepalive: true,
       });
     } catch {
-      // Silently catch background telemetry drops
+      // Background telemetry fail ho to chupchap chhod do
     }
   },
   recordQueueRemove: async (songId: string) => {
@@ -192,7 +193,7 @@ export const interactionsApi = {
         keepalive: true,
       });
     } catch {
-      // Silently catch background telemetry drops
+      // Background telemetry fail ho to chupchap chhod do
     }
   },
   recordDislike: async (songId: string) => {
@@ -206,7 +207,7 @@ export const interactionsApi = {
         keepalive: true,
       });
     } catch {
-      // Silently catch background telemetry drops
+      // Background telemetry fail ho to chupchap chhod do
     }
   },
   recordShare: async (songId: string) => {
@@ -220,7 +221,7 @@ export const interactionsApi = {
         keepalive: true,
       });
     } catch {
-      // Silently catch background telemetry drops
+      // Background telemetry fail ho to chupchap chhod do
     }
   },
 };

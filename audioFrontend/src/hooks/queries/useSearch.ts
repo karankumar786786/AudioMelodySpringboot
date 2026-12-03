@@ -1,7 +1,9 @@
+/** Search ka React Query hook. */
 import { useQuery } from "@tanstack/react-query";
 import { musicApi } from "@/lib/api";
 import { queryKeys } from "./queryKeys";
 
+/** Query se songs / artists / playlists. */
 export function useUnifiedSearch(query: string, options?: { enabled?: boolean }) {
   const trimmed = query.trim();
   return useQuery({

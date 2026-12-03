@@ -1,13 +1,17 @@
+/** Web app ka API client (axios): HttpOnly cookies se login, offline check, 401 pe token refresh. */
 import axios, { type AxiosError, type AxiosRequestConfig } from "axios";
 
+/** Core API ka address (env se). */
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:9090";
 
+/** localStorage se value (server pe chal raha ho to null). */
 export function getStoredItem(key: string): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(key);
 }
 
+/** Browser ka device id - localStorage me, na ho to naya UUID. */
 export function getDeviceId(): string {
   if (typeof window === "undefined") {
     return "server-device";
@@ -28,13 +32,13 @@ export function getDeviceId(): string {
 }
 
 /**
- * Auth tokens live in HttpOnly cookies set by the API (melody_access / melody_refresh);
- * scripts never see them. This header opts requests into cookie auth on the API and,
- * being a custom header, forces a CORS preflight (CSRF protection).
+ * Login tokens API ki set ki HttpOnly cookies me rehte hain (melody_access / melody_refresh);
+ * JavaScript unhe kabhi nahi dekhta. Ye header API ko batata hai ki cookie auth use karo, aur
+ * custom header hone se CORS preflight hota hai (CSRF se bachaav).
  */
 export const WEB_CLIENT_HEADERS = { "X-Melody-Client": "web" } as const;
 
-/** Keys that used to hold JWTs in localStorage. Removed on load; never written again. */
+/** Purani localStorage keys jinme JWT the. Load pe hatate hain; dobara kabhi nahi likhte. */
 const LEGACY_TOKEN_KEYS = ["system_token", "system_refresh_token"] as const;
 const USER_KEY = "system_user";
 
@@ -42,8 +46,8 @@ export const sessionStorageKeys = { USER_KEY };
 
 export const tokenStorage = {
   /**
-   * Whether this browser believes it is signed in. The cached (non-secret) profile is the
-   * marker, since the cookies are not readable; the API is still the source of truth.
+   * Ye browser khud ko logged-in maanta hai ya nahi. Cache wala (secret nahi) profile hi
+   * nishaan hai, kyunki cookies padh nahi sakte; asli faisla API ka.
    */
   hasSession: (): boolean => {
     if (typeof window === "undefined") return false;
@@ -60,9 +64,9 @@ export const tokenStorage = {
 let legacyMigration: Promise<void> | null = null;
 
 /**
- * One-time upgrade for browsers that signed in before cookie auth: trade the legacy
- * localStorage refresh token for HttpOnly cookies, then delete the legacy keys.
- * Safe to call repeatedly; runs at most once per page load.
+ * Cookie auth se pehle login hue browsers ke liye ek baar ka upgrade: purana
+ * localStorage refresh token dekar HttpOnly cookies lo, phir purani keys hatao.
+ * Baar baar call safe; har page load pe zyada se zyada ek baar chalta hai.
  */
 export function migrateLegacyTokens(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
@@ -82,26 +86,28 @@ export function migrateLegacyTokens(): Promise<void> {
         },
       );
     } catch {
-      // Expired or revoked: the next API call gets a 401 and the normal flow logs the user out.
+      // Expire / revoke: agli API call ko 401 milega aur normal tareeke se logout.
     }
   })();
   return legacyMigration;
 }
 
+/** Poore app ko "session khatam" event bhejo. */
 export function notifySessionCleared(): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("session:cleared"));
   }
 }
 
+/** Saved session ki jaankari hatao. */
 export function clearSessionStorage(): void {
   tokenStorage.clearTokens();
 }
 
 /**
- * Centralized Axios client instance.
- * Authenticates with the API's HttpOnly cookies (withCredentials) and handles
- * base URL plus request/response interceptors.
+ * Ek hi Axios client poore app ke liye.
+ * API ki HttpOnly cookies se login (withCredentials), aur
+ * base URL + request / response interceptors.
  */
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -113,7 +119,7 @@ export const apiClient = axios.create({
   },
 });
 
-// Request interceptor: Offline guard (+ finish any legacy token migration first)
+// Request interceptor: offline check (+ pehle purane token ka migration)
 apiClient.interceptors.request.use(async (config) => {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     const offlineErr = new Error("Device is offline");
@@ -126,13 +132,14 @@ apiClient.interceptors.request.use(async (config) => {
   return config;
 });
 
-// Automatic 401 token refresh queue
+// 401 pe apne aap token refresh (baaki requests line me)
 let isRefreshing = false;
 let failedQueue: Array<{
   resolve: (value?: any) => void;
   reject: (reason?: any) => void;
 }> = [];
 
+/** Refresh ka intezaar kar rahi requests: safal ho to aage, warna error. */
 const processQueue = (error: any, success = false) => {
   failedQueue.forEach((prom) => {
     if (success) {
@@ -144,6 +151,7 @@ const processQueue = (error: any, success = false) => {
   failedQueue = [];
 };
 
+/** Login / signup page pe bhejo (pehle se wahan na ho to). */
 function redirectToLogin(): void {
   if (typeof window !== "undefined") {
     const path = window.location.pathname;
@@ -153,6 +161,7 @@ function redirectToLogin(): void {
   }
 }
 
+/** Refresh ka result: safal, auth error, ya network error. */
 export interface RefreshResult {
   success: boolean;
   isAuthError: boolean;
@@ -167,7 +176,7 @@ apiClient.interceptors.response.use(
       _retry?: boolean;
     };
     const status = error.response?.status;
-    // Only refresh on 401 Unauthorized (never on 403 Forbidden, which is a permission error)
+    // Sirf 401 pe refresh (403 pe kabhi nahi - wo permission error hai)
     const isAuthFailure = status === 401;
     const isAuthEndpoint =
       originalRequest?.url?.includes("/auth/") ||
@@ -197,7 +206,7 @@ apiClient.interceptors.response.use(
           return apiClient(originalRequest);
         }
 
-        // ONLY clear tokens and redirect to login if the auth server explicitly rejected credentials
+        // Tokens SIRF tab hatao aur login pe bhejo jab auth server saaf mana kare
         if (refreshResult.isAuthError) {
           processQueue(error, false);
           tokenStorage.clearTokens();
@@ -205,8 +214,8 @@ apiClient.interceptors.response.use(
           return Promise.reject(error);
         }
 
-        // On transient network errors, socket drops, or timeouts:
-        // DO NOT log the user out! Keep the session and reject with the network error.
+        // Network ke jhatke, connection tootna ya timeout pe:
+        // User ko logout MAT karo! Session rakho aur network error lautao.
         processQueue(refreshResult.error || error, false);
         return Promise.reject(refreshResult.error || error);
       } catch (refreshErr) {
@@ -222,21 +231,21 @@ apiClient.interceptors.response.use(
 );
 
 /**
- * Refreshes the session with the backend. The refresh token travels as an HttpOnly
- * cookie and the API rotates both cookies in its response.
- * Handles transient network errors gracefully without purging the session.
+ * Backend se session refresh. Refresh token HttpOnly cookie me jaata hai
+ * aur API jawab me dono cookies badal deta hai.
+ * Network jhatkon me session nahi mitata.
  */
 export async function refreshAccessToken(): Promise<RefreshResult> {
   try {
     await migrateLegacyTokens();
     const deviceId = getDeviceId();
 
-    // Fast check: if device is completely offline, do not attempt or purge
+    // Jaldi check: device bilkul offline ho to na try na mitao
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       return { success: false, isAuthError: false, isNetworkError: true };
     }
 
-    // Retry once for transient glitches (e.g. WiFi handshake latency)
+    // Chhoti gadbad (jaise WiFi connect hone ki der) pe ek baar dobara
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         await axios.post(
@@ -258,7 +267,7 @@ export async function refreshAccessToken(): Promise<RefreshResult> {
             err.response?.data?.message?.toLowerCase().includes("token"));
 
         if (isExplicitAuthFailure) {
-          // Genuine invalid/expired refresh token from backend
+          // Backend ne saaf kaha refresh token galat / expire
           tokenStorage.clearTokens();
           return {
             success: false,
@@ -268,7 +277,7 @@ export async function refreshAccessToken(): Promise<RefreshResult> {
           };
         }
 
-        // Connection reset, timeout, or DNS/network issue
+        // Connection reset, timeout ya DNS / network dikkat
         const isNetwork =
           !err.response ||
           err.code === "ECONNABORTED" ||
@@ -281,7 +290,7 @@ export async function refreshAccessToken(): Promise<RefreshResult> {
           continue;
         }
 
-        // Return network error without wiping the session!
+        // Session mitaye bina network error lautao!
         return {
           success: false,
           isAuthError: false,
@@ -303,8 +312,8 @@ export async function refreshAccessToken(): Promise<RefreshResult> {
 }
 
 /**
- * Universal request wrapper powered by the Axios client.
- * Normalizes input options and returns unwrapped response body data.
+ * Axios client pe bana ek common request function.
+ * Options ek jaise karke response ka data (body) seedha lautata hai.
  */
 export async function request<T = any>(
   endpoint: string,
@@ -335,6 +344,7 @@ export async function request<T = any>(
   return (response.data !== undefined ? response.data : {}) as T;
 }
 
+/** Server ka page wala jawab -> app ka { data, pagination } shape (page 1 se shuru). */
 export function formatPaginated<T>(res: any) {
   const content = res.content || (Array.isArray(res) ? res : res.data || []);
   const page = res.page !== undefined ? res.page : 0;

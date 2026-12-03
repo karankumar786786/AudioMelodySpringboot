@@ -1,3 +1,4 @@
+/** Player ke helpers: PlayerSong banana, time / plays format. */
 import { type Song } from "./api/types";
 import { getImageUrl } from "./image-utils";
 
@@ -5,14 +6,16 @@ const S3_BASE_URL =
   process.env.NEXT_PUBLIC_S3_BASE_URL ||
   "https://audiomelodyspringboot.s3.ap-south-1.amazonaws.com";
 
+/** HLS ki ek quality. */
 export interface QualityTrack {
   index: number;
   bandwidth: number;
   label: string;
 }
 
+/** Bajane ke liye taiyar gaana (URLs ke saath). */
 export interface PlayerSong extends Song {
-  queueId: string; // Unique ID for this specific queue entry
+  queueId: string; // Queue ki is entry ka unique id
   streamUrl: string;
   coverUrl: string;
   captionUrl?: string;
@@ -20,14 +23,14 @@ export interface PlayerSong extends Song {
 }
 
 /**
- * Formats a duration in seconds or milliseconds into standard mm:ss or hh:mm:ss format.
+ * Duration (second ya millisecond) ko mm:ss ya hh:mm:ss me badlo.
  */
 export function formatDuration(val?: number | string | null): string {
   if (val === undefined || val === null || val === "") return "0:00";
   const num = typeof val === "string" ? parseFloat(val) : val;
   if (isNaN(num) || !isFinite(num) || num <= 0) return "0:00";
 
-  // If value is > 10,000, it's very likely in milliseconds rather than seconds
+  // 10,000 se bada ho to shayad milliseconds hai, seconds nahi
   const totalSeconds = num > 10000 ? Math.floor(num / 1000) : Math.floor(num);
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -39,6 +42,7 @@ export function formatDuration(val?: number | string | null): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
+/** Song -> PlayerSong (stream / image URLs ke saath). */
 export function mapToPlayerSong(song: any): PlayerSong {
   const songKey = song.songKey || song.song_key;
   const fullVideoKey = song.fullVideoKey || song.full_video_key || undefined;
@@ -76,6 +80,7 @@ export function mapToPlayerSong(song: any): PlayerSong {
   };
 }
 
+/** Kisi bhi shape ka gaana -> PlayerSong. */
 export function normalizePlayerSong(song: any): PlayerSong {
   const songKey = song.songKey || song.song_key;
   const fullVideoKey = song.fullVideoKey || song.full_video_key || undefined;
@@ -115,18 +120,19 @@ export function normalizePlayerSong(song: any): PlayerSong {
   };
 }
 
+/** Kai Songs -> PlayerSongs. */
 export function mapListToPlayerSongs(songs: Song[]): PlayerSong[] {
   return songs.map(mapToPlayerSong);
 }
 
-/** Returns the HLS streaming URL for a song's full video (Shaka-packaged on S3) */
+/** Gaane ke poore video ka HLS URL (S3 pe Shaka se bana) */
 export function getFullVideoHlsUrl(song: any): string | undefined {
   const fullVideoKey = song?.fullVideoKey || song?.full_video_key;
   if (!fullVideoKey) return undefined;
   return `${S3_BASE_URL}/${fullVideoKey}/master.m3u8`;
 }
 
-/** Returns the DASH streaming URL for a song's full video */
+/** Poore video ka DASH URL */
 export function getFullVideoDashUrl(song: any): string | undefined {
   const fullVideoKey = song?.fullVideoKey || song?.full_video_key;
   if (!fullVideoKey) return undefined;
@@ -134,7 +140,7 @@ export function getFullVideoDashUrl(song: any): string | undefined {
 }
 
 /**
- * Formats stream/play counts into a clean, professional string.
+ * Plays ki ginti ko saaf text me badlo.
  * Example:
  *   formatStreamCount(0) => "0 plays"
  *   formatStreamCount(1) => "1 play"
@@ -169,7 +175,7 @@ export function formatStreamCount(
 }
 
 /**
- * Formats follower counts into a clean, professional string.
+ * Followers ki ginti ko saaf text me badlo.
  * Example:
  *   formatFollowerCount(0) => "0 followers"
  *   formatFollowerCount(1) => "1 follower"

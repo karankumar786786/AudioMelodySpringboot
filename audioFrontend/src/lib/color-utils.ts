@@ -1,10 +1,10 @@
 /**
- * Generates or extracts a solid, dark, contrasty background color based on
- * the dominant color of a song's image — similar to Spotify's "Now Playing" backdrop.
+ * Gaane ki image ke main rang se ek gehra, contrast wala background rang banao ya nikalo -
+ * Spotify ke "Now Playing" background jaisa.
  */
 
 /**
- * Converts HSL color values to a standard 6-character hex color (#rrggbb).
+ * HSL rang ko hex (#rrggbb) me badlo.
  */
 export function hslToHex(h: number, s: number, l: number): string {
   l /= 100;
@@ -19,7 +19,7 @@ export function hslToHex(h: number, s: number, l: number): string {
   return `#${f(0)}${f(8)}${f(4)}`;
 }
 
-// Deterministic hash to rich, vibrant HEX color fallback (never muddy pitch black)
+// Text ka hash bana ke chamakdaar HEX rang (kabhi gandla kaala nahi) - fallback
 export function stringToSolidDarkColor(str: string): string {
   if (!str) return "#1e3a8a";
   let hash = 0;
@@ -31,7 +31,7 @@ export function stringToSolidDarkColor(str: string): string {
 }
 
 /**
- * Converts RGB color values to HSL
+ * RGB rang ko HSL me badlo
  */
 function rgbToHsl(r: number, g: number, b: number) {
   r /= 255;
@@ -63,13 +63,14 @@ function rgbToHsl(r: number, g: number, b: number) {
   return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 
+/** Ek rang ka bucket: kitne pixels aur unka jod. */
 type Bucket = { count: number; r: number; g: number; b: number };
 
 /**
- * Vibrancy score used ONLY to break ties among genuinely dominant colors —
- * never to override population. Favors saturated, dark-to-mid tones so that
- * among the top few majority colors we pick the richest-looking one, the way
- * Spotify's background is clearly "the" color from the art, not an outlier.
+ * Chamak ka score SIRF barabar wale main rangon me se chunne ke liye -
+ * kitne pixels hain usse upar kabhi nahi. Gehre / beech ke rangeen tones ko pasand karta hai taaki
+ * upar ke kuch main rangon me se sabse bhara hua rang chune, jaise
+ * Spotify ka background saaf art ka hi rang hota hai, koi alag-thalag rang nahi.
  */
 function vibrancyScore(bucket: Bucket): number {
   const { r, g, b } = bucket;
@@ -92,10 +93,10 @@ function vibrancyScore(bucket: Bucket): number {
 }
 
 /**
- * Picks the true majority color: sorts buckets by actual pixel population,
- * takes a shortlist of the most populous ones, and only uses vibrancy to
- * choose among THOSE — so the result is always an image color that's really
- * there in force, not a rare saturated pixel getting picked out of nowhere.
+ * Asli majority rang chuno: buckets ko pixels ki ginti se sort karo,
+ * sabse zyada wale kuch chuno, aur chamak sirf
+ * UNHI me se chunne ke liye - taaki result hamesha image me sach me
+ * bahut saara dikhne wala rang ho, koi ikka-dukka rangeen pixel nahi.
  */
 function pickMajorityColor(buckets: Record<string, Bucket>): Bucket | null {
   const all = Object.values(buckets);
@@ -104,9 +105,9 @@ function pickMajorityColor(buckets: Record<string, Bucket>): Bucket | null {
   all.sort((a, b) => b.count - a.count);
 
   const topCount = all[0].count;
-  // Shortlist: the single biggest bucket, plus any other bucket that's at
-  // least 60% as populous as the biggest one (i.e. still a real contender
-  // for "the" dominant color, not a minor accent).
+  // Shortlist: sabse bada bucket, aur har wo bucket jo
+  // sabse bade ka kam se kam 60% ho (yaani sach me
+  // main rang ka daavedar, chhota accent nahi).
   const shortlist = all.filter((bucket) => bucket.count >= topCount * 0.6).slice(0, 6);
 
   let best = shortlist[0];
@@ -123,8 +124,8 @@ function pickMajorityColor(buckets: Record<string, Bucket>): Bucket | null {
 }
 
 /**
- * Extract a dark, contrasty dominant color from a song image URL,
- * similar to Spotify's Now Playing background extraction.
+ * Gaane ki image se gehra, contrast wala main rang nikalo,
+ * Spotify ke Now Playing background jaisa.
  */
 export async function getSolidBgFromImage(
   imageUrl?: string | null,
@@ -160,9 +161,9 @@ export async function getSolidBgFromImage(
         const imageData = ctx.getImageData(0, 0, 64, 64);
         const data = imageData.data;
 
-        // Two histograms: a strict "colorful" one (excludes near-gray pixels)
-        // and a lenient fallback one (keeps grays) in case the art is mostly
-        // monochrome/grayscale and the strict pass finds nothing usable.
+        // Do histograms: ek sakht "rangeen" wala (grey jaise pixels nahi)
+        // aur ek naram fallback (grey bhi) - agar art zyadatar
+        // black-white ho aur sakht wale ko kuch na mile.
         const colorBuckets: Record<string, Bucket> = {};
         const fallbackBuckets: Record<string, Bucket> = {};
 
@@ -175,7 +176,7 @@ export async function getSolidBgFromImage(
           if (a < 128) continue;
 
           const sum = r + g + b;
-          // Skip near-black and near-white extremes for both histograms
+          // Dono me lagbhag kaale / safed chhodo
           if (sum < 30 || (r > 240 && g > 240 && b > 240)) continue;
 
           const maxChannel = Math.max(r, g, b);
@@ -193,7 +194,7 @@ export async function getSolidBgFromImage(
           }
           fallbackBuckets[key].count += 1;
 
-          // Strict histogram: require some real saturation (skip washed-out grays)
+          // Sakht histogram: thoda asli rang chahiye (feeke grey nahi)
           if (saturation < 0.15) continue;
 
           if (!colorBuckets[key]) {
@@ -212,8 +213,8 @@ export async function getSolidBgFromImage(
         const { r: majR, g: majG, b: majB } = majorityBucket;
         const hsl = rgbToHsl(majR, majG, majB);
 
-        // Calibrate to a Spotify-style solid background: rich, vibrant jewel tone
-        // that contrasts cleanly against white lyrics text, never murky charcoal.
+        // Spotify jaisa solid background: gehra chamakdaar rang
+        // jispe safed lyrics saaf dikhein, gandla grey nahi.
         let targetLightness: number;
         if (hsl.l < 18) {
           targetLightness = Math.round(hsl.l * 1.3 + 22);
@@ -239,7 +240,7 @@ export async function getSolidBgFromImage(
       resolve(fallbackColor);
     };
 
-    // Append cors query param to avoid tainted disk-cache collisions with <img> tags
+    // cors query param jodo - <img> tags ke disk cache se takrav (tainted canvas) na ho
     const safeUrl = imageUrl.includes("?")
       ? `${imageUrl}&cors=1`
       : `${imageUrl}?cors=1`;

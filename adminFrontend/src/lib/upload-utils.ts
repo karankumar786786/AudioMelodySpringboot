@@ -1,5 +1,6 @@
 import { adminFetch } from "./adminFetch";
 
+/** UploadProgressEvent ka shape. */
 export interface UploadProgressEvent {
   loaded: number;
   total: number;
@@ -9,6 +10,7 @@ export interface UploadProgressEvent {
   speedText: string;
 }
 
+/** Upload ka error (wajah + retry ho sakta hai ya nahi). */
 export class UploadError extends Error {
   isNetworkError: boolean;
   isTimeout: boolean;
@@ -39,6 +41,7 @@ export class UploadError extends Error {
   }
 }
 
+/** Bytes -> "1.2 MB". */
 export function formatBytes(bytes: number, decimals = 1): string {
   if (bytes <= 0 || Number.isNaN(bytes)) return "0 B";
   const k = 1024;
@@ -48,11 +51,12 @@ export function formatBytes(bytes: number, decimals = 1): string {
   return `${parseFloat((bytes / k ** i).toFixed(dm))} ${sizes[i]}`;
 }
 
+/** UploadOptions ka shape. */
 export interface UploadOptions {
   signal?: AbortSignal;
-  timeoutMs?: number; // Total max timeout (default: dynamically computed based on file size, min 15 minutes)
-  stallTimeoutMs?: number; // Inactivity timeout: if 0 bytes transferred for X ms (default: 45,000ms)
-  maxRetries?: number; // default: 4 (increased from 2)
+  timeoutMs?: number; // Kul max timeout (default: file size se, kam se kam 15 minute)
+  stallTimeoutMs?: number; // Kuch na hile to timeout: X ms tak 0 byte (default 45,000ms)
+  maxRetries?: number; // default: 4 (pehle 2 tha)
   retryDelayMs?: number; // default: 1500ms
   onRetry?: (
     attempt: number,
@@ -62,6 +66,7 @@ export interface UploadOptions {
   ) => void;
 }
 
+/** Browser online hai? */
 export function isDeviceOnline(): boolean {
   if (
     typeof navigator !== "undefined" &&
@@ -72,6 +77,7 @@ export function isDeviceOnline(): boolean {
   return true;
 }
 
+/** Error se user ke liye title + message. */
 export function getFriendlyUploadErrorMessage(err: unknown): {
   title: string;
   message: string;
@@ -196,7 +202,7 @@ export function getFriendlyUploadErrorMessage(err: unknown): {
 }
 
 /**
- * Low-level single attempt of XMLHttpRequest upload with progress, stall detection, and dynamic timeout.
+ * XHR se ek upload try: progress, atakna pakadna (stall) aur file size ke hisaab se timeout.
  */
 function singleUploadAttempt(
   url: string,
@@ -226,13 +232,13 @@ function singleUploadAttempt(
     }
 
     const fileSize = body instanceof Blob ? body.size : 0;
-    // Dynamic timeout: At least 15 minutes, or enough time even at 20 KB/s for large video files
+    // Timeout: kam se kam 15 minute, ya itna ki 20 KB/s pe bhi badi file chadh jaaye
     const defaultTotalTimeout = Math.max(
       900000,
       Math.ceil(fileSize / (20 * 1024)) * 1000,
     );
     const totalTimeoutMs = options?.timeoutMs ?? defaultTotalTimeout;
-    const stallTimeoutMs = options?.stallTimeoutMs ?? 45000; // 45s without any progress
+    const stallTimeoutMs = options?.stallTimeoutMs ?? 45000; // 45 second bina progress
 
     const xhr = new XMLHttpRequest();
     const startTime = Date.now();
@@ -248,6 +254,7 @@ function singleUploadAttempt(
       xhr.setRequestHeader(key, value);
     }
 
+    /** Timers / listeners hatao. */
     const cleanup = () => {
       isSettled = true;
       clearInterval(stallInterval);
@@ -256,6 +263,7 @@ function singleUploadAttempt(
       }
     };
 
+    /** Abort signal: upload roko. */
     const abortHandler = () => {
       cleanup();
       xhr.abort();
@@ -271,7 +279,7 @@ function singleUploadAttempt(
       options.signal.addEventListener("abort", abortHandler, { once: true });
     }
 
-    // Stall checker: fires if 0 bytes transferred for stallTimeoutMs
+    // Stall check: stallTimeoutMs tak 0 byte gaye to error
     const stallInterval = setInterval(() => {
       if (isSettled) return;
       const now = Date.now();
@@ -302,13 +310,13 @@ function singleUploadAttempt(
             lastProgressTime = now;
           }
 
-          // If all bytes left browser, cap at 99% until server 200 OK headers return
+          // Saare bytes browser se chale gaye - server ka 200 OK aane tak 99% pe roko
           const isFinishedSending = event.loaded >= event.total;
           const percent = isFinishedSending
             ? 99
             : Math.min(98, Math.round((event.loaded / event.total) * 100));
 
-          // Calculate transfer speed smoothed over intervals
+          // Speed nikalo (smooth karke)
           const timeDiff = (now - lastTime) / 1000;
           let speedText = "";
           if (timeDiff > 0.2) {
@@ -420,8 +428,8 @@ function singleUploadAttempt(
 }
 
 /**
- * Upload any File, Blob, or FormData with real-time XMLHttpRequest progress reporting,
- * offline awareness, stall detection, abort signal support, and automatic retries with exponential backoff.
+ * Koi bhi File / Blob / FormData upload karo - live progress,
+ * offline pehchaan, stall pakadna, abort support, aur fail pe badhte intezaar ke saath retry.
  */
 export async function uploadWithProgress(
   url: string,
@@ -476,13 +484,13 @@ export async function uploadWithProgress(
 }
 
 /**
- * Authorize and upload a file to AWS S3 with full byte-level progress reporting,
- * automatic fresh presigned URL refresh on each retry attempt, stall detection,
- * and resilient network recovery.
+ * File AWS S3 pe upload karo - byte-byte progress,
+ * har retry pe naya presigned URL, stall pakadna,
+ * aur network gadbad se wapas sambhalna.
  */
 export async function uploadToS3WithProgress(
   file: File | Blob,
-  getUrlEndpoint: string, // e.g. "/webhook/internal/song-upload-url" or "/webhook/internal/video-upload-url"
+  getUrlEndpoint: string, // jaise "/webhook/internal/song-upload-url" ya "/webhook/internal/video-upload-url"
   contentType?: string,
   onProgress?: (progress: UploadProgressEvent) => void,
   options?: UploadOptions,
@@ -500,7 +508,7 @@ export async function uploadToS3WithProgress(
 
   while (true) {
     try {
-      // 1. Get fresh pre-signed upload URL from backend
+      // 1. Backend se naya presigned URL lo
       let urlRes: Response;
       try {
         urlRes = await adminFetch(getUrlEndpoint, {
@@ -527,7 +535,7 @@ export async function uploadToS3WithProgress(
         });
       }
 
-      // 2. Upload file to S3 with progress and stall detection (single attempt per outer loop)
+      // 2. S3 pe upload (bahar wale loop me har baar ek try)
       const mimeType =
         contentType ||
         (file instanceof File ? file.type : "") ||
@@ -541,7 +549,7 @@ export async function uploadToS3WithProgress(
         onProgress,
         {
           ...options,
-          maxRetries: 0, // Handled here at the outer loop to ensure a fresh pre-signed URL on each retry!
+          maxRetries: 0, // Yahan bahar wale loop me - taaki har retry pe naya presigned URL mile!
         },
       );
 
@@ -576,8 +584,8 @@ export async function uploadToS3WithProgress(
 }
 
 /**
- * Authorize and upload a file to ImageKit with full byte-level progress reporting,
- * network resilience, and automatic token refresh on retry.
+ * File ImageKit pe upload karo - byte-byte progress,
+ * network gadbad sambhalna, aur retry pe naya token.
  */
 export async function uploadToImageKitWithProgress(
   file: File,
@@ -598,7 +606,7 @@ export async function uploadToImageKitWithProgress(
 
   while (true) {
     try {
-      // 1. Get fresh signature authorization from backend
+      // 1. Backend se naya signature
       let sigRes: Response;
       try {
         sigRes = await adminFetch("/webhook/internal/image-upload-param", {
@@ -620,7 +628,7 @@ export async function uploadToImageKitWithProgress(
 
       const sigData = await sigRes.json();
 
-      // 2. Build FormData payload
+      // 2. FormData banao
       const fd = new FormData();
       fd.append("file", file);
       fd.append(
@@ -635,7 +643,7 @@ export async function uploadToImageKitWithProgress(
       const extension = file.name.split(".").pop();
       fd.append("fileName", `${sigData.key}.${extension}`);
 
-      // 3. Upload with real-time progress (single attempt per outer loop to refresh signature on retry)
+      // 3. Live progress ke saath upload (har loop me ek try - retry pe naya signature)
       const result = await uploadWithProgress(
         "https://upload.imagekit.io/api/v1/files/upload",
         fd,
@@ -644,7 +652,7 @@ export async function uploadToImageKitWithProgress(
         onProgress,
         {
           ...options,
-          maxRetries: 0, // Handled at outer loop to re-obtain signature if needed
+          maxRetries: 0, // Bahar wale loop me - zaroorat ho to naya signature
         },
       );
 

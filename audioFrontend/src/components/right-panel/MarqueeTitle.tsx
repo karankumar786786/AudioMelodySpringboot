@@ -1,7 +1,9 @@
+/** Lamba title ho to scroll karne wala text. */
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
 
+/** MarqueeTitle component (kaam upar file header me). */
 export function MarqueeTitle({
   text,
   className = "",
@@ -16,6 +18,7 @@ export function MarqueeTitle({
   useEffect(() => {
     setIsOverflowing(false);
 
+    /** Text jagah se lamba hai? (scroll karna hai ya nahi) */
     const check = () => {
       if (containerRef.current && textRef.current) {
         setIsOverflowing(

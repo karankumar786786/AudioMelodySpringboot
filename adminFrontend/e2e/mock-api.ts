@@ -1,15 +1,19 @@
 import type { Page, Request, Route } from "@playwright/test";
 
+/** API component (kaam upar file header me). */
 export const API = "http://api.test";
 
+/** Role ka shape. */
 export type Role = "SUPER_ADMIN" | "ADMIN";
 
+/** ADMIN_USER component (kaam upar file header me). */
 export const ADMIN_USER = {
   id: "admin-1",
   email: "admin@onemelody.test",
   name: "Test Admin",
 };
 
+/** MockSong ka shape. */
 export interface MockSong {
   id: string;
   title: string;
@@ -28,6 +32,7 @@ export interface MockSong {
   createdAt?: string;
 }
 
+/** Test ke nakli gaane. */
 export function makeSongs(): MockSong[] {
   return [
     {
@@ -63,6 +68,7 @@ export function makeSongs(): MockSong[] {
   ];
 }
 
+/** Khaali page wala jawab. */
 const emptyPage = (page = 0, size = 20) => ({
   content: [],
   page,
@@ -75,6 +81,7 @@ const emptyPage = (page = 0, size = 20) => ({
   },
 });
 
+/** Call ka shape. */
 interface Call {
   method: string;
   path: string;
@@ -82,8 +89,8 @@ interface Call {
 }
 
 /**
- * In-memory stand-in for adminBackend, S3 and ImageKit. Records every call so a test
- * can assert what the app sent.
+ * adminBackend, S3 aur ImageKit ka nakli (memory) version. Har call record karta hai taaki test
+ * check kar sake app ne kya bheja.
  */
 export class MockApi {
   readonly calls: Call[] = [];
@@ -130,12 +137,12 @@ export class MockApi {
     await this.page.route(`${API}/**`, (route, request) =>
       this.handleApi(route, request),
     );
-    // Presigned S3 PUTs and ImageKit uploads.
+    // Presigned S3 PUTs aur ImageKit uploads.
     await this.page.route("http://s3.test/**", (route) =>
       route.fulfill({ status: 200, body: "" }),
     );
-    // A 12 s song in three 4 s chunks per quality; 240kbps chunk 2 is missing (404).
-    // Registered after the catch-all above, so it wins for these paths.
+    // 12 s ka gaana, har quality me 4 s ke 3 chunks; 240kbps ka chunk 2 nahi (404).
+    // Upar wale catch-all ke baad register - isliye in paths pe yahi chalta hai.
     await this.page.route(`${S3}/${HLS_KEY}/**`, (route, request) =>
       fulfillHls(route, new URL(request.url()).pathname),
     );
@@ -149,7 +156,7 @@ export class MockApi {
     );
   }
 
-  /** Signs the browser in as `role` without the OTP flow. */
+  /** Browser ko OTP ke bina `role` ki tarah login karo. */
   async signIn(role: Role = "SUPER_ADMIN"): Promise<void> {
     this.role = role;
     const user = { ...ADMIN_USER, role };
@@ -173,6 +180,7 @@ export class MockApi {
     }
     this.calls.push({ method, path: url.pathname, body });
 
+    /** JSON jawab banao. */
     const json = (status: number, data: unknown) =>
       route.fulfill({
         status,
@@ -312,7 +320,7 @@ export class MockApi {
       });
     }
 
-    // --- everything else the screens touch: empty lists and summaries ---
+    // --- baaki sab jo screens chhooti hain: khaali lists aur summaries ---
     if (/^\/admin\/(artist|playlist|account|jobs|delete-jobs)$/.test(p))
       return json(200, emptyPage(page, size));
     if (p.endsWith("/summary")) {
@@ -342,6 +350,7 @@ export class MockApi {
   }
 }
 
+/** CORS headers. */
 function cors(): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": `http://localhost:${process.env.E2E_PORT ?? 3100}`,
@@ -351,15 +360,18 @@ function cors(): Record<string, string> {
   };
 }
 
-// ---- HLS + analytics fixtures ----------------------------------------------------------
+// ---- HLS + analytics ka nakli data ----------------------------------------------------
 
 export const S3 = "http://s3.test";
+/** HLS_KEY component (kaam upar file header me). */
 export const HLS_KEY = "songs/hls-test";
 const QUALITIES = ["128kbps", "240kbps", "320kbps"];
 
+/** HLS ki nakli files ka jawab. */
 function fulfillHls(route: Route, path: string) {
   const rel = path.slice(`/${HLS_KEY}/`.length);
   const headers = { "Access-Control-Allow-Origin": "*" };
+  /** Text jawab. */
   const text = (body: string) =>
     route.fulfill({ status: 200, headers, contentType: "application/vnd.apple.mpegurl", body });
   if (rel === "master.m3u8") {
@@ -392,10 +404,11 @@ function fulfillHls(route: Route, path: string) {
   }
   if (file === "init.mp4") return route.fulfill({ status: 200, headers, body: Buffer.alloc(800) });
   if (q === "240kbps" && file.endsWith("_00002.m4s")) return route.fulfill({ status: 404, headers, body: "" });
-  // Bytes for exactly the nominal bitrate over 4 s.
+  // 4 s me bilkul likhe bitrate jitne bytes.
   return route.fulfill({ status: 200, headers, body: Buffer.alloc((Number.parseInt(q, 10) * 1000 * 4) / 8) });
 }
 
+/** Aaj se peeche n din ki dates. */
 function days(n: number) {
   return Array.from({ length: n }, (_, i) => {
     const d = new Date(Date.UTC(2026, 10, 20 + i));
@@ -422,6 +435,7 @@ const kpis = {
   change: { plays: 0.2, listeners: null, qualifiedStreams: 0.1, completions: 0, completionRate: -0.05, skips: null, listenedHours: 0.3 },
 };
 
+/** Ek gaane ka nakli analytics. */
 export function songAnalytics(song: MockSong) {
   const seconds = Array.from({ length: 12 }, (_, sec) => {
     const listens = sec >= 6 && sec < 9 ? 90 : 100 - sec * 4;
@@ -467,6 +481,7 @@ export function songAnalytics(song: MockSong) {
   };
 }
 
+/** Nakli analytics overview. */
 export function analyticsOverview() {
   return {
     range: { label: "30d", start: "2026-10-28", end: "2026-11-26" },

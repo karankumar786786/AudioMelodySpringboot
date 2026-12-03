@@ -1,3 +1,4 @@
+/** User ki apni playlist ka page (browser side). */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -17,12 +18,14 @@ import { PlaylistShareModal } from "@/components/PlaylistShareModal";
 import { PlaylistHero, PlaylistRenameModal, PlaylistTrackList } from "./components";
 import { PlaylistSkeleton } from "@/app/playlists/[id]/components/PlaylistSkeleton";
 
+/** MyPlaylistClientView ke props. */
 interface MyPlaylistClientViewProps {
   id: string;
   initialPlaylist?: UserPlaylist | null;
   initialSongs?: any[];
 }
 
+/** MyPlaylistClientView component (kaam upar file header me). */
 export function MyPlaylistClientView({
   id,
   initialPlaylist = null,
@@ -213,6 +216,7 @@ export function MyPlaylistClientView({
 
   useEffect(() => {
     let cancelled = false;
+    /** Cover se main rang. */
     async function extractColor() {
       if (isFavourites) {
         setBackgroundColor("#2e1065");
@@ -276,6 +280,7 @@ export function MyPlaylistClientView({
     );
   }
 
+  /** Saare gaane bajao. */
   const handleStreamAll = () => {
     if (songs.length === 0) return;
     const playerSongs = mapListToPlayerSongs(songs);
@@ -285,6 +290,7 @@ export function MyPlaylistClientView({
     });
   };
 
+  /** Song bajao. */
   const handlePlaySong = (song: any, index: number) => {
     previewPlayer.stopPreview(true);
     const isActive = currentSong?.id === song.id;

@@ -1,3 +1,4 @@
+/** Shared playlist ka upar wala hissa. */
 "use client";
 
 import React from "react";
@@ -16,6 +17,7 @@ import Link from "next/link";
 import { formatDuration } from "@/lib/player-utils";
 import type { UserPlaylist, Song } from "@/lib/api/types";
 
+/** SharedPlaylistHero ke props. */
 interface SharedPlaylistHeroProps {
   playlist: UserPlaylist;
   songs: Song[];
@@ -180,7 +182,7 @@ export const SharedPlaylistHero: React.FC<SharedPlaylistHeroProps> = ({
               </>
             )}
 
-            {/* Save / Unsave to Library (Dynamic Reference) */}
+            {/* Library me save / hatao */}
             {!isOwner && (
               <button
                 type="button"
@@ -207,7 +209,7 @@ export const SharedPlaylistHero: React.FC<SharedPlaylistHeroProps> = ({
               </button>
             )}
 
-            {/* Owner Edit Shortcut */}
+            {/* Owner ke liye edit */}
             {isOwner && (
               <Link
                 href={`/my-playlists/${playlist.id}`}

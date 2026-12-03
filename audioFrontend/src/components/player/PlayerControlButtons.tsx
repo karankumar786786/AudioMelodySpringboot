@@ -1,3 +1,4 @@
+/** Player ke chhote control buttons. */
 "use client";
 
 import React from "react";
@@ -16,6 +17,7 @@ import { playerActions, playerStore } from "@/store/player.store";
 import { useStore } from "@tanstack/react-store";
 import { PlayerTooltip } from "./PlayerTooltip";
 
+/** PlayerControlButtons ke props. */
 interface PlayerControlButtonsProps {
   isPlaying: boolean;
   isShuffle: boolean;
@@ -32,10 +34,12 @@ export const PlayerControlButtons: React.FC<PlayerControlButtonsProps> = ({
 }) => {
   const isLoading = useStore(playerStore, (s) => s.isLoading);
 
+  /** Play / pause. */
   const handlePlayPause = () => {
     playerActions.setIsPlaying(!isPlaying);
   };
 
+  /** Repeat on / off. */
   const handleToggleRepeat = () => {
     playerActions.toggleRepeat();
     const modes: Record<string, string> = {

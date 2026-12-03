@@ -1,3 +1,4 @@
+/** Login wale devices (sessions) ki list - kisi ko bhi logout karo. */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -21,11 +22,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { musicApi, type UserSession } from "@/lib/api";
 import { queryKeys } from "@/hooks/queries/queryKeys";
 
+/** ConnectedDevicesModal ke props. */
 interface ConnectedDevicesModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+/** ConnectedDevicesModal component (kaam upar file header me). */
 export function ConnectedDevicesModal({
   isOpen,
   onClose,
@@ -79,6 +82,7 @@ export function ConnectedDevicesModal({
 
   if (!mounted || !isOpen) return null;
 
+  /** Date ko padhne layak text me. */
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return "Unknown";
     try {
@@ -144,7 +148,7 @@ export function ConnectedDevicesModal({
             </button>
           </div>
 
-          {/* Subheader / Global action */}
+          {/* Sub-header / sab pe action */}
           <div className="flex items-center justify-between px-6 py-3 bg-zinc-950/60 border-b border-[#222222]">
             <div className="flex items-center gap-2 text-xs text-zinc-400">
               <Radio size={14} className="text-emerald-400 animate-pulse" />
@@ -171,7 +175,7 @@ export function ConnectedDevicesModal({
             )}
           </div>
 
-          {/* Device Sessions List */}
+          {/* Devices ki list */}
           <div className="overflow-y-auto p-6 space-y-3 lyrics-scrollbar flex-1">
             {isLoading ? (
               <div className="space-y-3">

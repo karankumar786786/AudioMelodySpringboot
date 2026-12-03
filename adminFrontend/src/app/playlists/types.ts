@@ -1,3 +1,4 @@
+/** Playlist ka shape. */
 export interface Playlist {
   id: string;
   name: string;
@@ -9,6 +10,7 @@ export interface Playlist {
   createdAt?: string;
 }
 
+/** PlaylistSong ka shape. */
 export interface PlaylistSong {
   id: string;
   title: string;
@@ -28,6 +30,7 @@ export interface PlaylistSong {
   createdAt?: string;
 }
 
+/** CreatePlaylistFormData ka shape. */
 export interface CreatePlaylistFormData {
   name: string;
   description: string;

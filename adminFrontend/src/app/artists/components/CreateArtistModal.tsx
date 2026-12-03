@@ -1,3 +1,4 @@
+/** Naya artist banane ka modal. */
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,7 +20,7 @@ import {
 } from "@/lib/upload-utils";
 import type { UploadErrorState } from "../types";
 
-/** `ArtistListView.post` requires a name; the cover is required so the artist shows in the app. */
+/** `ArtistListView.post` ko naam chahiye; app me dikhne ke liye cover bhi. */
 const schema = z.object({
   name: requiredText("Artist name"),
   about: z.string().trim(),
@@ -28,6 +29,7 @@ const schema = z.object({
     "Please select a cover image",
   ),
 });
+/** Values ka shape. */
 type Values = z.infer<typeof schema>;
 const DEFAULTS: Values = { name: "", about: "", coverImage: null };
 
@@ -36,6 +38,7 @@ const inputCls =
 const labelCls =
   "block text-xs font-bold text-zinc-400 mb-2 uppercase tracking-wider";
 
+/** CreateArtistModal component (kaam upar file header me). */
 export function CreateArtistModal({
   isOpen,
   onClose,

@@ -1,3 +1,4 @@
+/** Home: music videos. */
 "use client";
 
 import { motion } from "framer-motion";
@@ -6,6 +7,7 @@ import type React from "react";
 import { VideoCard } from "@/components/video-card";
 import type { Song } from "@/lib/api/types";
 
+/** FullVideosSection ke props. */
 interface FullVideosSectionProps {
   sectionRef: React.RefObject<HTMLElement | null>;
   scrollRef: React.RefObject<HTMLDivElement | null>;

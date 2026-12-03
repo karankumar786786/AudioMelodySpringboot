@@ -1,13 +1,16 @@
+/** Dashboard header. */
 "use client";
 
 import { RefreshCw } from "lucide-react";
 
+/** DashboardHeader ke props. */
 interface DashboardHeaderProps {
   onRefresh: () => void;
   loading: boolean;
   refreshing: boolean;
 }
 
+/** DashboardHeader component (kaam upar file header me). */
 export function DashboardHeader({
   onRefresh,
   loading,

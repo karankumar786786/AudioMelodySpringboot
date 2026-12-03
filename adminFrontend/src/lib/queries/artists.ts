@@ -1,3 +1,4 @@
+/** Artists ke React Query hooks. */
 "use client";
 
 import {
@@ -13,6 +14,7 @@ import { retryIdempotent } from "@/lib/query/client";
 import { queryKeys } from "@/lib/query/keys";
 import { patchPages, restore } from "@/lib/query/optimistic";
 
+/** ArtistListParams ka shape. */
 export interface ArtistListParams {
   page: number;
   size: number;
@@ -20,6 +22,7 @@ export interface ArtistListParams {
   status: string;
 }
 
+/** useArtists hook. */
 export function useArtists(params: ArtistListParams) {
   return useQuery({
     queryKey: queryKeys.artists.list({ ...params }),
@@ -29,6 +32,7 @@ export function useArtists(params: ArtistListParams) {
   });
 }
 
+/** useArtist hook. */
 export function useArtist(id: string) {
   return useQuery({
     queryKey: queryKeys.artists.detail(id),
@@ -36,6 +40,7 @@ export function useArtist(id: string) {
   });
 }
 
+/** Artist ke gaane. */
 export function useArtistSongs<T>(
   id: string,
   params: { page: number; size: number },
@@ -48,6 +53,7 @@ export function useArtistSongs<T>(
   });
 }
 
+/** CreateArtistInput ka shape. */
 export interface CreateArtistInput {
   name: string;
   about?: string;
@@ -55,6 +61,7 @@ export interface CreateArtistInput {
   coverImageKey?: string;
 }
 
+/** useCreateArtist hook. */
 export function useCreateArtist() {
   const qc = useQueryClient();
   return useMutation({
@@ -71,6 +78,7 @@ export function useCreateArtist() {
   });
 }
 
+/** useDeleteArtist hook. */
 export function useDeleteArtist() {
   const qc = useQueryClient();
   const toast = useToast();

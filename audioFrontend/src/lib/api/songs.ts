@@ -1,3 +1,4 @@
+/** Songs ki API. */
 import { formatPaginated, request } from "./client";
 import type { Song } from "./types";
 

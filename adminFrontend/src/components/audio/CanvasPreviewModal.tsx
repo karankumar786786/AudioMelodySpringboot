@@ -1,9 +1,11 @@
+/** Canvas video ka preview modal. */
 "use client";
 
 import { Film, Volume2, X } from "lucide-react";
 import { useAudio } from "@/lib/audio-context";
 import { getImageUrl } from "@/lib/image-utils";
 
+/** CanvasPreviewModal component (kaam upar file header me). */
 export function CanvasPreviewModal() {
   const { currentTrack, isCanvasOpen, setIsCanvasOpen, isPlaying } = useAudio();
 
@@ -31,7 +33,7 @@ export function CanvasPreviewModal() {
           </button>
         </div>
 
-        {/* Video Canvas Container (9:16 aspect ratio) */}
+        {/* Canvas video ka dabba (9:16) */}
         <div className="relative w-full aspect-[9/16] bg-black flex items-center justify-center overflow-hidden">
           {videoUrl ? (
             <video
@@ -49,7 +51,7 @@ export function CanvasPreviewModal() {
             </div>
           )}
 
-          {/* Bottom Track Meta Overlay */}
+          {/* Neeche gaane ki info */}
           <div className="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex items-end justify-between">
             <div className="min-w-0 pr-3">
               <h4 className="text-white font-bold text-sm truncate">

@@ -1,3 +1,4 @@
+/** Login / signup modal (bina login wale user ke liye). */
 "use client";
 
 import React, { useEffect } from "react";
@@ -8,6 +9,7 @@ import { playerActions, playerStore } from "@/store/player.store";
 import { ArtistOnboardingView } from "./ArtistOnboardingView";
 import { AuthEmailForm, AuthOtpForm, useAuthFlow } from "./auth";
 
+/** AuthModal component (kaam upar file header me). */
 export function AuthModal() {
   const isAuthModalOpen = useStore(playerStore, (s) => s.isAuthModalOpen);
 
@@ -39,7 +41,7 @@ export function AuthModal() {
     },
   });
 
-  // Reset state when modal is toggled
+  // Modal khule / band ho to state reset
   useEffect(() => {
     if (!isAuthModalOpen) {
       resetFlow("register");

@@ -1,3 +1,4 @@
+/** Album page (browser side): gaane, info, play / shuffle / queue / share. */
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -48,11 +49,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AlbumSkeleton } from "./AlbumSkeleton";
 
+/** AlbumClientView ke props. */
 interface AlbumClientViewProps {
   albumName: string;
   initialSongs?: Song[];
 }
 
+/** Kul time "1 hr 20 min" jaisa. */
 function formatAlbumDuration(seconds: number): string {
   if (!seconds || seconds <= 0) return "";
   const hours = Math.floor(seconds / 3600);
@@ -67,6 +70,7 @@ function formatAlbumDuration(seconds: number): string {
   return `${secs} sec`;
 }
 
+/** AlbumClientView component (kaam upar file header me). */
 export function AlbumClientView({
   albumName,
   initialSongs = [],
@@ -101,7 +105,7 @@ export function AlbumClientView({
     );
   }, [songs]);
 
-  // Distinct genres across all songs
+  // Saare gaano ke alag genres
   const distinctGenres = useMemo(() => {
     const set = new Set<string>();
     songs.forEach((s) => {
@@ -127,7 +131,7 @@ export function AlbumClientView({
     return Array.from(set);
   }, [songs]);
 
-  // Release year extraction (earliest createdAt or available year)
+  // Release saal (sabse pehla createdAt ya jo saal mile)
   const releaseYear = useMemo(() => {
     let earliestYear: number | null = null;
     for (const song of songs) {
@@ -144,7 +148,7 @@ export function AlbumClientView({
     return earliestYear;
   }, [songs]);
 
-  // Distinct artists list
+  // Alag artists ki list
   const distinctArtists = useMemo(() => {
     const map = new Map<string, number>();
     songs.forEach((s) => {
@@ -185,11 +189,12 @@ export function AlbumClientView({
   }, [songs]);
 
   /* -------------------------------------------------------------------------- */
-  /*                          EXTRACT DOMINANT COLOR                            */
+  /*                          MAIN RANG                            */
   /* -------------------------------------------------------------------------- */
   useEffect(() => {
     let cancelled = false;
 
+    /** Cover se main rang nikalo. */
     async function extractColor() {
       if (!coverImage) {
         setBackgroundColor("#181818");
@@ -220,6 +225,7 @@ export function AlbumClientView({
 
   const isAlbumPlaying = isAlbumActive && isPlaying;
 
+  /** Song bajao. */
   const handlePlaySong = (song: Song, index: number) => {
     previewPlayer.stopPreview(true);
     const isActive = currentSong?.id === song.id;
@@ -234,6 +240,7 @@ export function AlbumClientView({
     });
   };
 
+  /** Album bajao / roko. */
   const handleTogglePlayAlbum = () => {
     if (songs.length === 0) return;
     previewPlayer.stopPreview(true);
@@ -250,6 +257,7 @@ export function AlbumClientView({
     }
   };
 
+  /** Shuffle karke bajao. */
   const handleShufflePlay = () => {
     if (songs.length === 0) return;
     previewPlayer.stopPreview(true);
@@ -261,6 +269,7 @@ export function AlbumClientView({
     });
   };
 
+  /** Album ke saare gaane queue me jodo. */
   const handleAddAllToQueue = () => {
     if (songs.length === 0) return;
     playerActions.enqueue(mapListToPlayerSongs(songs));
@@ -269,6 +278,7 @@ export function AlbumClientView({
     });
   };
 
+  /** Album share karo. */
   const handleShareAlbum = async () => {
     const url = typeof window !== "undefined" ? window.location.href : "";
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -280,7 +290,7 @@ export function AlbumClientView({
         });
         return;
       } catch {
-        // user canceled or unsupported, fallback to clipboard
+        // user ne cancel kiya ya support nahi - clipboard me copy
       }
     }
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -291,6 +301,7 @@ export function AlbumClientView({
     }
   };
 
+  /** Favourite on / off. */
   const handleToggleFavourite = async (song: Song, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!systemUser?.id) {
@@ -319,6 +330,7 @@ export function AlbumClientView({
     }
   };
 
+  /** Queue me jodo. */
   const handleAddToQueue = (song: Song, e: React.MouseEvent) => {
     e.stopPropagation();
     playerActions.enqueue([mapToPlayerSong(song)]);
@@ -327,6 +339,7 @@ export function AlbumClientView({
     });
   };
 
+  /** Gaana abhi wale ke turant baad bajne ke liye daalo. */
   const handlePlayNext = (song: Song, e: React.MouseEvent) => {
     e.stopPropagation();
     playerActions.playNext(mapToPlayerSong(song));
@@ -335,6 +348,7 @@ export function AlbumClientView({
     });
   };
 
+  /** Radio shuru karo. */
   const handleStartRadio = (song: Song, e: React.MouseEvent) => {
     e.stopPropagation();
     previewPlayer.stopPreview(true);
@@ -344,6 +358,7 @@ export function AlbumClientView({
     });
   };
 
+  /** Playlist picker kholo. */
   const handleOpenPlaylistPicker = (song: Song, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!systemUser?.id) {
@@ -355,13 +370,14 @@ export function AlbumClientView({
     setPlaylistModalSong({ id: song.id, title: song.title });
   };
 
+  /** Share modal kholo. */
   const handleOpenShareModal = (song: Song, e: React.MouseEvent) => {
     e.stopPropagation();
     setShareModalSong(song);
   };
 
   /* -------------------------------------------------------------------------- */
-  /*                               LOADING & EMPTY                              */
+  /*                               LOADING / KHAALI                              */
   /* -------------------------------------------------------------------------- */
 
   if (isLoading && songs.length === 0) {
@@ -433,7 +449,7 @@ export function AlbumClientView({
             transition={{ duration: 0.35, delay: 0.05, ease: "easeOut" }}
             className="flex flex-col items-center text-center md:items-start md:text-left min-w-0 flex-1"
           >
-            {/* Badges / Chips */}
+            {/* Badges / chips */}
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-2">
               <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/20 border border-primary/40 text-[11px] font-bold text-primary uppercase tracking-wider shadow-xs">
                 <Disc size={12} className="animate-spin-slow" />
@@ -470,7 +486,7 @@ export function AlbumClientView({
               {albumName}
             </h1>
 
-            {/* Artist Credits Line */}
+            {/* Artists ki line */}
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 text-sm md:text-base mt-2">
               <span className="text-zinc-400 font-medium">By</span>
               {distinctArtists.length > 0 ? (
@@ -520,7 +536,7 @@ export function AlbumClientView({
 
             {/* ACTION BUTTONS */}
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3.5 mt-6">
-              {/* Play / Pause Toggle */}
+              {/* Play / pause */}
               <button
                 type="button"
                 onClick={handleTogglePlayAlbum}
@@ -550,7 +566,7 @@ export function AlbumClientView({
                 <Shuffle size={17} />
               </button>
 
-              {/* Add All to Queue */}
+              {/* Sab queue me jodo */}
               <button
                 type="button"
                 onClick={handleAddAllToQueue}
@@ -579,7 +595,7 @@ export function AlbumClientView({
       {/* -------------------------------------------------------------------- */}
       <section className="px-1 md:px-4 pt-6">
         <div className="rounded-2xl border border-white/5 bg-[#121212]/60 backdrop-blur-md overflow-hidden shadow-xl">
-          {/* Table Header: robust non-overlapping CSS grid layout */}
+          {/* Table header (CSS grid, kuch overlap nahi) */}
           <div className="grid items-center gap-4 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-400 select-none border-b border-white/5 grid-cols-[36px_1fr_auto] sm:grid-cols-[36px_minmax(0,2fr)_minmax(110px,1fr)_90px_130px] md:grid-cols-[36px_minmax(0,3fr)_minmax(120px,2fr)_minmax(90px,1fr)_100px_130px] lg:grid-cols-[36px_minmax(0,3fr)_minmax(130px,2fr)_minmax(130px,1.5fr)_minmax(90px,1fr)_110px_140px]">
             <span className="text-center">#</span>
             <span>Title</span>
@@ -609,7 +625,7 @@ export function AlbumClientView({
                       : "text-zinc-300 hover:bg-white/6 hover:text-white"
                   }`}
                 >
-                  {/* Column 1: Index / Play Icon */}
+                  {/* Column 1: number / play icon */}
                   <div className="flex items-center justify-center">
                     {isActive ? (
                       isCurrentPlaying ? (
@@ -636,7 +652,7 @@ export function AlbumClientView({
                     )}
                   </div>
 
-                  {/* Column 2: Title + Thumbnail */}
+                  {/* Column 2: title + thumbnail */}
                   <div className="flex items-center gap-3 min-w-0 pr-2">
                     <SongThumbnail
                       song={song}
@@ -653,7 +669,7 @@ export function AlbumClientView({
                       >
                         {song.title}
                       </p>
-                      {/* Mobile & Small Screen Subtitle: Artist • Album • Genre */}
+                      {/* Mobile / chhoti screen: Artist • Album • Genre */}
                       <p className="mt-0.5 truncate text-xs text-zinc-400 sm:hidden">
                         {[
                           song.artistName,
@@ -669,7 +685,7 @@ export function AlbumClientView({
                     </div>
                   </div>
 
-                  {/* Column 3: Artist */}
+                  {/* Column 3: artist */}
                   <div className="hidden sm:block min-w-0 pr-2">
                     <Link
                       href={`/artists/${encodeURIComponent(song.artistName || "")}`}
@@ -681,7 +697,7 @@ export function AlbumClientView({
                     </Link>
                   </div>
 
-                  {/* Column 4: Album */}
+                  {/* Column 4: album */}
                   <div className="hidden lg:block min-w-0 pr-2">
                     <Link
                       href={`/albums/${encodeURIComponent(song.album || albumName)}`}
@@ -693,7 +709,7 @@ export function AlbumClientView({
                     </Link>
                   </div>
 
-                  {/* Column 5: Genre */}
+                  {/* Column 5: genre */}
                   <div className="hidden md:block min-w-0 pr-2">
                     {song.genre ? (
                       <span className="inline-block max-w-full truncate rounded-full bg-white/5 border border-white/5 px-2.5 py-0.5 text-[11px] font-medium text-zinc-400">
@@ -704,7 +720,7 @@ export function AlbumClientView({
                     )}
                   </div>
 
-                  {/* Column 6: Plays */}
+                  {/* Column 6: plays */}
                   <div className="hidden sm:flex items-center justify-end font-mono text-xs text-zinc-400 pr-2">
                     <span className="text-zinc-300 font-medium">
                       {song.totalStreams
@@ -713,9 +729,9 @@ export function AlbumClientView({
                     </span>
                   </div>
 
-                  {/* Column 7: Actions & Duration */}
+                  {/* Column 7: buttons aur duration */}
                   <div className="flex items-center justify-end gap-2.5">
-                    {/* Favorite Heart Button */}
+                    {/* Like (dil) button */}
                     <button
                       type="button"
                       onClick={(e) => handleToggleFavourite(song, e)}
@@ -736,7 +752,7 @@ export function AlbumClientView({
                       />
                     </button>
 
-                    {/* More Options Dropdown */}
+                    {/* Aur options */}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button

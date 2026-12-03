@@ -1,3 +1,4 @@
+/** Song card ka 3-dot menu. */
 "use client";
 
 import React from "react";
@@ -22,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+/** SongCardMenu ke props. */
 interface SongCardMenuProps {
   song: Song;
   isFavourite: boolean;
@@ -37,6 +39,7 @@ interface SongCardMenuProps {
   onDislike: (e: React.MouseEvent) => void;
 }
 
+/** SongCardMenu component (kaam upar file header me). */
 export function SongCardMenu({
   song: _song,
   isFavourite,
@@ -67,7 +70,7 @@ export function SongCardMenu({
         </button>
       )}
 
-      {/* More Options Dropdown using shadcn DropdownMenu */}
+      {/* Aur options ka dropdown (shadcn) */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
@@ -86,7 +89,7 @@ export function SongCardMenu({
           className="w-48 bg-[#181818]/95 border-white/10 backdrop-blur-xl"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Favourite / Unfavourite Option */}
+          {/* Like / unlike option */}
           <DropdownMenuItem
             onClick={async (e) => {
               e.stopPropagation();
@@ -119,7 +122,7 @@ export function SongCardMenu({
             <span>Play next</span>
           </DropdownMenuItem>
 
-          {/* Start song radio */}
+          {/* Song radio shuru */}
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();
@@ -158,7 +161,7 @@ export function SongCardMenu({
 
           <DropdownMenuSeparator className="bg-white/10" />
 
-          {/* Add to playlist */}
+          {/* Playlist me jodo */}
           <DropdownMenuItem
             onClick={(e) => {
               e.stopPropagation();

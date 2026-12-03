@@ -1,4 +1,4 @@
-// Self-unregistering service worker to cleanly retire previous PWA/SW registrations
+// Khud ko hata dene wala service worker - purane PWA / service worker registrations saaf band karne ke liye
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
@@ -9,7 +9,7 @@ self.addEventListener('activate', (event) => {
       .unregister()
       .then(() => self.clients.matchAll({ type: 'window' }))
       .then((clients) => {
-        // Cleanly retired
+        // Saaf band ho gaya
       })
   );
 });

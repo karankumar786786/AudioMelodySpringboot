@@ -1,3 +1,4 @@
+/** Home: haal me sune. */
 "use client";
 
 import { motion } from "framer-motion";
@@ -6,6 +7,7 @@ import type React from "react";
 import { SongCard } from "@/components/SongCard";
 import type { Song } from "@/lib/api/types";
 
+/** RecentlyPlayedSection ke props. */
 interface RecentlyPlayedSectionProps {
   scrollRef: React.RefObject<HTMLDivElement | null>;
   onScroll: (distance: number) => void;

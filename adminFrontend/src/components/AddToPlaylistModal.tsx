@@ -1,3 +1,4 @@
+/** Gaana playlist me jodne ka modal. */
 "use client";
 
 import { ListMusic, Loader2, Music, Plus, Search, X } from "lucide-react";
@@ -6,6 +7,7 @@ import type { Song } from "@/app/songs/types";
 import { getImageUrl } from "@/lib/image-utils";
 import { useAddSongToPlaylist, usePlaylists } from "@/lib/queries/playlists";
 
+/** BasicPlaylist ka shape. */
 interface BasicPlaylist {
   id: string;
   name: string;
@@ -13,6 +15,7 @@ interface BasicPlaylist {
   coverImageKey?: string;
 }
 
+/** AddToPlaylistModal ke props. */
 interface AddToPlaylistModalProps {
   song: Song | null;
   isOpen: boolean;
@@ -20,6 +23,7 @@ interface AddToPlaylistModalProps {
   onSuccess: (playlistName: string) => void;
 }
 
+/** AddToPlaylistModal component (kaam upar file header me). */
 export function AddToPlaylistModal({
   song,
   isOpen,
@@ -54,6 +58,7 @@ export function AddToPlaylistModal({
     p.name.toLowerCase().includes(search.toLowerCase().trim()),
   );
 
+  /** Playlist chuno. */
   const handleSelectPlaylist = (playlist: BasicPlaylist) => {
     setError(null);
     addSong.mutate(

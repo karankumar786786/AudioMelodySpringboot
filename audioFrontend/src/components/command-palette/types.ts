@@ -1,10 +1,13 @@
+/** command-palette folder ke types. */
 export interface CommandPaletteModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+/** TabType ka shape. */
 export type TabType = "all" | "songs" | "artists" | "playlists";
 
+/** NavigableItem ka shape. */
 export interface NavigableItem {
   id: string;
   historyId?: string;

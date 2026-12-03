@@ -1,3 +1,4 @@
+/** navbar folder ke exports. */
 export * from "./types";
 export * from "./NavbarBrand";
 export * from "./NavbarRecentSearches";

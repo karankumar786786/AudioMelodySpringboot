@@ -1,3 +1,4 @@
+/** Gaane ka preview player (quality chunne ke saath). */
 "use client";
 
 import type Hls from "hls.js";
@@ -11,13 +12,14 @@ import {
 } from "react";
 import { fmtTime } from "@/components/charts/Charts";
 
+/** PreviewPlayerHandle ka shape. */
 export interface PreviewPlayerHandle {
   seek: (sec: number) => void;
 }
 
 /**
- * Plays the song's HLS master with hls.js (Safari plays it natively), with a quality
- * picker: Auto lets hls.js choose, the rest pin one rendition.
+ * Gaane ki HLS master hls.js se bajao (Safari khud bajata hai), quality
+ * picker ke saath: Auto me hls.js chunta hai, baaki ek quality pakki.
  */
 export const PreviewPlayer = forwardRef<
   PreviewPlayerHandle,
@@ -33,6 +35,7 @@ export const PreviewPlayer = forwardRef<
   const [error, setError] = useState<string | null>(null);
 
   const loadStarted = useRef(false);
+  /** Pehli baar source load karo (chahe to diye second se). */
   const ensureLoad = (at = -1) => {
     if (loadStarted.current || !hlsRef.current) return;
     loadStarted.current = true;
@@ -58,7 +61,7 @@ export const PreviewPlayer = forwardRef<
       const { default: HlsLib } = await import("hls.js");
       if (cancelled) return;
       if (HlsLib.isSupported()) {
-        // Nothing downloads until the admin presses play (or seeks from a chart).
+        // Admin play dabaye (ya chart se seek kare) tab tak kuch download nahi.
         const hls = new HlsLib({ enableWorker: true, autoStartLoad: false });
         hlsRef.current = hls;
         hls.on(HlsLib.Events.MANIFEST_PARSED, (_e, data) => {
@@ -97,6 +100,7 @@ export const PreviewPlayer = forwardRef<
     };
   }, [src]);
 
+  /** Quality chuno (-1 = auto). */
   const pickLevel = (idx: number) => {
     setLevel(idx);
     if (hlsRef.current) hlsRef.current.currentLevel = idx;
@@ -104,7 +108,7 @@ export const PreviewPlayer = forwardRef<
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/8 bg-zinc-900/60 px-3 py-2">
-      {/* biome-ignore lint/a11y/useMediaCaption: music preview, no speech */}
+      {/* biome-ignore lint/a11y/useMediaCaption: music preview hai, bolna nahi */}
       <audio
         ref={audioRef}
         preload="none"

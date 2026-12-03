@@ -1,3 +1,4 @@
+/** Playlists ke React Query hooks. */
 "use client";
 
 import {
@@ -13,6 +14,7 @@ import { retryIdempotent } from "@/lib/query/client";
 import { queryKeys } from "@/lib/query/keys";
 import { patchPages, restore } from "@/lib/query/optimistic";
 
+/** PlaylistListParams ka shape. */
 export interface PlaylistListParams {
   page: number;
   size: number;
@@ -20,6 +22,7 @@ export interface PlaylistListParams {
   status: string;
 }
 
+/** usePlaylists hook. */
 export function usePlaylists(
   params: PlaylistListParams,
   options?: { enabled?: boolean },
@@ -33,6 +36,7 @@ export function usePlaylists(
   });
 }
 
+/** usePlaylist hook. */
 export function usePlaylist(id: string) {
   return useQuery({
     queryKey: queryKeys.playlists.detail(id),
@@ -42,7 +46,7 @@ export function usePlaylist(id: string) {
   });
 }
 
-/** All tracks of a playlist (up to 500), filtered on the client like before. */
+/** Playlist ke saare gaane (500 tak), filter browser me (pehle jaisa). */
 export function usePlaylistSongs(id: string) {
   return useQuery({
     queryKey: queryKeys.playlists.songs(id),
@@ -57,6 +61,7 @@ export function usePlaylistSongs(id: string) {
   });
 }
 
+/** PlaylistInput ka shape. */
 export interface PlaylistInput {
   name: string;
   description?: string;
@@ -64,6 +69,7 @@ export interface PlaylistInput {
   videoKey?: string | null;
 }
 
+/** useCreatePlaylist hook. */
 export function useCreatePlaylist() {
   const qc = useQueryClient();
   return useMutation({
@@ -80,7 +86,7 @@ export function useCreatePlaylist() {
   });
 }
 
-/** PUT /admin/playlist/:id with an optimistic update of the detail view. */
+/** PUT /admin/playlist/:id - detail view turant (optimistic) update. */
 export function useUpdatePlaylist(id: string) {
   const qc = useQueryClient();
   const key = queryKeys.playlists.detail(id);
@@ -119,6 +125,7 @@ export function useUpdatePlaylist(id: string) {
   });
 }
 
+/** useDeletePlaylist hook. */
 export function useDeletePlaylist() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -149,6 +156,7 @@ export function useDeletePlaylist() {
   });
 }
 
+/** useAddSongToPlaylist hook. */
 export function useAddSongToPlaylist() {
   const qc = useQueryClient();
   return useMutation({
@@ -164,7 +172,7 @@ export function useAddSongToPlaylist() {
         body: { songId },
         errorMessage: "Failed to add track to playlist",
       }),
-    // Adding is get-or-create on the server, so a retry cannot duplicate the track.
+    // Server pe jodna get-or-create hai, isliye retry se duplicate nahi banta.
     retry: retryIdempotent,
     onSettled: (_d, _e, { playlistId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.playlists.songs(playlistId) });
@@ -176,6 +184,7 @@ export function useAddSongToPlaylist() {
   });
 }
 
+/** useRemovePlaylistSong hook. */
 export function useRemovePlaylistSong(playlistId: string) {
   const qc = useQueryClient();
   const toast = useToast();

@@ -1,3 +1,4 @@
+/** Artist page ka upar wala hissa (photo, naam, buttons). */
 "use client";
 
 import React from "react";
@@ -6,6 +7,7 @@ import { Users, Play, Check, UserPlus, Loader2, Headphones } from "lucide-react"
 import { formatDuration, formatStreamCount } from "@/lib/player-utils";
 import type { Artist, Song } from "@/lib/api/types";
 
+/** ArtistHero ke props. */
 interface ArtistHeroProps {
   artist: Artist;
   coverUrl?: string;
@@ -45,12 +47,12 @@ export const ArtistHero: React.FC<ArtistHeroProps> = ({
         `,
       }}
     >
-      {/* Subtle dark overlay */}
+      {/* Halki gehri parat */}
       <div className="pointer-events-none absolute inset-0 bg-black/10" />
 
       {/* Artist information */}
       <div className="relative z-10 flex flex-col items-center gap-7 md:flex-row md:items-end">
-        {/* Cover — circular, since this is a person, not a playlist */}
+        {/* Cover gol - ye insaan hai, playlist nahi */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -142,7 +144,7 @@ export const ArtistHero: React.FC<ArtistHeroProps> = ({
             )}
           </div>
 
-          {/* Action buttons row with stable dimensions and zero layout shift */}
+          {/* Buttons ki line - size fixed taaki layout na hile */}
           <div className="mt-6 flex items-center gap-3 flex-wrap">
             {isSongsLoading && songs.length === 0 ? (
               <div className="h-10 w-28 rounded-full bg-white/20 animate-pulse" />

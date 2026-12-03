@@ -1,3 +1,4 @@
+/** Left sidebar navigation. */
 "use client";
 
 import {
@@ -16,6 +17,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 
+/** NavItem ka shape. */
 interface NavItem {
   name: string;
   href: string;
@@ -62,6 +64,7 @@ const baseNavItems: NavItem[] = [
   },
 ];
 
+/** Sidebar component (kaam upar file header me). */
 export function Sidebar() {
   const pathname = usePathname();
   const { user } = useAuth();
@@ -81,7 +84,7 @@ export function Sidebar() {
 
   return (
     <aside className="fixed left-0 top-0 h-full w-64 bg-[#0d0d0f] border-r border-white/8 flex flex-col z-50 select-none">
-      {/* Brand & Studio Header */}
+      {/* Logo header */}
       <div className="p-5 pb-4 flex items-center justify-between border-b border-white/6">
         <Link href="/" className="flex items-center gap-3 group">
           <div className="w-9 h-9 rounded-xl bg-black flex items-center justify-center overflow-hidden shrink-0 border border-white/12 group-hover:border-white/30 transition-all shadow-sm">
@@ -130,7 +133,7 @@ export function Sidebar() {
                   : "text-zinc-400 hover:bg-white/4 hover:text-zinc-200"
               }`}
             >
-              {/* Active Accent Indicator */}
+              {/* Chune page ka nishaan */}
               {isActive && (
                 <div className="absolute left-0 top-2 bottom-2 w-1 bg-white rounded-r-full shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
               )}
@@ -170,7 +173,7 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* System Telemetry Micro-Pill */}
+      {/* System telemetry pill */}
       <div className="p-3 mx-3 mb-2 rounded-xl bg-white/2 border border-white/6 flex items-center justify-between text-[11px]">
         <div className="flex items-center gap-2">
           <span className="relative flex h-2 w-2">
@@ -184,7 +187,7 @@ export function Sidebar() {
         </span>
       </div>
 
-      {/* Admin Profile Footer */}
+      {/* Neeche admin profile */}
       {user && (
         <div className="p-3 border-t border-white/8 bg-[#09090b]">
           <div className="p-2.5 rounded-xl bg-[#141417] border border-white/6 flex items-center gap-3">

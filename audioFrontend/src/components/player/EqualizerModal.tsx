@@ -1,3 +1,4 @@
+/** Equalizer modal: presets, 5 band sliders, normalization, cache. */
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { BorderBeam } from "@/components/ui/border-beam";
 
+/** EqualizerModal ke props. */
 interface EqualizerModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -29,6 +31,7 @@ interface EqualizerModalProps {
   toggleNormalization?: () => void;
 }
 
+/** EqualizerModal component (kaam upar file header me). */
 export function EqualizerModal({
   isOpen,
   onClose,
@@ -55,6 +58,7 @@ export function EqualizerModal({
     }
   }, [isOpen]);
 
+  /** Cache saaf karo. */
   const handleClearCache = async () => {
     setIsClearing(true);
     try {
@@ -95,14 +99,14 @@ export function EqualizerModal({
 
         {/* Body */}
         <div className="space-y-6 pt-3">
-          {/* 1. Flat Sound Spectrum Visualizer with White Bars */}
+          {/* 1. Safed bars wala visualizer */}
           <VisualizerCanvas
             analyser={analyser}
             isPlaying={isPlaying}
             className="h-32"
           />
 
-          {/* Audio Normalization (ReplayGain) & Audio Cache */}
+          {/* Awaaz barabar karna (ReplayGain) aur audio cache */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {/* Loudness Normalization */}
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
@@ -133,7 +137,7 @@ export function EqualizerModal({
               )}
             </div>
 
-            {/* IndexedDB Offline Chunk Cache */}
+            {/* IndexedDB chunk cache */}
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
               <div className="space-y-0.5 pr-2">
                 <div className="flex items-center gap-1.5">
@@ -157,7 +161,7 @@ export function EqualizerModal({
             </div>
           </div>
 
-          {/* 2. Equalizer Presets */}
+          {/* 2. Equalizer presets */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold text-zinc-400">
               <span className="flex items-center gap-1.5 text-zinc-300">
@@ -195,7 +199,7 @@ export function EqualizerModal({
             </div>
           </div>
 
-          {/* 3. 5-Band Slider Controls */}
+          {/* 3. 5 band sliders */}
           <div className="rounded-xl bg-black/40 border border-white/5 p-4">
             <div className="grid grid-cols-5 gap-2 items-end">
               {DEFAULT_BANDS.map((band, idx) => {
@@ -205,7 +209,7 @@ export function EqualizerModal({
                     key={band.frequency}
                     className="flex flex-col items-center gap-3"
                   >
-                    {/* Gain indicator badge */}
+                    {/* Gain ka badge */}
                     <span
                       className={`text-[11px] font-mono font-bold transition-colors ${
                         gain > 0

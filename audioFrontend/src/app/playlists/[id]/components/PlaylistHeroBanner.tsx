@@ -1,3 +1,4 @@
+/** Playlist ka hero banner (video / image). */
 "use client";
 
 import React from "react";
@@ -6,6 +7,7 @@ import { Play, Headphones } from "lucide-react";
 import { formatDuration, formatStreamCount } from "@/lib/player-utils";
 import type { Playlist, Song } from "@/lib/api/types";
 
+/** PlaylistHeroBanner ke props. */
 interface PlaylistHeroBannerProps {
   playlist: any;
   songs: Song[];
@@ -49,7 +51,7 @@ export const PlaylistHeroBanner: React.FC<PlaylistHeroBannerProps> = ({
         <div className="absolute inset-0 bg-zinc-900" />
       )}
 
-      {/* Gradient only where it's needed: behind the text */}
+      {/* Gradient sirf text ke peeche */}
       {(videoUrl || coverUrl) && (
         <>
           <div className="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-black via-black/70 to-transparent" />
@@ -57,7 +59,7 @@ export const PlaylistHeroBanner: React.FC<PlaylistHeroBannerProps> = ({
         </>
       )}
 
-      {/* Content pinned to bottom like a title card */}
+      {/* Content neeche chipka (title card jaisa) */}
       <div className="relative z-10 flex h-full flex-col justify-end px-8 pb-6 md:px-12 md:pb-8">
         <motion.p
           initial={{ opacity: 0, y: 10 }}

@@ -1,3 +1,4 @@
+/** Jobs ke React Query hooks (visible tab pe polling). */
 "use client";
 
 import {
@@ -17,13 +18,14 @@ import { queryKeys } from "@/lib/query/keys";
 import { patchPages, restore } from "@/lib/query/optimistic";
 
 /**
- * The jobs screen refreshes every 15 s while the tab is visible. Each refresh is three
- * calls and each call renews the admin session in Redis (Upstash bills per command), so
- * polling pauses while the tab is hidden and resumes, with an immediate refetch, when it
- * becomes visible again (TanStack's focus manager listens to `visibilitychange`).
+ * Jobs screen tab dikhne tak har 15 s refresh hoti hai. Har refresh me teen
+ * calls hain aur har call Redis me admin session renew karti hai (Upstash har command ka paisa leta hai), isliye
+ * tab chhupa ho to polling rukti hai, aur tab wapas dikhne pe turant refetch ke saath chalu
+ * hoti hai (TanStack ka focus manager `visibilitychange` sunta hai).
  */
 export const JOBS_REFRESH_MS = 15_000;
 
+/** Polling options (tab dikhe tab har 15 s). */
 function liveOptions(live: boolean, enabled: boolean) {
   return {
     enabled,
@@ -34,6 +36,7 @@ function liveOptions(live: boolean, enabled: boolean) {
   };
 }
 
+/** Data array na ho to []. */
 function asArray<T>(data: unknown): T[] {
   const d = data as Record<string, unknown> | T[] | null;
   if (Array.isArray(d)) return d;
@@ -41,6 +44,7 @@ function asArray<T>(data: unknown): T[] {
   return Array.isArray(inner) ? (inner as T[]) : [];
 }
 
+/** IngestionListParams ka shape. */
 export interface IngestionListParams {
   page: number;
   size: number;
@@ -48,10 +52,12 @@ export interface IngestionListParams {
   status: string;
 }
 
+/** DeletionListParams ka shape. */
 export interface DeletionListParams extends IngestionListParams {
   entityType: string;
 }
 
+/** useIngestionJobs hook. */
 export function useIngestionJobs(
   params: IngestionListParams,
   { live, enabled }: { live: boolean; enabled: boolean },
@@ -79,6 +85,7 @@ export function useIngestionJobs(
   return { summary, active, list };
 }
 
+/** useDeletionJobs hook. */
 export function useDeletionJobs(
   params: DeletionListParams,
   { live, enabled }: { live: boolean; enabled: boolean },
@@ -108,6 +115,7 @@ export function useDeletionJobs(
   return { summary, active, list };
 }
 
+/** Pipeline ka shape. */
 type Pipeline = "ingestion" | "deletion";
 
 const BASE: Record<Pipeline, string> = {
@@ -115,7 +123,7 @@ const BASE: Record<Pipeline, string> = {
   deletion: "/admin/delete-jobs",
 };
 
-/** Replaces one job in the cached list pages and the active list. */
+/** Cache ke list pages aur active list me ek job badlo. */
 function useWriteJob(pipeline: Pipeline) {
   const qc = useQueryClient();
   return (job: { id: string }) => {
@@ -138,6 +146,7 @@ function useWriteJob(pipeline: Pipeline) {
   };
 }
 
+/** Job retry (cache update ke saath). */
 export function useRetryJob<T extends { id: string }>(pipeline: Pipeline) {
   const qc = useQueryClient();
   const write = useWriteJob(pipeline);
@@ -158,7 +167,7 @@ export function useRetryJob<T extends { id: string }>(pipeline: Pipeline) {
   });
 }
 
-/** Call after a job's media was recovered, with the updated job. */
+/** Job ka media recover hone ke baad naye job ke saath call karo. */
 export function useJobUpdated() {
   const qc = useQueryClient();
   const write = useWriteJob("ingestion");
@@ -168,6 +177,7 @@ export function useJobUpdated() {
   };
 }
 
+/** useDeleteJob hook. */
 export function useDeleteJob(pipeline: Pipeline) {
   const qc = useQueryClient();
   return useMutation({
@@ -202,6 +212,7 @@ export function useDeleteJob(pipeline: Pipeline) {
   });
 }
 
+/** usePurgeFailedJobs hook. */
 export function usePurgeFailedJobs() {
   const qc = useQueryClient();
   return useMutation({

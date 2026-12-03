@@ -1,3 +1,4 @@
+/** Dashboard: haal ke gaane. */
 "use client";
 
 import { ArrowUpRight, Music, Pause, Play, Sparkles } from "lucide-react";
@@ -8,15 +9,18 @@ import type { Song } from "@/lib/api";
 import { useAudio } from "@/lib/audio-context";
 import { getImageUrl } from "@/lib/image-utils";
 
+/** RecentSongsWidget ke props. */
 interface RecentSongsWidgetProps {
   songs: Song[] | undefined;
   loading: boolean;
 }
 
+/** RecentSongsWidget component (kaam upar file header me). */
 export function RecentSongsWidget({ songs, loading }: RecentSongsWidgetProps) {
   const { currentTrack, isPlaying, playTrack, pauseTrack, resumeTrack } =
     useAudio();
 
+  /** Second -> "m:ss". */
   const formatDuration = (seconds?: number) => {
     if (!seconds) return "--:--";
     const totalSec = seconds > 10000 ? Math.floor(seconds / 1000) : seconds;
@@ -25,6 +29,7 @@ export function RecentSongsWidget({ songs, loading }: RecentSongsWidgetProps) {
     return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
   };
 
+  /** Song bajao. */
   const handlePlaySong = (song: Song) => {
     if (currentTrack?.id === song.id) {
       if (isPlaying) {
@@ -104,7 +109,7 @@ export function RecentSongsWidget({ songs, loading }: RecentSongsWidgetProps) {
                       </div>
                     )}
 
-                    {/* Inline Play Button */}
+                    {/* Play button */}
                     <button
                       type="button"
                       onClick={() => handlePlaySong(song)}

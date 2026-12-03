@@ -1,3 +1,4 @@
+/** Web ka main music player: HLS engine, lyrics, EQ, sleep timer, preload, MediaSession, shortcuts, neeche ka bar aur modals. */
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -12,7 +13,7 @@ import { progressApi } from "@/lib/api/progress";
 import { PlayerLyricsView } from "../PlayerLyricsView";
 import { ZenFocusOverlay } from "../ZenFocusOverlay";
 
-// Main Player Submodules
+// Player ke hisse
 import { PlayerAmbientGlow } from "./PlayerAmbientGlow";
 import { PlayerFooterDock } from "./PlayerFooterDock";
 import { PlayerModalsPortal } from "./PlayerModalsPortal";
@@ -26,6 +27,7 @@ import { useNextTrackPreloader } from "../hooks/useNextTrackPreloader";
 import { usePlayerShortcuts } from "../hooks/usePlayerShortcuts";
 import { useMediaSession } from "../hooks/useMediaSession";
 
+/** HlsMusicPlayer component (kaam upar file header me). */
 export function HlsMusicPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const standbyAudioRef = useRef<HTMLAudioElement>(null);
@@ -48,7 +50,7 @@ export function HlsMusicPlayer() {
   const [buffered, setBuffered] = useState(0);
   const [solidBgColor, setSolidBgColor] = useState("#1e3a8a");
 
-  // Compute solid color matching current song image
+  // Gaane ki image se rang
   useEffect(() => {
     if (!currentSong) return;
     const rawImageKey =
@@ -77,7 +79,7 @@ export function HlsMusicPlayer() {
     currentSong?.coverUrl,
   ]);
 
-  // Initialize Player State & hydrate saved time
+  // Player state aur saved time
   useEffect(() => {
     playerActions.hydrate();
     playerActions.initQueue();
@@ -90,7 +92,7 @@ export function HlsMusicPlayer() {
         }
       }
 
-      // If no song restored from local storage, fetch cross-device resume from Redis
+      // localStorage me gaana nahi to server (Redis) se resume
       if (!playerStore.state.currentSong) {
         progressApi.getResumeState().then((state) => {
           if (state?.song && !playerStore.state.currentSong) {
@@ -106,7 +108,7 @@ export function HlsMusicPlayer() {
     }
   }, []);
 
-  // HLS Audio Player Engine
+  // HLS audio engine
   const { isInternalChange } = useHlsPlayer(
     audioRef.current,
     currentSong?.id,
@@ -115,14 +117,14 @@ export function HlsMusicPlayer() {
     selectedQuality,
   );
 
-  // Synced Lyrics Loader
+  // Lyrics loader
   const { currentCaption, transcriptions, plainLyrics, isLoading: isLyricsLoading } = useLyrics(
     currentSong?.lrclibId || currentSong?.captionUrl,
     localTime,
     currentSong?.id
   );
 
-  // Synchronize lyrics availability to playerStore to enable/disable Zen Focus Mode
+  // Lyrics hain ya nahi - store me (Zen mode on / off ke liye)
   useEffect(() => {
     if (!currentSong) {
       playerActions.setHasLyrics(false);
@@ -134,7 +136,7 @@ export function HlsMusicPlayer() {
     }
   }, [currentSong?.id, isLyricsLoading, transcriptions.length, plainLyrics]);
 
-  // Auto-close Full Video if current track does not have a video available
+  // Gaane ka video na ho to poora video band
   useEffect(() => {
     if (state.isFullVideoOpen && currentSong) {
       const hasVideo = Boolean(currentSong.fullVideoKey || (currentSong as any).full_video_key);
@@ -147,10 +149,10 @@ export function HlsMusicPlayer() {
     }
   }, [currentSong?.id, state.isFullVideoOpen]);
 
-  // Web Audio EQ Graph
+  // Web Audio EQ
   const webAudio = useWebAudio(audioRef.current, isPlaying);
 
-  // Sleep Timer countdown check with gradual volume fade-out
+  // Sleep timer check, dheere se volume kam
   const isSleepFadingRef = useRef(false);
   useEffect(() => {
     if (!state.sleepTimer?.targetTimestamp || state.sleepTimer.mode !== "minutes") {
@@ -161,6 +163,7 @@ export function HlsMusicPlayer() {
       return;
     }
 
+    /** Sleep timer: aakhri 15 second me volume kam, khatam pe pause. */
     const checkTimer = () => {
       const now = Date.now();
       const target = state.sleepTimer?.targetTimestamp;
@@ -168,7 +171,7 @@ export function HlsMusicPlayer() {
 
       const remainingMs = target - now;
 
-      // Start gentle fade-out in the last 15 seconds
+      // Aakhri 15 second me dheere se dheema
       if (remainingMs <= 15000 && remainingMs > 0 && !isSleepFadingRef.current) {
         isSleepFadingRef.current = true;
         const remainingSec = Math.max(0.5, remainingMs / 1000);
@@ -199,10 +202,10 @@ export function HlsMusicPlayer() {
     };
   }, [state.sleepTimer?.targetTimestamp, state.sleepTimer?.mode, webAudio.fadeTo, webAudio.setGainImmediate]);
 
-  // Next-Track Pre-buffering & Gapless Engine
+  // Agla gaana pehle se buffer (gapless)
   useNextTrackPreloader(standbyAudioRef.current);
 
-  // MediaSession API Integration (Lockscreen, Control Center & Notification Controls)
+  // MediaSession (lock screen / OS controls)
   useMediaSession({
     currentSong,
     isPlaying,
@@ -213,7 +216,7 @@ export function HlsMusicPlayer() {
     setLocalTime,
   });
 
-  // Audio Progress & Crossfade Synchronizer
+  // Progress aur crossfade sync
   useAudioSync(
     audioRef.current,
     isInternalChange,
@@ -232,7 +235,7 @@ export function HlsMusicPlayer() {
     webAudio.setGainImmediate,
   );
 
-  // Sync store currentTime resets or explicit seekTarget requests
+  // Store ka time reset ya seekTarget sync
   const storeCurrentTime = useStore(playerStore, (s) => s.currentTime);
   const seekTarget = useStore(playerStore, (s) => s.seekTarget);
   const prevIsVideoActiveRef = useRef(isVideoActive);
@@ -271,7 +274,7 @@ export function HlsMusicPlayer() {
     }
   }, [storeCurrentTime, seekTarget, isVideoActive]);
 
-  // Global Keyboard Shortcuts
+  // Keyboard shortcuts
   usePlayerShortcuts({
     audioElement: audioRef.current,
     currentSong: currentSong || null,
@@ -284,6 +287,7 @@ export function HlsMusicPlayer() {
     setLocalTime,
   });
 
+  /** Slider se seek badla. */
   const handleSeekChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = parseFloat(e.currentTarget.value);
     setLocalTime(val);
@@ -312,7 +316,7 @@ export function HlsMusicPlayer() {
         aria-hidden="true"
       />
 
-      {/* Spotify Synced Lyrics Overlay View */}
+      {/* Synced lyrics view */}
       {isLyricsOpen && (
         <PlayerLyricsView
           currentSong={currentSong}
@@ -332,7 +336,7 @@ export function HlsMusicPlayer() {
         />
       )}
 
-      {/* Full-Screen Zen Focus Mode */}
+      {/* Poori screen Zen mode */}
       {state.isZenMode && (
         <ZenFocusOverlay
           analyser={webAudio.analyser}
@@ -352,10 +356,10 @@ export function HlsMusicPlayer() {
         />
       )}
 
-      {/* Multi-layered Atmospheric Dynamic Ambient Glow */}
+      {/* Peeche ki rangeen chamak */}
       <PlayerAmbientGlow solidBgColor={solidBgColor} isPlaying={isPlaying} />
 
-      {/* Spotify Bottom Persistent Audio Player Bar */}
+      {/* Neeche ka player bar */}
       <PlayerFooterDock
         currentSong={currentSong}
         posterUrl={posterUrl}
@@ -377,7 +381,7 @@ export function HlsMusicPlayer() {
         webAudio={webAudio}
       />
 
-      {/* All Secondary Modals & Drawers */}
+      {/* Baaki modals aur drawers */}
       <PlayerModalsPortal
         currentSong={currentSong}
         isPlaying={isPlaying}

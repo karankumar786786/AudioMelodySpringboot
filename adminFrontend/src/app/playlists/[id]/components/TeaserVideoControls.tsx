@@ -1,3 +1,4 @@
+/** Playlist ke teaser video ke controls. */
 "use client";
 
 import { Loader2, Trash2, Video } from "lucide-react";
@@ -7,6 +8,7 @@ import { useToast } from "@/components/feedback/ToastProvider";
 import { useUpdatePlaylist } from "@/lib/queries/playlists";
 import { uploadToImageKitWithProgress } from "@/lib/upload-utils";
 
+/** TeaserVideoControls component (kaam upar file header me). */
 export function TeaserVideoControls({
   playlist,
   editable,
@@ -19,6 +21,7 @@ export function TeaserVideoControls({
   const [uploading, setUploading] = useState(false);
   const removing = update.isPending && update.variables?.videoKey === null;
 
+  /** Video chuno, upload karo aur playlist pe lagao. */
   const attach = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -39,6 +42,7 @@ export function TeaserVideoControls({
     }
   };
 
+  /** Teaser video hatao. */
   const remove = () =>
     update.mutate(
       { videoKey: null },

@@ -1,6 +1,8 @@
+/** Login user, device id, favourites (Redux). */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { User } from "@/lib/api/types";
 
+/** Auth state. */
 export interface AuthState {
   systemUser: User | null;
   deviceId: string;
@@ -15,6 +17,7 @@ const initialState: AuthState = {
   favourites: [],
 };
 
+/** Auth slice (set* = bas value likho). */
 export const authSlice = createSlice({
   name: "auth",
   initialState,

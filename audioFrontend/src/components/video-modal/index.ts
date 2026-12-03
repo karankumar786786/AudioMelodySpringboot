@@ -1,3 +1,4 @@
+/** video-modal folder ke exports. */
 export * from "./types";
 export * from "./shaka-loader";
 export * from "./VideoPipPlayer";

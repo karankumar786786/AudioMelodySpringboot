@@ -1,8 +1,10 @@
+/** Playlist ke gaano ka filter hook. */
 "use client";
 
 import { useMemo, useState } from "react";
 import type { PlaylistSong } from "@/app/playlists/types";
 
+/** TrackFilter ka shape. */
 export type TrackFilter =
   | "ALL"
   | "FEATURED"
@@ -18,7 +20,7 @@ const MATCHES: Record<TrackFilter, (s: PlaylistSong) => boolean> = {
   LYRICS: (s) => Boolean(s.lrclibId),
 };
 
-/** Search and quick filters over a playlist's tracks, which are all loaded at once. */
+/** Playlist ke gaano pe search aur jaldi filters (saare gaane ek saath load). */
 export function usePlaylistTrackFilter(songs: PlaylistSong[]) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<TrackFilter>("ALL");

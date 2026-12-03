@@ -1,3 +1,4 @@
+/** Login / register / OTP screen. */
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,7 +18,7 @@ import { z } from "zod";
 import { useAuth } from "@/lib/auth-context";
 import { emailField } from "@/lib/forms/schemas";
 
-/** Mirrors /auth/login and /auth/register: email always, name when registering. */
+/** /auth/login aur /auth/register jaisa: email hamesha, register me naam bhi. */
 const emailFormSchema = z
   .object({
     mode: z.enum(["login", "register"]),
@@ -28,11 +29,13 @@ const emailFormSchema = z
     path: ["name"],
     message: "Name is required",
   });
+/** EmailForm ka shape. */
 type EmailForm = z.infer<typeof emailFormSchema>;
 
-/** /auth/verify-otp expects the six-digit code. */
+/** /auth/verify-otp 6 ank ka code maangta hai. */
 const otpSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code");
 
+/** AuthScreen component (kaam upar file header me). */
 export function AuthScreen() {
   const { login, register, verifyOtp, resendOtp } = useAuth();
   const [mode, setMode] = useState<"login" | "register" | "otp">("login");
@@ -45,14 +48,14 @@ export function AuthScreen() {
   const formErrors = emailForm.formState.errors;
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
   const [emailToken, setEmailToken] = useState("");
-  const [resendCooldown, setResendCooldown] = useState(30); // 30 seconds cooldown for resending
-  const [expiresIn, setExpiresIn] = useState(300); // 5 minutes code validity
+  const [resendCooldown, setResendCooldown] = useState(30); // dobara bhejne ke liye 30 second intezaar
+  const [expiresIn, setExpiresIn] = useState(300); // code 5 minute chalta hai
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const otpInputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
-  // Countdown timer effect for resend cooldown & code expiry
+  // Dobara bhejne ka intezaar aur code expiry ka countdown
   useEffect(() => {
     if (mode !== "otp") return;
     const timer = setInterval(() => {
@@ -62,7 +65,7 @@ export function AuthScreen() {
     return () => clearInterval(timer);
   }, [mode]);
 
-  // Keep the schema's mode in step with the tab.
+  // Schema ka mode tab ke saath milao.
   useEffect(() => {
     if (mode !== "otp") emailForm.setValue("mode", mode);
   }, [mode, emailForm]);
@@ -93,14 +96,15 @@ export function AuthScreen() {
     },
   );
 
+  /** OTP dabbe me ank (agla focus). */
   const handleOtpChange = (index: number, value: string) => {
-    if (!/^[0-9]?$/.test(value)) return; // Allow numbers only (or backspace)
+    if (!/^[0-9]?$/.test(value)) return; // Sirf number (ya backspace)
 
     const newOtp = [...otp];
     newOtp[index] = value;
     setOtp(newOtp);
 
-    // Auto-focus next input
+    // Agle dabbe pe focus
     if (value && index < 5) {
       otpInputsRef.current[index + 1]?.focus();
     }
@@ -111,19 +115,20 @@ export function AuthScreen() {
     e: React.KeyboardEvent<HTMLInputElement>,
   ) => {
     if (e.key === "Backspace" && !otp[index] && index > 0) {
-      // Focus previous input on backspace if current is empty
+      // Khaali dabbe me backspace = pichhle pe focus
       otpInputsRef.current[index - 1]?.focus();
     }
   };
 
-  // Trigger verify automatically when 6 digits are typed
-  // biome-ignore lint/correctness/useExhaustiveDependencies: verify only when the digits change, not when the handler is recreated
+  // 6 ank bharte hi apne aap verify
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sirf ank badlein tab verify, handler naya banne pe nahi
   useEffect(() => {
     if (mode === "otp" && otp.every((digit) => digit !== "")) {
       handleOtpVerify();
     }
   }, [otp, mode]);
 
+  /** OTP verify. */
   const handleOtpVerify = async () => {
     const otpCode = otp.join("");
     const parsed = otpSchema.safeParse(otpCode);
@@ -135,7 +140,7 @@ export function AuthScreen() {
     setError(null);
     try {
       await verifyOtp(email.trim().toLowerCase(), otpCode, emailToken);
-      // Auth context will automatically update user state, closing this screen
+      // Auth context khud user state update karega aur ye screen band ho jaayegi
     } catch (err) {
       setError(
         err instanceof Error && err.message ? err.message : "Invalid OTP code",
@@ -145,8 +150,9 @@ export function AuthScreen() {
     }
   };
 
+  /** Otp dobara bhejo. */
   const handleResendOtp = async () => {
-    if (resendCooldown > 0) return; // Prevent spamming before cooldown
+    if (resendCooldown > 0) return; // Intezaar se pehle baar baar mat bhejo
     setLoading(true);
     setError(null);
     try {
@@ -175,6 +181,7 @@ export function AuthScreen() {
       ? (formErrors.email?.message ?? formErrors.name?.message ?? null)
       : null);
 
+  /** Second -> "m:ss". */
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -183,7 +190,7 @@ export function AuthScreen() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-black px-4 py-12 text-white overflow-hidden font-sans">
-      {/* Subtle monochrome ambient glow */}
+      {/* Halki chamak */}
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-150 h-150 bg-white/3 rounded-full blur-[140px] pointer-events-none" />
 
       {/* Card container */}
@@ -193,7 +200,7 @@ export function AuthScreen() {
         transition={{ duration: 0.4 }}
         className="w-full max-w-md bg-[#121212] border border-[#282828] rounded-3xl p-8 shadow-2xl relative z-10"
       >
-        {/* Header Icon / Official Logo */}
+        {/* Header logo */}
         <div className="flex flex-col items-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-[#282828] p-2 flex items-center justify-center mb-4 shadow-inner">
             <img
@@ -331,11 +338,11 @@ export function AuthScreen() {
           </form>
         ) : (
           <div className="space-y-6">
-            {/* OTP input boxes */}
+            {/* OTP ke dabbe */}
             <div className="flex justify-between gap-2">
               {otp.map((digit, idx) => (
                 <input
-                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+                  // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
                   key={idx}
                   type="text"
                   inputMode="numeric"
@@ -354,7 +361,7 @@ export function AuthScreen() {
               ))}
             </div>
 
-            {/* Expiration & Resend Cooldown */}
+            {/* Expiry aur dobara bhejne ka intezaar */}
             <div className="flex items-center justify-between text-xs px-1">
               <span className="text-zinc-400">
                 {expiresIn > 0 ? (

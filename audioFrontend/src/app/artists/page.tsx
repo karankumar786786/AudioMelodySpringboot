@@ -1,3 +1,4 @@
+/** Artists page (server). */
 import type { Metadata } from "next";
 import { ArtistsClientView } from "./ArtistsClientView";
 
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
   },
 };
 
+/** ArtistsPage component (kaam upar file header me). */
 export default function ArtistsPage() {
   return <ArtistsClientView />;
 }

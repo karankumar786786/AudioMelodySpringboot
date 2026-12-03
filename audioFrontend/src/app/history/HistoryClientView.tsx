@@ -1,3 +1,4 @@
+/** Listening history page (browser side). */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -10,6 +11,7 @@ import { useAppSelector } from "@/store/hooks";
 import { useUserListeningHistory } from "@/hooks/queries";
 import { mapToPlayerSong } from "@/lib/player-utils";
 
+/** Second -> "m:ss". */
 function formatDuration(seconds?: number): string {
   if (!seconds || isNaN(seconds)) return "0:00";
   const mins = Math.floor(seconds / 60);
@@ -17,6 +19,7 @@ function formatDuration(seconds?: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+/** Date -> "5 min pehle" jaisa. */
 function formatRelativeTime(dateStr?: string): string {
   if (!dateStr) return "";
   try {
@@ -42,10 +45,12 @@ function formatRelativeTime(dateStr?: string): string {
   }
 }
 
+/** HistoryClientView ke props. */
 interface HistoryClientViewProps {
   initialHistory?: any;
 }
 
+/** HistoryClientView component (kaam upar file header me). */
 export function HistoryClientView({ initialHistory = null }: HistoryClientViewProps) {
   const [mounted, setMounted] = useState(false);
   const [page, setPage] = useState(1);
@@ -70,6 +75,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
   const totalItems = pagination?.total || 0;
   const totalPages = pagination ? Math.ceil(totalItems / pageSize) || 1 : 1;
 
+  /** Song bajao. */
   const handlePlaySong = (item: any) => {
     const isThisPlaying = currentSong?.id === item.id;
     if (isThisPlaying) {
@@ -170,7 +176,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
                     transition={{ duration: 0.2 }}
                     className="group grid grid-cols-[auto_1fr_auto] sm:grid-cols-[auto_1fr_auto_auto] md:grid-cols-[auto_1fr_120px_100px_80px] items-center gap-4 px-4 py-3 hover:bg-white/4 transition-colors"
                   >
-                    {/* Index / Play button */}
+                    {/* Number / play button */}
                     <div className="w-8 flex items-center justify-center">
                       <button
                         type="button"
@@ -189,7 +195,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
                       </span>
                     </div>
 
-                    {/* Title & Artist Thumbnail */}
+                    {/* Title, artist aur thumbnail */}
                     <div className="flex items-center gap-3 min-w-0">
                       <SongThumbnail
                         song={item}
@@ -212,7 +218,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
                       </div>
                     </div>
 
-                    {/* Listened At (Relative) */}
+                    {/* Kab suna (jaise '2 ghante pehle') */}
                     <div className="hidden md:block text-right text-xs text-zinc-400 font-medium">
                       {formatRelativeTime(item.listenedAt)}
                     </div>
@@ -224,7 +230,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
                         : "—"}
                     </div>
 
-                    {/* Duration & Like */}
+                    {/* Duration aur like */}
                     <div className="flex items-center justify-end gap-3 text-right text-xs font-mono text-zinc-400">
                       <HeartButton
                         isFavourite={favourites.includes(String(item.id))}

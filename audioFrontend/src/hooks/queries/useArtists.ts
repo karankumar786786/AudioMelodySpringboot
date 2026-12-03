@@ -1,9 +1,11 @@
+/** Artists ke React Query hooks. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { musicApi } from "@/lib/api";
 import type { Artist } from "@/lib/api/types";
 import { queryKeys } from "./queryKeys";
 
+/** Artists ki list. */
 export function useArtists(page = 1, size = 50) {
   return useQuery({
     queryKey: queryKeys.artists.list(page, size),
@@ -15,6 +17,7 @@ export function useArtists(page = 1, size = 50) {
   });
 }
 
+/** Ek artist. */
 export function useArtist(id?: string) {
   return useQuery({
     queryKey: queryKeys.artists.detail(id || ""),
@@ -28,6 +31,7 @@ export function useArtist(id?: string) {
   });
 }
 
+/** Artist ke gaane. */
 export function useArtistSongs(id?: string, page = 1, size = 50) {
   return useQuery({
     queryKey: queryKeys.artists.songs(id || "", page, size),
@@ -41,6 +45,7 @@ export function useArtistSongs(id?: string, page = 1, size = 50) {
   });
 }
 
+/** Follow status. */
 export function useArtistFollowStatus(id?: string) {
   return useQuery({
     queryKey: queryKeys.artists.followStatus(id || ""),
@@ -54,6 +59,7 @@ export function useArtistFollowStatus(id?: string) {
   });
 }
 
+/** Follow karo; safal hone par follow status dobara lao. */
 export function useFollowArtistMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -73,6 +79,7 @@ export function useFollowArtistMutation() {
   });
 }
 
+/** Unfollow karo. */
 export function useUnfollowArtistMutation() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -1,3 +1,4 @@
+/** Ek playlist ka page. */
 "use client";
 
 import { ArrowLeft, Loader2, Music, Trash2 } from "lucide-react";
@@ -16,6 +17,7 @@ import type { PlaylistSong } from "../types";
 import { PlaylistHero } from "./components/PlaylistHero";
 import { PlaylistTracksTable } from "./components/PlaylistTracksTable";
 
+/** NotFound component (kaam upar file header me). */
 function NotFound() {
   return (
     <div className="p-8 max-w-xl mx-auto text-center space-y-4">
@@ -38,6 +40,7 @@ function NotFound() {
   );
 }
 
+/** PlaylistDetailPage component (kaam upar file header me). */
 export default function PlaylistDetailPage({
   params,
 }: {
@@ -58,6 +61,7 @@ export default function PlaylistDetailPage({
   const removingId = removeSong.isPending
     ? (removeSong.variables?.id ?? null)
     : null;
+  /** Hatao. */
   const handleRemove = useCallback(
     (song: PlaylistSong) => removeSong.mutate(song),
     [removeSong.mutate],
@@ -75,6 +79,7 @@ export default function PlaylistDetailPage({
   }
   if (!playlist) return <NotFound />;
 
+  /** Hatao. */
   const handleDelete = async () => {
     const ok = await confirm({
       title: `Delete playlist "${playlist.name}"?`,

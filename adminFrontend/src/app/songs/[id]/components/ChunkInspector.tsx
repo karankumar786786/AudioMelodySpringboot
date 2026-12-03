@@ -1,3 +1,4 @@
+/** HLS chunks ki jaanch (har quality ke chunks, time, errors). */
 "use client";
 
 import type Hls from "hls.js";
@@ -29,9 +30,11 @@ import {
 } from "@/lib/hls-inspect";
 import { Card, Notice } from "./AnalyticsTabs";
 
+/** Mode ka shape. */
 type Mode = "one" | "all" | "auto";
 const CONCURRENCY = 4;
 
+/** Loaded ka shape. */
 interface Loaded {
   masterText: string;
   variants: Variant[];
@@ -39,12 +42,14 @@ interface Loaded {
   masterTiming: number;
 }
 
+/** SwitchEvent ka shape. */
 interface SwitchEvent {
-  at: number; // ms since start
+  at: number; // shuru se kitne ms
   from: string | null;
   to: string;
 }
 
+/** StatusBadge component (kaam upar file header me). */
 function StatusBadge({ status }: { status: Check["status"] }) {
   const map = {
     pass: { Icon: CheckCircle2, color: STATUS.good, label: "Pass" },
@@ -62,6 +67,7 @@ function StatusBadge({ status }: { status: Check["status"] }) {
   );
 }
 
+/** ChunkInspector component (kaam upar file header me). */
 export function ChunkInspector({
   songKey,
   duration,
@@ -129,6 +135,7 @@ export function ChunkInspector({
     };
   }, [loadManifests]);
 
+  /** Chal rahi jaanch roko. */
   const stop = () => {
     abortRef.current?.abort();
     hlsRef.current?.destroy();
@@ -136,6 +143,7 @@ export function ChunkInspector({
     setRunning(false);
   };
 
+  /** Har quality ke saare chunks ek-ek karke time ke saath lao. */
   const runFixed = async (variants: Variant[], signal: AbortSignal) => {
     if (!loaded) return;
     const jobs: {
@@ -161,7 +169,7 @@ export function ChunkInspector({
     }
     setProgress({ done: 0, total: jobs.length });
     let done = 0;
-    // One quality at a time, so renditions don't compete for bandwidth.
+    // Ek baar me ek quality - qualities bandwidth ke liye na ladein.
     for (const v of variants) {
       const mine = jobs.filter((j) => j.v === v);
       await runPool(
@@ -187,6 +195,7 @@ export function ChunkInspector({
     }
   };
 
+  /** Auto (ABR) me poora gaana buffer karke dekho kaunsi quality chuni. */
   const runAuto = async (signal: AbortSignal) => {
     const audio = audioRef.current;
     if (!audio || !loaded) return;
@@ -202,8 +211,8 @@ export function ChunkInspector({
     );
     setProgress({ done: 0, total });
     await new Promise<void>((resolve, reject) => {
-      // Buffer the whole track without playing it: ABR still picks the rendition from
-      // the measured bandwidth, fragment by fragment.
+      // Bina bajaye poora gaana buffer karo: ABR phir bhi naapi bandwidth se
+      // har chunk pe quality chunta hai.
       const hls = new HlsLib({
         maxBufferLength: duration + 30,
         maxMaxBufferLength: duration + 30,
@@ -214,6 +223,7 @@ export function ChunkInspector({
       hlsRef.current = hls;
       let last: string | null = null;
       let done = 0;
+      /** hls.js level ka naam. */
       const label = (lvl: number) => {
         const l = hls.levels[lvl];
         return (
@@ -291,6 +301,7 @@ export function ChunkInspector({
     });
   };
 
+  /** Jaanch chalao (chuni quality / sab / auto). */
   const run = async () => {
     if (!loaded) return;
     stop();
@@ -356,6 +367,7 @@ export function ChunkInspector({
     return m;
   }, [results]);
 
+  /** Result CSV me download. */
   const exportCsv = () => {
     const blob = new Blob([toCsv(results)], { type: "text/csv" });
     const a = document.createElement("a");
@@ -371,7 +383,7 @@ export function ChunkInspector({
 
   return (
     <div className="space-y-4">
-      {/* Hidden element for the Auto (ABR) run; nothing is played. */}
+      {/* Auto (ABR) run ka chhupa element; kuch bajta nahi. */}
       <audio ref={audioRef} muted preload="none" className="hidden" />
 
       <Card title="Manifests" hint={src}>

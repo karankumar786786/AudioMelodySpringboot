@@ -1,3 +1,4 @@
+/** Home: featured playlists. */
 "use client";
 
 import { motion } from "framer-motion";
@@ -6,6 +7,7 @@ import type React from "react";
 import { PlaylistCard } from "@/components/PlaylistCard";
 import type { Playlist } from "@/lib/api/types";
 
+/** FeaturedPlaylistsSection ke props. */
 interface FeaturedPlaylistsSectionProps {
   sectionRef: React.RefObject<HTMLElement | null>;
   scrollRef: React.RefObject<HTMLDivElement | null>;

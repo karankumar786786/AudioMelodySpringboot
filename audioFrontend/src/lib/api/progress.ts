@@ -1,3 +1,4 @@
+/** Resume progress (kahan tak suna) ki API. */
 import { request } from "./client";
 import type { Song } from "./types";
 

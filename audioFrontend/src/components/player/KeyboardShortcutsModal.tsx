@@ -1,3 +1,4 @@
+/** Keyboard shortcuts ki list ka modal. */
 "use client";
 
 import React from "react";
@@ -12,16 +13,19 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { BorderBeam } from "@/components/ui/border-beam";
 
+/** KeyboardShortcutsModal ke props. */
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+/** ShortcutItem ka shape. */
 interface ShortcutItem {
   keys: string[];
   label: string;
 }
 
+/** ShortcutCategory ka shape. */
 interface ShortcutCategory {
   category: string;
   items: ShortcutItem[];
@@ -96,7 +100,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
           </div>
         </DialogHeader>
 
-        {/* Shortcuts List in ScrollArea */}
+        {/* Shortcuts ki list (scroll) */}
         <ScrollArea className="max-h-[60vh] pr-2">
           <div className="space-y-5 py-2">
             {SHORTCUT_GROUPS.map((group) => (

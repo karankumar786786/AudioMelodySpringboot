@@ -1,3 +1,4 @@
+/** Admin UI ka audio preview context (ek <audio> element). */
 "use client";
 
 import type React from "react";
@@ -14,6 +15,7 @@ const S3_BASE_URL =
   process.env.NEXT_PUBLIC_S3_BASE_URL ||
   "https://audiomelodyspringboot.s3.ap-south-1.amazonaws.com";
 
+/** ActiveTrack ka shape. */
 export interface ActiveTrack {
   id: string;
   title: string;
@@ -25,6 +27,7 @@ export interface ActiveTrack {
   audioUrl?: string;
 }
 
+/** AudioContextType ka shape. */
 interface AudioContextType {
   currentTrack: ActiveTrack | null;
   isPlaying: boolean;
@@ -44,6 +47,7 @@ interface AudioContextType {
 
 const AudioContext = createContext<AudioContextType | undefined>(undefined);
 
+/** AudioProvider component (kaam upar file header me). */
 export function AudioProvider({ children }: { children: React.ReactNode }) {
   const [currentTrack, setCurrentTrack] = useState<ActiveTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -54,30 +58,35 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Initialize audio element
-  // biome-ignore lint/correctness/useExhaustiveDependencies: create the element once; volume changes are applied by their own effect
+  // Audio element banao
+  // biome-ignore lint/correctness/useExhaustiveDependencies: element ek hi baar banta hai; volume apne effect se lagta hai
   useEffect(() => {
     if (typeof window === "undefined") return;
     const audio = new Audio();
     audio.volume = volume;
     audioRef.current = audio;
 
+    /** Event: time badla. */
     const handleTimeUpdate = () => {
       setCurrentTime(audio.currentTime);
     };
 
+    /** Event: duration aayi. */
     const handleLoadedMetadata = () => {
       if (audio.duration && !Number.isNaN(audio.duration)) {
         setDuration(audio.duration);
       }
     };
 
+    /** Event: khatam. */
     const handleEnded = () => {
       setIsPlaying(false);
       setCurrentTime(0);
     };
 
+    /** Event: bajna shuru. */
     const handlePlay = () => setIsPlaying(true);
+    /** Event: ruka. */
     const handlePause = () => setIsPlaying(false);
 
     audio.addEventListener("timeupdate", handleTimeUpdate);
@@ -96,17 +105,18 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  /** Track ka chalne layak URL (key ho to S3 ka master.m3u8). */
   const resolveStreamUrl = (track: ActiveTrack): string => {
     if (track.audioUrl) return track.audioUrl;
     if (track.songKey) {
-      // If it ends with .mp3 or already has protocol
+      // Agar .mp3 se khatam ya poora URL ho
       if (track.songKey.startsWith("http")) return track.songKey;
       return `${S3_BASE_URL}/${track.songKey}/master.m3u8`;
     }
     return "";
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resolveStreamUrl only reads its argument and a constant
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resolveStreamUrl sirf apna argument aur ek constant padhta hai
   const playTrack = useCallback((track: ActiveTrack) => {
     setCurrentTrack(track);
     const url = resolveStreamUrl(track);
@@ -122,7 +132,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
           "Autoplay was prevented or audio format requires HLS",
           err,
         );
-        // Still keep track active so admin can see metadata & trigger play manually
+        // Track active rakho - admin info dekh sake aur khud play daba sake
       });
 
     if (track.duration) {
@@ -204,6 +214,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** useAudio hook. */
 export function useAudio() {
   const context = useContext(AudioContext);
   if (!context) {

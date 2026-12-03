@@ -1,3 +1,4 @@
+/** Users page: accounts, roles, block, sessions. */
 "use client";
 
 import { RefreshCw } from "lucide-react";
@@ -19,6 +20,7 @@ import type {
   UserItem,
 } from "./types";
 
+/** UsersPage component (kaam upar file header me). */
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const { can } = usePermissions();
@@ -46,6 +48,7 @@ export default function UsersPage() {
   const [sessionsUser, setSessionsUser] = useState<UserItem | null>(null);
   const userAction = useUserAction();
 
+  /** Account action: "sessions" = modal kholo; apne account pe khatarnaak action mana; delete / block pe confirm (email likhwa ke). */
   const handleAction = async (user: UserItem, action: UserActionType) => {
     if (action === "sessions") {
       setSessionsUser(user);

@@ -1,3 +1,4 @@
+/** Volume slider. */
 "use client";
 
 import React, { useState } from "react";
@@ -6,6 +7,7 @@ import { playerActions } from "@/store/player.store";
 import { Slider } from "@/components/ui/slider";
 import { PlayerTooltip } from "./PlayerTooltip";
 
+/** PlayerVolumeSlider ke props. */
 interface PlayerVolumeSliderProps {
   volume: number;
   isMuted: boolean;
@@ -23,11 +25,13 @@ export const PlayerVolumeSlider: React.FC<PlayerVolumeSliderProps> = ({
   const rawPct = isMuted ? 0 : volume * 100;
   const roundedPct = Math.round(rawPct);
 
+  /** Slider se volume. */
   const handleValueChange = (val: number[]) => {
     if (isMuted) playerActions.setIsMuted(false);
     playerActions.setVolume(val[0]);
   };
 
+  /** Mouse wheel se volume upar / neeche. */
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     if (isMuted) playerActions.setIsMuted(false);
@@ -68,7 +72,7 @@ export const PlayerVolumeSlider: React.FC<PlayerVolumeSliderProps> = ({
             setIsDragging(false);
           }}
         >
-          {/* Floating Volume Percentage Pill */}
+          {/* Volume % wali tairti goli */}
           {showBadge && (
             <div
               className="absolute -top-7 pointer-events-none -translate-x-1/2 bg-zinc-900/95 text-white border border-white/20 shadow-lg text-[10px] font-bold px-1.5 py-0.5 rounded-md tabular-nums transition-all duration-150 z-30"

@@ -1,3 +1,4 @@
+/** Admin UI ke Playwright smoke tests (nakli API ke saath): login, roles, songs, jobs polling, analytics. */
 import { expect, test } from "@playwright/test";
 import { MockApi } from "./mock-api";
 
@@ -153,8 +154,9 @@ test.describe("admin smoke", () => {
     await expect(
       page.getByText("No ingestion jobs found matching filter criteria."),
     ).toBeVisible();
+    /** Ab tak kitni baar jobs summary call hui. */
     const summaryCalls = () => api.callsTo("GET", "/admin/jobs/summary").length;
-    // Dev mode mounts twice (React StrictMode), so measure from the settled count.
+    // Dev mode me do baar mount (React StrictMode), isliye tikne ke baad wali ginti se naapo.
     const base = summaryCalls();
     expect(base).toBeGreaterThan(0);
 
@@ -163,6 +165,7 @@ test.describe("admin smoke", () => {
     await page.clock.runFor(1_000);
     await expect.poll(summaryCalls).toBe(base + 1);
 
+    /** Browser tab ki visibility badlo (test ke liye). */
     const setVisibility = (state: "visible" | "hidden") =>
       page.evaluate((s) => {
         Object.defineProperty(document, "visibilityState", {
@@ -178,7 +181,7 @@ test.describe("admin smoke", () => {
     await page.clock.runFor(60_000);
     expect(summaryCalls()).toBe(base + 1);
 
-    // Coming back refetches at once, then polling resumes.
+    // Wapas aane pe turant refetch, phir polling chalu.
     await setVisibility("visible");
     await expect.poll(summaryCalls).toBe(base + 2);
     await page.clock.runFor(15_000);
@@ -286,7 +289,7 @@ test.describe("song analytics", () => {
     await page.getByRole("button", { name: "Run test" }).click();
     await expect(page.getByText("12 / 12 chunks")).toBeVisible();
     await expect(page.getByText("Integrity checks")).toBeVisible();
-    // 240kbps chunk 2 is a 404 in the fixture.
+    // Fixture me 240kbps ka chunk 2 404 hai.
     await expect(page.getByText("1 failed: #2 (404)")).toBeVisible();
     await expect(page.getByText(/320 kbps measured vs 320 kbps nominal/)).toBeVisible();
 

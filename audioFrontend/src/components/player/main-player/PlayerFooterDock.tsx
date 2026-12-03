@@ -1,3 +1,4 @@
+/** Neeche ka player bar (left info, beech controls, right buttons). */
 "use client";
 
 import React from "react";
@@ -7,6 +8,7 @@ import { PlayerProgressBar } from "../PlayerProgressBar";
 import { PlayerRightControls } from "../PlayerRightControls";
 import type { PlayerSong } from "@/lib/player-utils";
 
+/** PlayerFooterDock ke props. */
 interface PlayerFooterDockProps {
   currentSong: PlayerSong;
   posterUrl: string;
@@ -67,10 +69,10 @@ export const PlayerFooterDock: React.FC<PlayerFooterDockProps> = ({
 }) => {
   return (
     <footer className="fixed bottom-0 left-0 right-0 h-20 bg-black/95 backdrop-blur-md z-50 px-3 sm:px-4 md:px-6 flex items-center justify-between select-none">
-      {/* Left Section: Track Info & Quick Actions */}
+      {/* Left: gaane ki info aur buttons */}
       <PlayerTrackCard currentSong={currentSong} posterUrl={posterUrl} />
 
-      {/* Middle Section: Player Controls & Timeline */}
+      {/* Beech: controls aur timeline */}
       <div className="flex flex-col items-center justify-center flex-1 max-w-xl px-2 sm:px-4 space-y-1">
         <PlayerControlButtons
           isPlaying={isPlaying}
@@ -89,7 +91,7 @@ export const PlayerFooterDock: React.FC<PlayerFooterDockProps> = ({
         </div>
       </div>
 
-      {/* Right Section: Equalizer, Lyrics, Queue, Quality, Volume, FX */}
+      {/* Right: equalizer, lyrics, queue, quality, volume, FX */}
       <PlayerRightControls
         currentSong={currentSong}
         isLyricsOpen={isLyricsOpen}

@@ -1,3 +1,4 @@
+/** Playlist ka card. */
 "use client";
 
 import Link from "next/link";
@@ -7,10 +8,12 @@ import { type Playlist } from "../lib/api";
 import { getImageUrl } from "../lib/image-utils";
 import { motion } from "framer-motion";
 
+/** PlaylistCard ke props. */
 interface PlaylistCardProps {
   playlist: Playlist;
 }
 
+/** PlaylistCard component (kaam upar file header me). */
 export function PlaylistCard({ playlist }: PlaylistCardProps) {
   const imageUrl = playlist.coverImageKey
     ? getImageUrl(playlist.coverImageKey, {

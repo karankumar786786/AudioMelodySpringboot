@@ -1,13 +1,16 @@
+/** Artist page ka upar wala banner. */
 "use client";
 
 import Link from "next/link";
 import type { Artist } from "@/app/artists/types";
 import { getImageUrl } from "@/lib/image-utils";
 
+/** ArtistHeroBanner ke props. */
 interface ArtistHeroBannerProps {
   artist: Artist;
 }
 
+/** ArtistHeroBanner component (kaam upar file header me). */
 export function ArtistHeroBanner({ artist }: ArtistHeroBannerProps) {
   return (
     <div className="relative h-85 w-full overflow-hidden">

@@ -1,3 +1,4 @@
+/** Naye gaane ka media hissa (audio / video / cover / canvas). */
 "use client";
 
 import type { UseFormReturn } from "react-hook-form";
@@ -9,8 +10,10 @@ const fileCls =
   "w-full text-xs text-zinc-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700 cursor-pointer";
 const box = "bg-[#181818] border border-[#282828] rounded-2xl p-4";
 
+/** FileName ka shape. */
 type FileName = "imageFile" | "songFile" | "fullVideoFile" | "videoFile";
 
+/** MediaSection component (kaam upar file header me). */
 export function MediaSection({
   form,
 }: {
@@ -24,6 +27,7 @@ export function MediaSection({
   } = form;
   const [mode, videoFile] = watch(["mode", "videoFile"]);
 
+  /** File chunne wala field. */
   const file = (name: FileName, accept: string, label: React.ReactNode) => (
     <div className={box}>
       <label htmlFor={`song-${name}`} className={labelCls}>

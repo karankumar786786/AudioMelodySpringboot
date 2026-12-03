@@ -1,8 +1,10 @@
+/** OTP daalne ka form (6 dabbe, timer, dobara bhejo). */
 "use client";
 
 import React, { type RefObject } from "react";
 import { ArrowLeft, Clock, KeyRound, Loader2 } from "lucide-react";
 
+/** AuthOtpForm ke props. */
 interface AuthOtpFormProps {
   email: string;
   otpValues: string[];
@@ -19,6 +21,7 @@ interface AuthOtpFormProps {
   onBack: () => void;
 }
 
+/** AuthOtpForm component (kaam upar file header me). */
 export function AuthOtpForm({
   email,
   otpValues,
@@ -57,7 +60,7 @@ export function AuthOtpForm({
         </p>
       </div>
 
-      {/* 6-box OTP input */}
+      {/* 6 dabbon wala OTP input */}
       <div className="flex justify-center gap-2 sm:gap-2.5">
         {otpValues.map((digit, index) => (
           <input
@@ -80,7 +83,7 @@ export function AuthOtpForm({
         ))}
       </div>
 
-      {/* Timer and Resend */}
+      {/* Timer aur dobara bhejo */}
       <div className="flex items-center justify-between text-xs px-1">
         <div className="flex items-center gap-1.5 text-zinc-400 font-mono">
           <Clock size={13} className={timeLeft < 60 ? "text-amber-400" : "text-zinc-500"} />

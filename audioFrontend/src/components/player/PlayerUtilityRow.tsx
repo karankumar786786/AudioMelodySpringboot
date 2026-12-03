@@ -1,3 +1,4 @@
+/** Player ki chhoti buttons wali line. */
 import React from "react";
 import {
   ListMusic,
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 import { PlayerQualitySelector } from "./PlayerQualitySelector";
 
+/** PlayerUtilityRow ke props. */
 interface PlayerUtilityRowProps {
   isShuffle: boolean;
   repeatMode: string;

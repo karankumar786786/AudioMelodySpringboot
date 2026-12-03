@@ -1,3 +1,4 @@
+/** Tables ke neeche page badalne ki patti. */
 "use client";
 import {
   ChevronLeft,
@@ -8,8 +9,9 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+/** PaginationBar ke props. */
 export interface PaginationBarProps {
-  page: number; // 0-indexed
+  page: number; // 0 se shuru
   pageSize: number;
   totalItems: number;
   currentCount: number;
@@ -21,6 +23,7 @@ export interface PaginationBarProps {
   className?: string;
 }
 
+/** PaginationBar component (kaam upar file header me). */
 export function PaginationBar({
   page,
   pageSize,
@@ -37,7 +40,7 @@ export function PaginationBar({
     "first" | "prev" | "next" | "last" | null
   >(null);
 
-  // Clear pending navigation once loading finishes
+  // Load khatam to pending navigation saaf
   useEffect(() => {
     if (!loading) {
       setPendingNav(null);
@@ -74,12 +77,12 @@ export function PaginationBar({
     <div
       className={`relative overflow-hidden p-4 border-t border-[#282828] bg-black/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400 ${className}`}
     >
-      {/* Top Animated Loading Pulse Bar */}
+      {/* Upar loading patti */}
       {loading && (
         <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-zinc-500 via-white to-zinc-400 animate-pulse z-10" />
       )}
 
-      {/* Left: Item Counter and Page Size Select */}
+      {/* Left: ginti aur page size */}
       <div className="flex items-center gap-3">
         <span>
           Showing{" "}
@@ -104,7 +107,7 @@ export function PaginationBar({
         </select>
       </div>
 
-      {/* Right: Navigation Controls */}
+      {/* Right: aage / peeche */}
       <div className="flex items-center gap-1.5">
         <button
           type="button"
@@ -133,7 +136,7 @@ export function PaginationBar({
           )}
         </button>
 
-        {/* Page Indicator with Live Spinner */}
+        {/* Page number + spinner */}
         <span className="px-3 py-1 font-mono text-zinc-300 text-xs flex items-center gap-1.5 min-w-27.5 justify-center select-none">
           {loading && (
             <Loader2 className="w-3.5 h-3.5 animate-spin text-white shrink-0" />

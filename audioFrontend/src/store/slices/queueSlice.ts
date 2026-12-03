@@ -1,6 +1,8 @@
+/** Queue ki Redux state. */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PlayerSong } from "@/lib/player-utils";
 
+/** Radio session. */
 export interface RadioSession {
   seedSongId: string | null;
   seedTitle?: string;
@@ -9,6 +11,7 @@ export interface RadioSession {
   skippedSongIds?: string[];
 }
 
+/** Queue state. */
 export interface QueueState {
   queue: PlayerSong[];
   originalQueue: PlayerSong[];
@@ -36,6 +39,7 @@ const initialState: QueueState = {
   pendingSearchConfirmation: null,
 };
 
+/** Fisher-Yates shuffle (naya array). */
 function shuffleArray<T>(array: T[]): T[] {
   const arr = [...array];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -45,6 +49,7 @@ function shuffleArray<T>(array: T[]): T[] {
   return arr;
 }
 
+/** Queue slice. */
 export const queueSlice = createSlice({
   name: "queue",
   initialState,

@@ -1,9 +1,11 @@
+/** Meri playlist ke gaano ki list. */
 "use client";
 
 import React from "react";
 import { Clock, Heart, Music } from "lucide-react";
 import { PlaylistTrackRow } from "./PlaylistTrackRow";
 
+/** PlaylistTrackList ke props. */
 interface PlaylistTrackListProps {
   songs: any[];
   currentSong: any;
@@ -16,6 +18,7 @@ interface PlaylistTrackListProps {
   onRemoveSong: (song: any) => void;
 }
 
+/** PlaylistTrackList component (kaam upar file header me). */
 export function PlaylistTrackList({
   songs,
   currentSong,
@@ -56,7 +59,7 @@ export function PlaylistTrackList({
                   <div className="h-3 w-3 rounded bg-zinc-800" />
                 </div>
 
-                {/* Title + Thumbnail */}
+                {/* Title + thumbnail */}
                 <div className="col-span-7 sm:col-span-5 md:col-span-4 lg:col-span-3 flex items-center gap-3 min-w-0 pr-3">
                   <div className="h-10 w-10 shrink-0 rounded-md bg-zinc-800" />
                   <div className="flex-1 space-y-1.5 min-w-0">

@@ -1,10 +1,13 @@
+/** Artist page (server). */
 import type { Metadata } from "next";
 import { ArtistClientView } from "./ArtistClientView";
 
+/** ArtistPage ke props. */
 interface ArtistPageProps {
   params: Promise<{ id: string }>;
 }
 
+/** Page metadata. */
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Artist - One Melody",
@@ -23,6 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/** Artist page. */
 export default async function ArtistPage({ params }: ArtistPageProps) {
   const { id } = await params;
   return <ArtistClientView id={id} />;

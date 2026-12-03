@@ -1,3 +1,4 @@
+/** Login / signup / OTP ka poora flow (state + API calls) - hook. */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -6,11 +7,13 @@ import { musicApi } from "@/lib/api";
 import { playerActions } from "@/store/player.store";
 import type { AuthView } from "./types";
 
+/** UseAuthFlowOptions ka shape. */
 interface UseAuthFlowOptions {
   onSuccess?: () => void;
   onNavigateHome?: () => void;
 }
 
+/** useAuthFlow hook. */
 export function useAuthFlow({ onSuccess, onNavigateHome }: UseAuthFlowOptions = {}) {
   const [view, setView] = useState<AuthView>("register");
   const [authOrigin, setAuthOrigin] = useState<"login" | "register">("register");
@@ -34,6 +37,7 @@ export function useAuthFlow({ onSuccess, onNavigateHome }: UseAuthFlowOptions = 
     return () => clearInterval(interval);
   }, [timerActive]);
 
+  /** Form shuru wali haalat me (diya view). */
   const resetFlow = (defaultView: AuthView = "register") => {
     isVerifyingRef.current = false;
     setView(defaultView);
@@ -47,12 +51,14 @@ export function useAuthFlow({ onSuccess, onNavigateHome }: UseAuthFlowOptions = 
     setTimerActive(false);
   };
 
+  /** Second ko "m:ss" me badlo. */
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
+  /** Login. */
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
@@ -77,6 +83,7 @@ export function useAuthFlow({ onSuccess, onNavigateHome }: UseAuthFlowOptions = 
     }
   };
 
+  /** Register. */
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !name) return;
@@ -101,6 +108,7 @@ export function useAuthFlow({ onSuccess, onNavigateHome }: UseAuthFlowOptions = 
     }
   };
 
+  /** Otp dobara bhejo. */
   const handleResendOtp = async () => {
     if (loading || resendCooldown > 0) return;
     setLoading(true);
@@ -124,6 +132,7 @@ export function useAuthFlow({ onSuccess, onNavigateHome }: UseAuthFlowOptions = 
     }
   };
 
+  /** Otp verify karo. */
   const handleVerifyOtp = async (codeToVerify?: string) => {
     if (isVerifyingRef.current || loading) return;
 
@@ -159,6 +168,7 @@ export function useAuthFlow({ onSuccess, onNavigateHome }: UseAuthFlowOptions = 
     }
   };
 
+  /** Ek OTP dabbe me akshar - agle dabbe pe jao. */
   const handleOtpChange = (index: number, value: string) => {
     const digit = value.replace(/\D/g, "").slice(-1);
     const newOtp = [...otpValues];
@@ -174,12 +184,14 @@ export function useAuthFlow({ onSuccess, onNavigateHome }: UseAuthFlowOptions = 
     }
   };
 
+  /** Event: key dabayi. */
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Backspace" && !otpValues[index] && index > 0) {
       otpRefs.current[index - 1]?.focus();
     }
   };
 
+  /** Poora OTP paste karo to saare dabbe bharo. */
   const handlePaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
     const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);

@@ -1,7 +1,9 @@
+/** Main controls: shuffle, previous, play / pause, next, repeat. */
 import React from "react";
 import { motion } from "framer-motion";
 import { Play, Pause, SkipForward, SkipBack } from "lucide-react";
 
+/** PlayerMainControls ke props. */
 interface PlayerMainControlsProps {
   isPlaying: boolean;
   isLoading: boolean;

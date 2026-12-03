@@ -1,10 +1,13 @@
+/** Album page (server): metadata + AlbumClientView. */
 import type { Metadata } from "next";
 import { AlbumClientView } from "./AlbumClientView";
 
+/** AlbumPage ke props. */
 interface AlbumPageProps {
   params: Promise<{ name: string }>;
 }
 
+/** URL decode (galat ho to waisa hi). */
 function safeDecode(val: string): string {
   if (!val) return "";
   try {
@@ -14,6 +17,7 @@ function safeDecode(val: string): string {
   }
 }
 
+/** Page ka title / description. */
 export async function generateMetadata({
   params,
 }: AlbumPageProps): Promise<Metadata> {
@@ -37,6 +41,7 @@ export async function generateMetadata({
   };
 }
 
+/** Album page. */
 export default async function AlbumPage({ params }: AlbumPageProps) {
   const resolvedParams = await params;
   const albumName = safeDecode(resolvedParams?.name || "");

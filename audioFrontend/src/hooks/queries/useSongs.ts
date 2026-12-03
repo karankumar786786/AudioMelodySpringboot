@@ -1,8 +1,10 @@
+/** Songs ke React Query hooks. */
 import { useQuery } from "@tanstack/react-query";
 import { musicApi } from "@/lib/api";
 import type { Song } from "@/lib/api/types";
 import { queryKeys } from "./queryKeys";
 
+/** Trending. */
 export function useTrendingSongs(limit = 10) {
   return useQuery({
     queryKey: queryKeys.songs.trending(limit),
@@ -14,6 +16,7 @@ export function useTrendingSongs(limit = 10) {
   });
 }
 
+/** Featured. */
 export function useFeaturedSongs() {
   return useQuery({
     queryKey: queryKeys.songs.featured(),
@@ -25,6 +28,7 @@ export function useFeaturedSongs() {
   });
 }
 
+/** Ek gaana. */
 export function useSong(id?: string) {
   return useQuery({
     queryKey: queryKeys.songs.detail(id || ""),
@@ -38,6 +42,7 @@ export function useSong(id?: string) {
   });
 }
 
+/** Album ke gaane. */
 export function useAlbumSongs(albumName?: string) {
   return useQuery({
     queryKey: queryKeys.songs.album(albumName || ""),
@@ -51,6 +56,7 @@ export function useAlbumSongs(albumName?: string) {
   });
 }
 
+/** Saare albums. */
 export function useAlbums() {
   return useQuery({
     queryKey: queryKeys.songs.albums(),

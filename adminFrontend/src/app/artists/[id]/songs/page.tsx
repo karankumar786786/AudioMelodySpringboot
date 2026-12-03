@@ -1,3 +1,4 @@
+/** Artist ke gaane page. */
 "use client";
 
 import Link from "next/link";
@@ -10,6 +11,7 @@ import {
 } from "./components/ArtistDiscographyTable";
 import { ArtistHeroBanner } from "./components/ArtistHeroBanner";
 
+/** ArtistSongsPage component (kaam upar file header me). */
 export default function ArtistSongsPage({
   params,
 }: {

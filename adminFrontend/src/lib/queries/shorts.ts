@@ -1,3 +1,4 @@
+/** Shorts ke React Query hooks. */
 "use client";
 
 import {
@@ -15,6 +16,7 @@ import { useToast } from "@/components/feedback/ToastProvider";
 import { apiRequest, fetchPage } from "@/lib/http";
 import { queryKeys } from "@/lib/query/keys";
 
+/** ShortListParams ka shape. */
 export interface ShortListParams {
   page: number;
   size: number;
@@ -24,6 +26,7 @@ export interface ShortListParams {
   reported: boolean;
 }
 
+/** useShorts hook. */
 export function useShorts(params: ShortListParams) {
   return useQuery({
     queryKey: queryKeys.shorts.list({ ...params }),
@@ -41,7 +44,7 @@ export function useShorts(params: ShortListParams) {
         signal,
       ),
     placeholderData: keepPreviousData,
-    // Keep processing shorts moving without a manual refresh, only while the tab is visible.
+    // Processing wale shorts bina refresh ke update - sirf tab dikhne tak.
     refetchInterval: (query) =>
       query.state.data?.rows.some(
         (s) => s.status === "PROCESSING" || s.status === "UPLOADING",
@@ -52,6 +55,7 @@ export function useShorts(params: ShortListParams) {
   });
 }
 
+/** useShortReports hook. */
 export function useShortReports(params: { page: number; size: number }) {
   return useQuery({
     queryKey: queryKeys.shorts.reports({ ...params }),
@@ -67,6 +71,7 @@ const ACTION_DONE: Record<ShortAction, string> = {
   delete: "Short deleted",
 };
 
+/** useShortAction hook. */
 export function useShortAction() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -97,6 +102,7 @@ export function useShortAction() {
   });
 }
 
+/** useResolveReport hook. */
 export function useResolveReport() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -121,6 +127,7 @@ export function useResolveReport() {
   });
 }
 
+/** useBanFromShorts hook. */
 export function useBanFromShorts() {
   const toast = useToast();
   return useMutation({
@@ -142,12 +149,14 @@ export function useBanFromShorts() {
   });
 }
 
+/** CreateShortInput ka shape. */
 export interface CreateShortInput {
   rawKey: string;
   caption?: string;
   songId?: string | null;
 }
 
+/** useCreateShort hook. */
 export function useCreateShort() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -165,13 +174,14 @@ export function useCreateShort() {
   });
 }
 
+/** SongOption ka shape. */
 export interface SongOption {
   id: string;
   title: string;
   artistName?: string;
 }
 
-/** Song picker for linking a short to a catalog song. */
+/** Short ko catalog gaane se jodne ka song picker. */
 export function useSongSearch(search: string) {
   return useQuery({
     queryKey: ["songs", "picker", search],

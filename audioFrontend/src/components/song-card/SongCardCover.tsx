@@ -1,3 +1,4 @@
+/** Song card ka cover (play / preview). */
 "use client";
 
 import React from "react";
@@ -6,6 +7,7 @@ import { motion } from "framer-motion";
 import { Loader2, Pause, Play } from "lucide-react";
 import type { Song } from "@/lib/api";
 
+/** Second ko "m:ss" me badlo. */
 const formatTime = (seconds: number) => {
   if (isNaN(seconds) || seconds < 0) return "0:00";
   const mins = Math.floor(seconds / 60);
@@ -13,6 +15,7 @@ const formatTime = (seconds: number) => {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 };
 
+/** SongCardCover ke props. */
 interface SongCardCoverProps {
   song: Song;
   imageUrl: string;
@@ -31,6 +34,7 @@ interface SongCardCoverProps {
   onPlayMouseLeave: () => void;
 }
 
+/** SongCardCover component (kaam upar file header me). */
 export function SongCardCover({
   song,
   imageUrl,
@@ -65,7 +69,7 @@ export function SongCardCover({
         </div>
       )}
 
-      {/* Best Part Badge if preview is active */}
+      {/* Preview chal raha ho to 'Best part' badge */}
       {isPreviewPlaying && (
         <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5 bg-black/90 backdrop-blur-md border border-primary/40 px-2 py-0.5 rounded-full text-[10px] text-primary font-bold shadow-lg max-w-[88%]">
           <span className="w-1.5 h-1.5 rounded-full bg-primary animate-ping shrink-0" />
@@ -76,7 +80,7 @@ export function SongCardCover({
         </div>
       )}
 
-      {/* Spotify Green Play/Pause Button Overlay on Cover Art */}
+      {/* Cover pe play / pause button */}
       <div
         className={`absolute bottom-2 right-2 translate-y-2 group-hover:translate-y-0 transition-all duration-300 z-10 ${
           (isActiveSong && isPlaying) ||
@@ -90,7 +94,7 @@ export function SongCardCover({
         onMouseLeave={onPlayMouseLeave}
       >
         <div className="relative flex items-center justify-center">
-          {/* Circular SVG countdown progress ring when counting down */}
+          {/* Countdown me gol ring */}
           {isCountingDown && (
             <svg
               className="absolute -inset-1 w-13 h-13 -rotate-90 pointer-events-none"
@@ -121,7 +125,7 @@ export function SongCardCover({
             </svg>
           )}
 
-          {/* Real-time Progress Ring & Pulsing Beat Expansion when preview is playing */}
+          {/* Preview pe progress ring aur dhadkan */}
           {isPreviewPlaying && (
             <>
               <span className="absolute -inset-1 rounded-full border-2 border-primary animate-ping opacity-60 pointer-events-none" />

@@ -1,3 +1,4 @@
+/** Player buttons ka tooltip. */
 "use client";
 
 import React from "react";
@@ -8,6 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+/** PlayerTooltip ke props. */
 interface PlayerTooltipProps {
   content: React.ReactNode;
   shortcut?: string | string[];

@@ -1,3 +1,4 @@
+/** App ka browser-side layout: login check, session events, aur navbar + 3 panel layout. */
 "use client";
 
 import { useStore } from "@tanstack/react-store";
@@ -12,10 +13,12 @@ import { RightInfoPanel } from "@/components/RightInfoPanel";
 import { NetworkStatusBanner } from "@/components/NetworkStatusBanner";
 import { migrateLegacyTokens, tokenStorage } from "@/lib/api/client";
 
+/** ClientLayout ke props. */
 interface ClientLayoutProps {
   children: React.ReactNode;
 }
 
+/** ClientLayout component (kaam upar file header me). */
 export function ClientLayout({ children }: ClientLayoutProps) {
   const systemUser = useStore(playerStore, (s) => s.systemUser);
   const isLyricsOpen = useStore(playerStore, (s) => s.isLyricsOpen);
@@ -29,16 +32,16 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     pathname === "/login" ||
     pathname === "/signup" ||
     pathname === "/callback" ||
-    // Shared song links must open for guests too (link previews, signed-out friends).
+    // Share kiye song links bina login ke bhi khulne chahiye (link preview, dost jo logged in nahi).
     pathname.startsWith("/song/");
 
   const isAuthFormRoute =
     pathname === "/" || pathname === "/login" || pathname === "/signup";
 
-  // Hydrate user from localStorage on mount
+  // Shuru me localStorage se user lao
   useEffect(() => {
     setMounted(true);
-    // Drops any JWTs left in localStorage by older builds (swapping them for cookies once).
+    // Purane versions ke localStorage JWT hatao (ek baar cookies se badal ke).
     void migrateLegacyTokens();
     if (tokenStorage.hasSession()) {
       if (!playerStore.state.systemUser) {
@@ -61,8 +64,9 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     }
   }, []);
 
-  // Listen for session cleared event (logout, 401 refresh failure)
+  // Session khatam event suno (logout, refresh fail)
   useEffect(() => {
+    /** Session khatam: user hatao aur login pe bhejo. */
     const handleSessionCleared = () => {
       playerStore.setState((s) => ({ ...s, systemUser: null }));
       if (!isPublicRoute) {
@@ -73,7 +77,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     return () => window.removeEventListener("session:cleared", handleSessionCleared);
   }, [isPublicRoute, router]);
 
-  // Handle client-side routing & auth guard
+  // Routing aur login check
   useEffect(() => {
     if (!mounted) return;
     const hasSession = Boolean(systemUser) || tokenStorage.hasSession();
@@ -95,6 +99,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    /** App install (standalone / PWA) mode me chal rahi hai? */
     const checkStandalone = () => {
       const isStandalone =
         window.matchMedia("(display-mode: standalone)").matches ||
@@ -121,7 +126,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
 
   const currentUser = mounted ? systemUser : null;
 
-  // Loading Screen while resolving session or redirecting
+  // Session check / redirect ke waqt loading
   if (
     !isReady ||
     (!currentUser && !isPublicRoute) ||
@@ -148,7 +153,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     );
   }
 
-  // Guest View (Login / Signup Page)
+  // Bina login wala view (login / signup)
   if (!currentUser) {
     return (
       <div className="flex-1 flex flex-col min-h-screen bg-black overflow-y-auto">
@@ -159,14 +164,14 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     );
   }
 
-  // Authenticated Full View (Structured Unified Navbar & 3-Panel Layout)
+  // Login ke baad poora view (navbar + 3 panel)
   return (
     <>
       <NetworkStatusBanner />
       <AuthModal />
       <div className="fixed inset-0 pointer-events-none z-0 bg-black" />
 
-      {/* Unified Top Navbar across full screen */}
+      {/* Upar poori chaudai ka navbar */}
       <AppNavbar />
 
       <LeftSidebar />

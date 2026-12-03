@@ -1,9 +1,10 @@
+/** React Query client ki setting (retry, refetch). */
 import { QueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/http";
 
 const MAX_QUERY_RETRIES = 2;
 
-/** Retry network failures and 5xx/429; never retry other 4xx (auth, validation, not found). */
+/** Network fail aur 5xx / 429 pe retry; baaki 4xx (auth, validation, not found) pe kabhi nahi. */
 export function shouldRetry(
   failureCount: number,
   error: unknown,
@@ -15,10 +16,11 @@ export function shouldRetry(
   return true;
 }
 
-/** For idempotent mutations (PUT/DELETE/toggles): one retry on network errors or 5xx. */
+/** Idempotent mutations (PUT / DELETE / toggle): network error / 5xx pe ek retry. */
 export const retryIdempotent = (failureCount: number, error: Error) =>
   shouldRetry(failureCount, error, 1);
 
+/** Query client banao (retry / refetch rules). */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
@@ -27,12 +29,12 @@ export function createQueryClient(): QueryClient {
         gcTime: 5 * 60_000,
         retry: shouldRetry,
         retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
-        // Every request renews the admin session in Redis, which is billed per command,
-        // so screens refetch on focus only when they opt in (the jobs monitor does).
+        // Har request Redis me admin session renew karti hai (har command ka paisa),
+        // isliye focus pe refetch sirf jo screen maange (jobs monitor).
         refetchOnWindowFocus: false,
       },
       mutations: {
-        // Creating things is not idempotent; hooks opt in with `retryIdempotent`.
+        // Banana idempotent nahi; hooks `retryIdempotent` se khud chunte hain.
         retry: false,
       },
     },
@@ -40,6 +42,7 @@ export function createQueryClient(): QueryClient {
 }
 
 declare module "@tanstack/react-query" {
+  /** Register ka shape. */
   interface Register {
     defaultError: Error;
   }

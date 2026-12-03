@@ -1,3 +1,4 @@
+/** ImageKit URLs banane ke helpers. */
 const IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/hc29ms4ul";
 
 export type ImageTransformation = {
@@ -12,7 +13,7 @@ export type ImageTransformation = {
 };
 
 /**
- * Generates a full ImageKit URL with optimized transformations.
+ * Key se poora ImageKit image URL (size / quality ke saath).
  */
 export function getImageUrl(
   key: string | undefined | null,
@@ -20,10 +21,10 @@ export function getImageUrl(
 ): string | undefined {
   if (!key) return undefined;
 
-  // If key is already a full URL, return it
+  // Poora URL pehle se ho to wahi
   if (key.startsWith("http")) return key;
 
-  // Ensure key starts with / and encode path segments to handle spaces cleanly
+  // Shuru me / ho aur har hissa encode (spaces safe)
   const cleanKey = key.startsWith("/") ? key.slice(1) : key;
   const encodedPath = "/" + cleanKey.split("/").map((segment) => encodeURIComponent(segment)).join("/");
 
@@ -47,10 +48,10 @@ export function getImageUrl(
   // Aspect Ratio
   if (aspectRatio) tr.push(`ar-${aspectRatio}`);
 
-  // Crop & Fit mode
+  // Crop / fit mode
   if (crop === "pad_resize") {
     tr.push("cm-pad_resize");
-    tr.push("bg-000000"); // Black background for padding
+    tr.push("bg-000000"); // padding me kaala background
   } else if (crop) {
     tr.push(`c-${crop}`);
   } else if (!focus && !aspectRatio) {
@@ -60,7 +61,7 @@ export function getImageUrl(
   // Focus
   if (focus) tr.push(`fo-${focus}`);
 
-  // Quality & Format
+  // Quality aur format
   if (quality) tr.push(`q-${quality}`);
   if (format) tr.push(`f-${format}`);
 
@@ -81,7 +82,7 @@ export type VideoTransformation = {
 };
 
 /**
- * Generates a full ImageKit Video URL with valid video transformations.
+ * ImageKit video URL banao.
  */
 export function getVideoUrl(
   key: string | undefined | null,
@@ -89,10 +90,10 @@ export function getVideoUrl(
 ): string | undefined {
   if (!key) return undefined;
 
-  // If key is already a full URL, return it
+  // Poora URL pehle se ho to wahi
   if (key.startsWith("http")) return key;
 
-  // Ensure key starts with / and encode path segments to handle spaces cleanly
+  // Shuru me / ho aur har hissa encode (spaces safe)
   const cleanKey = key.startsWith("/") ? key.slice(1) : key;
   const encodedPath = "/" + cleanKey.split("/").map((segment) => encodeURIComponent(segment)).join("/");
 
@@ -106,16 +107,16 @@ export function getVideoUrl(
   if (quality) tr.push(`q-${quality}`);
   if (format && format !== "auto") tr.push(`f-${format}`);
 
-  // When transformations are provided use them; otherwise use ?tr=orig for direct 200 OK video playback
+  // Transformations hon to wahi; warna ?tr=orig - asli video seedha
   const transformationQuery = tr.length > 0 ? `?tr=${tr.join(",")}` : "?tr=orig";
 
   return `${IMAGEKIT_URL_ENDPOINT}${encodedPath}${transformationQuery}`;
 }
 
 /**
- * Generates an ImageKit ABR/HLS URL for adaptive bitrate video streaming.
- * ImageKit serves master HLS manifests at: {endpoint}/{video_path}/ik-master.m3u8?tr=sr-360_480_720
- * This enables adaptive quality switching based on network conditions.
+ * ImageKit ka ABR / HLS URL (net ke hisaab se quality).
+ * ImageKit master HLS yahan deta hai: {endpoint}/{video_path}/ik-master.m3u8?tr=sr-360_480_720
+ * Isse net ke hisaab se quality apne aap badalti hai.
  */
 export function getVideoABRUrl(
   key: string | undefined | null,
@@ -123,7 +124,7 @@ export function getVideoABRUrl(
 ): string | undefined {
   if (!key) return undefined;
 
-  // If already a full URL (non-ImageKit), return as-is
+  // Poora URL (ImageKit ka nahi) ho to waisa hi
   if (key.startsWith("http")) return key;
 
   const cleanKey = key.startsWith("/") ? key.slice(1) : key;
@@ -134,7 +135,7 @@ export function getVideoABRUrl(
       .map((segment) => encodeURIComponent(segment))
       .join("/");
 
-  // ImageKit official HLS ABR manifest path & resolution parameter
+  // ImageKit ka HLS ABR path aur resolutions
   return `${IMAGEKIT_URL_ENDPOINT}${encodedPath}/ik-master.m3u8?tr=sr-${resolutions}`;
 }
 

@@ -1,9 +1,11 @@
+/** Users page ka filter bar. */
 "use client";
 
 import { Search } from "lucide-react";
 import type React from "react";
 import type { RoleFilter, StatusFilter } from "../types";
 
+/** UserFilterBar ke props. */
 export interface UserFilterBarProps {
   searchQuery: string;
   onSearchChange: (val: string) => void;
@@ -40,7 +42,7 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
 
   return (
     <div className="bg-[#121212] border border-[#282828] rounded-3xl p-6 shadow-xl space-y-6">
-      {/* Controls: Search + Filters */}
+      {/* Search + filters */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Search */}
         <div className="relative flex-1 max-w-md">

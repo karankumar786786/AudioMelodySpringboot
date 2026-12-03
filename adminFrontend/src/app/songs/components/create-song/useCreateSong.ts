@@ -1,3 +1,4 @@
+/** Naya gaana banane ka hook (upload + register). */
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,13 +17,13 @@ import {
 import type { UploadErrorState } from "../../types";
 import type { CreateSongValues } from "./schema";
 
-/** A clip bound is sent only when the song has video and the field was filled in. */
+/** Clip ka time sirf tab bhejte hain jab video ho aur field bhara ho. */
 const clip = (hasVideo: boolean, v: number | "") =>
   hasVideo && v !== "" ? v : undefined;
 
 /**
- * Uploads the media (audio or full video to S3, artwork and canvas to ImageKit), then
- * registers the song, which queues it for processing. Same steps as before.
+ * Media upload karo (audio / poora video S3 pe, artwork aur canvas ImageKit pe), phir
+ * gaana register karo - wo processing ki line me lag jaata hai. Pehle jaise hi steps.
  */
 export function useCreateSong() {
   const qc = useQueryClient();
@@ -31,6 +32,7 @@ export function useCreateSong() {
   const [step, setStep] = useState(0);
   const [error, setError] = useState<UploadErrorState | null>(null);
 
+  /** Progress reset. */
   const reset = () => {
     setUploading(false);
     setStep(0);
@@ -38,7 +40,7 @@ export function useCreateSong() {
     progress.reset();
   };
 
-  /** Resolves `{ ok: true }` when the song was created, otherwise the error to show. */
+  /** Gaana bana to `{ ok: true }`, warna dikhane wala error. */
   const create = async (
     v: CreateSongValues,
   ): Promise<{ ok: true } | { ok: false; message?: string }> => {

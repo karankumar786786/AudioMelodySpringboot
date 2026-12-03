@@ -1,3 +1,4 @@
+/** Equalizer ke preset (5 band). */
 export interface EqualizerBand {
   frequency: number;
   label: string;
@@ -8,7 +9,7 @@ export interface EqualizerBand {
 export interface EqualizerPreset {
   id: string;
   name: string;
-  gains: number[]; // 5 band gains [60Hz, 250Hz, 1kHz, 4kHz, 14kHz]
+  gains: number[]; // 5 band ka gain [60Hz, 250Hz, 1kHz, 4kHz, 14kHz]
 }
 
 export const DEFAULT_BANDS: { frequency: number; label: string; type: BiquadFilterType }[] = [

@@ -1,3 +1,4 @@
+/** Saare artists ki list (browser side). */
 "use client";
 
 import { useArtists } from "@/hooks/queries";
@@ -6,10 +7,12 @@ import { ArtistCard } from "../../components/ArtistCard";
 import { motion } from "framer-motion";
 import { ServerErrorPage, SomethingWentWrongPage } from "@/components/ErrorPages";
 
+/** ArtistsClientView ke props. */
 interface ArtistsClientViewProps {
   initialArtists?: Artist[];
 }
 
+/** ArtistsClientView component (kaam upar file header me). */
 export function ArtistsClientView({ initialArtists = [] }: ArtistsClientViewProps) {
   const { data: artistsData, isLoading, error: artistsError, refetch } = useArtists(1, 100);
 

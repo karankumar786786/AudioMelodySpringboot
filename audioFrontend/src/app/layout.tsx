@@ -1,3 +1,4 @@
+/** Root layout: fonts, metadata, preconnect, providers. */
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -44,6 +45,7 @@ export const metadata: Metadata = {
 
 console.log("[Layout] 🧬 RootLayout module loaded");
 
+/** RootLayout component (kaam upar file header me). */
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -56,7 +58,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* Preconnect & DNS-Prefetch for instantaneous audio, video & cover artwork streaming */}
+        {/* Preconnect / DNS-prefetch - audio, video aur images jaldi load hon */}
         <link rel="preconnect" href="https://ik.imagekit.io" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://ik.imagekit.io" />
         <link rel="preconnect" href="https://d2je6vsnsi1pie.cloudfront.net" crossOrigin="anonymous" />

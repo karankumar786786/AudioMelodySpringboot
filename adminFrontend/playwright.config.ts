@@ -1,3 +1,4 @@
+/** Playwright (browser tests) ki setting. */
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);

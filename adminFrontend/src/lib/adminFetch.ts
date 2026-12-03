@@ -1,18 +1,18 @@
 "use client";
 
 /**
- * A fetch wrapper for adminFrontend to execute API calls against admin backend.
- * Authentication uses the HttpOnly `admin_session` / `refresh_session` cookies the
- * backend sets on login (credentials: "include"); session IDs are never stored in or
- * readable from JavaScript. Refreshes the session automatically on 401/403.
+ * Admin API ko call karne wala fetch wrapper.
+ * Login HttpOnly `admin_session` / `refresh_session` cookies se hota hai jo
+ * backend login pe lagata hai (credentials: "include"); session IDs JavaScript me na save hoti hain
+ * na padhi ja sakti hain. 401 / 403 pe session apne aap refresh.
  */
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-/** Tells the admin backend this is the cookie-based web client (no session IDs in JSON bodies). */
+/** Backend ko batao ki ye cookie wala web client hai (JSON me session IDs mat bhejo). */
 export const ADMIN_WEB_HEADERS = { "X-Admin-Client": "web" } as const;
 
-/** Keys that older builds used to keep session IDs in localStorage. */
+/** Purane versions localStorage me session IDs in keys me rakhte the. */
 const LEGACY_SESSION_KEYS = [
   "admin_session_id",
   "admin_refresh_session_id",
@@ -20,14 +20,16 @@ const LEGACY_SESSION_KEYS = [
   "admin_refresh_token",
 ] as const;
 
+/** ADMIN_USER_KEY component (kaam upar file header me). */
 export const ADMIN_USER_KEY = "admin_user";
 
-/** Remove session IDs left in localStorage by older builds. The cookies carry the session. */
+/** Purane versions ki localStorage session IDs hatao. Session cookies me hai. */
 export function clearLegacyAdminTokens(): void {
   if (typeof window === "undefined") return;
   for (const key of LEGACY_SESSION_KEYS) localStorage.removeItem(key);
 }
 
+/** Request headers me X-Admin-Client: web jodo. */
 export function withAdminHeaders(init?: HeadersInit): Headers {
   const headers = new Headers(init);
   for (const [key, value] of Object.entries(ADMIN_WEB_HEADERS))
@@ -37,7 +39,7 @@ export function withAdminHeaders(init?: HeadersInit): Headers {
 
 let refreshPromise: Promise<boolean> | null = null;
 
-/** Clears local state, asks the backend to revoke the session and clear its cookies, and redirects. */
+/** Local state saaf, backend se session band + cookies saaf karwao, aur login pe bhejo. */
 export function clearAdminSession(): void {
   if (typeof window === "undefined") return;
   clearLegacyAdminTokens();
@@ -49,16 +51,16 @@ export function clearAdminSession(): void {
     credentials: "include",
   }).catch(() => {});
 
-  // Dispatch event for auth-context to clear React state
+  // auth-context ko event bhejo - React state saaf kare
   window.dispatchEvent(new Event("admin:session-expired"));
 
-  // Redirect to login page if currently on any protected page
+  // Protected page pe ho to login pe bhejo
   if (window.location.pathname !== "/") {
     window.location.href = "/";
   }
 }
 
-/** Rotates the session using the HttpOnly refresh cookie. Resolves true on success. */
+/** HttpOnly refresh cookie se naya session. Safal = true. */
 export function refreshAdminSession(): Promise<boolean> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
@@ -80,17 +82,19 @@ export function refreshAdminSession(): Promise<boolean> {
   return refreshPromise;
 }
 
+/** Admin API fetch: cookies ke saath, 401 / 403 pe refresh + dobara. */
 export async function adminFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
   let url = input.toString();
 
-  // Prepend API base URL for relative paths
+  // Relative path ke aage API base URL lagao
   if (!url.startsWith("http://") && !url.startsWith("https://")) {
     url = `${apiBase}${url.startsWith("/") ? "" : "/"}${url}`;
   }
 
+  /** Asli fetch call. */
   const doFetch = () =>
     fetch(url, {
       credentials: "include",
@@ -100,7 +104,7 @@ export async function adminFetch(
 
   const response = await doFetch();
 
-  // If unauthorized (401 or 403) and not an auth endpoint, refresh session & retry
+  // 401 / 403 aaya aur auth endpoint nahi - session refresh karke dobara
   if (
     (response.status === 401 || response.status === 403) &&
     !url.includes("/auth/")
@@ -110,14 +114,14 @@ export async function adminFetch(
     if (refreshed) {
       const retryResponse = await doFetch();
 
-      // If retry still fails with 401 or 403, force redirect to login
+      // Dobara bhi 401 / 403 - login pe bhejo
       if (retryResponse.status === 401 || retryResponse.status === 403) {
         clearAdminSession();
       }
       return retryResponse;
     }
 
-    // Refresh failed — clear session and redirect to login
+    // Refresh fail - session saaf aur login pe
     clearAdminSession();
     return response;
   }

@@ -1,3 +1,4 @@
+/** Sleep timer modal. */
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -15,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { BorderBeam } from "@/components/ui/border-beam";
 
+/** SleepTimerModal ke props. */
 interface SleepTimerModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -31,13 +33,14 @@ export const SleepTimerModal: React.FC<SleepTimerModalProps> = ({
   const [customMinutes, setCustomMinutes] = useState("");
   const [timeLeftStr, setTimeLeftStr] = useState<string>("");
 
-  // Live countdown calculation
+  // Live countdown
   useEffect(() => {
     if (!isOpen || !sleepTimer.targetTimestamp) {
       setTimeLeftStr("");
       return;
     }
 
+    /** Bacha time dobara nikalo. */
     const updateCountdown = () => {
       const remainingMs = Math.max(0, sleepTimer.targetTimestamp! - Date.now());
       if (remainingMs <= 0) {
@@ -61,16 +64,19 @@ export const SleepTimerModal: React.FC<SleepTimerModalProps> = ({
       sleepTimer.targetTimestamp &&
       sleepTimer.targetTimestamp > Date.now());
 
+  /** Preset chuno. */
   const handleSelectPreset = (minutes: number) => {
     playerActions.setSleepTimer(minutes, "minutes");
     onClose();
   };
 
+  /** End of track chuno. */
   const handleSelectEndOfTrack = () => {
     playerActions.setSleepTimer(null, "end_of_track");
     onClose();
   };
 
+  /** Apne minute ka timer lagao. */
   const handleCustomSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const val = parseInt(customMinutes, 10);
@@ -81,6 +87,7 @@ export const SleepTimerModal: React.FC<SleepTimerModalProps> = ({
     }
   };
 
+  /** Timer band. */
   const handleTurnOff = () => {
     playerActions.setSleepTimer(null, "minutes");
   };
@@ -107,7 +114,7 @@ export const SleepTimerModal: React.FC<SleepTimerModalProps> = ({
           </div>
         </DialogHeader>
 
-        {/* Active Timer Banner */}
+        {/* Chal raha timer */}
         {isTimerActive && (
           <div className="my-1 p-3 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -135,7 +142,7 @@ export const SleepTimerModal: React.FC<SleepTimerModalProps> = ({
           </div>
         )}
 
-        {/* Preset Options List */}
+        {/* Fixed options */}
         <div className="mt-1 space-y-1">
           {PRESETS.map((mins) => {
             const isCurrentPreset =
@@ -160,7 +167,7 @@ export const SleepTimerModal: React.FC<SleepTimerModalProps> = ({
             );
           })}
 
-          {/* End of Track Option */}
+          {/* Gaana khatam hone par */}
           <button
             type="button"
             onClick={handleSelectEndOfTrack}
@@ -180,7 +187,7 @@ export const SleepTimerModal: React.FC<SleepTimerModalProps> = ({
           </button>
         </div>
 
-        {/* Custom duration form */}
+        {/* Apna time */}
         <form
           onSubmit={handleCustomSubmit}
           className="mt-3 pt-3 border-t border-white/10 flex items-center gap-2"

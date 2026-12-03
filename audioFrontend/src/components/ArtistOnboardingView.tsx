@@ -1,3 +1,4 @@
+/** Naye user ka onboarding: pasand ke artists dhoondo aur chuno. */
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
@@ -16,11 +17,13 @@ import { getImageUrl } from "@/lib/image-utils";
 import { formatFollowerCount } from "@/lib/player-utils";
 import { toast } from "sonner";
 
+/** ArtistOnboardingView ke props. */
 interface ArtistOnboardingViewProps {
   onComplete: () => void;
   userName?: string;
 }
 
+/** ArtistOnboardingView component (kaam upar file header me). */
 export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingViewProps) {
   const queryClient = useQueryClient();
   const [selectedArtists, setSelectedArtists] = useState<Artist[]>([]);
@@ -30,7 +33,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
   const [backendSearchResults, setBackendSearchResults] = useState<Artist[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Debounce search input
+  // Search input debounce
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedQuery(searchQuery.trim());
@@ -38,7 +41,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Initial Onboarding Artists suggestions
+  // Shuru ke suggested artists
   const { data: initialArtistsData, isLoading: isLoadingInitial } = useQuery({
     queryKey: ["onboarding-artists"],
     queryFn: async () => {
@@ -50,7 +53,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
 
   const initialArtists: Artist[] = initialArtistsData || [];
 
-  // Trigger backend search whenever debounced query changes
+  // Debounced query badle to backend search
   useEffect(() => {
     if (!debouncedQuery) {
       setBackendSearchResults([]);
@@ -82,7 +85,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
     };
   }, [debouncedQuery]);
 
-  // Merge and deduplicate artists matching search
+  // Search se milte artists jodo, duplicate hatao
   const displayedArtists = useMemo(() => {
     if (!debouncedQuery) {
       return initialArtists;
@@ -92,7 +95,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
     const seenNames = new Set<string>();
     const merged: Artist[] = [];
 
-    // 1. Add any matching backend search results first
+    // 1. Pehle backend search ke results
     for (const artist of backendSearchResults) {
       const key = (artist.name || "").toLowerCase().trim();
       if (key && !seenNames.has(key)) {
@@ -101,7 +104,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
       }
     }
 
-    // 2. Add matching initial artists
+    // 2. Phir shuru wale milte artists
     for (const artist of initialArtists) {
       const key = (artist.name || "").toLowerCase().trim();
       if (
@@ -118,7 +121,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
   }, [debouncedQuery, initialArtists, backendSearchResults]);
 
 
-  // Toggle selection by artist object
+  // Artist chuna / hataya
   const toggleArtist = (artist: Artist) => {
     const artistKey = (artist.name || artist.id || "").toLowerCase().trim();
     const isAlreadySelected = selectedArtists.some(
@@ -140,10 +143,12 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
     }
   };
 
+  /** Tray se ye artist hatao. */
   const removeArtistByIndex = (index: number) => {
     setSelectedArtists((prev) => prev.filter((_, i) => i !== index));
   };
 
+  /** Theek 5 artists chune hon to save karo aur aage badho (warna error message). */
   const handleFinish = async () => {
     if (selectedArtists.length !== 5) {
       toast.error("Please select exactly 5 artists to continue");
@@ -179,7 +184,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
   return (
     <div className="flex flex-col h-full max-h-[85vh] text-white">
       {/* ================================================================== */}
-      {/* 1. HEADER SECTION                                                  */}
+      {/* 1. HEADER                                                  */}
       {/* ================================================================== */}
       <div className="px-6 pt-6 pb-4 border-b border-white/10 shrink-0">
         <div className="flex items-center gap-2 mb-2">
@@ -196,7 +201,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
           Search and pick 5 favorite artists to eliminate recommendations cold-start and generate your custom mixes.
         </p>
 
-        {/* Progress Counter & Bar */}
+        {/* Kitne chune - ginti aur bar */}
         <div className="mt-4 flex items-center justify-between text-xs font-semibold">
           <span className={isReady ? "text-primary font-bold" : "text-zinc-300"}>
             {selectedArtists.length} of 5 selected
@@ -216,7 +221,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
         </div>
 
         {/* ================================================================ */}
-        {/* SELECTED ARTISTS SLOTS TRAY                                       */}
+        {/* CHUNE GAYE ARTISTS KI TRAY                                       */}
         {/* ================================================================ */}
         <div className="mt-4 pt-3 border-t border-white/5">
           <div className="text-[11px] font-semibold text-zinc-400 mb-2 flex items-center justify-between">
@@ -310,7 +315,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
       </div>
 
       {/* ================================================================== */}
-      {/* 2. ARTIST CARDS & RESULTS GRID                                     */}
+      {/* 2. ARTIST CARDS KA GRID                                     */}
       {/* ================================================================== */}
       <div className="flex-1 overflow-y-auto px-6 py-4 no-scrollbar">
         {isLoadingInitial && !displayedArtists.length ? (
@@ -357,7 +362,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
                           : "bg-[#161616] hover:bg-[#202020] border-white/5 hover:border-white/20"
                       }`}
                     >
-                      {/* Selected checkmark badge */}
+                      {/* Chuna hua - tick badge */}
                       <AnimatePresence>
                         {isSelected && (
                           <motion.div
@@ -407,7 +412,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
       </div>
 
       {/* ================================================================== */}
-      {/* 3. STICKY FOOTER ACTIONS                                           */}
+      {/* 3. NEECHE CHIPKE BUTTONS                                           */}
       {/* ================================================================== */}
       <div className="px-6 py-4 border-t border-white/10 bg-black/90 backdrop-blur-md flex items-center justify-between gap-4 shrink-0">
         <div className="text-xs text-zinc-400">

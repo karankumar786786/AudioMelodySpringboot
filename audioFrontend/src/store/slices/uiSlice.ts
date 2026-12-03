@@ -1,11 +1,14 @@
+/** UI state: lyrics, video, zen mode, sleep timer, modals. */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
+/** Sleep timer state. */
 export interface SleepTimerState {
   targetTimestamp: number | null;
   mode: "minutes" | "end_of_track" | null;
   durationMinutes?: number;
 }
 
+/** Kaunsa modal khula hai. */
 export type ActiveModal =
   | "commandPalette"
   | "equalizer"
@@ -16,6 +19,7 @@ export type ActiveModal =
   | "queue"
   | null;
 
+/** UI state. */
 export interface UIState {
   isLyricsOpen: boolean;
   isVideoActive: boolean;
@@ -39,6 +43,7 @@ const initialState: UIState = {
   modalPayload: null,
 };
 
+/** UI slice. */
 export const uiSlice = createSlice({
   name: "ui",
   initialState,

@@ -1,3 +1,4 @@
+/** Song ka shape. */
 export interface Song {
   id: string;
   title: string;
@@ -20,6 +21,7 @@ export interface Song {
   totalStreams?: number;
 }
 
+/** CreateSongFormData ka shape. */
 export interface CreateSongFormData {
   title: string;
   artistName: string;
@@ -42,14 +44,17 @@ export interface CreateSongFormData {
   previewEndSec: string | number;
 }
 
+/** UploadMode ka shape. */
 export type UploadMode = "audio" | "videoOnly";
 
+/** UploadProgressStats ka shape. */
 export interface UploadProgressStats {
   loadedText?: string;
   speedText?: string;
   fileName?: string;
 }
 
+/** UploadErrorState ka shape. */
 export interface UploadErrorState {
   title?: string;
   message: string;

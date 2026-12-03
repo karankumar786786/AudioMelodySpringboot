@@ -1,3 +1,4 @@
+/** Home page ka SSE stream (saare sections ek connection pe). */
 import { API_BASE_URL, WEB_CLIENT_HEADERS, getDeviceId, refreshAccessToken } from "./client";
 
 export interface HomeStreamOptions {
@@ -9,9 +10,9 @@ export interface HomeStreamOptions {
 }
 
 /**
- * Subscribes to the single Server-Sent Events (SSE) stream for the home page.
- * Streams each home section progressively down a single HTTP connection,
- * eliminating the initial 7x concurrent HTTP request flood on peak load.
+ * Home page ke liye ek Server-Sent Events (SSE) stream suno.
+ * Har home section ek hi HTTP connection pe ek-ek karke aata hai,
+ * isliye shuru me 7 requests ek saath nahi jaati (bheed me server pe bojh kam).
  */
 export function subscribeHomeStream({
   userId,
@@ -46,7 +47,7 @@ export function subscribeHomeStream({
         signal: activeSignal,
       });
 
-      // If token needs refreshing, try refreshing once
+      // Token refresh chahiye to ek baar try
       if (response.status === 401) {
         try {
           const refreshed = await refreshAccessToken();
@@ -59,7 +60,7 @@ export function subscribeHomeStream({
             });
           }
         } catch {
-          // Token refresh failed; fall through to error handling
+          // Refresh fail; neeche error handling pe chalo
         }
       }
 

@@ -1,3 +1,4 @@
+/** Aage ke gaano ki list. */
 "use client";
 
 import React, { useState } from "react";
@@ -8,6 +9,7 @@ import { SongThumbnail } from "@/components/SongThumbnail";
 import { toast } from "sonner";
 import type { Song } from "@/lib/api/types";
 
+/** UpcomingQueueList ke props. */
 interface UpcomingQueueListProps {
   upcoming: any[];
   currentIndex: number;
@@ -24,12 +26,14 @@ export const UpcomingQueueList: React.FC<UpcomingQueueListProps> = ({
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
+  /** Event: drag shuru. */
   const handleDragStart = (e: React.DragEvent, index: number) => {
     setDraggedIndex(index);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", index.toString());
   };
 
+  /** Event: drag upar. */
   const handleDragOver = (e: React.DragEvent, index: number) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
@@ -38,6 +42,7 @@ export const UpcomingQueueList: React.FC<UpcomingQueueListProps> = ({
     }
   };
 
+  /** Event: drop. */
   const handleDrop = (e: React.DragEvent, targetIndex: number) => {
     e.preventDefault();
     if (draggedIndex !== null && draggedIndex !== targetIndex) {
@@ -47,6 +52,7 @@ export const UpcomingQueueList: React.FC<UpcomingQueueListProps> = ({
     setDragOverIndex(null);
   };
 
+  /** Event: drag khatam. */
   const handleDragEnd = () => {
     setDraggedIndex(null);
     setDragOverIndex(null);
@@ -130,7 +136,7 @@ export const UpcomingQueueList: React.FC<UpcomingQueueListProps> = ({
                   <GripVertical size={14} />
                 </div>
 
-                {/* Song Thumbnail with Hover Preview */}
+                {/* Thumbnail + hover preview */}
                 <div className="shrink-0">
                   <SongThumbnail
                     song={song}
@@ -141,7 +147,7 @@ export const UpcomingQueueList: React.FC<UpcomingQueueListProps> = ({
                   />
                 </div>
 
-                {/* Title & Artist */}
+                {/* Title aur artist */}
                 <div className="min-w-0 flex-1">
                   <p className="text-[12.5px] font-semibold text-zinc-100 group-hover:text-white truncate leading-snug">
                     {song.title}
@@ -157,7 +163,7 @@ export const UpcomingQueueList: React.FC<UpcomingQueueListProps> = ({
                   </p>
                 </div>
 
-                {/* Duration & Actions */}
+                {/* Duration aur buttons */}
                 <div className="flex items-center gap-1.5 shrink-0 pl-2 ml-auto">
                   <span className="text-[11.5px] font-mono font-medium text-zinc-400 tabular-nums">
                     {formatDuration(song.duration)}
@@ -178,7 +184,7 @@ export const UpcomingQueueList: React.FC<UpcomingQueueListProps> = ({
             );
           })}
 
-          {/* Loading Skeleton below available queue songs when fetching recommendations */}
+          {/* Recommendations aa rahi hon to neeche skeleton */}
           {isRefilling && (
             <div className="space-y-1.5 pt-2 animate-in fade-in duration-200">
               <div className="flex items-center gap-2 px-1 text-[11px] font-semibold text-primary">

@@ -1,9 +1,11 @@
+/** Zen mode se bahar ka button. */
 "use client";
 
 import React from "react";
 import { X } from "lucide-react";
 import { playerActions } from "@/store/player.store";
 
+/** ZenExitButton ke props. */
 interface ZenExitButtonProps {
   showExitButton: boolean;
   onHover: () => void;

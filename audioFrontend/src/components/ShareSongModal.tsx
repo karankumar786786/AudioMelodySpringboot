@@ -1,3 +1,4 @@
+/** Gaana share modal: link + 9:16 story card image. */
 "use client";
 
 import React, { useRef, useState } from "react";
@@ -17,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { BorderBeam } from "@/components/ui/border-beam";
 
+/** ShareSongModal ke props. */
 interface ShareSongModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -34,7 +36,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
 
   if (!song) return null;
 
-  // Public song page with link-preview metadata; also opens in the mobile app.
+  // Public song page (link preview ke saath); mobile app me bhi khulta hai.
   const shareParams = new URLSearchParams();
   if (song.title) shareParams.set("t", song.title.slice(0, 120));
   if (song.artistName) shareParams.set("a", song.artistName.slice(0, 120));
@@ -50,6 +52,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
     ? getImageUrl(song.imageKey, { width: 500, height: 500, aspectRatio: "1-1" })
     : (song as any).posterUrl || "";
 
+  /** Link copy karo. */
   const handleCopyLink = () => {
     navigator.clipboard.writeText(shareUrl);
     setCopied(true);
@@ -60,12 +63,14 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  /** Twitter share karo. */
   const handleShareTwitter = () => {
     const text = encodeURIComponent(`Listening to "${song.title}" by ${song.artistName} on AudioMelody 🎵✨\n${shareUrl}`);
     playerActions.recordShare(song.id);
     window.open(`https://twitter.com/intent/tweet?text=${text}`, "_blank");
   };
 
+  /** Image download karo. */
   const handleDownloadImage = () => {
     setIsExporting(true);
     try {
@@ -75,7 +80,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      // Draw background gradient
+      // Background gradient banao
       const bgGrad = ctx.createLinearGradient(0, 0, 0, 1920);
       bgGrad.addColorStop(0, "#181818");
       bgGrad.addColorStop(0.5, "#0d1f14");
@@ -83,7 +88,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, 1080, 1920);
 
-      // Radial glow in center
+      // Beech me gol chamak
       const radGrad = ctx.createRadialGradient(540, 800, 50, 540, 800, 600);
       radGrad.addColorStop(0, "rgba(34, 197, 94, 0.25)");
       radGrad.addColorStop(1, "transparent");
@@ -104,7 +109,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => {
-        // Rounded artwork card
+        // Gol kono wala artwork card
         const artSize = 640;
         const artX = (1080 - artSize) / 2;
         const artY = 380;
@@ -123,13 +128,13 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
         const title = song.title.length > 25 ? song.title.substring(0, 25) + "..." : song.title;
         ctx.fillText(title, 540, 1160);
 
-        // Artist Name & Album
+        // Artist aur album
         ctx.fillStyle = "#22c55e";
         ctx.font = "600 40px sans-serif";
         const artistSub = song.album ? `${song.artistName} • ${song.album}` : song.artistName;
         ctx.fillText(artistSub, 540, 1240);
 
-        // Soundwave simulation bars
+        // Soundwave jaisi bars
         ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
         const barCount = 36;
         const totalW = 600;
@@ -181,7 +186,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
           </DialogDescription>
         </DialogHeader>
 
-        {/* 9:16 Visual Story Card Preview */}
+        {/* 9:16 story card ka preview */}
         <div
           ref={cardRef}
           className="w-full aspect-9/14 rounded-2xl bg-linear-to-b from-zinc-800 via-zinc-900 to-black p-5 flex flex-col items-center justify-between shadow-xl border border-white/10 relative overflow-hidden mt-2"
@@ -189,13 +194,13 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
           {/* Ambient Glow */}
           <div className="absolute inset-0 bg-primary/10 blur-2xl pointer-events-none" />
 
-          {/* Top Brand Tag */}
+          {/* Upar brand tag */}
           <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-primary uppercase">
             <Sparkles size={12} />
             <span>AudioMelody</span>
           </div>
 
-          {/* Center Cover Art */}
+          {/* Beech me cover */}
           <div className="w-40 h-40 rounded-2xl overflow-hidden bg-zinc-950 shadow-2xl border border-white/10 my-auto">
             {songCover ? (
               <img
@@ -210,7 +215,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
             )}
           </div>
 
-          {/* Bottom Title & Metadata */}
+          {/* Neeche title aur info */}
           <div className="w-full text-center space-y-1 z-10">
             <h4 className="text-sm font-bold text-white truncate px-2">
               {song.title}
@@ -225,7 +230,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({
 
         {/* Action Buttons */}
         <div className="w-full space-y-2 mt-2">
-          {/* Copy Link Button */}
+          {/* Link copy button */}
           <Button
             type="button"
             onClick={handleCopyLink}

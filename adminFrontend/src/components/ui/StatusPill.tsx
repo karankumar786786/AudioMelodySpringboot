@@ -1,5 +1,6 @@
 "use client";
 
+/** StatusType ka shape. */
 export type StatusType =
   | "online"
   | "offline"
@@ -9,6 +10,7 @@ export type StatusType =
   | "completed"
   | "failed";
 
+/** StatusPill ke props. */
 interface StatusPillProps {
   status: StatusType;
   label?: string;
@@ -16,6 +18,7 @@ interface StatusPillProps {
   className?: string;
 }
 
+/** StatusPill component (kaam upar file header me). */
 export function StatusPill({
   status,
   label,

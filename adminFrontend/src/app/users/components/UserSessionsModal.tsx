@@ -1,3 +1,4 @@
+/** User ke login devices ka modal. */
 "use client";
 
 import {
@@ -18,6 +19,7 @@ import { useToast } from "@/components/feedback/ToastProvider";
 import { useRevokeSession, useUserSessions } from "@/lib/queries/users";
 import type { UserItem } from "../types";
 
+/** UserSessionsModal ke props. */
 export interface UserSessionsModalProps {
   user: UserItem | null;
   isOpen: boolean;
@@ -36,17 +38,20 @@ export const UserSessionsModal: React.FC<UserSessionsModalProps> = ({
   const sessions = sessionsQuery.data ?? [];
   const loading = sessionsQuery.isFetching;
   const error = sessionsQuery.error?.message ?? null;
+  /** Sessions dobara lao. */
   const fetchSessions = () => sessionsQuery.refetch();
   const revokingAll = revoke.isPending && revoke.variables === "all";
   const revokingId =
     revoke.isPending && revoke.variables !== "all" ? revoke.variables : null;
 
+  /** Single band karo. */
   const handleRevokeSingle = (sessionId: string) =>
     revoke.mutate(sessionId, {
       onSuccess: () => toast("Device session revoked successfully"),
       onError: (err) => toast(err.message, "error"),
     });
 
+  /** All band karo. */
   const handleRevokeAll = async () => {
     if (!user?.email) return;
     const ok = await confirm({
@@ -66,6 +71,7 @@ export const UserSessionsModal: React.FC<UserSessionsModalProps> = ({
 
   if (!isOpen || !user) return null;
 
+  /** Date padhne layak. */
   const formatDate = (isoString?: string) => {
     if (!isoString) return "—";
     try {
@@ -148,7 +154,7 @@ export const UserSessionsModal: React.FC<UserSessionsModalProps> = ({
           </div>
         </div>
 
-        {/* Modal Body / Sessions List */}
+        {/* Modal: sessions ki list */}
         <div className="p-6 overflow-y-auto space-y-3 flex-1 custom-scrollbar">
           {error && (
             <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">

@@ -1,3 +1,4 @@
+/** Dashboard: poore catalog ki listening analytics. */
 "use client";
 
 import { Headphones, Loader2 } from "lucide-react";
@@ -23,6 +24,7 @@ const RANGES: [AnalyticsRange, string][] = [
   ["90d", "90d"],
 ];
 
+/** SongLink component (kaam upar file header me). */
 function SongLink({
   id,
   title,
@@ -40,7 +42,7 @@ function SongLink({
   );
 }
 
-/** Listening across the catalogue (admin/analytics/overview). */
+/** Poore catalog ki listening (admin/analytics/overview). */
 export function ListeningOverview() {
   const [range, setRange] = useState<AnalyticsRange>("30d");
   const q = useAnalyticsOverview(range);
@@ -246,7 +248,7 @@ export function ListeningOverview() {
                           ),
                         },
                         (_, i) => (
-                          // biome-ignore lint/suspicious/noArrayIndexKey: week columns
+                          // biome-ignore lint/suspicious/noArrayIndexKey: hafton ke columns
                           <th key={i} className="px-2 py-1.5 font-medium">
                             W{i}
                           </th>

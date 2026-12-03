@@ -1,3 +1,4 @@
+/** Gaane ka card (cover, info, menu, right-click). */
 "use client";
 
 import React, { useState } from "react";
@@ -36,6 +37,7 @@ import { SongCardInfo } from "./SongCardInfo";
 import { SongCardMenu } from "./SongCardMenu";
 import type { SongCardProps } from "./types";
 
+/** SongCard component (kaam upar file header me). */
 export function SongCard({
   song,
   priority,
@@ -75,6 +77,7 @@ export function SongCard({
       })
     : (song as any).posterUrl || "";
 
+  /** Favourite on / off. */
   const handleToggleFavourite = async () => {
     if (!systemUser?.id) {
       toast.error("Sign in required", {
@@ -97,6 +100,7 @@ export function SongCard({
     }
   };
 
+  /** Play / pause (ye gaana abhi wala na ho to isse bajao). */
   const handlePlayToggle = async (e?: React.MouseEvent) => {
     e?.stopPropagation();
     previewPlayer.stopPreview(true);
@@ -118,16 +122,19 @@ export function SongCard({
     }
   };
 
+  /** Play button pe mouse aaya - preview ka countdown shuru. */
   const handlePlayMouseEnter = () => {
     if (!isActiveSong || !isPlaying) {
       previewPlayer.startHoverCountdown(song);
     }
   };
 
+  /** Mouse hata - preview roko. */
   const handlePlayMouseLeave = () => {
     previewPlayer.stopPreview();
   };
 
+  /** Gaana abhi wale ke turant baad bajne ke liye daalo. */
   const handlePlayNext = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     playerActions.playNext(mapToPlayerSong(song));
@@ -136,6 +143,7 @@ export function SongCard({
     });
   };
 
+  /** Radio shuru karo. */
   const handleStartRadio = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     previewPlayer.stopPreview(true);
@@ -145,6 +153,7 @@ export function SongCard({
     });
   };
 
+  /** Queue me jodo. */
   const handleAddToQueue = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     playerActions.enqueue([mapToPlayerSong(song)]);
@@ -153,6 +162,7 @@ export function SongCard({
     });
   };
 
+  /** Queue se hatao. */
   const handleRemoveFromQueue = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     playerActions.removeSongFromQueue(song.id);
@@ -161,6 +171,7 @@ export function SongCard({
     });
   };
 
+  /** Playlist picker kholo. */
   const handleOpenPlaylistPicker = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     e?.preventDefault();
@@ -173,6 +184,7 @@ export function SongCard({
     setIsPlaylistModalOpen(true);
   };
 
+  /** Share modal kholo. */
   const handleOpenShareModal = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     e?.preventDefault();
@@ -236,7 +248,7 @@ export function SongCard({
           </motion.div>
         </ContextMenuTrigger>
 
-        {/* Right Click Context Menu */}
+        {/* Right click menu */}
         <ContextMenuContent className="w-52 bg-[#181818]/95 border-white/10 backdrop-blur-xl">
           <ContextMenuItem
             onClick={handlePlayToggle}
@@ -332,7 +344,7 @@ export function SongCard({
         </ContextMenuContent>
       </ContextMenu>
 
-      {/* Portals: Modals are OUTSIDE the transformed card so fixed positioning works */}
+      {/* Portals: modals card ke BAHAR - taaki fixed position sahi chale (transform wale parent me tootta hai) */}
       <PlaylistPickerModal
         isOpen={isPlaylistModalOpen}
         onClose={() => setIsPlaylistModalOpen(false)}

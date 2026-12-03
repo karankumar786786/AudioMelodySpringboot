@@ -1,3 +1,4 @@
+/** Users ke React Query hooks. */
 "use client";
 
 import {
@@ -14,6 +15,7 @@ import { retryIdempotent } from "@/lib/query/client";
 import { queryKeys } from "@/lib/query/keys";
 import { patchPages, restore } from "@/lib/query/optimistic";
 
+/** UserListParams ka shape. */
 export interface UserListParams {
   page: number;
   size: number;
@@ -22,6 +24,7 @@ export interface UserListParams {
   status: string;
 }
 
+/** useUsers hook. */
 export function useUsers(params: UserListParams) {
   return useQuery({
     queryKey: queryKeys.users.list({ ...params }),
@@ -31,6 +34,7 @@ export function useUsers(params: UserListParams) {
   });
 }
 
+/** AccountAction ka shape. */
 type AccountAction = Exclude<UserActionType, "sessions">;
 
 const ACTION_REQUEST: Record<
@@ -52,6 +56,7 @@ const ACTION_DONE: Record<AccountAction, (email: string) => string> = {
   delete: (e) => `Account ${e} was successfully deleted`,
 };
 
+/** Action ke baad user ki nayi haalat (optimistic). */
 function applyAction(
   rows: UserItem[],
   email: string,
@@ -67,7 +72,7 @@ function applyAction(
   });
 }
 
-/** Promote, demote, block, unblock or delete an account, applied optimistically. */
+/** Account promote / demote / block / unblock / delete - UI turant (optimistic). */
 export function useUserAction() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -88,7 +93,7 @@ export function useUserAction() {
         },
       );
     },
-    // Every account action sets a target state, so repeating one is harmless.
+    // Har action ek pakki haalat set karta hai, isliye dohrana nuksaan nahi.
     retry: retryIdempotent,
     onMutate: async ({ user, action }) => ({
       snapshot: await patchPages<UserItem>(
@@ -110,6 +115,7 @@ export function useUserAction() {
   });
 }
 
+/** useUserSessions hook. */
 export function useUserSessions(email: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.users.sessions(email ?? ""),
@@ -125,6 +131,7 @@ export function useUserSessions(email: string | null | undefined) {
   });
 }
 
+/** useRevokeSession hook. */
 export function useRevokeSession(email: string) {
   const qc = useQueryClient();
   const key = queryKeys.users.sessions(email);

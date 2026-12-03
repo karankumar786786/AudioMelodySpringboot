@@ -1,3 +1,4 @@
+/** Playback ke actions: play, seek, volume, quality, shuffle, telemetry, lyrics, sleep timer, zen mode. */
 import type { ListenDetail } from "@/lib/listenTracker";
 import { markWebSkip } from "@/lib/web-listen";
 import { toast } from "sonner";
@@ -7,6 +8,7 @@ import { previewPlayer } from "@/lib/preview-player";
 import { playerStore } from "./index";
 
 export const playbackActions = {
+  /** Gaana bajao: zaroorat ho to poora lao, queue me sahi jagah, save, aakhir paas ho to refill. */
   play: (song: PlayerSong) => {
     previewPlayer.stopPreview(true);
     if (!playerStore.state.systemUser) {
@@ -17,7 +19,7 @@ export const playbackActions = {
       return;
     }
 
-    // Fallback: If song is missing songKey (e.g. from an old or incomplete search hit), hydrate from backend
+    // songKey na ho (jaise purana / adhoora search hit) to backend se poora gaana lao
     if (!song.songKey && song.id) {
       musicApi.songs
         .getById(song.id)
@@ -41,10 +43,10 @@ export const playbackActions = {
 
     playerStore.setState((s) => {
       const updatedQueue = [...s.queue];
-      // Match by queueId first (the exact instance), then fallback to song id
+      // Pehle queueId se dhoondo (wahi entry), warna song id se
       let idx = updatedQueue.findIndex((item) => item.queueId === song.queueId);
       if (idx === -1) {
-        // Look for the song ahead first
+        // Pehle aage dhoondo
         idx = updatedQueue.findIndex(
           (item, i) => i >= s.lastQueueIndex && item.id === song.id,
         );
@@ -53,7 +55,7 @@ export const playbackActions = {
       }
 
       if (idx === -1) {
-        // Insert after the current play position if missing
+        // Na mile to abhi ki jagah ke baad daalo
         const insertIdx = Math.max(0, s.lastQueueIndex + 1);
         updatedQueue.splice(insertIdx, 0, song);
         idx = insertIdx;
@@ -70,7 +72,7 @@ export const playbackActions = {
         `[Queue State] Current Index: ${idx}, Total Songs: ${updatedQueue.length}`,
       );
 
-      // If consecutive duplicate tracks matching the played song exist immediately next in queue, remove them
+      // Bajne wale gaane ki copy turant baad ho to hatao
       while (
         idx + 1 < updatedQueue.length &&
         updatedQueue[idx + 1].id === song.id
@@ -105,7 +107,7 @@ export const playbackActions = {
 
       if (typeof window !== "undefined") {
         localStorage.setItem("last_current_time", "0");
-        // Persist full song object so page reload can restore it
+        // Poora gaana save - page reload pe wapas aa sake
         try {
           localStorage.setItem("last_current_song", JSON.stringify(song));
           const existingRaw = localStorage.getItem("recently_played_songs");
@@ -124,11 +126,11 @@ export const playbackActions = {
             }),
           );
         } catch {
-          // Ignore quota errors
+          // Storage bhar gaya ho to ignore
         }
       }
 
-      // If queue is near the end, trigger proactive background radio refill
+      // Queue aakhir ke paas ho to background me radio se bharo
       if (updatedQueue.length - (idx + 1) <= 2) {
         import("@/store/player/queue.actions").then(({ queueActions }) => {
           queueActions.refillQueue(false, "Playback radio auto-refill");
@@ -139,10 +141,12 @@ export const playbackActions = {
     });
   },
 
+  /** Loading set. */
   setIsLoading: (isLoading: boolean) => {
     playerStore.setState((s) => ({ ...s, isLoading }));
   },
 
+  /** Playing set. */
   setIsPlaying: (isPlaying: boolean) => {
     console.log("[PlaybackActions] setIsPlaying ->", isPlaying);
     playerStore.setState((s) => ({
@@ -152,10 +156,12 @@ export const playbackActions = {
     }));
   },
 
+  /** Video active set. */
   setIsVideoActive: (isVideoActive: boolean) => {
     playerStore.setState((s) => ({ ...s, isVideoActive }));
   },
 
+  /** Poora video kholo. */
   openFullVideo: () => {
     const song = playerStore.state.currentSong;
     const hasVideo = Boolean(
@@ -174,6 +180,7 @@ export const playbackActions = {
     }));
   },
 
+  /** Poora video band. */
   closeFullVideo: () => {
     playerStore.setState((s) => ({
       ...s,
@@ -182,6 +189,7 @@ export const playbackActions = {
     }));
   },
 
+  /** Poora video khol / band. */
   toggleFullVideo: () => {
     const song = playerStore.state.currentSong;
     const hasVideo = Boolean(
@@ -199,10 +207,12 @@ export const playbackActions = {
     });
   },
 
+  /** Time set. */
   setCurrentTime: (time: number) => {
     playerStore.setState((s) => ({ ...s, currentTime: time }));
   },
 
+  /** Diye second pe jao. */
   seek: (time: number) => {
     const validTime = Math.max(0, isNaN(time) ? 0 : time);
     playerStore.setState((s) => ({
@@ -215,34 +225,42 @@ export const playbackActions = {
     }
   },
 
+  /** Seek target set. */
   setSeekTarget: (seekTarget: number | null) => {
     playerStore.setState((s) => ({ ...s, seekTarget }));
   },
 
+  /** Duration set. */
   setDuration: (duration: number) => {
     playerStore.setState((s) => ({ ...s, duration }));
   },
 
+  /** Volume. */
   setVolume: (v: number) => {
     playerStore.setState((s) => ({ ...s, volume: v, isMuted: v === 0 }));
   },
 
+  /** Mute. */
   setIsMuted: (isMuted: boolean) => {
     playerStore.setState((s) => ({ ...s, isMuted }));
   },
 
+  /** Main rang. */
   setDominantColor: (dominantColor: string) => {
     playerStore.setState((s) => ({ ...s, dominantColor }));
   },
 
+  /** HLS qualities. */
   setQualityTracks: (tracks: any[]) => {
     playerStore.setState((s) => ({ ...s, qualityTracks: tracks }));
   },
 
+  /** Quality chuno. */
   setSelectedQuality: (quality: "auto" | number) => {
     playerStore.setState((s) => ({ ...s, selectedQuality: quality }));
   },
 
+  /** Speed. */
   setPlaybackRate: (rate: number) => {
     playerStore.setState((s) => ({ ...s, playbackRate: rate }));
     if (typeof window !== "undefined") {
@@ -250,12 +268,13 @@ export const playbackActions = {
     }
   },
 
+  /** Shuffle on (aage ke gaane ulat-pulat) / off (asli order wapas). */
   toggleShuffle: () => {
     playerStore.setState((s) => {
       const nextShuffle = !s.isShuffle;
 
       if (nextShuffle) {
-        // Turning Shuffle ON
+        // Shuffle ON
         if (s.queue.length <= 1) {
           return { ...s, isShuffle: true, originalQueue: [...s.queue] };
         }
@@ -269,7 +288,7 @@ export const playbackActions = {
         const played = s.queue.slice(0, currentIdx + 1);
         const upcoming = s.queue.slice(currentIdx + 1);
 
-        // Fisher-Yates shuffle the upcoming songs
+        // Aage ke gaane Fisher-Yates se shuffle
         const shuffledUpcoming = [...upcoming];
         for (let i = shuffledUpcoming.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -291,7 +310,7 @@ export const playbackActions = {
           queue: newQueue,
         };
       } else {
-        // Turning Shuffle OFF: Restore original playlist/album queue order
+        // Shuffle OFF: playlist / album ka asli order wapas
         const originalQueue =
           s.originalQueue && s.originalQueue.length > 0
             ? s.originalQueue
@@ -328,6 +347,7 @@ export const playbackActions = {
     });
   },
 
+  /** Repeat badlo. */
   toggleRepeat: () => {
     playerStore.setState((s) => {
       const modes: ("none" | "all" | "one")[] = ["none", "all", "one"];
@@ -339,17 +359,19 @@ export const playbackActions = {
     });
   },
 
+  /** Listen telemetry (fail = ignore). */
   recordListen: async (songId: string, part: number, detail?: ListenDetail | null, durationSec?: number) => {
     const { systemUser } = playerStore.state;
     if (systemUser?.id && songId) {
       try {
         await musicApi.interactions.recordListen(songId, part, detail, durationSec);
       } catch {
-        // Ignored unmount / offline telemetry drop
+        // Unmount / offline me telemetry fail - ignore
       }
     }
   },
 
+  /** Skip telemetry (fail = ignore). */
   recordSkip: async (songId: string) => {
     const { systemUser } = playerStore.state;
     if (systemUser?.id && songId) {
@@ -357,11 +379,12 @@ export const playbackActions = {
       try {
         await musicApi.interactions.recordSkip(songId, playerStore.state.currentTime);
       } catch {
-        // Ignored unmount / offline telemetry drop
+        // Unmount / offline me telemetry fail - ignore
       }
     }
   },
 
+  /** Search se play hone wala hai - note karo. */
   stageSearchPlay: (songId: string) => {
     if (!songId) return;
     playerStore.setState((s) => ({
@@ -370,6 +393,7 @@ export const playbackActions = {
     }));
   },
 
+  /** Search se play sach me hua - bhejo. */
   confirmSearchPlay: async (songId: string) => {
     const { pendingSearchConfirmation } = playerStore.state;
     if (
@@ -384,6 +408,7 @@ export const playbackActions = {
     }
   },
 
+  /** Search play cancel. */
   cancelSearchPlay: () => {
     playerStore.setState((s) => ({
       ...s,
@@ -391,34 +416,38 @@ export const playbackActions = {
     }));
   },
 
+  /** Search play telemetry. */
   recordSearchPlay: async (songId: string, query?: string) => {
     if (songId) {
       try {
         await musicApi.interactions.recordSearchPlay(songId, query);
       } catch {
-        // Ignored offline telemetry drop
+        // Offline me telemetry fail - ignore
       }
     }
   },
 
+  /** Dislike telemetry. */
   recordDislike: async (songId: string) => {
     if (!songId) return;
     try {
       await musicApi.interactions.recordDislike(songId);
     } catch {
-      // Ignored offline telemetry drop
+      // Offline me telemetry fail - ignore
     }
   },
 
+  /** Share telemetry. */
   recordShare: async (songId: string) => {
     if (!songId) return;
     try {
       await musicApi.interactions.recordShare(songId);
     } catch {
-      // Ignored offline telemetry drop
+      // Offline me telemetry fail - ignore
     }
   },
 
+  /** Search click telemetry. */
   recordSearchClick: async (
     type: "SONG" | "ARTIST" | "PLAYLIST",
     id: string,
@@ -428,25 +457,29 @@ export const playbackActions = {
       try {
         await musicApi.interactions.recordSearchClick(type, id, query);
       } catch {
-        // Ignored offline telemetry drop
+        // Offline me telemetry fail - ignore
       }
     }
   },
 
+  /** Lyrics khula / band. */
   setIsLyricsOpen: (isLyricsOpen: boolean) => {
     playerStore.setState((s) => ({ ...s, isLyricsOpen }));
   },
 
+  /** Lyrics toggle. */
   toggleLyrics: () => {
     playerStore.setState((s) => ({ ...s, isLyricsOpen: !s.isLyricsOpen }));
   },
 
+  /** Lyrics band. */
   closeLyrics: () => {
     playerStore.setState((s) =>
       s.isLyricsOpen ? { ...s, isLyricsOpen: false } : s,
     );
   },
 
+  /** Sleep timer lagao. */
   setSleepTimer: (
     minutes: number | null,
     mode: "minutes" | "end_of_track" = "minutes",
@@ -483,6 +516,7 @@ export const playbackActions = {
     }
   },
 
+  /** Sleep timer hatao. */
   clearSleepTimer: () => {
     playerStore.setState((s) => ({
       ...s,
@@ -490,6 +524,7 @@ export const playbackActions = {
     }));
   },
 
+  /** Lyrics hain ya nahi. */
   setHasLyrics: (hasLyrics: boolean) => {
     playerStore.setState((s) => {
       if (s.hasLyrics === hasLyrics) return s;
@@ -504,6 +539,7 @@ export const playbackActions = {
     });
   },
 
+  /** Zen mode (sirf artwork / lyrics) toggle. */
   toggleZenMode: () => {
     playerStore.setState((s) => {
       if (!s.isZenMode && !s.hasLyrics) {
@@ -517,6 +553,7 @@ export const playbackActions = {
     });
   },
 
+  /** Zen mode band. */
   closeZenMode: () => {
     playerStore.setState((s) => (s.isZenMode ? { ...s, isZenMode: false } : s));
   },

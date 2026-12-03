@@ -1,3 +1,4 @@
+/** Music video ka card. */
 "use client";
 
 import React from "react";
@@ -13,12 +14,14 @@ import { playerActions, playerStore } from "@/store/player.store";
 import { cn } from "@/lib/utils";
 import type { Song } from "@/lib/api/types";
 
+/** VideoCard ke props. */
 export interface VideoCardProps {
   song: Song;
   className?: string;
   priority?: boolean;
 }
 
+/** VideoCard component (kaam upar file header me). */
 export function VideoCard({ song, className, priority = false }: VideoCardProps) {
   const systemUser = useAppSelector((s) => s.auth.systemUser);
   const currentSong = useAppSelector((s) => s.player.currentSong);
@@ -38,6 +41,7 @@ export function VideoCard({ song, className, priority = false }: VideoCardProps)
       })
     : (song as any).posterUrl || "";
 
+  /** Preview roko, zaroorat ho to gaana bajao, aur poora video kholo. */
   const handleWatchVideo = (e?: React.MouseEvent) => {
     e?.preventDefault();
     e?.stopPropagation();
@@ -50,19 +54,19 @@ export function VideoCard({ song, className, priority = false }: VideoCardProps)
       return;
     }
 
-    // Stop 30s preview if playing
+    // 30 second ka preview chal raha ho to roko
     previewPlayer.stopPreview(true);
 
     const playerSong = mapToPlayerSong(song);
 
-    // If a different track is currently loaded in the player, start playback for this song
+    // Player me doosra gaana ho to ye gaana bajao
     if (playerStore.state.currentSong?.id !== song.id) {
       playerActions.playWithRadio(playerSong);
     } else if (!playerStore.state.isPlaying) {
       playerActions.setIsPlaying(true);
     }
 
-    // Immediately open high-definition full video view
+    // Turant HD poora video kholo
     playerActions.openFullVideo();
   };
 
@@ -76,7 +80,7 @@ export function VideoCard({ song, className, priority = false }: VideoCardProps)
       )}
       onClick={handleWatchVideo}
     >
-      {/* 16:9 Widescreen Video Thumbnail Container (+30% Larger Visual Surface) */}
+      {/* 16:9 video thumbnail ka dabba */}
       <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-zinc-950 border border-white/10 shadow-inner">
         {thumbnailUrl ? (
           <Image
@@ -93,23 +97,23 @@ export function VideoCard({ song, className, priority = false }: VideoCardProps)
           </div>
         )}
 
-        {/* Ambient Dark Gradient Vignette for Readability */}
+        {/* Padhne ke liye gehra gradient */}
         <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/90 via-black/25 to-black/35 transition-opacity duration-300 group-hover:opacity-85" />
 
-        {/* Top-Left: "Music Video" Badge (Pure White Monochrome) */}
+        {/* Upar-left: "Music Video" badge */}
         <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md border border-white/20 shadow-md">
           <Film className="h-3.5 w-3.5 text-white shrink-0" />
           <span className="tracking-wider uppercase text-[9px] font-extrabold text-white">Video</span>
         </div>
 
-        {/* Bottom-Right: Duration Badge */}
+        {/* Neeche-right: duration badge */}
         {song.duration ? (
           <div className="absolute bottom-2.5 right-2.5 rounded-md bg-black/85 px-2 py-0.5 font-mono text-[11px] font-semibold text-white backdrop-blur-md border border-white/15 tabular-nums">
             {formatDuration(song.duration)}
           </div>
         ) : null}
 
-        {/* Center Hover Play Button (Pure White & Glowing) */}
+        {/* Beech me hover play button */}
         <div className="absolute inset-0 flex items-center justify-center">
           <motion.div
             initial={{ scale: 0.85, opacity: 0 }}
@@ -126,7 +130,7 @@ export function VideoCard({ song, className, priority = false }: VideoCardProps)
         </div>
       </div>
 
-      {/* Video Metadata (+30% Proportional Typography) */}
+      {/* Video ki info */}
       <div className="mt-3 flex flex-col px-0.5">
         <h3
           className={cn(

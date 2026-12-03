@@ -1,3 +1,4 @@
+/** Gaana edit modal. */
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,6 +21,7 @@ import { type EditSongValues, editSongSchema, toFormValues } from "./schema";
 import type { SaveError, SongData } from "./types";
 import { useSaveSong } from "./useSaveSong";
 
+/** EditSongModal ke props. */
 interface EditSongModalProps {
   song: SongData | null;
   isOpen: boolean;
@@ -27,6 +29,7 @@ interface EditSongModalProps {
   onSuccess?: (updatedSong: SongData) => void;
 }
 
+/** ErrorBanner component (kaam upar file header me). */
 function ErrorBanner({
   error,
   onRetry,
@@ -74,6 +77,7 @@ function ErrorBanner({
   );
 }
 
+/** ModalHeader component (kaam upar file header me). */
 function ModalHeader({
   song,
   onClose,
@@ -130,6 +134,7 @@ function ModalHeader({
   );
 }
 
+/** EditSongModal component (kaam upar file header me). */
 export function EditSongModal({
   song,
   isOpen,
@@ -145,8 +150,8 @@ export function EditSongModal({
 
   useEffect(() => setMounted(true), []);
 
-  // Reload the form whenever a different song is opened.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only reset when the song changes
+  // Doosra gaana khule to form dobara bharo.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sirf gaana badle tab reset
   useEffect(() => {
     if (song) form.reset(toFormValues(song));
     dismissError();
@@ -154,6 +159,7 @@ export function EditSongModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    /** Escape = band. */
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !saving) onClose();
     };
@@ -172,7 +178,7 @@ export function EditSongModal({
   });
 
   return createPortal(
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicking the backdrop closes; Escape is handled on window
+    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop pe click = band; Escape window pe sambhala hai
     <div
       className="fixed inset-0 z-99999 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto"
       role="presentation"

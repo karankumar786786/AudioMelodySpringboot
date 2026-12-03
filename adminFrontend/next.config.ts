@@ -1,3 +1,4 @@
+/** Next.js config (admin UI). */
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {

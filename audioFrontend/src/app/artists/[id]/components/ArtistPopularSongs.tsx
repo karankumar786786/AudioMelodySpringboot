@@ -1,3 +1,4 @@
+/** Artist ke popular gaano ki table (infinite scroll). */
 "use client";
 
 import React from "react";
@@ -8,6 +9,7 @@ import { formatDuration, formatStreamCount } from "@/lib/player-utils";
 import { SongThumbnail } from "@/components/SongThumbnail";
 import type { Song } from "@/lib/api/types";
 
+/** ArtistPopularSongs ke props. */
 interface ArtistPopularSongsProps {
   songs: Song[];
   totalCount?: number;
@@ -75,7 +77,7 @@ export const ArtistPopularSongs: React.FC<ArtistPopularSongsProps> = ({
                   <div className="h-3 w-3 rounded bg-zinc-800" />
                 </div>
 
-                {/* Title + Thumbnail */}
+                {/* Title + thumbnail */}
                 <div className="col-span-6 sm:col-span-6 md:col-span-5 lg:col-span-4 flex items-center gap-3 min-w-0 pr-3">
                   <div className="h-10 w-10 shrink-0 rounded-md bg-zinc-800" />
                   <div className="flex-1 space-y-1.5 min-w-0">
@@ -219,7 +221,7 @@ export const ArtistPopularSongs: React.FC<ArtistPopularSongsProps> = ({
           </div>
         )}
 
-        {/* Infinite Scroll Trigger Sentinel & Loading State */}
+        {/* Infinite scroll ka nishaan aur loading */}
         {songs.length > 0 && (
           <div ref={observerRef} className="py-8 flex flex-col items-center justify-center">
             {isFetchingNextPage ? (

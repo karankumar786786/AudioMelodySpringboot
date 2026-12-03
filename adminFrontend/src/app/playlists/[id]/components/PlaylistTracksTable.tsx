@@ -1,3 +1,4 @@
+/** Playlist ke gaano ki table. */
 "use client";
 
 import type { ColumnDef, PaginationState } from "@tanstack/react-table";
@@ -20,6 +21,7 @@ import {
   usePlaylistTrackFilter,
 } from "./usePlaylistTrackFilter";
 
+/** Table ke columns. */
 function columns(
   onRemove: ((s: PlaylistSong) => void) | undefined,
   removingId: string | null,
@@ -148,6 +150,7 @@ const FILTERS: { value: TrackFilter; label: React.ReactNode }[] = [
   },
 ];
 
+/** PlaylistTracksTable component (kaam upar file header me). */
 export function PlaylistTracksTable({
   playlistId,
   songs,
@@ -172,7 +175,7 @@ export function PlaylistTracksTable({
     [onRemove, removingId],
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: back to the first page when the filter changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: filter badle to pehle page pe wapas
   useEffect(
     () => setPagination((p) => ({ ...p, pageIndex: 0 })),
     [search, filter],

@@ -1,16 +1,17 @@
 /**
- * IndexedDB Audio Chunk & Segment Cache with LRU Eviction Limits
- * Caches HLS audio chunks (.ts/.m4s/segments) locally for instant, zero-latency playback.
+ * Browser (IndexedDB) me audio chunks ka cache, LRU limit ke saath
+ * HLS audio chunks (.ts / .m4s) browser me rakhta hai taaki dobara bajane pe turant chale.
  */
 
 const DB_NAME = "AudioMelodyAudioCache";
 const DB_VERSION = 1;
 const STORE_NAME = "audio_segments";
 
-// Maximum storage limits
+// Zyada se zyada kitna store karein
 export const MAX_CACHE_BYTES = 80 * 1024 * 1024; // 80 MB
-export const MAX_CACHE_SEGMENTS = 250; // Max 250 audio segments
+export const MAX_CACHE_SEGMENTS = 250; // Zyada se zyada 250 chunks
 
+/** IndexedDB me ek chunk ki row. */
 interface AudioSegmentRecord {
   url: string;
   data: ArrayBuffer;
@@ -19,9 +20,10 @@ interface AudioSegmentRecord {
   songId?: string;
 }
 
+/** Audio chunks ka cache (memory + IndexedDB, LRU). */
 class AudioCache {
   private dbPromise: Promise<IDBDatabase | null> | null = null;
-  // Hot in-memory chunk cache for currently playing song chunks
+  // Abhi bajte gaane ke chunks ka tez memory cache
   private hotMemoryCache: Map<string, ArrayBuffer> = new Map();
   private maxHotMemoryItems = 12;
 
@@ -64,14 +66,14 @@ class AudioCache {
   }
 
   /**
-   * Retrieves an audio chunk by URL.
-   * Checks hot memory cache first, then IndexedDB.
-   * Touches timestamp for LRU ordering.
+   * URL se chunk lao.
+   * Pehle memory cache, phir IndexedDB.
+   * LRU ke liye 'aakhri use' time update.
    */
   public async getSegment(url: string): Promise<ArrayBuffer | null> {
     if (!url) return null;
 
-    // 1. Hot in-memory cache hit (0ms)
+    // 1. Memory cache me mila (0ms)
     if (this.hotMemoryCache.has(url)) {
       return this.hotMemoryCache.get(url)!;
     }
@@ -88,9 +90,9 @@ class AudioCache {
         req.onsuccess = () => {
           const record = req.result as AudioSegmentRecord | undefined;
           if (record && record.data) {
-            // Put in hot memory cache
+            // Memory cache me daalo
             this.setHotMemory(url, record.data);
-            // Async touch timestamp in IndexedDB for LRU
+            // IndexedDB me time update (async, LRU ke liye)
             this.touchSegment(url).catch(() => {});
             resolve(record.data);
           } else {
@@ -106,8 +108,8 @@ class AudioCache {
   }
 
   /**
-   * Saves an audio chunk into IndexedDB and hot memory.
-   * Automatically performs LRU eviction if size or count limits are exceeded.
+   * Chunk IndexedDB aur memory dono me save.
+   * Size / ginti limit paar ho to sabse purane (LRU) hatao.
    */
   public async putSegment(
     url: string,
@@ -116,7 +118,7 @@ class AudioCache {
   ): Promise<void> {
     if (!url || !data) return;
 
-    // Save to hot memory
+    // Memory me save
     this.setHotMemory(url, data);
 
     const db = await this.getDB();
@@ -132,7 +134,7 @@ class AudioCache {
     };
 
     try {
-      // Check cache eviction before adding
+      // Jodne se pehle dekho kuch hatana hai kya
       await this.enforceEvictionLimits(db, size);
 
       const tx = db.transaction(STORE_NAME, "readwrite");
@@ -171,8 +173,8 @@ class AudioCache {
   }
 
   /**
-   * Enforces LRU size and item count limits.
-   * Evicts the oldest segments when capacity is near threshold.
+   * LRU size aur ginti ki limit lagao.
+   * Limit paas ho to sabse purane chunks hatao.
    */
   private async enforceEvictionLimits(
     db: IDBDatabase,
@@ -188,7 +190,7 @@ class AudioCache {
         let count = 0;
         const recordsToEvict: string[] = [];
 
-        // Open cursor sorted by timestamp (oldest first)
+        // Time ke order me cursor (sabse purana pehle)
         const cursorReq = index.openCursor();
 
         cursorReq.onsuccess = (e) => {
@@ -197,7 +199,7 @@ class AudioCache {
             count++;
             totalSize += cursor.value.size || 0;
 
-            // If exceeding max segments or max bytes, mark oldest for eviction
+            // Limit paar ho to purane ko hatane ke liye mark karo
             if (
               count > MAX_CACHE_SEGMENTS - 20 ||
               totalSize + incomingBytes > MAX_CACHE_BYTES * 0.85
@@ -207,7 +209,7 @@ class AudioCache {
 
             cursor.continue();
           } else {
-            // Delete marked records
+            // Mark kiye hatao
             if (recordsToEvict.length > 0) {
               recordsToEvict.forEach((url) => {
                 store.delete(url);
@@ -226,7 +228,7 @@ class AudioCache {
   }
 
   /**
-   * Completely clears the IndexedDB audio cache and in-memory cache.
+   * IndexedDB aur memory dono cache poore saaf.
    */
   public async clearCache(): Promise<void> {
     this.hotMemoryCache.clear();
@@ -248,7 +250,7 @@ class AudioCache {
   }
 
   /**
-   * Get current cache stats (item count and total bytes used).
+   * Cache ki ginti aur kitne bytes use hue.
    */
   public async getCacheStats(): Promise<{
     count: number;

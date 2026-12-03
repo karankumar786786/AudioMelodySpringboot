@@ -1,3 +1,4 @@
+/** Home ka bada hero carousel (video / image, title, play). */
 import React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -12,6 +13,7 @@ import { Particles } from "@/components/ui/particles";
 import { Badge } from "@/components/ui/badge";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
 
+/** HeroSection ke props. */
 interface HeroSectionProps {
   songs: Song[];
   index: number;
@@ -19,6 +21,7 @@ interface HeroSectionProps {
   isLoading: boolean;
 }
 
+/** HeroSection component (kaam upar file header me). */
 export function HeroSection({
   songs,
   index,
@@ -67,7 +70,7 @@ export function HeroSection({
     >
       <BorderBeam size={120} duration={10} colorFrom="#ffffff" colorTo="#a1a1aa" />
 
-      {/* ─── Video or High-Res Background Image ─── */}
+      {/* ─── Video ya badi background image ─── */}
       <div className="absolute inset-0 z-0">
         <AnimatePresence mode="wait">
           {isVideoSong && videoUrl ? (
@@ -100,7 +103,7 @@ export function HeroSection({
           ) : null}
         </AnimatePresence>
 
-        {/* Ambient floating particles for music depth */}
+        {/* Tairte kan (sundarta ke liye) */}
         {!isVideoSong && (
           <Particles
             quantity={35}
@@ -113,9 +116,9 @@ export function HeroSection({
         <div className="absolute bottom-0 left-0 right-0 h-[65%] bg-linear-to-t from-black/95 via-black/55 to-transparent z-1" />
       </div>
 
-      {/* ─── Content Layer ─── */}
+      {/* ─── Content ─── */}
       <div className="relative z-10 h-full w-full flex flex-col justify-end gap-3 p-7 md:p-9">
-        {/* Title, Artist & Meta */}
+        {/* Title, artist aur info */}
         <div className="max-w-xl md:max-w-2xl space-y-1.5 mb-2">
           <motion.h1
             key={`title-${currentSong.id}`}
@@ -172,7 +175,7 @@ export function HeroSection({
             </Badge>
           </div>
 
-          {/* Action Buttons: Watch Full Video / Play */}
+          {/* Buttons: poora video / play */}
           {currentSong.fullVideoKey ? (
             <PlayerTooltip content="Watch Full Video" shortcut="V">
               <div className="pt-2">
@@ -213,7 +216,7 @@ export function HeroSection({
           )}
         </div>
 
-        {/* Bottom: Carousel Progress */}
+        {/* Neeche: carousel progress */}
         {songs.length > 1 && (
           <div className="flex items-center justify-end z-20">
             <div className="flex items-center gap-2">

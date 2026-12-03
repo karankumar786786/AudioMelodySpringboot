@@ -1,3 +1,4 @@
+/** Player state ka TanStack Store pul + actions jodna. */
 import { Store } from "@tanstack/react-store";
 import type { User } from "@/lib/api/types";
 import type { PlayerSong, QualityTrack } from "@/lib/player-utils";
@@ -34,12 +35,14 @@ import {
   setSleepTimer,
 } from "@/store/slices/uiSlice";
 
+/** Sleep timer ki haalat. */
 export interface SleepTimerState {
   targetTimestamp: number | null;
   mode: "minutes" | "end_of_track" | null;
   durationMinutes?: number;
 }
 
+/** Radio session. */
 export interface RadioSession {
   seedSongId: string | null;
   seedTitle?: string;
@@ -48,6 +51,7 @@ export interface RadioSession {
   skippedSongIds?: string[];
 }
 
+/** Poori player state (Redux ke saare slices mila ke). */
 export interface PlayerState {
   currentSong: PlayerSong | null;
   isPlaying: boolean;
@@ -81,6 +85,7 @@ export interface PlayerState {
   dislikedSongIds: string[];
 }
 
+/** Redux ke slices mila ke ek PlayerState. */
 const getMergedState = (): PlayerState => {
   const s = store.getState();
   return {
@@ -118,9 +123,9 @@ const getMergedState = (): PlayerState => {
 };
 
 /**
- * Single source of truth bridge:
- * playerStore is a native TanStack Store instance kept synchronized with the Redux Toolkit store.
- * Components can use either useStore(playerStore) or useAppSelector.
+ * Ek hi sach (single source of truth) ka pul:
+ * playerStore ek TanStack Store hai jo Redux Toolkit store ke saath sync rehta hai.
+ * Components useStore(playerStore) ya useAppSelector - koi bhi use kar sakte hain.
  */
 export const playerStore = new Store<PlayerState>(getMergedState());
 

@@ -1,9 +1,11 @@
+/** Time ke saath chalti lyrics lines. */
 "use client";
 
 import React from "react";
 import { RotateCcw } from "lucide-react";
 import type { TranscriptionEntry } from "../hooks/useLyrics";
 
+/** SyncedLyricsLines ke props. */
 interface SyncedLyricsLinesProps {
   transcriptions: TranscriptionEntry[];
   activeIndex: number;
@@ -30,7 +32,7 @@ export const SyncedLyricsLines: React.FC<SyncedLyricsLinesProps> = ({
           const isActive = idx === activeIndex;
           const distance = activeIndex === -1 ? 0 : Math.abs(idx - activeIndex);
 
-          // Calculate graduated blur and opacity based on distance from active line
+          // Abhi wali line se doori ke hisaab se blur aur opacity
           let focusStyle = "blur-0 opacity-100 scale-[1.03] origin-left drop-shadow-[0_4px_20px_rgba(255,255,255,0.2)]";
           if (!isActive && activeIndex !== -1) {
             if (distance === 1) {
@@ -92,7 +94,7 @@ export const SyncedLyricsLines: React.FC<SyncedLyricsLinesProps> = ({
         })}
       </div>
 
-      {/* Quick Resync button with auto-sync indicator */}
+      {/* Sync button (auto-sync ke nishaan ke saath) */}
       {isUserScrolled && (
         <button
           onClick={() => onResync(true)}

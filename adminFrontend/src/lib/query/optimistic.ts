@@ -1,11 +1,13 @@
+/** Optimistic update helpers (rollback ke saath). */
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { Page } from "@/lib/http";
 
+/** Snapshot ka shape. */
 export type Snapshot = Array<[QueryKey, unknown]>;
 
 /**
- * Applies `update` to every cached page under `prefix` and returns a snapshot for rollback.
- * Cancels in-flight fetches first so a stale response cannot overwrite the optimistic state.
+ * `prefix` ke har cache page pe `update` lagao aur rollback ke liye snapshot lautao.
+ * Pehle chal rahi fetches cancel - purana jawab optimistic state ko na mitaye.
  */
 export async function patchPages<T>(
   qc: QueryClient,
@@ -26,6 +28,7 @@ export async function patchPages<T>(
   return snapshot;
 }
 
+/** Snapshot se cache wapas (rollback). */
 export function restore(qc: QueryClient, snapshot: Snapshot | undefined): void {
   if (!snapshot) return;
   for (const [key, data] of snapshot) qc.setQueryData(key, data);

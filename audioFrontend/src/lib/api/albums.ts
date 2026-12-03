@@ -1,3 +1,4 @@
+/** Albums ki API (backend, fallback Algolia). */
 import { request } from "./client";
 import { getAlgoliaClient, mapSongHit } from "./search";
 import type { Album, Song } from "./types";

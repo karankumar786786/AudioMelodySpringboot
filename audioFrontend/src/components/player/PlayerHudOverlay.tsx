@@ -1,3 +1,4 @@
+/** Volume / seek ka beech me aane wala chhota message (HUD). */
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -14,26 +15,30 @@ import {
 
 import { formatDuration } from "@/lib/player-utils";
 
+/** HudEventDetail ka shape. */
 export interface HudEventDetail {
   type: "volume" | "seek" | "speed";
-  value?: number; // Volume (0-1) or Speed (0.5-2)
+  value?: number; // Volume (0-1) ya speed (0.5-2)
   isMuted?: boolean;
-  time?: number; // Seek target time (seconds)
-  duration?: number; // Total duration (seconds)
+  time?: number; // Seek ka time (second)
+  duration?: number; // Kul duration (second)
   delta?: string; // e.g. "+10s", "-10s", "50%"
 }
 
+/** Kahin se bhi HUD message dikhao (window event bhej ke). */
 export function showPlayerHud(detail: HudEventDetail) {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent<HudEventDetail>("player-hud", { detail }));
   }
 }
 
+/** HUD component - event sun ke thodi der message dikhata hai. */
 export const PlayerHudOverlay: React.FC = () => {
   const [hudData, setHudData] = useState<HudEventDetail | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    /** HUD event aaya - dikhao aur timer lagao. */
     const handleHudEvent = (e: Event) => {
       const customEvent = e as CustomEvent<HudEventDetail>;
       if (!customEvent.detail) return;

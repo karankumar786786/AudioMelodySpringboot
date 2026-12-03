@@ -1,8 +1,10 @@
+/** Player me album art. */
 import React from "react";
 import { motion } from "framer-motion";
 import { useStore } from "@tanstack/react-store";
 import { playerStore } from "../../store/player.store";
 
+/** PlayerAlbumArt ke props. */
 interface PlayerAlbumArtProps {
   songId: string;
   posterUrl: string;

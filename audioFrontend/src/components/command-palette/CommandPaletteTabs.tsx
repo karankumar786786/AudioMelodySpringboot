@@ -1,9 +1,11 @@
+/** Command palette ke tabs (sab / songs / artists...). */
 "use client";
 
 import React from "react";
 import type { TabType } from "./types";
 import { Badge } from "@/components/ui/badge";
 
+/** CommandPaletteTabs ke props. */
 interface CommandPaletteTabsProps {
   activeTab: TabType;
   setActiveTab: (tab: TabType) => void;
@@ -16,6 +18,7 @@ interface CommandPaletteTabsProps {
   };
 }
 
+/** CommandPaletteTabs component (kaam upar file header me). */
 export function CommandPaletteTabs({
   activeTab,
   setActiveTab,

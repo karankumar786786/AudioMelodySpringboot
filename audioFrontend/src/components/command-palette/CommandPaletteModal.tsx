@@ -1,3 +1,4 @@
+/** Command palette (Cmd+K): jaldi search aur keyboard se chunna. */
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -46,7 +47,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Debounce search query
+  // Search debounce
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedQuery(query.trim());
@@ -54,7 +55,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Focus input when opened
+  // Khulte hi input pe focus
   useEffect(() => {
     if (isOpen) {
       setQuery("");
@@ -65,13 +66,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     }
   }, [isOpen]);
 
-  // Fetch unified search results via dedicated TanStack query hook
+  // React Query hook se search results
   const { data: searchResults, isLoading: isSearching } = useUnifiedSearch(
     debouncedQuery,
     { enabled: isOpen }
   );
 
-  // User search history queries and mutations
+  // User ki search history
   const { data: searchHistoryData } = useUserSearchHistory();
   const saveHistory = useSaveSearchHistoryMutation();
   const deleteHistoryItem = useDeleteSearchHistoryMutation();
@@ -84,7 +85,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const recentHistory: SearchHistoryItem[] =
     (searchHistoryData as any)?.recent || (searchHistoryData as any)?.data?.recent || [];
 
-  // Build flattened list for keyboard navigation
+  // Keyboard se chalne ke liye ek seedhi list
   const items: NavigableItem[] = useMemo(() => {
     if (!debouncedQuery) {
       return recentHistory
@@ -207,12 +208,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     return list;
   }, [debouncedQuery, activeTab, rawSongs, rawArtists, rawPlaylists, rawUserPlaylists, recentHistory]);
 
-  // Keep selected index in bounds
+  // Chuna index list ke andar rakho
   useEffect(() => {
     setSelectedIndex((prev) => (items.length > 0 ? Math.min(prev, items.length - 1) : 0));
   }, [items]);
 
-  // Scroll active item into view
+  // Chuna item dikhe tak scroll
   useEffect(() => {
     if (!listRef.current) return;
     const activeEl = listRef.current.querySelector(`[data-index="${selectedIndex}"]`);
@@ -221,6 +222,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     }
   }, [selectedIndex]);
 
+  /** Item chuno. */
   const handleSelectItem = async (item: NavigableItem) => {
     previewPlayer.stopPreview(true);
     if (item.type === "song") {
@@ -269,6 +271,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     }
   };
 
+  /** Event: key dabayi. */
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();

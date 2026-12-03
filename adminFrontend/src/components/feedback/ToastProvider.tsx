@@ -1,3 +1,4 @@
+/** App-wide toast provider. */
 "use client";
 
 import {
@@ -10,11 +11,12 @@ import {
 } from "react";
 import { Toast, type ToastType } from "@/components/Toast";
 
+/** ShowToast ka shape. */
 type ShowToast = (message: string, type?: ToastType) => void;
 
 const ToastContext = createContext<ShowToast | null>(null);
 
-/** One app-wide toast so pages and mutation hooks share it. */
+/** Poore app ka ek toast - pages aur hooks share karte hain. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<{
     message: string;
@@ -42,8 +44,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** useToast hook. */
 export function useToast(): ShowToast {
   const ctx = useContext(ToastContext);
-  // Outside the provider (isolated renders), fall back to a no-op.
+  // Provider ke bahar (alag render) - kuch na karo.
   return useMemo(() => ctx ?? (() => {}), [ctx]);
 }

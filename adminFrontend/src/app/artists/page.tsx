@@ -1,3 +1,4 @@
+/** Artists page: list, search, banao, delete. */
 "use client";
 
 import { UserPlus } from "lucide-react";
@@ -18,6 +19,7 @@ import { artistColumns } from "./components/artistColumns";
 import { CreateArtistModal } from "./components/CreateArtistModal";
 import type { Artist } from "./types";
 
+/** ArtistsPage component (kaam upar file header me). */
 export default function ArtistsPage() {
   const { can } = usePermissions();
   const confirm = useConfirm();
@@ -38,6 +40,7 @@ export default function ArtistsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const deleteArtist = useDeleteArtist();
 
+  /** Hatao. */
   const handleDelete = async (artist: Artist) => {
     const ok = await confirm({
       title: `Delete artist "${artist.name}"?`,
@@ -48,6 +51,7 @@ export default function ArtistsPage() {
     });
     if (ok) deleteArtist.mutate(artist);
   };
+  /** Hatao. */
   const onDelete = can("artist.delete") ? handleDelete : undefined;
 
   const columns = artistColumns({ onDelete });

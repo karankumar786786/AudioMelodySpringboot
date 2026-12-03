@@ -1,3 +1,4 @@
+/** Stream quality chunna. */
 "use client";
 
 import React from "react";
@@ -12,12 +13,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+/** QualityTrack ka shape. */
 export interface QualityTrack {
   index: number;
   bandwidth: number;
   label: string;
 }
 
+/** PlayerQualitySelector ke props. */
 interface PlayerQualitySelectorProps {
   selectedQuality: "auto" | number;
   qualityTracks: QualityTrack[];
@@ -31,6 +34,7 @@ export const PlayerQualitySelector: React.FC<PlayerQualitySelectorProps> = ({
   qualityTracks,
   onSelectQuality,
 }) => {
+  /** Quality ka label aur detail. */
   const getQualityDetails = (q: "auto" | number) => {
     if (q === "auto") {
       return {

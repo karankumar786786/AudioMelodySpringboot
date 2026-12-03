@@ -1,8 +1,10 @@
+/** Command palette ka footer (keyboard hints). */
 "use client";
 
 import React from "react";
 import { Command } from "lucide-react";
 
+/** CommandPaletteFooter component (kaam upar file header me). */
 export function CommandPaletteFooter() {
   return (
     <div className="flex items-center justify-between px-4 py-2.5 bg-zinc-950 border-t border-white/10 text-[11px] text-zinc-400 select-none">

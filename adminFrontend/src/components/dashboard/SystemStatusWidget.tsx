@@ -1,3 +1,4 @@
+/** Dashboard: services ki sehat (admin API, media pipeline, mail). */
 "use client";
 
 import { Activity, Cpu, HardDrive, RefreshCw, Server, Zap } from "lucide-react";
@@ -9,11 +10,13 @@ import {
   type SystemHealthTelemetry,
 } from "@/lib/api";
 
+/** SystemStatusWidget ke props. */
 interface SystemStatusWidgetProps {
   queueStats?: QueueBackpressureSummary;
   systemHealth?: SystemHealthTelemetry;
 }
 
+/** SystemStatusWidget component (kaam upar file header me). */
 export function SystemStatusWidget({
   queueStats,
   systemHealth: initialSystemHealth,
@@ -29,6 +32,7 @@ export function SystemStatusWidget({
     }
   }, [initialSystemHealth]);
 
+  /** Health dobara lao. */
   const refreshHealth = async () => {
     try {
       setIsRefreshing(true);
@@ -52,6 +56,7 @@ export function SystemStatusWidget({
   const memoryUsed = telemetry?.audioProcessing?.memoryUsedMb;
   const isHealthy = adminStatus === "UP" && audioStatus === "UP";
 
+  /** CPU % ke hisaab se rang. */
   const getCpuColorClasses = (pct: number) => {
     if (pct >= 80) {
       return {
@@ -76,6 +81,7 @@ export function SystemStatusWidget({
 
   const cpuStyles = getCpuColorClasses(cpuPercent);
 
+  /** Status badge. */
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "UP":
@@ -102,6 +108,7 @@ export function SystemStatusWidget({
     }
   };
 
+  /** Queue ki haalat ka rang. */
   const getQueuePulseColor = () => {
     switch (queueStats?.overallStatus) {
       case "DLQ_ALERT":
@@ -115,6 +122,7 @@ export function SystemStatusWidget({
     }
   };
 
+  /** Queue badge ka style. */
   const getQueueBadgeStyle = () => {
     switch (queueStats?.overallStatus) {
       case "DLQ_ALERT":
@@ -154,7 +162,7 @@ export function SystemStatusWidget({
         </p>
 
         <div className="space-y-3">
-          {/* Admin Backend Node */}
+          {/* Admin API */}
           <div className="p-3.5 rounded-xl bg-black/60 border border-white/8">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
@@ -189,7 +197,7 @@ export function SystemStatusWidget({
             </div>
           </div>
 
-          {/* Audio Processing Worker Node */}
+          {/* Media pipeline worker */}
           <div className="p-3.5 rounded-xl bg-black/60 border border-white/8">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
@@ -213,7 +221,7 @@ export function SystemStatusWidget({
             </div>
           </div>
 
-          {/* Audio Processing CPU Utilization Meter */}
+          {/* Media pipeline ka CPU */}
           <div className="p-3.5 rounded-xl bg-black/60 border border-white/8 space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -251,7 +259,7 @@ export function SystemStatusWidget({
             </div>
           </div>
 
-          {/* Mail Queue Buffer */}
+          {/* Mail queue */}
           <Link
             href="#mail-queue"
             className="flex items-center justify-between p-3.5 rounded-xl bg-black/60 border border-white/8 hover:border-white/16 hover:bg-[#18181c] transition-all group"

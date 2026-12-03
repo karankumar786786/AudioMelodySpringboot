@@ -1,8 +1,10 @@
+/** Stream ki sehat (buffer) ka badge. */
 import React, { useState } from "react";
 import { Zap, Activity, Wifi } from "lucide-react";
 import { playerStore } from "@/store/player.store";
 import { useStore } from "@tanstack/react-store";
 
+/** PlayerStreamHealthBadge ke props. */
 interface PlayerStreamHealthBadgeProps {
   bufferedTime: number;
   currentTime: number;

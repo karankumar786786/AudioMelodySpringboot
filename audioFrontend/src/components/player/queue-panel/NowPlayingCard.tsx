@@ -1,3 +1,4 @@
+/** Queue panel me "abhi baj raha" card. */
 "use client";
 
 import React from "react";
@@ -6,10 +7,12 @@ import { getImageUrl } from "@/lib/image-utils";
 import { formatDuration } from "@/lib/player-utils";
 import type { Song } from "@/lib/api/types";
 
+/** NowPlayingCard ke props. */
 interface NowPlayingCardProps {
   currentSong: Song;
 }
 
+/** Abhi baj raha card. */
 export const NowPlayingCard: React.FC<NowPlayingCardProps> = ({ currentSong }) => {
   const nowPlayingImage = currentSong?.imageKey
     ? getImageUrl(currentSong.imageKey, {

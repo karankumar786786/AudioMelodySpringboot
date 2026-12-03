@@ -1,3 +1,4 @@
+/** Gaane ka thumbnail (preview countdown / progress / baj raha haalat). */
 "use client";
 
 import { motion } from "framer-motion";
@@ -8,16 +9,18 @@ import { previewPlayer } from "@/lib/preview-player";
 import { useAppSelector } from "@/store/hooks";
 import { getImageUrl } from "@/lib/image-utils";
 
+/** SongThumbnail ke props. */
 export interface SongThumbnailProps {
   song: Song | any;
   sizeClass?: string; // e.g. "w-10 h-10", "h-11 w-11", "w-9 h-9", "w-8 h-8"
   className?: string;
-  roundedClass?: string; // e.g. "rounded-md", "rounded-lg"
+  roundedClass?: string; // jaise "rounded-md", "rounded-lg"
   enablePreviewHover?: boolean;
   onPlayClick?: (e: React.MouseEvent) => void;
   priority?: boolean;
 }
 
+/** SongThumbnail component (kaam upar file header me). */
 export function SongThumbnail({
   song,
   sizeClass = "w-10 h-10",
@@ -50,18 +53,21 @@ export function SongThumbnail({
       })
     : song.posterUrl || "";
 
+  /** Event: mouse andar. */
   const handleMouseEnter = () => {
     if (enablePreviewHover && song.id && (!isActiveSong || !isPlaying)) {
       previewPlayer.startHoverCountdown(song);
     }
   };
 
+  /** Event: mouse bahar. */
   const handleMouseLeave = () => {
     if (enablePreviewHover) {
       previewPlayer.stopPreview();
     }
   };
 
+  /** Event: click. */
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     previewPlayer.stopPreview(true);
@@ -92,7 +98,7 @@ export function SongThumbnail({
           : "Hover to preview (Click to play)"
       }
     >
-      {/* Background Image or Fallback */}
+      {/* Background image ya fallback */}
       {imageUrl ? (
         <Image
           src={imageUrl}
@@ -108,7 +114,7 @@ export function SongThumbnail({
         </div>
       )}
 
-      {/* 1. COUNTDOWN STATE OVERLAY */}
+      {/* 1. COUNTDOWN */}
       {isCountingDown && (
         <div className="absolute inset-0 bg-black/75 backdrop-blur-[1px] flex items-center justify-center z-20 animate-in fade-in duration-100">
           <svg
@@ -141,20 +147,20 @@ export function SongThumbnail({
         </div>
       )}
 
-      {/* 2. LOADING STATE OVERLAY */}
+      {/* 2. LOADING */}
       {isPreviewLoading && (
         <div className="absolute inset-0 bg-black/75 backdrop-blur-[1px] flex items-center justify-center z-20">
           <Loader2 size={16} className="text-primary animate-spin" />
         </div>
       )}
 
-      {/* 3. PLAYING PREVIEW STATE OVERLAY */}
+      {/* 3. PREVIEW BAJ RAHA */}
       {isPreviewPlaying && (
         <div className="absolute inset-0 bg-black/80 backdrop-blur-[1px] flex items-center justify-center z-20">
-          {/* Pulsing beat expansion ripple */}
+          {/* Dhadakti lehar */}
           <span className="absolute inset-0 rounded-[inherit] border border-primary animate-ping opacity-40 pointer-events-none" />
 
-          {/* Real-time Progress Ring */}
+          {/* Progress ring */}
           <svg
             className="absolute inset-0 w-full h-full -rotate-90 p-0.5 pointer-events-none drop-shadow-[0_0_6px_rgba(30,215,96,0.6)]"
             viewBox="0 0 36 36"
@@ -184,7 +190,7 @@ export function SongThumbnail({
             />
           </svg>
 
-          {/* Dancing Spotify-style Equalizer Bars */}
+          {/* Nachti equalizer bars */}
           <div className="flex items-end justify-center gap-0.5 h-3.5 w-3.5 relative z-10">
             <motion.span
               animate={{ height: ["20%", "100%", "30%"] }}
@@ -222,7 +228,7 @@ export function SongThumbnail({
         </div>
       )}
 
-      {/* 4. ACTIVE SONG FULL PLAYBACK STATE */}
+      {/* 4. POORA GAANA BAJ RAHA */}
       {!isPreviewPlaying && !isCountingDown && !isPreviewLoading && isCurrentPlaying && (
         <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-10">
           {isAudioLoading ? (
@@ -233,7 +239,7 @@ export function SongThumbnail({
         </div>
       )}
 
-      {/* 5. DEFAULT HOVER PLAY ICON */}
+      {/* 5. NORMAL HOVER PLAY ICON */}
       {!isPreviewPlaying &&
         !isCountingDown &&
         !isPreviewLoading &&

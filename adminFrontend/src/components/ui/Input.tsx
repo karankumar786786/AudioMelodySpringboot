@@ -1,7 +1,9 @@
+/** Input component. */
 "use client";
 
 import React from "react";
 
+/** Input ke props. */
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
   leftIcon?: React.ReactNode;
@@ -10,6 +12,7 @@ export interface InputProps
   label?: string;
 }
 
+/** Input component (kaam upar file header me). */
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   (
     {

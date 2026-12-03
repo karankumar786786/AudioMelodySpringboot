@@ -1,3 +1,4 @@
+/** Jobs ke metric cards. */
 "use client";
 
 import {
@@ -11,6 +12,7 @@ import {
 import type { DeleteJobSummaryMetrics, JobSummaryMetrics } from "@/lib/api";
 import { formatMs } from "./jobHelpers";
 
+/** IngestionMetricsCards ke props. */
 interface IngestionMetricsCardsProps {
   type: "INGESTION";
   metrics: JobSummaryMetrics | null;
@@ -19,6 +21,7 @@ interface IngestionMetricsCardsProps {
   isRefreshing: boolean;
 }
 
+/** DeletionMetricsCards ke props. */
 interface DeletionMetricsCardsProps {
   type: "DELETION";
   metrics: DeleteJobSummaryMetrics | null;
@@ -27,21 +30,23 @@ interface DeletionMetricsCardsProps {
   isRefreshing?: boolean;
 }
 
+/** JobMetricsCards ke props. */
 export type JobMetricsCardsProps =
   | IngestionMetricsCardsProps
   | DeletionMetricsCardsProps;
 
+/** JobMetricsCards component (kaam upar file header me). */
 export function JobMetricsCards(props: JobMetricsCardsProps) {
   const { type, metrics, loading } = props;
 
-  // Render skeleton when loading without metrics yet
+  // Metrics aane tak skeleton
   if (loading && !metrics) {
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {Array.from({ length: 5 }).map((_, idx) => (
             <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: fixed-position placeholders never reorder
+              // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
               key={idx}
               className="animate-pulse p-5 rounded-2xl bg-[#121215] border border-white/8 space-y-3"
             >
@@ -63,7 +68,7 @@ export function JobMetricsCards(props: JobMetricsCardsProps) {
     const ingMetrics = metrics as JobSummaryMetrics | null;
     return (
       <div className="space-y-4">
-        {/* KPI Cards Grid */}
+        {/* KPI cards */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {/* Currently Processing */}
           <div className="p-5 rounded-2xl bg-[#121215] border border-white/8 shadow-sm relative overflow-hidden group hover:border-indigo-500/40 hover:bg-[#16161c] transition-all">
@@ -83,7 +88,7 @@ export function JobMetricsCards(props: JobMetricsCardsProps) {
             </p>
           </div>
 
-          {/* Queued / Pending */}
+          {/* Line me / pending */}
           <div className="p-5 rounded-2xl bg-[#121215] border border-white/8 shadow-sm relative overflow-hidden hover:border-amber-500/40 hover:bg-[#16161c] transition-all">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
@@ -119,7 +124,7 @@ export function JobMetricsCards(props: JobMetricsCardsProps) {
             </p>
           </div>
 
-          {/* Failed / Needs Attention */}
+          {/* Fail / dhyan do */}
           <div
             className={`p-5 rounded-2xl border shadow-sm relative overflow-hidden transition-all ${
               (ingMetrics?.failed ?? 0) > 0
@@ -151,7 +156,7 @@ export function JobMetricsCards(props: JobMetricsCardsProps) {
             </p>
           </div>
 
-          {/* Total Ingested Lifetime */}
+          {/* Ab tak kul upload */}
           <div className="p-5 rounded-2xl bg-[#121215] border border-white/8 shadow-sm relative overflow-hidden hover:border-white/14 hover:bg-[#16161c] transition-all">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
@@ -168,7 +173,7 @@ export function JobMetricsCards(props: JobMetricsCardsProps) {
           </div>
         </div>
 
-        {/* Latency & Stage Watermark Banner */}
+        {/* Time aur stages ka banner */}
         <div className="p-5 rounded-2xl bg-[#121215] border border-white/8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-6">
             <div>
@@ -199,7 +204,7 @@ export function JobMetricsCards(props: JobMetricsCardsProps) {
     );
   }
 
-  // Deletion Pipeline Metrics
+  // Delete pipeline metrics
   const delMetrics = metrics as DeleteJobSummaryMetrics | null;
   return (
     <div className="space-y-4">

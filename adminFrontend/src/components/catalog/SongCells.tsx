@@ -1,9 +1,11 @@
+/** Song tables ke common cells (cover, duration...). */
 "use client";
 
 import { Film, Music, Pause, Play, Star, Video } from "lucide-react";
 import { useAudio } from "@/lib/audio-context";
 import { getImageUrl } from "@/lib/image-utils";
 
+/** PlayableSong ka shape. */
 export interface PlayableSong {
   id: string;
   title: string;
@@ -19,13 +21,14 @@ export interface PlayableSong {
   status?: string;
 }
 
-/** Durations come in seconds or, from older rows, milliseconds. */
+/** Duration second me, ya purani rows me millisecond me aati hai. */
 export function formatDuration(num?: number): string {
   if (!num || Number.isNaN(num)) return "0:00";
   const sec = num > 10000 ? Math.floor(num / 1000) : Math.floor(num);
   return `${Math.floor(sec / 60)}:${(sec % 60).toString().padStart(2, "0")}`;
 }
 
+/** "a, b" -> ["a", "b"]. */
 export function splitList(value?: string | null): string[] {
   return value
     ? value
@@ -35,7 +38,7 @@ export function splitList(value?: string | null): string[] {
     : [];
 }
 
-/** Cover art with a play/pause overlay, title, featured star and artist. */
+/** Cover (play / pause), title, featured star aur artist. */
 export function SongTitleCell({
   song,
   maxWidth = "max-w-50",
@@ -48,6 +51,7 @@ export function SongTitleCell({
   const isCurrent = currentTrack?.id === song.id;
   const isCurrentPlaying = isCurrent && isPlaying;
 
+  /** Is gaane ko bajao / roko. */
   const toggle = () => {
     if (isCurrent) {
       if (isPlaying) pauseTrack();
@@ -123,6 +127,7 @@ export function SongTitleCell({
   );
 }
 
+/** GenreBadges component (kaam upar file header me). */
 export function GenreBadges({ genre }: { genre?: string | null }) {
   const genres = splitList(genre);
   if (genres.length === 0)
@@ -146,6 +151,7 @@ export function GenreBadges({ genre }: { genre?: string | null }) {
   );
 }
 
+/** AssetIndicators component (kaam upar file header me). */
 export function AssetIndicators({ song }: { song: PlayableSong }) {
   return (
     <div className="flex items-center gap-2">
@@ -185,6 +191,7 @@ export function AssetIndicators({ song }: { song: PlayableSong }) {
   );
 }
 
+/** StatusBadge component (kaam upar file header me). */
 export function StatusBadge({ status }: { status?: string }) {
   const active = (status || "ACTIVE") === "ACTIVE";
   return (

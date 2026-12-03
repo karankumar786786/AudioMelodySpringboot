@@ -1,3 +1,4 @@
+/** Playlist share / privacy modal. */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -18,6 +19,7 @@ import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { musicApi, type PlaylistPrivacy, type UserPlaylist } from "@/lib/api";
 
+/** PlaylistShareModal ke props. */
 interface PlaylistShareModalProps {
   playlist: UserPlaylist;
   isOpen: boolean;
@@ -25,6 +27,7 @@ interface PlaylistShareModalProps {
   isOwner?: boolean;
 }
 
+/** PlaylistShareModal component (kaam upar file header me). */
 export function PlaylistShareModal({
   playlist,
   isOpen,
@@ -89,6 +92,7 @@ export function PlaylistShareModal({
 
   const isCurrentlyPrivate = currentPrivacy === "PRIVATE";
 
+  /** Link copy karo. */
   const handleCopyLink = async () => {
     if (isCurrentlyPrivate) {
       toast.info("Playlist is Private", {
@@ -108,6 +112,7 @@ export function PlaylistShareModal({
     }
   };
 
+  /** Browser ka apna share sheet (ho to). */
   const handleNativeShare = async () => {
     if (isCurrentlyPrivate) {
       toast.info("Playlist is Private", {
@@ -123,7 +128,7 @@ export function PlaylistShareModal({
           url: shareUrl,
         });
       } catch (err) {
-        // Ignored if user dismissed share dialog
+        // User ne share band kiya to ignore
       }
     } else {
       handleCopyLink();
@@ -219,7 +224,7 @@ export function PlaylistShareModal({
 
             {/* Content Body */}
             <div className="overflow-y-auto p-5 space-y-5 lyrics-scrollbar">
-              {/* Privacy Warning Alert if currently Private */}
+              {/* Private ho to warning */}
               {isCurrentlyPrivate && isOwner && (
                 <motion.div
                   initial={{ opacity: 0, y: -6 }}
@@ -248,7 +253,7 @@ export function PlaylistShareModal({
                 </motion.div>
               )}
 
-              {/* Privacy Selector (Only for playlist owner) */}
+              {/* Privacy chuno (sirf owner) */}
               {isOwner && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
@@ -318,7 +323,7 @@ export function PlaylistShareModal({
                 </div>
               )}
 
-              {/* Shareable Link Box */}
+              {/* Share link ka dabba */}
               <div className="space-y-2">
                 <label className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center justify-between">
                   <span>Shareable Link</span>
@@ -380,7 +385,7 @@ export function PlaylistShareModal({
                 </div>
               </div>
 
-              {/* Social Share Buttons */}
+              {/* Social share buttons */}
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold uppercase tracking-wider text-zinc-400">

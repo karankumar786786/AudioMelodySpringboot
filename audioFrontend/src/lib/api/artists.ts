@@ -1,3 +1,4 @@
+/** Artists ki API: detail, gaane (Algolia pehle), follow. */
 import { formatPaginated, request } from "./client";
 import { getAlgoliaClient, mapSongHit } from "./search";
 import type { Artist, ArtistFollowStatus, Song } from "./types";
@@ -91,7 +92,7 @@ export const artistsApi = {
     size = 15,
     artistName?: string,
   ) => {
-    // 1. Primary: Load artist songs directly from Algolia with pagination (instant, zero DB queries)
+    // 1. Pehle: artist ke gaane seedha Algolia se, pages me (tez, DB query nahi)
     const targetQuery = artistName || idOrName;
     if (targetQuery) {
       try {
@@ -115,7 +116,7 @@ export const artistsApi = {
       }
     }
 
-    // 2. Dedicated fallback: Load from backend database backup API
+    // 2. Fallback: backend database API se
     return artistsApi.getSongsFromDbFallback(idOrName, page, size);
   },
   follow: async (idOrName: string) => {

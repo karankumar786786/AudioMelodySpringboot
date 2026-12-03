@@ -1,3 +1,4 @@
+/** Haal me sune gaano ki list. */
 "use client";
 
 import React from "react";
@@ -5,6 +6,7 @@ import { History, ListPlus, RotateCcw } from "lucide-react";
 import { SongThumbnail } from "@/components/SongThumbnail";
 import type { Song } from "@/lib/api/types";
 
+/** PlaybackHistoryList ke props. */
 interface PlaybackHistoryListProps {
   isHistoryLoading: boolean;
   historySongs: Song[];
@@ -27,7 +29,7 @@ export const PlaybackHistoryList: React.FC<PlaybackHistoryListProps> = ({
       </h4>
 
       {isHistoryLoading ? (
-        /* High-Quality Pulsing Skeleton Rows */
+        /* Dhadakti skeleton rows */
         <div className="space-y-2 py-1">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
@@ -55,7 +57,7 @@ export const PlaybackHistoryList: React.FC<PlaybackHistoryListProps> = ({
               key={`history-${song.id}-${i}`}
               className="group flex items-center gap-2.5 rounded-lg border border-transparent hover:bg-white/5 p-2 transition-colors select-none"
             >
-              {/* Thumbnail with Hover Preview */}
+              {/* Thumbnail + hover preview */}
               <SongThumbnail
                 song={song}
                 sizeClass="w-9 h-9"
@@ -63,7 +65,7 @@ export const PlaybackHistoryList: React.FC<PlaybackHistoryListProps> = ({
                 onPlayClick={() => onPlayHistoryItem(song)}
               />
 
-              {/* Title & Artist */}
+              {/* Title aur artist */}
               <div className="min-w-0 flex-1">
                 <p className="text-[12.5px] font-semibold text-zinc-100 group-hover:text-white truncate leading-snug">
                   {song.title}

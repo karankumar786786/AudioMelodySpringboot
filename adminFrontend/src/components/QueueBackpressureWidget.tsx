@@ -1,3 +1,4 @@
+/** Mail queue aur DLQ ka widget. */
 "use client";
 
 import {
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 import type { QueueBackpressureSummary } from "@/lib/api";
 
+/** QueueBackpressureWidget ke props. */
 interface QueueBackpressureWidgetProps {
   queueData?: QueueBackpressureSummary | null;
   compact?: boolean;
@@ -16,6 +18,7 @@ interface QueueBackpressureWidgetProps {
   isRefreshing?: boolean;
 }
 
+/** QueueBackpressureWidget component (kaam upar file header me). */
 export function QueueBackpressureWidget({
   queueData,
   compact = false,
@@ -45,11 +48,12 @@ export function QueueBackpressureWidget({
     queues = [],
   } = queueData;
 
-  // Filter strictly for Mail Dispatch and Dead-Letter queues
+  // Sirf mail aur dead-letter (DLQ) queues
   const displayQueues = queues.filter(
     (q) => q.queueKey.includes("mail") || q.type === "DLQ",
   );
 
+  /** Sab queues ka mila-jula status badge. */
   const getOverallStatusBadge = () => {
     switch (overallStatus) {
       case "DLQ_ALERT":
@@ -83,6 +87,7 @@ export function QueueBackpressureWidget({
     }
   };
 
+  /** Queue ka icon. */
   const getQueueIcon = (_queueKey: string, type: string) => {
     if (type === "DLQ") {
       return <AlertOctagon className="w-4 h-4 text-rose-400" />;
@@ -90,6 +95,7 @@ export function QueueBackpressureWidget({
     return <Mail className="w-4 h-4 text-white" />;
   };
 
+  /** Status ke rang / icon. */
   const getStatusVisuals = (status: string, size: number, isDlq: boolean) => {
     if (isDlq) {
       if (size > 0) {
@@ -156,7 +162,7 @@ export function QueueBackpressureWidget({
           : "rounded-2xl border border-white/8 bg-[#121215] p-5 sm:p-6 shadow-xl relative overflow-hidden transition-all duration-300 hover:border-white/16"
       }
     >
-      {/* Background ambient subtle glow */}
+      {/* Peeche halki chamak */}
       {!compact && (
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/2 rounded-full blur-3xl pointer-events-none" />
       )}
@@ -198,7 +204,7 @@ export function QueueBackpressureWidget({
               {statusBadge.label}
             </div>
 
-            {/* Total Queued counter */}
+            {/* Kul line me */}
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-black/60 border border-white/10 text-zinc-300">
               <span className="text-zinc-400">Mail Queued:</span>
               <span className="font-bold text-white tabular-nums">
@@ -223,7 +229,7 @@ export function QueueBackpressureWidget({
         </div>
       )}
 
-      {/* Dead-Letter Alert Callout if mailDlqSize > 0 */}
+      {/* mailDlqSize > 0 ho to DLQ alert */}
       {mailDlqSize > 0 && (
         <div className="mb-5 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-3 relative z-10 animate-in fade-in">
           <AlertOctagon className="w-5 h-5 text-rose-400 shrink-0 mt-0.5 animate-bounce" />

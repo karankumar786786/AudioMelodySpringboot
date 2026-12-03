@@ -1,8 +1,10 @@
+/** Command palette ka search input. */
 "use client";
 
 import React, { type RefObject } from "react";
 import { Loader2, Search, X } from "lucide-react";
 
+/** CommandPaletteInput ke props. */
 interface CommandPaletteInputProps {
   query: string;
   setQuery: (q: string) => void;
@@ -10,6 +12,7 @@ interface CommandPaletteInputProps {
   inputRef: RefObject<HTMLInputElement | null>;
 }
 
+/** CommandPaletteInput component (kaam upar file header me). */
 export function CommandPaletteInput({
   query,
   setQuery,

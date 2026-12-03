@@ -1,3 +1,4 @@
+/** React Query ki keys ek jagah - cache invalidate karne me galti na ho. */
 export const queryKeys = {
   songs: {
     all: ["songs"] as const,

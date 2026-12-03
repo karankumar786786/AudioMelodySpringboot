@@ -1,3 +1,4 @@
+/** Public song page (server) - link preview metadata. */
 import type { Metadata } from "next";
 import { getImageUrl } from "@/lib/image-utils";
 import { SongShareClientView } from "./SongShareClientView";
@@ -5,14 +6,15 @@ import { SongShareClientView } from "./SongShareClientView";
 /**
  * Public song page: /song/<id>?t=<title>&a=<artist>&c=<imageKey>
  *
- * Share links from the mobile app point here. The song API needs a login, so the
- * server can't look the song up while building the link preview; the title, artist
- * and cover key come from the share link's query string instead. Signed-in visitors
- * get the real song (fetched client-side) and can play it.
+ * Mobile app ke share links yahan aate hain. Song API ko login chahiye, isliye
+ * link preview banate waqt server gaana nahi dhoond sakta; title, artist
+ * aur cover key share link ki query string se aate hain. Login wale visitors
+ * ko asli gaana (browser se laaya) milta hai aur bajta hai.
  */
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
+/** SongPage ke props. */
 interface SongPageProps {
   params: Promise<{ id: string }>;
   searchParams: SearchParams;
@@ -20,19 +22,21 @@ interface SongPageProps {
 
 const MAX_LENGTH = 120;
 
+/** Query param ki pehli value. */
 function readParam(value: string | string[] | undefined): string | undefined {
   const raw = Array.isArray(value) ? value[0] : value;
   const trimmed = raw?.trim();
   return trimmed ? trimmed.slice(0, MAX_LENGTH) : undefined;
 }
 
-/** Only bare storage keys are accepted, so a crafted link can't point the preview at any URL. */
+/** Sirf storage key chalti hai - koi bana-banaya link preview ko kisi bhi URL pe nahi le ja sakta. */
 function readCoverKey(value: string | string[] | undefined): string | undefined {
   const key = readParam(value);
   if (!key || /^[a-z][a-z0-9+.-]*:/i.test(key) || key.startsWith("//")) return undefined;
   return key;
 }
 
+/** Share link se title / artist / cover (cover sirf storage key ho to). */
 async function readShareMeta(searchParams: SearchParams) {
   const sp = await searchParams;
   return {
@@ -42,6 +46,7 @@ async function readShareMeta(searchParams: SearchParams) {
   };
 }
 
+/** Link preview ke liye metadata (Open Graph, music tags). */
 export async function generateMetadata({
   params,
   searchParams,
@@ -75,9 +80,9 @@ export async function generateMetadata({
       images: [cover],
     },
     other: {
-      // Read by link previews that understand music metadata.
+      // Music metadata samajhne wale link previews padhte hain.
       ...(artist ? { "music:musician_description": artist } : {}),
-      // Custom-scheme hint so the app can be opened from the page.
+      // Custom scheme ka hint - page se app khul sake.
       "al:ios:url": `audioapp://song/${encodeURIComponent(id)}`,
       "al:android:url": `audioapp://song/${encodeURIComponent(id)}`,
       "al:android:package": "com.karan.audioapp",
@@ -87,6 +92,7 @@ export async function generateMetadata({
   };
 }
 
+/** Song page. */
 export default async function SongPage({ params, searchParams }: SongPageProps) {
   const { id } = await params;
   const meta = await readShareMeta(searchParams);

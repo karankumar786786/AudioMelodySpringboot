@@ -1,3 +1,4 @@
+/** Users table ke columns aur actions. */
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -17,6 +18,7 @@ import { selectionColumn } from "@/components/data-table/columns";
 import type { Permission } from "@/lib/permissions";
 import type { UserActionType, UserItem } from "../types";
 
+/** User ka role (ADMIN / SUPER_ADMIN / USER). */
 export function roleOf(u: UserItem) {
   const role = (u.role || "USER").toUpperCase();
   const isSuperAdmin = role === "SUPER_ADMIN" || role === "SUPERADMIN";
@@ -26,6 +28,7 @@ export function roleOf(u: UserItem) {
 const pill =
   "inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-zinc-300 bg-[#16161a] hover:bg-white hover:text-black border border-white/8 transition-all disabled:opacity-40 cursor-pointer";
 
+/** Ctx ka shape. */
 interface Ctx {
   currentUser: { id?: string; email?: string } | null;
   can: (p: Permission) => boolean;
@@ -33,7 +36,7 @@ interface Ctx {
   onAction: (user: UserItem, action: UserActionType) => void;
 }
 
-/** Which account actions the signed-in role may take on `u` (mirrors the backend checks). */
+/** Login role `u` pe kaunse account actions le sakta hai (backend ke checks jaisa). */
 export function allowedActions(
   u: UserItem,
   { currentUser, can }: Pick<Ctx, "currentUser" | "can">,
@@ -51,6 +54,7 @@ export function allowedActions(
   };
 }
 
+/** Users table ke columns. */
 export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
   return [
     selectionColumn<UserItem>(),

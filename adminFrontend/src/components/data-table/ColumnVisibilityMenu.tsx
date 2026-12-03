@@ -1,19 +1,23 @@
+/** Kaunse columns dikhein ka menu. */
 "use client";
 
 import type { Table } from "@tanstack/react-table";
 import { Columns3 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+/** Columns dikhane / chhupane ka menu. */
 export function ColumnVisibilityMenu<T>({ table }: { table: Table<T> }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
+    /** Bahar click = band. */
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node))
         setOpen(false);
     };
+    /** Escape = band. */
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);

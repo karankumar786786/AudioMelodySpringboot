@@ -1,3 +1,4 @@
+/** Video ke controls. */
 "use client";
 
 import React from "react";
@@ -15,6 +16,7 @@ import {
 import { PlayerTooltip } from "@/components/player/PlayerTooltip";
 import type { QualityLevel } from "./types";
 
+/** VideoControlsOverlay ke props. */
 interface VideoControlsOverlayProps {
   showControls: boolean;
   isInitializing: boolean;
@@ -42,6 +44,7 @@ interface VideoControlsOverlayProps {
   onApplyQuality: (height: number) => void;
 }
 
+/** VideoControlsOverlay component (kaam upar file header me). */
 export function VideoControlsOverlay({
   showControls,
   isInitializing,
@@ -77,7 +80,7 @@ export function VideoControlsOverlay({
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Top: title + PiP/Close */}
+      {/* Upar: title + PiP / band */}
       <div
         className="flex items-center justify-between px-6 sm:px-8 pt-6 pb-16 pointer-events-auto"
         style={{ background: "linear-gradient(to bottom, rgba(0,0,0,0.85), transparent)" }}
@@ -108,7 +111,7 @@ export function VideoControlsOverlay({
         </div>
       </div>
 
-      {/* Bottom: progress + controls */}
+      {/* Neeche: progress + controls */}
       <div
         className="px-6 sm:px-8 pb-6 sm:pb-8 pt-16 pointer-events-auto"
         style={{ background: "linear-gradient(to top, rgba(0,0,0,0.95), rgba(0,0,0,0.6), transparent)" }}
@@ -122,25 +125,25 @@ export function VideoControlsOverlay({
             {/* Background Track */}
             <div className="absolute inset-x-0 h-1 group-hover:h-1.5 bg-white/20 rounded-full transition-all duration-150" />
 
-            {/* Buffered Loaded Bar */}
+            {/* Buffer hua hissa */}
             <div
               className="absolute left-0 h-1 group-hover:h-1.5 bg-white/40 rounded-full pointer-events-none transition-all duration-150"
               style={{ width: `${bufferedPct}%` }}
             />
 
-            {/* Played Progress Bar */}
+            {/* Dekha hua hissa */}
             <div
               className="absolute left-0 h-1 group-hover:h-1.5 bg-white rounded-full pointer-events-none transition-all duration-150"
               style={{ width: `${progressPct}%` }}
             />
 
-            {/* Scrubber thumb circle */}
+            {/* Scrubber ka gola */}
             <div
               className="absolute w-3.5 h-3.5 bg-white rounded-full shadow-md -translate-x-1/2 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150"
               style={{ left: `${progressPct}%` }}
             />
 
-            {/* Native Slider Input */}
+            {/* Asli slider input */}
             <input
               type="range"
               min="0"

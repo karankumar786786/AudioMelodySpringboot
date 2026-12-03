@@ -1,3 +1,4 @@
+/** User profile, history, sessions ki API. */
 import { formatPaginated, getDeviceId, request } from "./client";
 import type {
   Artist,

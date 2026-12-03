@@ -1,3 +1,4 @@
+/** Artists table ke columns. */
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -8,6 +9,7 @@ import { selectionColumn } from "@/components/data-table/columns";
 import { getImageUrl } from "@/lib/image-utils";
 import type { Artist } from "../types";
 
+/** Artists table ke columns (actions role ke hisaab se). */
 export function artistColumns({
   onDelete,
 }: {

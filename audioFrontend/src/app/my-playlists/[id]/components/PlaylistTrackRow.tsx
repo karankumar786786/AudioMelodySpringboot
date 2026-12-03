@@ -1,3 +1,4 @@
+/** Meri playlist ki ek row. */
 "use client";
 
 import React from "react";
@@ -7,6 +8,7 @@ import { Pause, Play, Trash2 } from "lucide-react";
 import { formatDuration, formatStreamCount } from "@/lib/player-utils";
 import { SongThumbnail } from "@/components/SongThumbnail";
 
+/** PlaylistTrackRow ke props. */
 interface PlaylistTrackRowProps {
   song: any;
   index: number;
@@ -18,6 +20,7 @@ interface PlaylistTrackRowProps {
   onRemove: () => void;
 }
 
+/** PlaylistTrackRow component (kaam upar file header me). */
 export function PlaylistTrackRow({
   song,
   index,
@@ -110,7 +113,7 @@ export function PlaylistTrackRow({
         </span>
       </div>
 
-      {/* Duration / Actions */}
+      {/* Duration / buttons */}
       <div className="col-span-4 sm:col-span-3 md:col-span-2 lg:col-span-2 xl:col-span-1 flex items-center justify-end gap-3 text-xs tabular-nums text-zinc-400">
         {isOwner && (
           <button

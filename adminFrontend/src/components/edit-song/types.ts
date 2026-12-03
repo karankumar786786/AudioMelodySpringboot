@@ -1,3 +1,4 @@
+/** SongData ka shape. */
 export interface SongData {
   id: string;
   title: string;
@@ -18,6 +19,7 @@ export interface SongData {
   totalStreams?: number;
 }
 
+/** SaveError ka shape. */
 export interface SaveError {
   title?: string;
   message: string;

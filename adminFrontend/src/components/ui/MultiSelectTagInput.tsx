@@ -1,8 +1,10 @@
+/** Kai values chunne wala tag input (suggestions ke saath). */
 "use client";
 
 import { Plus, X } from "lucide-react";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 
+/** MultiSelectTagInput ke props. */
 export interface MultiSelectTagInputProps {
   label?: string;
   placeholder?: string;
@@ -13,6 +15,7 @@ export interface MultiSelectTagInputProps {
   disabled?: boolean;
 }
 
+/** MultiSelectTagInput component (kaam upar file header me). */
 export function MultiSelectTagInput({
   label,
   placeholder = "Type and press Enter...",
@@ -27,14 +30,15 @@ export function MultiSelectTagInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
 
-  // Normalize list of values
+  // Values ki list saaf
   const currentTags = Array.isArray(values) ? values : [];
 
+  /** Tag(s) jodo (comma se todo, duplicate nahi). */
   const addTag = (tagText: string) => {
     const trimmed = tagText.trim().replace(/^,+|,+$/g, "");
     if (!trimmed) return;
 
-    // Check if comma-separated values inside the pasted/typed text
+    // Paste / type kiye text me comma wali values?
     const parts = trimmed
       .split(",")
       .map((p) => p.trim())
@@ -50,11 +54,13 @@ export function MultiSelectTagInput({
     setInputValue("");
   };
 
+  /** Tag hatao. */
   const removeTag = (indexToRemove: number) => {
     const updated = currentTags.filter((_, idx) => idx !== indexToRemove);
     onChange(updated);
   };
 
+  /** Event: key dabayi. */
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
@@ -65,7 +71,7 @@ export function MultiSelectTagInput({
     }
   };
 
-  // Filter available suggestions (exclude already selected)
+  // Suggestions (pehle chune hata ke)
   const filteredSuggestions = suggestions.filter(
     (s) =>
       !currentTags.some((t) => t.toLowerCase() === s.toLowerCase()) &&
@@ -84,8 +90,8 @@ export function MultiSelectTagInput({
         </label>
       )}
 
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a mouse convenience; the input inside takes keyboard focus */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: mouse ki suvidha; keyboard focus andar ka input leta hai */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: upar wali wajah */}
       <div
         onClick={() => inputRef.current?.focus()}
         className={`min-h-[42px] w-full bg-[#121215] border rounded-xl p-1.5 flex flex-wrap items-center gap-1.5 cursor-text transition-all ${
@@ -136,7 +142,7 @@ export function MultiSelectTagInput({
         )}
       </div>
 
-      {/* Suggested chips below input */}
+      {/* Input ke neeche suggestions */}
       {filteredSuggestions.length > 0 && isFocused && (
         <div className="flex flex-wrap gap-1.5 pt-1">
           <span className="text-[10px] text-zinc-500 self-center mr-1">
@@ -147,7 +153,7 @@ export function MultiSelectTagInput({
               key={sugg}
               type="button"
               onMouseDown={(e) => {
-                e.preventDefault(); // prevent blur before click
+                e.preventDefault(); // click se pehle blur na ho
                 addTag(sugg);
               }}
               className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-400 hover:text-white bg-white/3 hover:bg-white/8 border border-white/6 hover:border-white/14 px-2 py-0.5 rounded-md transition-all cursor-pointer"

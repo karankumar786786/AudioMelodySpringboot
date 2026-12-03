@@ -1,7 +1,9 @@
+/** Player ke peeche ki rangeen chamak. */
 "use client";
 
 import React from "react";
 
+/** PlayerAmbientGlow ke props. */
 interface PlayerAmbientGlowProps {
   solidBgColor: string;
   isPlaying: boolean;

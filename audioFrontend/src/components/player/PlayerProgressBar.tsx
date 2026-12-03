@@ -1,7 +1,9 @@
+/** Gaane ka progress bar (hover pe time, khinch ke seek). */
 "use client";
 
 import React, { useState, useRef } from "react";
 
+/** PlayerProgressBar ke props. */
 interface PlayerProgressBarProps {
   currentTime: number;
   duration: number;
@@ -19,6 +21,7 @@ export const PlayerProgressBar: React.FC<PlayerProgressBarProps> = ({
   const [hoverX, setHoverX] = useState<number>(0);
   const trackRef = useRef<HTMLDivElement>(null);
 
+  /** Second ko "m:ss" me badlo. */
   const formatTime = (s: number) => {
     if (!s || isNaN(s) || !isFinite(s) || s < 0) return "0:00";
     const m = Math.floor(s / 60);
@@ -44,6 +47,7 @@ export const PlayerProgressBar: React.FC<PlayerProgressBarProps> = ({
       ? (hoverTime / safeDuration) * 100
       : null;
 
+  /** Mouse ki jagah ka time (hover tooltip). */
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!trackRef.current || safeDuration <= 0) return;
     const rect = trackRef.current.getBoundingClientRect();
@@ -53,6 +57,7 @@ export const PlayerProgressBar: React.FC<PlayerProgressBarProps> = ({
     setHoverX(offsetX);
   };
 
+  /** Event: mouse bahar. */
   const handleMouseLeave = () => {
     setHoverTime(null);
   };
@@ -69,7 +74,7 @@ export const PlayerProgressBar: React.FC<PlayerProgressBarProps> = ({
         onMouseLeave={handleMouseLeave}
         className="relative h-6 flex-1 flex items-center group cursor-pointer"
       >
-        {/* Hover Timestamp Tooltip */}
+        {/* Hover pe time */}
         {hoverTime !== null && (
           <div
             className="absolute -top-8 pointer-events-none -translate-x-1/2 flex flex-col items-center z-30 animate-in fade-in zoom-in-95 duration-150"
@@ -79,12 +84,12 @@ export const PlayerProgressBar: React.FC<PlayerProgressBarProps> = ({
             <div className="px-2 py-0.5 rounded-md bg-[#181818]/95 border border-white/20 text-[11px] font-mono font-bold text-white shadow-2xl backdrop-blur-xl flex items-center gap-1.5">
               <span>{formatTime(hoverTime)}</span>
             </div>
-            {/* Tooltip Chevron Indicator */}
+            {/* Tooltip ka nishaan */}
             <div className="w-1.5 h-1.5 bg-[#181818] border-r border-b border-white/20 rotate-45 -mt-1" />
           </div>
         )}
 
-        {/* Timeline Bar Track */}
+        {/* Timeline ki patti */}
         <div className="relative h-[4px] group-hover:h-[6px] w-full flex items-center rounded-full overflow-hidden transition-[height] duration-150 bg-[#333333]">
           {/* Buffered Bar */}
           <div
@@ -92,7 +97,7 @@ export const PlayerProgressBar: React.FC<PlayerProgressBarProps> = ({
             style={{ width: `${bufferedPct}%` }}
           />
 
-          {/* Hover preview line */}
+          {/* Hover pe line */}
           {hoverPct !== null && (
             <div
               className="absolute left-0 top-0 bottom-0 bg-white/30 rounded-full pointer-events-none"
@@ -100,20 +105,20 @@ export const PlayerProgressBar: React.FC<PlayerProgressBarProps> = ({
             />
           )}
 
-          {/* Progress Fill Bar */}
+          {/* Progress bhara hissa */}
           <div
             className="absolute left-0 top-0 bottom-0 rounded-full pointer-events-none bg-primary transition-all duration-75"
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        {/* Scrubber thumb handle */}
+        {/* Scrubber gola */}
         <div
           className="absolute w-3 h-3 bg-white rounded-full shadow-lg border border-black/20 -translate-x-1/2 pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-150 z-20 hover:scale-110"
           style={{ left: `${progressPct}%` }}
         />
 
-        {/* Native Slider Input */}
+        {/* Asli slider input */}
         <input
           type="range"
           min="0"

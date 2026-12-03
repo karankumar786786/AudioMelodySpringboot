@@ -1,13 +1,16 @@
+/** Lyrics laane ka hook (backend, phir LRCLIB). */
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { lyricsApi } from "@/lib/api/lyrics";
 
+/** WordEntry ka shape. */
 export interface WordEntry {
   text: string;
   start: number;
   end: number;
 }
 
+/** TranscriptionEntry ka shape. */
 export interface TranscriptionEntry {
   transcript: string;
   start_time_seconds: number;
@@ -15,6 +18,7 @@ export interface TranscriptionEntry {
   words: WordEntry[];
 }
 
+/** LRC text ko time wali lines (aur shabd) me todo. */
 export function parseLrcToTranscriptions(lrcText: string): TranscriptionEntry[] {
   if (!lrcText) return [];
   const lines = lrcText.split("\n");
@@ -44,11 +48,12 @@ export function parseLrcToTranscriptions(lrcText: string): TranscriptionEntry[] 
   });
 }
 
+/** Lyrics lao: backend, phir LRCLIB; na mile to khaali. */
 async function fetchLyrics(
   input: string,
   songId?: string
 ): Promise<{ transcriptions: TranscriptionEntry[]; plainLyrics: string | null }> {
-  // 1. Primary: Try dedicated backend /api/lyrics/{songId} gateway (Redis cache, sub-10ms)
+  // 1. Pehle: apna backend /api/lyrics/{songId} (Redis cache, bahut tez)
   if (songId) {
     try {
       const backendLyrics = await lyricsApi.getLyrics(songId);
@@ -61,7 +66,7 @@ async function fetchLyrics(
         }
       }
     } catch {
-      // Fallback silently to direct client lookup
+      // Fail ho to chupchap seedha browser se
     }
   }
 
@@ -73,6 +78,7 @@ async function fetchLyrics(
       const lines = text.split("\n");
       const chunks: TranscriptionEntry[] = [];
       let currentChunk: TranscriptionEntry | null = null;
+      /** "mm:ss.xx" -> second. */
       const timeToSec = (t: string) => {
         const p = t.split(":");
         return p.length === 3
@@ -127,6 +133,7 @@ async function fetchLyrics(
   return { transcriptions: [], plainLyrics: null };
 }
 
+/** useLyrics hook. */
 export function useLyrics(
   lrclibIdOrCaptionUrl: string | undefined,
   currentTime: number,
@@ -139,7 +146,7 @@ export function useLyrics(
     queryKey: ["lyrics", cacheKey],
     queryFn: () => (input || songId ? fetchLyrics(input || "", songId) : { transcriptions: [], plainLyrics: null }),
     enabled: Boolean(input || songId),
-    staleTime: 1000 * 60 * 60 * 24, // 24 hours
+    staleTime: 1000 * 60 * 60 * 24, // 24 ghante
     gcTime: 1000 * 60 * 60 * 48,
   });
 

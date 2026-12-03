@@ -1,3 +1,4 @@
+/** Share kiye gaane ka page (browser side): login ho to bajao. */
 "use client";
 
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { playerActions } from "@/store/player.store";
 import { useAppSelector } from "@/store/hooks";
 import { Button } from "@/components/ui/button";
 
+/** SongShareClientView ke props. */
 interface SongShareClientViewProps {
   id: string;
   title?: string;
@@ -15,13 +17,14 @@ interface SongShareClientViewProps {
   coverKey?: string;
 }
 
+/** SongShareClientView component (kaam upar file header me). */
 export function SongShareClientView({ id, title, artist, coverKey }: SongShareClientViewProps) {
   const systemUser = useAppSelector((s) => s.auth.systemUser);
   const currentSongId = useAppSelector((s) => s.player.currentSong?.id);
   const isPlaying = useAppSelector((s) => s.player.isPlaying);
   const isSignedIn = Boolean(systemUser);
 
-  // The song API needs a session; guests only see what the share link carried.
+  // Song API ko login chahiye; bina login wale sirf share link ki jaankari dekhte hain.
   const { data: song, isLoading, isError } = useSong(isSignedIn ? id : undefined);
 
   const displayTitle = song?.title ?? title ?? "A song on One Melody";
@@ -34,6 +37,7 @@ export function SongShareClientView({ id, title, artist, coverKey }: SongShareCl
   const appLink = `audioapp://song/${encodeURIComponent(id)}`;
   const isThisPlaying = currentSongId === id && isPlaying;
 
+  /** Event: bajna shuru. */
   const handlePlay = () => {
     if (!song) return;
     if (currentSongId === id) {
@@ -48,7 +52,7 @@ export function SongShareClientView({ id, title, artist, coverKey }: SongShareCl
       <div className="w-full max-w-sm flex flex-col items-center text-center gap-6">
         <div className="relative w-64 h-64 max-w-full aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-2xl">
           {cover ? (
-            // biome-ignore lint/performance/noImgElement: cover comes from the share link; avoid next/image domain checks for it
+            // biome-ignore lint/performance/noImgElement: cover share link se aata hai; uske liye next/image ka domain check nahi chahiye
             <img src={cover} alt={displayTitle} className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center">

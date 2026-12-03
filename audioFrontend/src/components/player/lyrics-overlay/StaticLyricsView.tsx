@@ -1,11 +1,14 @@
+/** Bina time ke (plain) lyrics. */
 "use client";
 
 import React from "react";
 
+/** StaticLyricsView ke props. */
 interface StaticLyricsViewProps {
   plainLyrics: string;
 }
 
+/** Plain lyrics component. */
 export const StaticLyricsView: React.FC<StaticLyricsViewProps> = ({ plainLyrics }) => {
   return (
     <div className="w-full max-w-2xl lg:max-w-3xl py-4 md:py-8">
@@ -23,7 +26,7 @@ export const StaticLyricsView: React.FC<StaticLyricsViewProps> = ({ plainLyrics 
         </span>
       </div>
 
-      {/* Plain lyrics text */}
+      {/* Saada lyrics text */}
       <div className="space-y-2 text-left">
         {plainLyrics.split("\n").map((line, idx) => (
           <p

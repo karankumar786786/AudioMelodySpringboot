@@ -1,7 +1,8 @@
+/** Next.js config: React compiler, standalone build, images ke allowed hosts, headers. */
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  /* Next.js ki settings */
   reactCompiler: true,
   output: "standalone",
   compress: true,
@@ -80,7 +81,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Cache and allow seeking for static media chunks (HLS/DASH/video/audio)
+        // Media chunks (HLS / DASH / video / audio) cache ho aur seek chale
         source: "/(.*)\\.(m3u8|ts|mpd|m4s|mp4|webm|mp3|m4a|ogg|wav)",
         headers: [
           {

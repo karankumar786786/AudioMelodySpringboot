@@ -1,3 +1,4 @@
+/** Songs page ka filter bar. */
 "use client";
 
 import {
@@ -11,6 +12,7 @@ import {
   Video,
 } from "lucide-react";
 
+/** SongPresetFilter ka shape. */
 export type SongPresetFilter =
   | "ALL"
   | "FEATURED"
@@ -18,6 +20,7 @@ export type SongPresetFilter =
   | "FULL_VIDEO"
   | "LYRICS";
 
+/** SongsFilterBar ke props. */
 interface SongsFilterBarProps {
   search: string;
   onSearchChange: (value: string) => void;
@@ -30,7 +33,7 @@ interface SongsFilterBarProps {
   totalSongs: number;
   pageSize: number;
   onPageSizeChange: (pageSize: number) => void;
-  /** Left out when the current role may not create songs. */
+  /** Role ko gaana banane ki permission na ho to ye nahi milta. */
   onOpenCreateModal?: () => void;
 }
 
@@ -47,6 +50,7 @@ const COMMON_GENRES = [
   "Ambient",
 ];
 
+/** SongsFilterBar component (kaam upar file header me). */
 export function SongsFilterBar({
   search,
   onSearchChange,
@@ -63,7 +67,7 @@ export function SongsFilterBar({
 }: SongsFilterBarProps) {
   return (
     <div className="space-y-3">
-      {/* Top Filter & Search Bar */}
+      {/* Upar filter aur search */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#121215] p-3 rounded-2xl border border-white/8">
         {/* Search Input */}
         <div className="relative flex-1">
@@ -78,7 +82,7 @@ export function SongsFilterBar({
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap justify-between">
-          {/* View Mode Toggle: Table / Grid */}
+          {/* View: table / grid */}
           <div className="flex bg-[#16161a] p-1 rounded-xl border border-white/8">
             <button
               type="button"
@@ -106,7 +110,7 @@ export function SongsFilterBar({
             </button>
           </div>
 
-          {/* Track count indicator */}
+          {/* Gaano ki ginti */}
           <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-[#16161a] border border-white/8 rounded-xl text-xs text-zinc-400 font-mono">
             <Music className="w-3.5 h-3.5 text-zinc-300" />
             <span className="tabular-nums">
@@ -115,7 +119,7 @@ export function SongsFilterBar({
             </span>
           </div>
 
-          {/* Page Size Selector */}
+          {/* Ek page me kitne */}
           <div className="flex items-center gap-1.5">
             <select
               value={pageSize}
@@ -129,7 +133,7 @@ export function SongsFilterBar({
             </select>
           </div>
 
-          {/* Add Song Button */}
+          {/* Gaana jodo button */}
           {onOpenCreateModal && (
             <button
               type="button"
@@ -143,7 +147,7 @@ export function SongsFilterBar({
         </div>
       </div>
 
-      {/* Preset Filters Row: All, Featured, Video Canvas, Full Video, Lyrics */}
+      {/* Fixed filters: All, Featured, Video Canvas, Full Video, Lyrics */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
         <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mr-1">
           Preset:
@@ -211,7 +215,7 @@ export function SongsFilterBar({
         </button>
       </div>
 
-      {/* Multi-Genre Quick Filter Chips */}
+      {/* Genres ke jaldi filters */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
         <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mr-1">
           Genre:

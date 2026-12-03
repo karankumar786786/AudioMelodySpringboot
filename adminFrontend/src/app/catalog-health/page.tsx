@@ -1,3 +1,4 @@
+/** Catalog health page: kami wale gaane (genre / cover / lyrics / features / index) dhoondo aur theek karo. */
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ import { apiGet, withQuery } from "@/lib/http";
 import { getImageUrl } from "@/lib/image-utils";
 import { queryKeys } from "@/lib/query/keys";
 
+/** IssueKey ka shape. */
 type IssueKey =
   | "missingGenre"
   | "missingCover"
@@ -32,6 +34,7 @@ type IssueKey =
   | "missingLyrics"
   | "notIndexed";
 
+/** HealthSong ka shape. */
 interface HealthSong {
   id: string;
   title: string;
@@ -46,11 +49,13 @@ interface HealthSong {
   issues: IssueKey[];
 }
 
+/** HealthSummary ka shape. */
 type HealthSummary = Record<IssueKey, number> & {
   totalSongs: number;
   songsWithIssues: number;
 };
 
+/** HealthResponse ka shape. */
 interface HealthResponse {
   summary: HealthSummary;
   content: HealthSong[];
@@ -60,6 +65,7 @@ interface HealthResponse {
   totalPages: number;
 }
 
+/** SkippedItem ka shape. */
 interface SkippedItem {
   songId: string;
   reason: string;
@@ -114,6 +120,7 @@ const ISSUE_META: Record<
 
 const ISSUE_KEYS = Object.keys(ISSUE_META) as IssueKey[];
 
+/** Skip hue gaano ki wajah ka chhota text. */
 function describeSkipped(skipped: SkippedItem[]): string {
   if (skipped.length === 0) return "";
   const first = skipped[0];
@@ -121,6 +128,7 @@ function describeSkipped(skipped: SkippedItem[]): string {
   return ` Skipped ${skipped.length}: ${first.reason}${more}.`;
 }
 
+/** CatalogHealthPage component (kaam upar file header me). */
 export default function CatalogHealthPage() {
   const confirm = useConfirm();
   const [issues, setIssues] = useState<IssueKey[]>([]);
@@ -140,7 +148,7 @@ export default function CatalogHealthPage() {
     type: ToastType;
   } | null>(null);
 
-  // Debounce free-text search
+  // Search debounce
   useEffect(() => {
     const t = setTimeout(() => {
       setSearch(searchInput.trim());
@@ -171,10 +179,11 @@ export default function CatalogHealthPage() {
   const error = healthQuery.error
     ? healthQuery.error.message || "Failed to load catalog health"
     : null;
+  /** Health dobara lao. */
   const fetchHealth = () => healthQuery.refetch();
 
-  // Selection only spans the visible page; clear it when the result set changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the dependencies are the triggers, not values read
+  // Chunav sirf dikhte page ka; results badlein to saaf.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dependencies trigger hain, padhi gayi values nahi
   useEffect(() => {
     setSelected(new Set());
   }, [page, pageSize, statusFilter, match, issues, search]);
@@ -182,6 +191,7 @@ export default function CatalogHealthPage() {
   const rows = useMemo(() => data?.content ?? [], [data]);
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
 
+  /** Issue filter on / off. */
   const toggleIssue = (key: IssueKey) => {
     setIssues((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
@@ -189,6 +199,7 @@ export default function CatalogHealthPage() {
     setPage(0);
   };
 
+  /** Row chuno / hatao. */
   const toggleRow = (id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -198,10 +209,12 @@ export default function CatalogHealthPage() {
     });
   };
 
+  /** Page ki saari rows chuno / hatao. */
   const toggleAll = () => {
     setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)));
   };
 
+  /** Chune gaano pe resync ya reprocess chalao aur result dikhao. */
   const runAction = async (action: "resync" | "reprocess") => {
     const songIds = Array.from(selected);
     if (songIds.length === 0) return;
@@ -287,7 +300,7 @@ export default function CatalogHealthPage() {
         </Button>
       </div>
 
-      {/* Summary cards (click to filter) */}
+      {/* Summary cards (click = filter) */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <div className="rounded-2xl border border-white/8 bg-[#111114] p-4">
           <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
@@ -333,7 +346,7 @@ export default function CatalogHealthPage() {
         })}
       </div>
 
-      {/* Filters + bulk actions */}
+      {/* Filters + ek saath kai par kaam */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
@@ -472,7 +485,7 @@ export default function CatalogHealthPage() {
                         checked ? "bg-white/6" : "hover:bg-white/3"
                       }`}
                     >
-                      {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops the row click; the checkbox inside is the control */}
+                      {/* biome-ignore lint/a11y/useKeyWithClickEvents: sirf row ka click rokta hai; asli control andar ka checkbox hai */}
                       <td
                         className="px-4 py-3"
                         onClick={(e) => e.stopPropagation()}

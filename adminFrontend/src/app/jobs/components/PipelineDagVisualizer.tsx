@@ -1,3 +1,4 @@
+/** Pipeline ke steps ka chart. */
 "use client";
 
 import {
@@ -13,6 +14,7 @@ import React from "react";
 import type { JobStage } from "@/lib/api";
 import { formatMs } from "./jobHelpers";
 
+/** PipelineDagVisualizer ke props. */
 export interface PipelineDagVisualizerProps {
   currentStage: JobStage;
   status: string; // PENDING, PROCESSING, COMPLETED, FAILED
@@ -25,6 +27,7 @@ export interface PipelineDagVisualizerProps {
   className?: string;
 }
 
+/** StageStep ka shape. */
 interface StageStep {
   key: JobStage | "UPLOAD";
   label: string;
@@ -39,12 +42,14 @@ const STAGES: StageStep[] = [
   { key: "FINALIZING", label: "Finalize DB", icon: CheckCircle2 },
 ];
 
+/** PipelineDagVisualizer component (kaam upar file header me). */
 export function PipelineDagVisualizer({
   currentStage,
   status,
   stageDurations,
   className = "",
 }: PipelineDagVisualizerProps) {
+  /** Stage ka number (order). */
   const getStageIndex = (stage: JobStage): number => {
     switch (stage) {
       case "QUEUED":
@@ -70,6 +75,7 @@ export function PipelineDagVisualizer({
   const isFailed = status === "FAILED" || currentStage === "FAILED";
   const isCompleted = status === "COMPLETED" || currentStage === "COMPLETED";
 
+  /** Step ki haalat: ho gaya / chal raha / fail / baaki. */
   const getStepStatus = (index: number) => {
     if (isCompleted) return "completed";
     if (isFailed) {
@@ -156,7 +162,7 @@ export function PipelineDagVisualizer({
                 </span>
               </div>
 
-              {/* Connecting Pipeline Line */}
+              {/* Steps ko jodne wali line */}
               {idx < STAGES.length - 1 && (
                 <div className="flex-1 h-0.5 mx-2 bg-white/8 relative min-w-[24px]">
                   {stepStatus === "completed" && (

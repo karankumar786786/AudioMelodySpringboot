@@ -1,3 +1,4 @@
+/** Queue panel: abhi, aage ke gaane, history. */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +16,7 @@ import { NowPlayingCard } from "./NowPlayingCard";
 import { UpcomingQueueList } from "./UpcomingQueueList";
 import { PlaybackHistoryList } from "./PlaybackHistoryList";
 
+/** PlayerQueuePanel component (kaam upar file header me). */
 export function PlayerQueuePanel({ open, onClose }: PlayerQueuePanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const queue = useStore(playerStore, (s) => s.queue);
@@ -29,7 +31,7 @@ export function PlayerQueuePanel({ open, onClose }: PlayerQueuePanelProps) {
     new Set(),
   );
 
-  // Fetch Recently Played History
+  // Haal me sune gaane lao
   const {
     data: recentHistoryData,
     isLoading: isHistoryLoading,
@@ -48,6 +50,7 @@ export function PlayerQueuePanel({ open, onClose }: PlayerQueuePanelProps) {
   useEffect(() => {
     if (!open) return;
 
+    /** Panel ke bahar click = band. */
     const handlePointerDown = (e: PointerEvent) => {
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
         const isQueueToggle = (e.target as Element)?.closest?.(
@@ -69,6 +72,7 @@ export function PlayerQueuePanel({ open, onClose }: PlayerQueuePanelProps) {
 
   const upcoming = queue.slice(Math.max(0, currentIndex + 1));
 
+  /** History item bajao. */
   const handlePlayHistoryItem = (song: Song) => {
     previewPlayer.stopPreview(true);
     playerActions.playWithRadio(mapToPlayerSong(song));
@@ -77,6 +81,7 @@ export function PlayerQueuePanel({ open, onClose }: PlayerQueuePanelProps) {
     });
   };
 
+  /** Queue me jodo. */
   const handleAddToQueue = (song: Song) => {
     playerActions.enqueue([mapToPlayerSong(song)]);
     setDismissedHistoryIds((prev) => {
@@ -89,6 +94,7 @@ export function PlayerQueuePanel({ open, onClose }: PlayerQueuePanelProps) {
     });
   };
 
+  /** Refresh karo. */
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
@@ -114,7 +120,7 @@ export function PlayerQueuePanel({ open, onClose }: PlayerQueuePanelProps) {
       ref={panelRef}
       className="fixed right-4 md:right-80 bottom-24 z-50 w-90 sm:w-105 max-w-[calc(100vw-32px)] h-130 max-h-[82vh] bg-[#141414]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200"
     >
-      {/* Header with Segmented Tabs */}
+      {/* Header + tabs */}
       <QueuePanelHeader
         activeTab={activeTab}
         onTabChange={setActiveTab}
