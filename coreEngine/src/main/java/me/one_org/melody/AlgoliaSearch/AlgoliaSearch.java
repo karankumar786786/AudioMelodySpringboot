@@ -101,45 +101,6 @@ public class AlgoliaSearch {
     }
 
 
-    /**
-     * Kisi result ka searchCount +1 (Algolia ka "Increment" operation, poora record bheje bina).
-     * Zyada search hone wali cheezein ranking me upar aati hain. Fail ho to sirf warning.
-     */
-    public void incrementSearchCount(String objectId) {
-        if (objectId == null || objectId.isBlank()) return;
-        try {
-            Map<String, Object> operation = new HashMap<>();
-            operation.put("_operation", "Increment");
-            operation.put("value", 1);
-
-            Map<String, Object> update = new HashMap<>();
-            update.put("searchCount", operation);
-
-            searchClient.partialUpdateObject(indexName, objectId, update, true);
-            log.info("Incremented Algolia searchCount for object [{}]", objectId);
-        } catch (Exception e) {
-            log.warn("Failed to increment searchCount in Algolia for [{}]: {}", objectId, e.getMessage());
-        }
-    }
-
-    /** Song ka totalStreams +1 Algolia me bhi, taaki popular gaane search me upar aayein. */
-    public void incrementTotalStreams(String songId) {
-        if (songId == null || songId.isBlank()) return;
-        try {
-            Map<String, Object> operation = new HashMap<>();
-            operation.put("_operation", "Increment");
-            operation.put("value", 1);
-
-            Map<String, Object> update = new HashMap<>();
-            update.put("totalStreams", operation);
-
-            searchClient.partialUpdateObject(indexName, songId, update, true);
-            log.info("Incremented Algolia totalStreams for song [{}]", songId);
-        } catch (Exception e) {
-            log.warn("Failed to increment totalStreams in Algolia for [{}]: {}", songId, e.getMessage());
-        }
-    }
-
     /** Song entity se Algolia record (Map) banata hai: objectID, type=song, title, artist, keys, genre... */
     public Map<String, Object> buildSongRecord(Song song) {
         Map<String, Object> record = new HashMap<>();
@@ -176,14 +137,12 @@ public class AlgoliaSearch {
         }
         if (song.getSongKey() != null && !song.getSongKey().isBlank()) {
             record.put("songKey", song.getSongKey());
-            record.put("audioKey", song.getSongKey());
         }
         if (song.getImageKey() != null && !song.getImageKey().isBlank()) {
             record.put("imageKey", song.getImageKey());
         }
         if (song.getVideoKey() != null && !song.getVideoKey().isBlank()) {
             record.put("videoKey", song.getVideoKey());
-            record.put("canvasKey", song.getVideoKey());
         }
         if (song.getFullVideoKey() != null && !song.getFullVideoKey().isBlank()) {
             record.put("fullVideoKey", song.getFullVideoKey());

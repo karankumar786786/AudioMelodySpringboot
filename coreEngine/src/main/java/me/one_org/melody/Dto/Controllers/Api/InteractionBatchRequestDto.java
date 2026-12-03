@@ -40,7 +40,7 @@ public record InteractionBatchRequestDto(
             Long rebufferMs,
             Long positionMs) {
 
-        /** Sirf purane 8 fields wala constructor - jo listening detail nahi bhejte unke liye. */
+        /** Chhota constructor: bina listening detail ke (wo sab null). */
         public Event(String type, String eventId, Long occurredAt, String songId, Double percentage,
                      Long durationMs, String entityType, String entityId) {
             this(type, eventId, occurredAt, songId, percentage, durationMs, entityType, entityId,

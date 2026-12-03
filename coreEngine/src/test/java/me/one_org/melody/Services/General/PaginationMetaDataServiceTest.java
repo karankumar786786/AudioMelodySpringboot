@@ -33,7 +33,7 @@ class PaginationMetaDataServiceTest {
     @DisplayName("getMetaData should return existing metadata if found")
     void getMetaDataExisting() {
         PaginationMetaData meta = PaginationMetaData.builder()
-                .tableName("SongsEntity")
+                .entityName("SongsEntity")
                 .totalCount(150L)
                 .build();
         when(repository.findByEntityName("SongsEntity")).thenReturn(Optional.of(meta));
@@ -48,7 +48,7 @@ class PaginationMetaDataServiceTest {
         when(repository.findByEntityName("NewEntity")).thenReturn(Optional.empty());
 
         PaginationMetaData result = paginationMetaDataService.getMetaData("NewEntity");
-        assertThat(result.getTableName()).isEqualTo("NewEntity");
+        assertThat(result.getEntityName()).isEqualTo("NewEntity");
         assertThat(result.getTotalCount()).isEqualTo(0L);
         verify(repository).save(any(PaginationMetaData.class));
     }
@@ -57,7 +57,7 @@ class PaginationMetaDataServiceTest {
     @DisplayName("updateCounts should update and persist count totals")
     void updateCounts() {
         PaginationMetaData existing = PaginationMetaData.builder()
-                .tableName("ArtistsEntity")
+                .entityName("ArtistsEntity")
                 .totalCount(10L)
                 .build();
         when(repository.findByEntityName("ArtistsEntity")).thenReturn(Optional.of(existing));

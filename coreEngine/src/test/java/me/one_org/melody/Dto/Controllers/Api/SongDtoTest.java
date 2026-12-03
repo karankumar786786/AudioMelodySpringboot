@@ -88,14 +88,13 @@ class SongDtoTest {
         Song song = Song.builder().id("song-a").title("T").artistName("A").status(StatusEnum.ACTIVE)
                 .tempo(124.5).energy(0.81).valence(0.42).danceability(0.67).build();
 
-        SongDto dto = SongDto.fromEntity(song, true, 3L);
+        SongDto dto = SongDto.fromEntity(song);
 
         assertThat(dto.tempo()).isEqualTo(124.5);
         assertThat(dto.energy()).isEqualTo(0.81);
         assertThat(dto.valence()).isEqualTo(0.42);
         assertThat(dto.danceability()).isEqualTo(0.67);
         assertThat(dto.hasAudioFeatures()).isTrue();
-        assertThat(dto.isLiked()).isTrue();
     }
 
     @Test

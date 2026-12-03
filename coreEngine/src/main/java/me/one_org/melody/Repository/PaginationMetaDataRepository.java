@@ -2,10 +2,6 @@ package me.one_org.melody.Repository;
 
 import me.one_org.melody.Entity.PaginationMetaData;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -20,21 +16,5 @@ import java.util.Optional;
 public interface PaginationMetaDataRepository extends JpaRepository<PaginationMetaData, String> {
 
     /** Table/entity ke naam se uske counts. */
-    Optional<PaginationMetaData> findByTableName(String tableName);
-
-    /** Upar wale ka doosra naam. */
-    default Optional<PaginationMetaData> findByEntityName(String entityName) {
-        return findByTableName(entityName);
-    }
-
-    /** Kisi naam ke counts wali row hatao. */
-    @Modifying
-    @Transactional
-    @Query("DELETE FROM PaginationMetaData p WHERE p.tableName = :tableName")
-    void deleteByTableName(@Param("tableName") String tableName);
-
-    /** Upar wale ka doosra naam. */
-    default void deleteByEntityName(String entityName) {
-        deleteByTableName(entityName);
-    }
+    Optional<PaginationMetaData> findByEntityName(String entityName);
 }

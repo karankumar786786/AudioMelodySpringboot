@@ -16,7 +16,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** Shorts ki SQL queries asli Postgres pe chalata hai (saari Flyway migrations V1-V18 ke saath). */
+/** Shorts ki SQL queries asli Postgres pe chalata hai (saari Flyway migrations ke saath). */
 @Testcontainers(disabledWithoutDocker = true)
 class ShortsRepositoryIT {
 

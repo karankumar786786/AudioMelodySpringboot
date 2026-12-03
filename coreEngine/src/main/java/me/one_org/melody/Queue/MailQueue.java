@@ -25,12 +25,11 @@ import me.oneorg.melody.events.Topics;
 /**
  * OTP wala email bhejne ka kaam (email khud yahan se nahi jaata, queue me daalte hain).
  *
- * - LEGACY mode: Redis list "mail_queue" me daal do; Bun ka mail worker usse utha ke bhejta hai.
- * - DUAL/KAFKA mode: notification.email.v1 ka outbox row likho; outboxRelay usse Kafka pe daalta hai
- *   aur streams/ ka EmailSender email bhejta hai.
+ * notification.email.v1 ka outbox row likhta hai; outboxRelay usse Kafka pe daalta hai aur
+ * streams/ ka EmailSender email bhejta hai.
  *
  * Login Kafka ke kharab hone ka wait nahi kar sakta. Isliye 30 second baad bhi row publish nahi hui
- * to core khud row ko "claim" karke Redis queue me daal deta hai. Claim me sent_at set hota hai,
+ * to core khud row ko "claim" karke Redis list "mail_queue" me daal deta hai (Bun ka mail worker bhejta hai). Claim me sent_at set hota hai,
  * isliye email kabhi do baar nahi jaata.
  */
 @Component
@@ -58,12 +57,8 @@ public class MailQueue {
         this.jdbcClient = jdbcClient;
     }
 
-    /** OTP email ko line me lagao (mode ke hisaab se Redis ya outbox), aur 30 sec baad fallback check schedule karo. */
+    /** OTP email ka outbox row likho, aur 30 sec baad fallback check schedule karo. */
     public void queueMail(MailQueueDto data) {
-        if (!eventsProperties.mode().producesEvents()) {
-            redisTemplate.opsForList().rightPush(mailQueue, data);
-            return;
-        }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("to", data.to());
         payload.put("kind", data.subject());

@@ -321,64 +321,6 @@ public interface SongsRepository extends JpaRepository<Song, String> {
            "AND (:language IS NULL OR LOWER(s.language) = LOWER(:language))")
     long countVideos(@Param("genre") String genre, @Param("language") String language);
 
-    /** PURANA canvas feed: jin songs ka canvas loop (videoKey) hai, naye pehle. */
-    @EntityGraph(attributePaths = {"songMetadata"})
-    @Query("SELECT s FROM Song s WHERE (s.videoKey IS NOT NULL AND TRIM(s.videoKey) <> '') " +
-           "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "ORDER BY s.createdAt DESC")
-    List<Song> findCanvasSongsLatest(Pageable pageable);
-
-    /** Upar wala, ek genre ka. */
-    @EntityGraph(attributePaths = {"songMetadata"})
-    @Query("SELECT s FROM Song s WHERE (s.videoKey IS NOT NULL AND TRIM(s.videoKey) <> '') " +
-           "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (LOWER(s.genre) = LOWER(:genre) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) " +
-           "ORDER BY s.createdAt DESC")
-    List<Song> findCanvasSongsLatestByGenre(@Param("genre") String genre, Pageable pageable);
-
-    /** PURANA canvas feed: sabse zyada likes, phir streams. */
-    @EntityGraph(attributePaths = {"songMetadata"})
-    @Query("SELECT s FROM Song s LEFT JOIN s.songMetadata sm " +
-           "WHERE (s.videoKey IS NOT NULL AND TRIM(s.videoKey) <> '') " +
-           "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "ORDER BY (SELECT COUNT(usl) FROM UserShortsLike usl WHERE usl.song = s) DESC, COALESCE(sm.totalStreams, 0) DESC, s.createdAt DESC")
-    List<Song> findCanvasSongsPopular(Pageable pageable);
-
-    /** Upar wala, ek genre ka. */
-    @EntityGraph(attributePaths = {"songMetadata"})
-    @Query("SELECT s FROM Song s LEFT JOIN s.songMetadata sm " +
-           "WHERE (s.videoKey IS NOT NULL AND TRIM(s.videoKey) <> '') " +
-           "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (LOWER(s.genre) = LOWER(:genre) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) " +
-           "ORDER BY (SELECT COUNT(usl) FROM UserShortsLike usl WHERE usl.song = s) DESC, COALESCE(sm.totalStreams, 0) DESC, s.createdAt DESC")
-    List<Song> findCanvasSongsPopularByGenre(@Param("genre") String genre, Pageable pageable);
-
-    /** PURANA canvas feed: random order. */
-    @EntityGraph(attributePaths = {"songMetadata"})
-    @Query("SELECT s FROM Song s WHERE (s.videoKey IS NOT NULL AND TRIM(s.videoKey) <> '') " +
-           "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "ORDER BY function('random')")
-    List<Song> findCanvasSongsRandom(Pageable pageable);
-
-    /** Upar wala, ek genre ka. */
-    @EntityGraph(attributePaths = {"songMetadata"})
-    @Query("SELECT s FROM Song s WHERE (s.videoKey IS NOT NULL AND TRIM(s.videoKey) <> '') " +
-           "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (LOWER(s.genre) = LOWER(:genre) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) " +
-           "ORDER BY function('random')")
-    List<Song> findCanvasSongsRandomByGenre(@Param("genre") String genre, Pageable pageable);
-
-    /** Kitne songs ka canvas loop hai. */
-    @Query("SELECT COUNT(s) FROM Song s WHERE (s.videoKey IS NOT NULL AND TRIM(s.videoKey) <> '') " +
-           "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE")
-    long countCanvasSongs();
-
-    /** Ek genre me kitne canvas songs. */
-    @Query("SELECT COUNT(s) FROM Song s WHERE (s.videoKey IS NOT NULL AND TRIM(s.videoKey) <> '') " +
-           "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (LOWER(s.genre) = LOWER(:genre) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :genre, '%')))")
-    long countCanvasSongsByGenre(@Param("genre") String genre);
-
     /** Sabse zyada streams wale videos; genre / language optional. */
     @EntityGraph(attributePaths = {"songMetadata"})
     @Query("SELECT s FROM Song s LEFT JOIN s.songMetadata sm " +

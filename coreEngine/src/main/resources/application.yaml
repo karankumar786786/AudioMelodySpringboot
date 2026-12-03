@@ -56,8 +56,8 @@ spring:
       ssl:
         enabled: ${REDIS_SSL_ENABLED:true}
 
-  # Event pipeline (Redpanda / Kafka). Producers pehle message pe hi connect karte hain, isliye
-  # LEGACY mode me broker list khaali ho to bhi chalega.
+  # Event pipeline (Redpanda / Kafka) - saare events isi se jaate hain. Producers pehle
+  # message pe hi connect karte hain, isliye broker thodi der na mile to bhi app start ho jaata hai.
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
     admin:
@@ -105,7 +105,6 @@ spring:
       secretsmanager:
         enabled: false
 ---
-# LEGACY (default) | DUAL | KAFKA - kya matlab hai, Events/Kafka/EventsMode.java me dekho.
 melody:
   shorts:
     temp-bucket: ${S3_TEMP_BUCKET:audiomelodyspringboottemp}
@@ -119,7 +118,6 @@ melody:
     inngest-event-url: ${INNGEST_EVENT_URL:}
     inngest-event-key: ${INNGEST_EVENT_KEY:}
   events:
-    mode: ${EVENTS_MODE:LEGACY}
     source: core-api
     produce-timeout: 3s
     max-batch-size: 50

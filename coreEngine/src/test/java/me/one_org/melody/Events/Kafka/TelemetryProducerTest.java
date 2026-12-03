@@ -36,7 +36,7 @@ class TelemetryProducerTest {
     @BeforeEach
     void setUp() {
         publisher = mock(EventPublisher.class);
-        EventsProperties props = new EventsProperties(EventsMode.KAFKA, "core-api", null, 0, 50, null, 0, null);
+        EventsProperties props = new EventsProperties("core-api", null, 0, 50, null, 0, null);
         producer = new TelemetryProducer(publisher, props);
     }
 

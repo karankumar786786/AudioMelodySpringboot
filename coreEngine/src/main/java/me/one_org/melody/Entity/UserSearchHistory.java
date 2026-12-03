@@ -75,13 +75,4 @@ public class UserSearchHistory {
         this.userPlaylist = userPlaylist;
         this.createdAt = createdAt;
     }
-
-    // Purane code ke liye entityType ka doosra naam.
-    public String getTableName() {
-        return this.entityType;
-    }
-
-    public void setTableName(String tableName) {
-        this.entityType = tableName;
-    }
 }

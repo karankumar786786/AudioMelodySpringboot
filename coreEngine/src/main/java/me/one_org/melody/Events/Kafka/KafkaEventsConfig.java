@@ -17,8 +17,8 @@ import io.confluent.kafka.serializers.KafkaAvroSerializer;
 
 /**
  * Kafka producers (bhejne wale) ki setting.
- * Pehla message bhejne tak Kafka se connect hi nahi hota, isliye LEGACY mode me
- * Kafka na ho tab bhi app aaram se start ho jaata hai.
+ * Pehla message bhejne tak Kafka se connect hi nahi hota, isliye Kafka thodi der na mile
+ * tab bhi app start ho jaata hai (KafkaWarmup start ke baad connect karta hai).
  */
 @Configuration
 @EnableConfigurationProperties(EventsProperties.class)

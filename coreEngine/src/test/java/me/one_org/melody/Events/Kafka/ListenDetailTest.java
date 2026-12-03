@@ -70,7 +70,7 @@ class ListenDetailTest {
     void batchPlaysAndSkipsCarryTheDetailOntoTheAvroEvents() {
         EventPublisher publisher = mock(EventPublisher.class);
         TelemetryProducer producer = new TelemetryProducer(publisher,
-                new EventsProperties(EventsMode.KAFKA, "core-api", null, 0, 50, null, 0, null));
+                new EventsProperties("core-api", null, 0, 50, null, 0, null));
         Event play = new Event("play", null, null, "s1", 0.5, 180_000L, null, null,
                 List.of(p(0, 30_000), p(60_000, 90_000)), 90_000L, true, List.of(p(30_000, 60_000)),
                 "auto", "android", 320L, 1, 700L, null);

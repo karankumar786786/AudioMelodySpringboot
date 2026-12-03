@@ -31,33 +31,11 @@ class InteractionApiControllerIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new InteractionApiController(interactionApiService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new InteractionApiController(interactionApiService,
+                        org.mockito.Mockito.mock(me.one_org.melody.Events.Kafka.TelemetryProducer.class),
+                        org.mockito.Mockito.mock(me.one_org.melody.Events.Kafka.TelemetryRateLimiter.class)))
                 .setCustomArgumentResolvers(new me.one_org.melody.Utils.CurrentUserTestArgumentResolver())
                 .build();
-    }
-
-    @Test
-    @DisplayName("POST /api/interaction/play should record play telemetry and return 200 OK")
-    void shouldTrackPlay() throws Exception {
-        mockMvc.perform(post("/api/interaction/play")
-                        .requestAttr("userId", "u-101")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"songId\":\"song-1\",\"percentage\":0.85}"))
-                .andExpect(status().isOk());
-
-        verify(interactionApiService).trackPlay("u-101", "song-1", 0.85);
-    }
-
-    @Test
-    @DisplayName("POST /api/interaction/skip should record skip and return 200 OK")
-    void shouldTrackSkip() throws Exception {
-        mockMvc.perform(post("/api/interaction/skip")
-                        .requestAttr("userId", "u-101")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"songId\":\"song-2\"}"))
-                .andExpect(status().isOk());
-
-        verify(interactionApiService).trackSkip("u-101", "song-2");
     }
 
     @Test

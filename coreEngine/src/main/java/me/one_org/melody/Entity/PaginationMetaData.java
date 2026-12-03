@@ -22,7 +22,7 @@ public class PaginationMetaData {
     private String id;
 
     @Column(name = "entity_name", nullable = false, unique = true)
-    private String tableName;
+    private String entityName;
 
     @Column(name = "total_count", nullable = false)
     private long totalCount;
@@ -45,24 +45,15 @@ public class PaginationMetaData {
     }
 
     @Builder
-    public PaginationMetaData(String id, String tableName, long totalCount, long activeCount,
+    public PaginationMetaData(String id, String entityName, long totalCount, long activeCount,
                               long blockedCount, long deletedCount, LocalDateTime updatedAt) {
         super();
         this.id = id;
-        this.tableName = tableName;
+        this.entityName = entityName;
         this.totalCount = totalCount;
         this.activeCount = activeCount;
         this.blockedCount = blockedCount;
         this.deletedCount = deletedCount;
         this.updatedAt = updatedAt != null ? updatedAt : LocalDateTime.now();
-    }
-
-    // Column ka naam entity_name hai par field tableName hai - dono naamon se kaam chale isliye ye getter/setter.
-    public String getEntityName() {
-        return this.tableName;
-    }
-
-    public void setEntityName(String entityName) {
-        this.tableName = entityName;
     }
 }

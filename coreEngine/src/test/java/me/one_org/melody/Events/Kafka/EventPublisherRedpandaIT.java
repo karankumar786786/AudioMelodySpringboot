@@ -53,7 +53,7 @@ class EventPublisherRedpandaIT {
 
     @Test
     void publishesAvroThatConsumersCanRead() {
-        EventsProperties props = new EventsProperties(EventsMode.KAFKA, null, Duration.ofSeconds(10), 0, 0, null, 0, null);
+        EventsProperties props = new EventsProperties(null, Duration.ofSeconds(10), 0, 0, null, 0, null);
         EventPublisher publisher = new EventPublisher(template(REDPANDA.getBootstrapServers()), props);
 
         PlayEvent event = PlayEvent.newBuilder()
@@ -88,7 +88,7 @@ class EventPublisherRedpandaIT {
 
     @Test
     void kafkaModeFailsFastWhenTheBrokerIsUnreachable() {
-        EventsProperties props = new EventsProperties(EventsMode.KAFKA, null, Duration.ofSeconds(4), 0, 0, null, 0, null);
+        EventsProperties props = new EventsProperties(null, Duration.ofSeconds(4), 0, 0, null, 0, null);
         EventPublisher publisher = new EventPublisher(template("localhost:1"), props);
         PlayEvent event = PlayEvent.newBuilder()
                 .setMeta(EventIds.serverMeta("test")).setUserId("u-1").setSongId("s-1").setListenedRatio(0.9)

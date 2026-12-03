@@ -274,15 +274,6 @@ public class AuthenticationService {
         session.setLastActiveAt(LocalDateTime.now());
         sessionRepository.save(session);
 
-        eventPublisher.publishEvent(new me.one_org.melody.Events.TelemetryEvents.UserLoginEvent(
-                user.getId(),
-                user.getEmail(),
-                deviceId,
-                deviceName != null ? deviceName : "Unknown Device",
-                clientIp != null ? clientIp : "Unknown IP",
-                location != null ? location : "Unknown Location"
-        ));
-
         return new VerifyOtpResponse(accessToken, refreshToken, isNewUser);
     }
 
