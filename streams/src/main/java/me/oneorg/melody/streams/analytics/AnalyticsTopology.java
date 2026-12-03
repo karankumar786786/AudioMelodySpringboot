@@ -43,7 +43,7 @@ import me.oneorg.melody.events.analytics.SongQualityStats;
 import me.oneorg.melody.events.analytics.SongSecondStats;
 import me.oneorg.melody.events.analytics.SongTimeline;
 import me.oneorg.melody.streams.config.Dedupe;
-import me.oneorg.melody.streams.stats.StatsTopology;
+import me.oneorg.melody.streams.config.QualifiedStream;
 
 /**
  * Admin dashboard ke song analytics. Har branch apne updates ko group aur window karti hai, to sink (aur Postgres)
@@ -271,7 +271,7 @@ public final class AnalyticsTopology {
         return SongDayStats.newBuilder()
                 .setSongId(e.getSongId()).setDay(day)
                 .setPlays(1)
-                .setQualifiedStreams(StatsTopology.qualifies(e.getListenedRatio(), e.getDurationMs()) ? 1 : 0)
+                .setQualifiedStreams(QualifiedStream.qualifies(e.getListenedRatio(), e.getDurationMs()) ? 1 : 0)
                 .setCompletions(e.getListenedRatio() >= COMPLETION_RATIO ? 1 : 0)
                 .setListenedMs(listenedMs(e))
                 .build();

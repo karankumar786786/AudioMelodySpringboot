@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * Event pipeline ke saare consumers ka ek hi app (Spring Boot).
  * SPRING_PROFILES_ACTIVE (ya STREAMS_PROFILES) batata hai ki ye container kaunsi services chalaye:
- * outbox-relay, stats, activity, sync, notification, analytics.
+ * outbox-relay, activity, sync, notification, analytics.
  * Har profile ek alag kaam hai - ek hi JAR, alag alag on/off.
  */
 @SpringBootApplication

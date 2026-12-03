@@ -49,20 +49,7 @@ topics:
     partitions: 3
     config: retention.ms=86400000
 
-  # Stream services inhe banati hain
-  - name: stats.song.v1
-    partitions: 3
-    config: cleanup.policy=compact
-  - name: stats.artist.v1
-    partitions: 3
-    config: cleanup.policy=compact
-  - name: stats.song-daily.v1
-    partitions: 3
-    config: retention.ms=7776000000
-  - name: activity.session.v1
-    partitions: 3
-    config: cleanup.policy=compact
-  # Song analytics: har second ke heatmap totals, daily totals, streaming quality
+  # Stream services inhe banati hain - song analytics: har second ke heatmap totals, daily totals, streaming quality
   - name: analytics.song-timeline.v1     # har record me sirf badle seconds: compact nahi kar sakte
     partitions: 3
     config: retention.ms=604800000

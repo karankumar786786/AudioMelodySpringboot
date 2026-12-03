@@ -1,10 +1,10 @@
 # One Melody stream services. SPRING_PROFILES_ACTIVE batata hai ki ye container kya chalaye:
-#   outbox-relay, stats, activity, sync, notification, analytics   (comma se alag)
+#   outbox-relay, activity, sync, notification, analytics   (comma se alag)
 spring:
   application:
     name: melody-streams
   profiles:
-    active: ${STREAMS_PROFILES:outbox-relay,stats,activity,sync,notification,analytics}
+    active: ${STREAMS_PROFILES:outbox-relay,activity,sync,notification,analytics}
   config:
     import:
       - optional:file:.env[.properties]
@@ -45,13 +45,8 @@ melody:
     schema-registry-url: ${SCHEMA_REGISTRY_URL:http://localhost:18081}
     state-dir: ${STREAMS_STATE_DIR:/tmp/kafka-streams}
     replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
-    # Inhe tab on karo jab core API EVENTS_MODE=KAFKA pe aaye (tab tak core API khud
-    # history likhta hai aur Recombee/Algolia ko call karta hai).
-    history-sink-enabled: ${STREAMS_HISTORY_SINK_ENABLED:false}
-    sync-enabled: ${STREAMS_SYNC_ENABLED:false}
     new-release-emails-enabled: ${STREAMS_NEW_RELEASE_EMAILS_ENABLED:false}
     outbox-safety-sweep: ${OUTBOX_SAFETY_SWEEP:PT6H}
-    session-gap: PT30M
 
 recombee:
   database-id: ${RECOMBEE_DATABASE_ID:}

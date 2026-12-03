@@ -1,9 +1,7 @@
 package me.oneorg.melody.streams.activity;
 
 import java.sql.Timestamp;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,18 +15,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 import lombok.extern.slf4j.Slf4j;
 import me.oneorg.melody.events.PlayEvent;
 import me.oneorg.melody.events.Topics;
-import me.oneorg.melody.events.stats.ListeningSession;
-import me.oneorg.melody.streams.config.PipelineProperties;
-import me.oneorg.melody.streams.stats.StatsTopology;
+import me.oneorg.melody.streams.config.QualifiedStream;
 
 /**
- * activityStreams ke Postgres sinks (Kafka se padh ke DB me likhne wale).
- * <ul>
- * <li>listening_sessions: activity.session.v1 se (upsert; null aaye = merge hua session delete).</li>
- *   <li>user_history: listening.play.v1 se, event_id ke hisaab se - dobara aaye to kuch insert nahi hota.
- *       Har naye "qualified" play pe usi transaction me song ka total_streams aur user ka history count +1.
- *       Jab tak core API KAFKA mode me nahi hai tab tak band (melody.streams.history-sink-enabled),
- *       kyunki tab tak core API khud history likhta hai.</li>
+ * activity profile ka Postgres sink: listening.play.v1 se user_history me likhta hai, event_id ke
+ * hisaab se - dobara aaye to kuch insert nahi hota. Har naye "qualified" play pe usi transaction me
+ * song ka total_streams aur user ka history count +1.
  */
 @Component
 @Profile("activity")
@@ -37,56 +29,15 @@ public class ActivitySinks {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
-    private final PipelineProperties props;
 
-    public ActivitySinks(JdbcTemplate jdbc, TransactionTemplate tx, PipelineProperties props) {
+    public ActivitySinks(JdbcTemplate jdbc, TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.tx = tx;
-        this.props = props;
     }
 
-    /** Sessions ko listening_sessions me upsert (null = delete). */
-    @KafkaListener(id = "activity-session-sink", topics = Topics.ACTIVITY_SESSION, containerFactory = "sessionSinkFactory")
-    public void sessions(List<ConsumerRecord<String, ListeningSession>> records) {
-        Map<String, ListeningSession> latest = new LinkedHashMap<>();
-        for (ConsumerRecord<String, ListeningSession> r : records) {
-            if (r.key() != null) latest.put(r.key(), r.value());
-        }
-        List<String> deletes = new ArrayList<>();
-        List<ListeningSession> upserts = new ArrayList<>();
-        latest.forEach((id, v) -> {
-            if (v == null) deletes.add(id); else upserts.add(v);
-        });
-        tx.executeWithoutResult(status -> {
-            if (!deletes.isEmpty()) {
-                jdbc.batchUpdate("DELETE FROM listening_sessions WHERE id = ?", deletes, deletes.size(),
-                        (ps, id) -> ps.setString(1, id));
-            }
-            if (!upserts.isEmpty()) {
-                jdbc.batchUpdate("""
-                        INSERT INTO listening_sessions (id, user_id, started_at, ended_at, plays, skips, listened_ms)
-                        SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)
-                        ON CONFLICT (id) DO UPDATE SET ended_at = EXCLUDED.ended_at, plays = EXCLUDED.plays,
-                          skips = EXCLUDED.skips, listened_ms = EXCLUDED.listened_ms
-                        """, upserts, upserts.size(), (ps, s) -> {
-                    ps.setString(1, s.getSessionId());
-                    ps.setString(2, s.getUserId());
-                    ps.setTimestamp(3, Timestamp.from(s.getStartedAt()));
-                    ps.setTimestamp(4, Timestamp.from(s.getEndedAt()));
-                    ps.setInt(5, s.getPlays());
-                    ps.setInt(6, s.getSkips());
-                    ps.setLong(7, s.getListenedMs());
-                    ps.setString(8, s.getUserId());
-                });
-            }
-        });
-    }
-
-    /** Plays ko user_history me likho (sirf jab history sink on ho). */
-    @KafkaListener(id = "activity-history-sink", topics = Topics.PLAY, containerFactory = "historySinkFactory",
-            autoStartup = "${melody.streams.history-sink-enabled:false}")
+    /** Plays ko user_history me likho. */
+    @KafkaListener(id = "activity-history-sink", topics = Topics.PLAY, containerFactory = "historySinkFactory")
     public void history(List<ConsumerRecord<String, PlayEvent>> records) {
-        if (!props.historySinkEnabled()) return;
         tx.executeWithoutResult(status -> writeHistory(records.stream().map(ConsumerRecord::value).filter(v -> v != null).toList()));
     }
 
@@ -105,7 +56,7 @@ public class ActivitySinks {
                     Timestamp.from(e.getMeta().getOccurredAt()), e.getUserId(), e.getSongId());
             if (inserted == 0) continue;
             historyByUser.merge(e.getUserId(), 1L, Long::sum);
-            if (StatsTopology.qualifies(ratio, e.getDurationMs())) {
+            if (QualifiedStream.qualifies(ratio, e.getDurationMs())) {
                 streamsBySong.merge(e.getSongId(), 1L, Long::sum);
             }
         }
