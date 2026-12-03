@@ -176,9 +176,6 @@ class AdminSessionAuthentication(authentication.BaseAuthentication):
         return (user, session_id)
 
 
-# Purane code ke liye doosra naam
-AdminJWTAuthentication = AdminSessionAuthentication
-
 
 class IsAdminUserPermission(permissions.BasePermission):
     """Sirf ADMIN ya SUPER_ADMIN role wale logged-in users ko aane do."""

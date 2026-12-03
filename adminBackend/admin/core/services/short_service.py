@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 
-from django.db import connection, transaction
+from django.db import transaction
 
 logger = logging.getLogger(__name__)
 
@@ -249,8 +249,8 @@ class ShortService:
     def set_ban(cls, user_id: str, days: Optional[int]) -> Optional[datetime]:
         """User ko shorts post karne se ban karo (ya ban hatao)."""
         until = cls.ban_until(days)
-        with connection.cursor() as cursor:
-            cursor.execute("UPDATE users SET shorts_banned_until = %s WHERE id = %s", [until, user_id])
-            if cursor.rowcount == 0:
-                raise ShortError("User not found", 404)
+        from accounts.models import User
+
+        if User.objects.filter(id=user_id).update(shorts_banned_until=until) == 0:
+            raise ShortError("User not found", 404)
         return until

@@ -12,14 +12,11 @@ class ExternalJobDispatcher:
     """Job cancel karne ka helper."""
     @classmethod
     def cancel_inngest_and_worker(cls, job_id: str, song_id: Optional[str] = None, job_obj: Optional[Job] = None) -> None:
-        # A. Redis list se hatao
         """Job har jagah cancel: Inngest ko cancel event aur media pipeline ko HTTP cleanup."""
-        RedisService.remove_job_from_audio_queue(job_id)
-
-        # B. Redis me cancel daalo
+        # A. Inngest ko cancel event
         RedisService.cancel_job(job_id)
 
-        # C. Media pipeline ko HTTP se cancel bhejo
+        # B. Media pipeline ko HTTP se cancel bhejo
         if settings.AUDIO_PROCESSING_URL:
             try:
                 headers = {}

@@ -12,7 +12,7 @@ from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
 from catalog.models import Song
-from core.services.outbox_service import OutboxService, events_enabled
+from core.services.outbox_service import OutboxService
 
 logger = logging.getLogger(__name__)
 
@@ -20,9 +20,9 @@ logger = logging.getLogger(__name__)
 @receiver(pre_save, sender=Song)
 def remember_previous_status(sender, instance, **kwargs):
     """pre_save: save se pehle DB se song ka purana status padh ke instance._previous_status me rakho.
-    Naya song ho, events band hon ya padhna fail ho to None.
+    Naya song ho ya padhna fail ho to None.
     """
-    if not events_enabled() or instance._state.adding:
+    if instance._state.adding:
         instance._previous_status = None
         return
     try:
@@ -52,8 +52,6 @@ def publish_song_changed(sender, instance, created, **kwargs):
     """post_save: change classify karke outbox me catalog.song.v1 event likho.
     Likhna fail ho to sirf error log - admin ka save fail nahi hota.
     """
-    if not events_enabled():
-        return
     change = classify_change(created, getattr(instance, "_previous_status", None), instance.status)
     try:
         # Savepoint: insert fail ho to bhi admin ka bahar wala transaction kharab na ho.

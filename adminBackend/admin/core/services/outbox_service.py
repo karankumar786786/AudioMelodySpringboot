@@ -4,8 +4,6 @@ Django wahi ``outbox_events`` table me simple JSON rows likhta hai jo core API u
 streams/ ka outboxRelay EventMeta jodta hai, row ko topic ke Avro schema me badalta hai aur publish karta hai.
 Isliye Django ko Kafka ya Avro code nahi chahiye. Commit ke baad Redpanda ke HTTP proxy se relay ko
 "jaago" signal bhejta hai (koshish bhar), taaki kisi ko Postgres poll na karna pade.
-
-EVENTS_MODE: LEGACY (default, kuch nahi likhta) | DUAL | KAFKA - core API jaisa.
 """
 
 import hashlib
@@ -25,11 +23,6 @@ TOPIC_EMAIL = "notification.email.v1"
 TOPIC_CATALOG_SONG = "catalog.song.v1"
 TOPIC_OUTBOX_WAKEUP = "outbox.wakeup.v1"
 SOURCE = "admin-api"
-
-
-def events_enabled() -> bool:
-    """EVENTS_MODE DUAL ya KAFKA hai? (tabhi outbox likhna hai)"""
-    return str(getattr(settings, "EVENTS_MODE", "LEGACY")).upper() in ("DUAL", "KAFKA")
 
 
 def address_key(email: str) -> str:

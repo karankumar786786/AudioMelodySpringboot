@@ -123,11 +123,6 @@ class RedisService:
             return False
 
     @classmethod
-    def remove_job_from_audio_queue(cls, job_id: str) -> None:
-        """Ab kuch nahi karta: Redis wali audio queue hata di gayi, ab seedha Inngest chalta hai."""
-        pass
-
-    @classmethod
     def cancel_job(cls, job_id: str) -> None:
         """Job cancel event bhejo."""
         from .inngest_service import InngestService

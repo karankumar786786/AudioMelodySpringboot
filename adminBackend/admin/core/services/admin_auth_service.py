@@ -119,7 +119,7 @@ class AdminAuthService:
     def notify_otp(cls, email: str, purpose: str, otp: str) -> None:
         # 1. OTP login ki chaabi hai: kabhi log mat karo. Sirf local development me
         #    (DJANGO_DEBUG=true) aasani ke liye console pe print karo.
-        """OTP email bhejo: event pipeline on ho to outbox se (30 sec fallback Redis), warna seedha Redis mail queue."""
+        """OTP email bhejo: outbox se (relay 30 sec me na bheje to Redis mail queue fallback)."""
         if settings.DEBUG:
             print("\n" + "=" * 60)
             print(f" [ADMIN AUTH OTP] Purpose: {purpose} | Email: {email}")
@@ -127,7 +127,7 @@ class AdminAuthService:
             print("=" * 60 + "\n")
         logger.info("[ADMIN AUTH] Generated OTP for %s (%s)", email, purpose)
 
-        # 2. Bhejo: event pipeline on ho to usse, warna Redis mail queue se.
+        # 2. Bhejo: outbox se; relay atka ho to Redis mail queue fallback.
         def push_to_redis_queue():
             """Email job ko Redis mail_queue me daalo."""
             r = RedisService.get_client()
@@ -139,14 +139,11 @@ class AdminAuthService:
             r.rpush(settings.REDIS_MAIL_QUEUE, json.dumps(payload))
 
         try:
-            from core.services.outbox_service import OutboxService, events_enabled
+            from core.services.outbox_service import OutboxService
 
-            if events_enabled():
-                # Wahi subject aur body jo mail worker bhejta hai. Relay 30 second me publish
-                # na kare to Redis queue bhejegi (dono kabhi nahi).
-                OutboxService.write_email(email, purpose, purpose, otp, fallback=push_to_redis_queue)
-            else:
-                push_to_redis_queue()
+            # Wahi subject aur body jo mail worker bhejta hai. Relay 30 second me publish
+            # na kare to Redis queue bhejegi (dono kabhi nahi).
+            OutboxService.write_email(email, purpose, purpose, otp, fallback=push_to_redis_queue)
         except Exception as e:
             logger.warning("Failed to queue OTP email: %s", e)
             print(f" [WARN] Could not queue OTP email: {e}")
@@ -170,9 +167,6 @@ class AdminAuthService:
         return {
             "sessionId": session_id,
             "refreshSessionId": refresh_session_id,
-            # Purane clients jo accessToken/refreshToken naam maangte hain unke liye
-            "accessToken": session_id,
-            "refreshToken": refresh_session_id,
         }
 
 

@@ -67,7 +67,7 @@ class WebSessionBodyTests(SimpleTestCase):
         # pyrefly: ignore[missing-import]
         from accounts.views import session_body
 
-        tokens = {"sessionId": "s", "refreshSessionId": "r", "accessToken": "s", "refreshToken": "r", "expiresIn": 10}
+        tokens = {"sessionId": "s", "refreshSessionId": "r", "expiresIn": 10}
         web = APIRequestFactory().post("/auth/verify-otp", HTTP_X_ADMIN_CLIENT="web")
         other = APIRequestFactory().post("/auth/verify-otp")
 

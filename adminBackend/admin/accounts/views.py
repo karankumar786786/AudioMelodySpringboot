@@ -55,19 +55,10 @@ def set_auth_cookies(response: Response, session_id: str, refresh_session_id: st
             samesite="Lax",
             path="/",
         )
-        response.set_cookie(
-            key="refresh_token",
-            value=refresh_session_id,
-            max_age=30 * 86400,
-            httponly=True,
-            secure=is_secure,
-            samesite="Lax",
-            path="/",
-        )
 
 
 WEB_CLIENT_HEADER = "X-Admin-Client"
-_SESSION_BODY_KEYS = ("sessionId", "refreshSessionId", "accessToken", "refreshToken")
+_SESSION_BODY_KEYS = ("sessionId", "refreshSessionId")
 
 
 def is_web_cookie_client(request) -> bool:
@@ -84,7 +75,7 @@ def session_body(request, tokens: dict) -> dict:
 
 def clear_auth_cookies(response: Response) -> None:
     """Saari admin login cookies mita do."""
-    for key in ("admin_session", "session_id", "refresh_session", "refresh_token", "access_token"):
+    for key in ("admin_session", "refresh_session"):
         response.delete_cookie(key, path="/", samesite="Lax")
 
 
@@ -202,7 +193,7 @@ class AdminVerifyOtpView(APIView):
     """POST /auth/verify-otp
     Header: X-TEMP-TOKEN: <tempToken> (ya body { "token": "..." }), Body: { "otp": "..." }
     OTP check, Redis session banao, HttpOnly cookies lagao,
-    aur { "sessionId", "accessToken", "refreshToken" } lautao.
+    aur { "sessionId", "refreshSessionId" } lautao.
     """
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -355,9 +346,7 @@ class AdminRefreshTokenView(APIView):
         """Refresh session valid ho to purane band karke naya joda (access + refresh) do."""
         refresh_id = (
             request.COOKIES.get("refresh_session")
-            or request.COOKIES.get("refresh_token")
             or request.data.get("refreshSessionId")
-            or request.data.get("refreshToken")
             or ""
         ).strip()
         if not refresh_id:
@@ -482,9 +471,7 @@ class AdminLogoutView(APIView):
 
         refresh_id = (
             request.COOKIES.get("refresh_session")
-            or request.COOKIES.get("refresh_token")
             or request.data.get("refreshSessionId")
-            or request.data.get("refreshToken")
         )
 
         if session_id:

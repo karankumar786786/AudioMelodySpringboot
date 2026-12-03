@@ -5,7 +5,6 @@ Delete flow: delete-search -> delete-recommendation -> delete-imagekit -> delete
 Saath me dashboard ke liye presigned upload URLs bhi yahin se milte hain.
 """
 import logging
-import sys
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -44,12 +43,7 @@ logger = logging.getLogger(__name__)
 
 
 def find_delete_job(entity_type: str, entity_id: str, delete_job_id: Optional[str] = None) -> Optional[DeleteJob]:
-    """DeleteJob record dhoondo; tests me api.views.find_delete_job patch kiya ho to wahi use karo."""
-    if "api.views" in sys.modules and hasattr(sys.modules["api.views"], "find_delete_job"):
-        patched = getattr(sys.modules["api.views"], "find_delete_job")
-        if patched is not find_delete_job:
-            return patched(entity_type, entity_id, delete_job_id)
-
+    """DeleteJob record dhoondo: id di ho to usse, warna entity ka sabse naya delete job."""
     if delete_job_id and delete_job_id.strip():
         return DeleteJob.objects.filter(id=delete_job_id.strip()).first()
     return DeleteJob.objects.filter(entity_type=entity_type.upper(), entity_id=entity_id).order_by("-created_at").first()

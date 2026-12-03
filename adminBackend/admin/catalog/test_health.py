@@ -36,6 +36,7 @@ def song(id: str, minutes_ago: int, **overrides: Any) -> Song:
         id=id, title=f"Song {id}", artist_name="Artist", duration=200, song_key=f"audio/{id}",
         image_key=f"img/{id}.jpg", language="Hindi", genre="Pop", lrclib_id="123",
         status="ACTIVE", job_id=f"job-{id}",
+        tempo=120.0, energy=0.5, valence=0.4, danceability=0.6,
     )
     fields.update(overrides)
     s = Song.objects.create(**fields)
@@ -43,11 +44,10 @@ def song(id: str, minutes_ago: int, **overrides: Any) -> Song:
     return s
 
 
-def job(id: str, song_id: str, features: bool = True, indexed: bool = True, status: str = "COMPLETED") -> Job:
-    feats = dict(tempo=120.0, energy=0.5, valence=0.4, danceability=0.6) if features else {}
+def job(id: str, song_id: str, indexed: bool = True, status: str = "COMPLETED") -> Job:
     return Job.objects.create(
         id=id, title="t", artist_name="a", image_key="i", song_id=song_id, status=status,
-        saved_in_search=indexed, saved_in_recommendation=indexed, **feats,
+        saved_in_search=indexed, saved_in_recommendation=indexed,
     )
 
 
@@ -80,8 +80,8 @@ class CatalogHealthTests(TestCase):
         song("nogenre", 2, genre=None, image_key="")
         job("job-nogenre", "nogenre")
         # lyrics nahi ("0" upload form ka default hai) + audio features nahi
-        song("nolyrics", 3, lrclib_id="0")
-        job("job-nolyrics", "nolyrics", features=False)
+        song("nolyrics", 3, lrclib_id="0", energy=None)
+        job("job-nolyrics", "nolyrics")
         # index nahi hua, sirf songs.job_id se juda (job.song_id alag hai)
         song("noindex", 4, job_id="job-x")
         job("job-x", "other-id", indexed=False, status="FAILED")
