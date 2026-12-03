@@ -89,7 +89,7 @@ class UserSessionControllerTest {
                 userSessionController.getSession(currentUser);
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
-        assertThat(response.getBody().authenticated()).isTrue();
+        assertThat(response.getBody().isAuthenticated()).isTrue();
         assertThat(response.getBody().userId()).isEqualTo("user-1");
         assertThat(response.getBody().email()).isEqualTo("user@melody.com");
         assertThat(response.getBody().userName()).isEqualTo("karan");

@@ -75,12 +75,12 @@ class AlgoliaService:
                 s_genre = song.get("genre") or genre
                 s_prev_start = song.get("preview_start_time") if song.get("preview_start_time") is not None else (song.get("previewStartTime") if song.get("previewStartTime") is not None else preview_start_time)
                 s_prev_end = song.get("preview_end_time") if song.get("preview_end_time") is not None else (song.get("previewEndTime") if song.get("previewEndTime") is not None else preview_end_time)
-                s_clip_start = song.get("clip_start_sec") if song.get("clip_start_sec") is not None else (song.get("clipStartSec") if song.get("clipStartSec") is not None else song.get("canvasStartTime"))
-                s_clip_end = song.get("clip_end_sec") if song.get("clip_end_sec") is not None else (song.get("clipEndSec") if song.get("clipEndSec") is not None else song.get("canvasEndTime"))
+                s_clip_start = song.get("clip_start_sec") if song.get("clip_start_sec") is not None else song.get("clipStartSec")
+                s_clip_end = song.get("clip_end_sec") if song.get("clip_end_sec") is not None else song.get("clipEndSec")
                 s_streams = song.get("total_streams") if song.get("total_streams") is not None else (song.get("totalStreams") if song.get("totalStreams") is not None else total_streams)
                 s_search_count = song.get("search_count") if song.get("search_count") is not None else (song.get("searchCount") if song.get("searchCount") is not None else 0)
-                s_song_key = song.get("song_key") or song.get("songKey") or song.get("audio_key") or song.get("audioKey")
-                s_video_key = song.get("video_key") or song.get("videoKey") or song.get("canvas_key") or song.get("canvasKey")
+                s_song_key = song.get("song_key") or song.get("songKey")
+                s_video_key = song.get("video_key") or song.get("videoKey")
                 s_full_video_key = song.get("full_video_key") or song.get("fullVideoKey")
                 s_is_featured = song.get("is_featured") if song.get("is_featured") is not None else song.get("isFeatured", False)
                 s_lrclib_id = song.get("lrclib_id") or song.get("lrclibId")
@@ -123,11 +123,11 @@ class AlgoliaService:
                 s_prev_end = preview_end_time
                 s_streams = total_streams
                 s_search_count = 0
-                s_song_key = kwargs.get("song_key") or kwargs.get("songKey") or kwargs.get("audio_key") or kwargs.get("audioKey")
-                s_video_key = kwargs.get("video_key") or kwargs.get("videoKey") or kwargs.get("canvas_key") or kwargs.get("canvasKey")
+                s_song_key = kwargs.get("song_key") or kwargs.get("songKey")
+                s_video_key = kwargs.get("video_key") or kwargs.get("videoKey")
                 s_full_video_key = kwargs.get("full_video_key") or kwargs.get("fullVideoKey")
-                s_clip_start = kwargs.get("clip_start_sec") if kwargs.get("clip_start_sec") is not None else (kwargs.get("clipStartSec") if kwargs.get("clipStartSec") is not None else kwargs.get("canvasStartTime"))
-                s_clip_end = kwargs.get("clip_end_sec") if kwargs.get("clip_end_sec") is not None else (kwargs.get("clipEndSec") if kwargs.get("clipEndSec") is not None else kwargs.get("canvasEndTime"))
+                s_clip_start = kwargs.get("clip_start_sec") if kwargs.get("clip_start_sec") is not None else kwargs.get("clipStartSec")
+                s_clip_end = kwargs.get("clip_end_sec") if kwargs.get("clip_end_sec") is not None else kwargs.get("clipEndSec")
                 s_is_featured = kwargs.get("is_featured", False)
                 s_lrclib_id = kwargs.get("lrclib_id") or kwargs.get("lrclibId")
                 s_status = kwargs.get("status")
@@ -187,17 +187,13 @@ class AlgoliaService:
                 "language": str(s_lang or ""),
                 "imageKey": str(s_img or ""),
                 "songKey": str(s_song_key or ""),
-                "audioKey": str(s_song_key or ""),
                 "videoKey": str(s_video_key) if s_video_key else None,
-                "canvasKey": str(s_video_key) if s_video_key else None,
                 "fullVideoKey": str(s_full_video_key) if s_full_video_key else None,
                 "duration": int(s_dur or 0),
                 "previewStartTime": int(s_prev_start) if s_prev_start is not None and int(s_prev_start) >= 0 else None,
                 "previewEndTime": int(s_prev_end) if s_prev_end is not None and int(s_prev_end) > 0 else None,
                 "clipStartSec": int(s_clip_start) if s_clip_start is not None and int(s_clip_start) >= 0 else None,
                 "clipEndSec": int(s_clip_end) if s_clip_end is not None and int(s_clip_end) > 0 else None,
-                "canvasStartTime": int(s_clip_start) if s_clip_start is not None and int(s_clip_start) >= 0 else None,
-                "canvasEndTime": int(s_clip_end) if s_clip_end is not None and int(s_clip_end) > 0 else None,
                 "isFeatured": bool(s_is_featured),
                 "lrclibId": str(s_lrclib_id) if s_lrclib_id else None,
                 "status": str(s_status) if s_status else None,
@@ -334,12 +330,12 @@ class AlgoliaService:
             s_lang = song.get("language")
             s_prev_start = song.get("preview_start_time") or song.get("previewStartTime")
             s_prev_end = song.get("preview_end_time") or song.get("previewEndTime")
-            s_clip_start = song.get("clip_start_sec") if song.get("clip_start_sec") is not None else (song.get("clipStartSec") if song.get("clipStartSec") is not None else song.get("canvasStartTime"))
-            s_clip_end = song.get("clip_end_sec") if song.get("clip_end_sec") is not None else (song.get("clipEndSec") if song.get("clipEndSec") is not None else song.get("canvasEndTime"))
+            s_clip_start = song.get("clip_start_sec") if song.get("clip_start_sec") is not None else song.get("clipStartSec")
+            s_clip_end = song.get("clip_end_sec") if song.get("clip_end_sec") is not None else song.get("clipEndSec")
             s_streams = song.get("total_streams") or song.get("totalStreams") or 0
             s_search_count = song.get("search_count") if song.get("search_count") is not None else (song.get("searchCount") or 0)
-            s_song_key = song.get("song_key") or song.get("songKey") or song.get("audio_key") or song.get("audioKey")
-            s_video_key = song.get("video_key") or song.get("videoKey") or song.get("canvas_key") or song.get("canvasKey")
+            s_song_key = song.get("song_key") or song.get("songKey")
+            s_video_key = song.get("video_key") or song.get("videoKey")
             s_full_video_key = song.get("full_video_key") or song.get("fullVideoKey")
             s_is_featured = song.get("is_featured") if song.get("is_featured") is not None else song.get("isFeatured", False)
             s_lrclib_id = song.get("lrclib_id") or song.get("lrclibId")
@@ -408,17 +404,13 @@ class AlgoliaService:
             "language": str(s_lang or ""),
             "imageKey": str(s_img or ""),
             "songKey": str(s_song_key or ""),
-            "audioKey": str(s_song_key or ""),
             "videoKey": str(s_video_key) if s_video_key else None,
-            "canvasKey": str(s_video_key) if s_video_key else None,
             "fullVideoKey": str(s_full_video_key) if s_full_video_key else None,
             "duration": int(s_dur or 0),
             "previewStartTime": int(s_prev_start) if s_prev_start is not None and int(s_prev_start) >= 0 else None,
             "previewEndTime": int(s_prev_end) if s_prev_end is not None and int(s_prev_end) > 0 else None,
             "clipStartSec": int(s_clip_start) if s_clip_start is not None and int(s_clip_start) >= 0 else None,
             "clipEndSec": int(s_clip_end) if s_clip_end is not None and int(s_clip_end) > 0 else None,
-            "canvasStartTime": int(s_clip_start) if s_clip_start is not None and int(s_clip_start) >= 0 else None,
-            "canvasEndTime": int(s_clip_end) if s_clip_end is not None and int(s_clip_end) > 0 else None,
             "isFeatured": bool(s_is_featured),
             "lrclibId": str(s_lrclib_id) if s_lrclib_id else None,
             "status": str(s_status) if s_status else None,

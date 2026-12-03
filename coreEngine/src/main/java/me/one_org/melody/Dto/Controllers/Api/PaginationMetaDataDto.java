@@ -19,7 +19,7 @@ public record PaginationMetaDataDto(
         if (meta == null) return null;
         return new PaginationMetaDataDto(
             meta.getId(),
-            meta.getTableName(),
+            meta.getEntityName(),
             meta.getTotalCount(),
             meta.getActiveCount(),
             meta.getBlockedCount(),

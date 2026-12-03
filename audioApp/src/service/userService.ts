@@ -40,7 +40,6 @@ export const userService: UserService = {
             duration: Number(songObj.duration || 0),
             imageKey: songObj.imageKey || undefined,
             songKey: songObj.songKey || undefined,
-            audioKey: songObj.songKey || songObj.audioKey || undefined,
             videoKey: songObj.videoKey || undefined,
             fullVideoKey: songObj.fullVideoKey || undefined,
             genre: songObj.genre || undefined,

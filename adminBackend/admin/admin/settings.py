@@ -204,7 +204,6 @@ MIGRATION_MODULES = {
     "jobs": None,
     "dashboard": None,
     "webhooks": None,
-    "api": None,
 }
 
 # Django REST Framework ki setting
@@ -248,13 +247,9 @@ REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
 REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", None) or None
 REDIS_SSL = os.getenv("REDIS_SSL_ENABLED", "false").lower() in ("true", "1", "yes")
-REDIS_AUDIO_PROCESSING_QUEUE = os.getenv("REDIS_AUDIO_PROCESSING_QUEUE", "audio_processing_queue")
-REDIS_DELETE_QUEUE = os.getenv("REDIS_DELETE_QUEUE", "delete_event_queue")
-REDIS_CANCEL_QUEUE = os.getenv("REDIS_CANCEL_QUEUE", "audio_cancel_queue")
 REDIS_MAIL_QUEUE = os.getenv("REDIS_MAIL_QUEUE", "mail_queue")
 
-# Event pipeline (core/services/outbox_service.py). LEGACY = pehle jaisa behaviour.
-EVENTS_MODE = os.getenv("EVENTS_MODE", "LEGACY").upper()
+# Event pipeline (core/services/outbox_service.py): saare events outbox -> Kafka se jaate hain.
 # Redpanda HTTP proxy - sirf commit ke baad outboxRelay ko jagane ke liye.
 KAFKA_REST_PROXY_URL = os.getenv("KAFKA_REST_PROXY_URL", "")
 EVENTS_OTP_FALLBACK_SECONDS = float(os.getenv("EVENTS_OTP_FALLBACK_SECONDS", "30"))
@@ -373,11 +368,6 @@ LOGGING = {
             "propagate": False,
         },
         "jobs": {
-            "handlers": ["console"],
-            "level": "INFO",
-            "propagate": False,
-        },
-        "api": {
             "handlers": ["console"],
             "level": "INFO",
             "propagate": False,

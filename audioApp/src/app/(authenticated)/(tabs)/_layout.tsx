@@ -15,7 +15,7 @@ export default function TabLayout() {
   const pathname = usePathname();
   // iOS ka UITabBar 49pt + insets.bottom. Android Material 3 NavigationBar 80dp + insets.bottom.
   const tabHeight = Platform.OS === "ios" ? 49 + insets.bottom : 80 + insets.bottom;
-  const isShortsTab = pathname.includes("shorts") || pathname.includes("canvas");
+  const isShortsTab = pathname.includes("shorts");
 
   useEffect(() => {
     configureAudioPriority().catch(() => {});

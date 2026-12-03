@@ -40,11 +40,6 @@ public class TelemetryProducer {
         this.properties = properties;
     }
 
-    /** Kafka pe bhejna on hai? (DUAL/KAFKA mode) */
-    public boolean enabled() {
-        return properties.mode().producesEvents();
-    }
-
     // ── Ek ek event bhejne wale methods (server ka time aur nayi event id lagti hai) ──
 
     /** Play event, bina listening detail ke. */

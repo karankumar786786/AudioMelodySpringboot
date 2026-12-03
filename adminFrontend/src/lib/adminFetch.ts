@@ -12,22 +12,8 @@ const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 /** Backend ko batao ki ye cookie wala web client hai (JSON me session IDs mat bhejo). */
 export const ADMIN_WEB_HEADERS = { "X-Admin-Client": "web" } as const;
 
-/** Purane versions localStorage me session IDs in keys me rakhte the. */
-const LEGACY_SESSION_KEYS = [
-  "admin_session_id",
-  "admin_refresh_session_id",
-  "admin_token",
-  "admin_refresh_token",
-] as const;
-
 /** ADMIN_USER_KEY component (kaam upar file header me). */
 export const ADMIN_USER_KEY = "admin_user";
-
-/** Purane versions ki localStorage session IDs hatao. Session cookies me hai. */
-export function clearLegacyAdminTokens(): void {
-  if (typeof window === "undefined") return;
-  for (const key of LEGACY_SESSION_KEYS) localStorage.removeItem(key);
-}
 
 /** Request headers me X-Admin-Client: web jodo. */
 export function withAdminHeaders(init?: HeadersInit): Headers {
@@ -42,7 +28,6 @@ let refreshPromise: Promise<boolean> | null = null;
 /** Local state saaf, backend se session band + cookies saaf karwao, aur login pe bhejo. */
 export function clearAdminSession(): void {
   if (typeof window === "undefined") return;
-  clearLegacyAdminTokens();
   localStorage.removeItem(ADMIN_USER_KEY);
 
   fetch(`${apiBase}/auth/logout`, {

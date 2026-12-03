@@ -164,9 +164,7 @@ export const playbackActions = {
   /** Poora video kholo. */
   openFullVideo: () => {
     const song = playerStore.state.currentSong;
-    const hasVideo = Boolean(
-      song?.fullVideoKey || (song as any)?.full_video_key,
-    );
+    const hasVideo = Boolean(song?.fullVideoKey);
     if (!hasVideo) {
       toast.info("Video unavailable", {
         description: "Music video is not available for this track.",
@@ -192,9 +190,7 @@ export const playbackActions = {
   /** Poora video khol / band. */
   toggleFullVideo: () => {
     const song = playerStore.state.currentSong;
-    const hasVideo = Boolean(
-      song?.fullVideoKey || (song as any)?.full_video_key,
-    );
+    const hasVideo = Boolean(song?.fullVideoKey);
     if (!playerStore.state.isFullVideoOpen && !hasVideo) {
       toast.info("Video unavailable", {
         description: "Music video is not available for this track.",

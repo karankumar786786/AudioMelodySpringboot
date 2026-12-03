@@ -41,7 +41,7 @@ class RedisSerializerTest {
         // 2. PaginationMetaData
         me.one_org.melody.Entity.PaginationMetaData meta = me.one_org.melody.Entity.PaginationMetaData.builder()
                 .id("1")
-                .tableName("SongsEntity")
+                .entityName("SongsEntity")
                 .totalCount(100L)
                 .build();
         byte[] metaBytes = serializer.serialize(meta);

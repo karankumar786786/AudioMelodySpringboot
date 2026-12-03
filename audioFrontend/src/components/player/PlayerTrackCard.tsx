@@ -28,9 +28,7 @@ export const PlayerTrackCard: React.FC<PlayerTrackCardProps> = ({
   posterUrl,
 }) => {
   const dispatch = useAppDispatch();
-  const hasFullVideo = Boolean(
-    currentSong.fullVideoKey || (currentSong as any).full_video_key,
-  );
+  const hasFullVideo = Boolean(currentSong.fullVideoKey);
 
   /** Radio shuru karo. */
   const handleStartRadio = () => {

@@ -36,11 +36,10 @@ import me.oneorg.melody.events.PlayEvent;
 import me.oneorg.melody.events.SongChanged;
 import me.oneorg.melody.events.Topics;
 import me.oneorg.melody.streams.activity.ActivitySinks;
-import me.oneorg.melody.streams.config.PipelineProperties;
 import me.oneorg.melody.streams.outbox.OutboxRelay;
 
 /**
- * Asli Postgres (saari Flyway migrations ke saath, V16/V17 bhi) aur asli Redpanda (Testcontainers):
+ * Asli Postgres (saari Flyway migrations ke saath) aur asli Redpanda (Testcontainers):
  * outbox relay rows ko Avro me publish karta hai aur history sink plays ko exactly once likhta hai.
  */
 @Testcontainers(disabledWithoutDocker = true)
@@ -142,8 +141,7 @@ class PipelineIT {
                 VALUES ('s-it', 'Song', 'Artist', 200, 'k', 'i', 'en', 'l', 'ACTIVE', 'j')
                 ON CONFLICT DO NOTHING
                 """);
-        PipelineProperties props = new PipelineProperties(null, null, 1, true, false, false, null, null);
-        ActivitySinks sinks = new ActivitySinks(jdbc, tx, props);
+        ActivitySinks sinks = new ActivitySinks(jdbc, tx);
         Instant at = Instant.parse("2026-11-20T10:00:00Z");
         PlayEvent full = PlayEvent.newBuilder().setMeta(EventIds.meta(EventIds.newId(), at, at, "t"))
                 .setUserId("u-it").setSongId("s-it").setListenedRatio(1.0).setDurationMs(200_000L).build();

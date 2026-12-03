@@ -71,14 +71,6 @@ export default function AuthenticatedLayout() {
         }}
       />
       <Stack.Screen
-        name="canvas/index"
-        options={{
-          headerShown: false,
-          presentation: "fullScreenModal",
-          animation: "slide_from_bottom",
-        }}
-      />
-      <Stack.Screen
         name="shorts"
         options={{
           headerShown: false,

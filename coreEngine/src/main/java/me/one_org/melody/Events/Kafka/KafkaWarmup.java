@@ -21,13 +21,11 @@ import me.oneorg.melody.events.Topics;
 @Slf4j
 public class KafkaWarmup {
 
-    private final EventsProperties properties;
     private final KafkaTemplate<String, SpecificRecord> avro;
     private final KafkaTemplate<String, String> strings;
 
-    public KafkaWarmup(EventsProperties properties, KafkaTemplate<String, SpecificRecord> avroKafkaTemplate,
+    public KafkaWarmup(KafkaTemplate<String, SpecificRecord> avroKafkaTemplate,
                        KafkaTemplate<String, String> stringKafkaTemplate) {
-        this.properties = properties;
         this.avro = avroKafkaTemplate;
         this.strings = stringKafkaTemplate;
     }
@@ -38,14 +36,13 @@ public class KafkaWarmup {
      */
     @EventListener(ApplicationReadyEvent.class)
     public void warmUp() {
-        if (!properties.mode().producesEvents()) return;
         Thread.ofVirtual().name("kafka-warmup").start(() -> {
             try {
                 strings.partitionsFor(Topics.OUTBOX_WAKEUP);
                 for (String topic : List.of(Topics.PLAY, Topics.SKIP, Topics.SEARCH_INTERACTION, Topics.QUEUE_CHANGE, Topics.FEEDBACK)) {
                     avro.partitionsFor(topic);
                 }
-                log.info("Kafka producers ready (events mode {})", properties.mode());
+                log.info("Kafka producers ready");
             } catch (Exception e) {
                 log.warn("Kafka not reachable at start-up ({}); events retry on first use", e.getMessage());
             }

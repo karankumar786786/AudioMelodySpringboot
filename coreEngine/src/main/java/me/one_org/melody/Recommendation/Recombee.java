@@ -22,27 +22,11 @@ import me.one_org.melody.Enums.StatusEnum;
 import java.time.LocalDateTime;
 
 /**
- * Recombee (recommendation service) ka client: songs/users ka data bhejna, user ke actions ko "rating"
- * ki tarah bhejna, aur recommendations lena. Har call ka timeout 3 second hai.
+ * Recombee (recommendation service) ka client: songs ka data bhejna aur recommendations lena.
+ * Har call ka timeout 3 second hai.
  *
- * Recombee har user-song jodi ki rating (-1 se +1) se seekhta hai ki kise kya pasand hai.
- * Hum user ke actions ko is table ke hisaab se rating me badalte hain:
- *
- * ╔══════════════════════════════════════════════════════════════╗
- * ║                    RATING SCALE (-1.0 to 1.0)               ║
- * ╠══════════════════════════════════════════════════════════════╣
- * ║  Action                        Rating   Signal Strength      ║
- * ╠══════════════════════════════════════════════════════════════╣
- * ║  Explicit skip                 -1.0     Strongest negative   ║
- * ║  Removed from favourites       -0.5     Strong negative      ║
- * ║  Removed from playlist         -0.4     Moderate negative    ║
- * ║  Listened < 25%  (drop-off)    -0.3     Soft negative        ║
- * ║  Listened 25-50% (partial)      0.1     Weak positive        ║
- * ║  Listened 50-90% (good)         0.3     Moderate positive    ║
- * ║  Listened >= 90% (completed)    0.7     Strong positive      ║
- * ║  Added to playlist              0.8     Stronger positive    ║
- * ║  Added to favourites            1.0     Strongest positive   ║
- * ╚══════════════════════════════════════════════════════════════╝
+ * User ke actions (play, skip, favourite...) yahan se nahi jaate: wo Kafka se streams/ ka
+ * sync profile (SyncPlan) rating me badal ke batch me Recombee ko bhejta hai.
  */
 
 @Component
@@ -85,16 +69,10 @@ public class Recombee {
         registerPropertySafely("totalStreams", "int");
         registerPropertySafely("imageKey", "string");
         registerPropertySafely("songKey", "string");
-        registerPropertySafely("audioKey", "string");
         registerPropertySafely("videoKey", "string");
-        registerPropertySafely("canvasKey", "string");
         registerPropertySafely("fullVideoKey", "string");
         registerPropertySafely("previewStartTime", "int");
         registerPropertySafely("previewEndTime", "int");
-        registerPropertySafely("clipStartSec", "int");
-        registerPropertySafely("clipEndSec", "int");
-        registerPropertySafely("canvasStartTime", "int");
-        registerPropertySafely("canvasEndTime", "int");
         registerPropertySafely("isFeatured", "boolean");
         registerPropertySafely("lrclibId", "string");
         registerPropertySafely("status", "string");
@@ -181,11 +159,9 @@ public class Recombee {
         }
         if (song.getSongKey() != null && !song.getSongKey().isBlank()) {
             values.put("songKey", song.getSongKey());
-            values.put("audioKey", song.getSongKey());
         }
         if (song.getVideoKey() != null && !song.getVideoKey().isBlank()) {
             values.put("videoKey", song.getVideoKey());
-            values.put("canvasKey", song.getVideoKey());
         }
         if (song.getFullVideoKey() != null && !song.getFullVideoKey().isBlank()) {
             values.put("fullVideoKey", song.getFullVideoKey());
@@ -224,14 +200,6 @@ public class Recombee {
     public void saveSong(Song song) throws Exception {
         Map<String, Object> values = buildSongValues(song);
         recombeeClient.send(withTimeout(new SetItemValues(song.getId(), values).setCascadeCreate(true)));
-    }
-
-    /** Sirf streams count update karo. */
-    public void updateTotalStreams(String songId, long totalStreams) throws Exception {
-        Map<String, Object> values = new HashMap<>();
-        int streams = (int) Math.min(totalStreams, Integer.MAX_VALUE);
-        values.put("totalStreams", streams);
-        recombeeClient.send(withTimeout(new SetItemValues(songId, values).setCascadeCreate(true)));
     }
 
     /** Kam values ke saath song save (baaki null). */
@@ -290,106 +258,11 @@ public class Recombee {
         recombeeClient.send(withTimeout(new DeleteItem(songId)));
     }
 
-    /** Naya user Recombee me banao. */
-    public void addUser(String userId) throws Exception {
-        recombeeClient.send(withTimeout(new AddUser(userId)));
-    }
-
-    /** User Recombee se hatao. */
-    public void deleteUser(String userId) throws Exception {
-        recombeeClient.send(withTimeout(new DeleteUser(userId)));
-    }
-
     // ── User ke actions (ratings / bookmarks) bhejna ──
-
-    // percentage: 0.0 - 1.0 (0.87 = gaane ka 87% suna). Upar table ke hisaab se rating banti hai.
-    public void trackPlay(String userId, String songId, double percentage) throws Exception {
-        double rating;
-        if (percentage >= 0.90) {
-            rating = 0.7; // poora suna - strong positive
-        } else if (percentage >= 0.50) {
-            rating = 0.3; // achha khaasa suna - moderate positive
-        } else if (percentage >= 0.25) {
-            rating = 0.1; // thoda suna - weak positive
-        } else {
-            rating = -0.3; // jaldi chhod diya - halka negative
-        }
-        recombeeClient.send(withTimeout(new AddRating(userId, songId, rating).setCascadeCreate(true)));
-    }
-
-    // Skip button dabaya: -1.0 (sabse strong negative)
-    public void trackSkip(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddRating(userId, songId, -1.0).setCascadeCreate(true)));
-    }
-
-    // Search karke play kiya - user ne khud dhoondha, strong positive
-    public void trackSearchPlay(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddDetailView(userId, songId).setCascadeCreate(true)));
-    }
-
-    // Khud queue me joda - strong intent
-    public void trackQueueAdd(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddBookmark(userId, songId).setCascadeCreate(true)));
-    }
-
-    // Queue se hataya - negative intent
-    public void trackQueueRemove(String userId, String songId) throws Exception {
-        try {
-            recombeeClient.send(withTimeout(new DeleteBookmark(userId, songId)));
-        } catch (Exception ignored) {
-            // Radio/playlist se queue hua tha to bookmark tha hi nahi - error ignore
-        }
-        recombeeClient.send(withTimeout(new AddRating(userId, songId, -0.4).setCascadeCreate(true)));
-    }
-
-    // Favourite me joda: +1.0
-    public void trackFavouriteAdd(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddRating(userId, songId, 1.0).setCascadeCreate(true)));
-    }
-
-    // Favourite se hataya: -0.5
-    public void trackFavouriteRemove(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddRating(userId, songId, -0.5).setCascadeCreate(true)));
-    }
-
-    // Apni playlist me joda: +0.8
-    public void trackPlaylistAdd(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddRating(userId, songId, 0.8).setCascadeCreate(true)));
-    }
-
-    // Apni playlist se hataya: -0.4
-    public void trackPlaylistRemove(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddRating(userId, songId, -0.4).setCascadeCreate(true)));
-    }
-
-    // Dislike / chhupaya - strong negative
-    public void trackDislike(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddRating(userId, songId, -1.0).setCascadeCreate(true)));
-    }
-
-    // Share kiya - user ko bahut pasand hai
-    public void trackShare(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddRating(userId, songId, 0.6).setCascadeCreate(true)));
-    }
-
-    // Artist follow kiya (Recombee me user-artist ka signal)
-    public void trackArtistFollow(String userId, String artistId) throws Exception {
-        recombeeClient.send(withTimeout(new AddRating(userId, artistId, 1.0).setCascadeCreate(true)));
-    }
-
-    // Artist unfollow kiya
-    public void trackArtistUnfollow(String userId, String artistId) throws Exception {
-        recombeeClient.send(withTimeout(new AddRating(userId, artistId, -0.5).setCascadeCreate(true)));
-    }
 
     // Seedhi rating bhejo (jaise baar baar sune gaanon ka strong positive)
     public void trackRating(String userId, String songId, double rating) throws Exception {
         recombeeClient.send(withTimeout(new AddRating(userId, songId, rating).setCascadeCreate(true)));
-    }
-
-    // Gaane ka detail page / preview dekha (halka signal)
-    public void trackDetailView(String userId, String songId) throws Exception {
-        recombeeClient.send(withTimeout(new AddDetailView(userId, songId).setCascadeCreate(true)));
     }
 
     // ── Recommendations lena (zyadatar sirf ids; details caller DB se laata hai) ──

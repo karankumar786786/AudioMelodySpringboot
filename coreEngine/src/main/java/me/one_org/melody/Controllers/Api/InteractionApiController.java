@@ -14,7 +14,6 @@ import me.one_org.melody.Dto.Controllers.Api.TrackSearchClickRequestDto;
 import me.one_org.melody.Dto.Controllers.Api.TrackSearchPlayRequestDto;
 import me.one_org.melody.Dto.Controllers.Api.TrackSkipRequestDto;
 import me.one_org.melody.Dto.Controllers.PaginatedResponseDto;
-import me.one_org.melody.Events.Kafka.EventsMode;
 import me.one_org.melody.Events.Kafka.ListenDetail;
 import me.one_org.melody.Events.Kafka.TelemetryProducer;
 import me.one_org.melody.Events.Kafka.TelemetryRateLimiter;
@@ -26,7 +25,6 @@ import me.one_org.melody.Services.Api.InteractionApiService;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import me.oneorg.melody.events.FeedbackAction;
 import me.oneorg.melody.events.QueueAction;
@@ -35,10 +33,8 @@ import me.oneorg.melody.events.SearchAction;
 /**
  * User ki activity (telemetry) aur favourites ki API: /api/interaction/...
  * App har play, skip, search click, queue change, dislike, share yahan bhejta hai.
- *
- * EVENTS_MODE ke hisaab se:
- * - LEGACY/DUAL: purani service kaam karti hai (DUAL me Kafka event bhi jaata hai) -> 200 OK
- * - KAFKA: sirf Kafka event jaata hai -> 202 Accepted ("le liya, baad me process hoga")
+ * Har event Kafka pe jaata hai aur jawab 202 Accepted ("le liya, baad me process hoga");
+ * Kafka event na le paaye to 503 (app event rakh ke baad me retry karta hai).
  * Har user ki rate limit lagti hai (TelemetryRateLimiter).
  *
  * Controller = HTTP request ka pehla stop. Ye sirf request padhta hai, service ko kaam deta hai,
@@ -52,32 +48,16 @@ public class InteractionApiController {
     private final InteractionApiService interactionAppService;
     private final TelemetryProducer telemetry;
     private final TelemetryRateLimiter rateLimiter;
-    private final EventsMode mode;
 
-    /** Sirf LEGACY mode wala constructor - tests me controller ko akele chalane ke liye. */
-    public InteractionApiController(InteractionApiService interactionAppService) {
-        this(interactionAppService, null, null, EventsMode.LEGACY);
-    }
-
-    @Autowired
     public InteractionApiController(InteractionApiService interactionAppService,
                                     TelemetryProducer telemetry,
-                                    TelemetryRateLimiter rateLimiter,
-                                    me.one_org.melody.Events.Kafka.EventsProperties eventsProperties) {
-        this(interactionAppService, telemetry, rateLimiter, eventsProperties.mode());
-    }
-
-    private InteractionApiController(InteractionApiService interactionAppService, TelemetryProducer telemetry,
-                                     TelemetryRateLimiter rateLimiter, EventsMode mode) {
+                                    TelemetryRateLimiter rateLimiter) {
         this.interactionAppService = interactionAppService;
         this.telemetry = telemetry;
         this.rateLimiter = rateLimiter;
-        this.mode = mode;
     }
 
-    // ── Telemetry endpoints ──
-    // LEGACY/DUAL: purani service kaam karti hai (DUAL me event bhi jaata hai).
-    // KAFKA: sirf event jaata hai aur jawab 202 Accepted.
+    // ── Telemetry endpoints: event Kafka pe, jawab 202 Accepted ──
 
     /** POST /api/interaction/play - ek gaana suna (kitna %, aur optional listening detail). */
     @PostMapping("/play")
@@ -85,16 +65,11 @@ public class InteractionApiController {
             @CurrentUser CustomUserDetails currentUser,
             @Valid @RequestBody TrackPlayRequestDto data) {
         String userId = requireUser(currentUser);
-        if (sendsEvents()) {
-            rateLimiter.consume(userId, 1);
-            ListenDetail detail = ListenDetail.of(data.ranges(), data.exitMs(), data.skipped(), data.seeks(),
-                    data.quality(), data.platform(), data.startupMs(), data.rebufferCount(), data.rebufferMs(),
-                    data.durationMs());
-            telemetry.play(userId, data.songId(), data.percentage(), data.durationMs(), detail);
-        }
-        if (mode.runsLegacyPath()) {
-            interactionAppService.trackPlay(userId, data.songId(), data.percentage());
-        }
+        rateLimiter.consume(userId, 1);
+        ListenDetail detail = ListenDetail.of(data.ranges(), data.exitMs(), data.skipped(), data.seeks(),
+                data.quality(), data.platform(), data.startupMs(), data.rebufferCount(), data.rebufferMs(),
+                data.durationMs());
+        telemetry.play(userId, data.songId(), data.percentage(), data.durationMs(), detail);
         return done();
     }
 
@@ -104,13 +79,8 @@ public class InteractionApiController {
             @CurrentUser CustomUserDetails currentUser,
             @Valid @RequestBody TrackSkipRequestDto data) {
         String userId = requireUser(currentUser);
-        if (sendsEvents()) {
-            rateLimiter.consume(userId, 1);
-            telemetry.skip(userId, data.songId(), data.positionMs());
-        }
-        if (mode.runsLegacyPath()) {
-            interactionAppService.trackSkip(userId, data.songId());
-        }
+        rateLimiter.consume(userId, 1);
+        telemetry.skip(userId, data.songId(), data.positionMs());
         return done();
     }
 
@@ -120,13 +90,8 @@ public class InteractionApiController {
             @CurrentUser CustomUserDetails currentUser,
             @Valid @RequestBody TrackSearchPlayRequestDto data) {
         String userId = currentUser != null ? currentUser.getId() : null;
-        if (sendsEvents()) {
-            rateLimiter.consume(rateKey(userId), 1);
-            telemetry.search(userId, SearchAction.PLAY, "SONG", data.songId());
-        }
-        if (mode.runsLegacyPath()) {
-            interactionAppService.trackSearchPlay(userId, data.songId());
-        }
+        rateLimiter.consume(rateKey(userId), 1);
+        telemetry.search(userId, SearchAction.PLAY, "SONG", data.songId());
         return done();
     }
 
@@ -136,14 +101,9 @@ public class InteractionApiController {
             @CurrentUser CustomUserDetails currentUser,
             @Valid @RequestBody TrackSearchClickRequestDto data) {
         String userId = currentUser != null ? currentUser.getId() : null;
-        if (sendsEvents()) {
-            rateLimiter.consume(rateKey(userId), 1);
-            String type = data.type() == null || data.type().isBlank() ? "SONG" : data.type().trim().toUpperCase();
-            telemetry.search(userId, SearchAction.CLICK, type, data.id());
-        }
-        if (mode.runsLegacyPath()) {
-            interactionAppService.trackSearchClick(userId, data.type(), data.id());
-        }
+        rateLimiter.consume(rateKey(userId), 1);
+        String type = data.type() == null || data.type().isBlank() ? "SONG" : data.type().trim().toUpperCase();
+        telemetry.search(userId, SearchAction.CLICK, type, data.id());
         return done();
     }
 
@@ -153,13 +113,8 @@ public class InteractionApiController {
             @CurrentUser CustomUserDetails currentUser,
             @Valid @RequestBody TrackSearchPlayRequestDto data) {
         if (currentUser != null) {
-            if (sendsEvents()) {
-                rateLimiter.consume(currentUser.getId(), 1);
-                telemetry.queue(currentUser.getId(), data.songId(), QueueAction.ADD);
-            }
-            if (mode.runsLegacyPath()) {
-                interactionAppService.trackQueueAdd(currentUser.getId(), data.songId());
-            }
+            rateLimiter.consume(currentUser.getId(), 1);
+            telemetry.queue(currentUser.getId(), data.songId(), QueueAction.ADD);
         }
         return done();
     }
@@ -170,13 +125,8 @@ public class InteractionApiController {
             @CurrentUser CustomUserDetails currentUser,
             @Valid @RequestBody TrackSearchPlayRequestDto data) {
         if (currentUser != null) {
-            if (sendsEvents()) {
-                rateLimiter.consume(currentUser.getId(), 1);
-                telemetry.queue(currentUser.getId(), data.songId(), QueueAction.REMOVE);
-            }
-            if (mode.runsLegacyPath()) {
-                interactionAppService.trackQueueRemove(currentUser.getId(), data.songId());
-            }
+            rateLimiter.consume(currentUser.getId(), 1);
+            telemetry.queue(currentUser.getId(), data.songId(), QueueAction.REMOVE);
         }
         return done();
     }
@@ -187,13 +137,8 @@ public class InteractionApiController {
             @CurrentUser CustomUserDetails currentUser,
             @Valid @RequestBody TrackSkipRequestDto data) {
         if (currentUser != null) {
-            if (sendsEvents()) {
-                rateLimiter.consume(currentUser.getId(), 1);
-                telemetry.feedback(currentUser.getId(), data.songId(), FeedbackAction.DISLIKE);
-            }
-            if (mode.runsLegacyPath()) {
-                interactionAppService.trackDislike(currentUser.getId(), data.songId());
-            }
+            rateLimiter.consume(currentUser.getId(), 1);
+            telemetry.feedback(currentUser.getId(), data.songId(), FeedbackAction.DISLIKE);
         }
         return done();
     }
@@ -204,66 +149,28 @@ public class InteractionApiController {
             @CurrentUser CustomUserDetails currentUser,
             @Valid @RequestBody TrackSkipRequestDto data) {
         if (currentUser != null) {
-            if (sendsEvents()) {
-                rateLimiter.consume(currentUser.getId(), 1);
-                telemetry.feedback(currentUser.getId(), data.songId(), FeedbackAction.SHARE);
-            }
-            if (mode.runsLegacyPath()) {
-                interactionAppService.trackShare(currentUser.getId(), data.songId());
-            }
+            rateLimiter.consume(currentUser.getId(), 1);
+            telemetry.feedback(currentUser.getId(), data.songId(), FeedbackAction.SHARE);
         }
         return done();
     }
 
     /**
      * POST /api/interaction/batch - app ki queue se ek call me 50 tak events.
-     * Sirf DUAL/KAFKA mode me chalta hai. LEGACY me 404 deta hai, to app samajh jaata hai
-     * ki batch nahi chalta aur ek ek event wale purane endpoints use karta hai.
      */
     @PostMapping("/batch")
     public ResponseEntity<Map<String, Integer>> trackBatch(
             @CurrentUser CustomUserDetails currentUser,
             @Valid @RequestBody InteractionBatchRequestDto data) {
         String userId = requireUser(currentUser);
-        if (!sendsEvents()) {
-            return ResponseEntity.notFound().build();
-        }
         rateLimiter.consume(userId, data.events().size());
         int accepted = telemetry.batch(userId, data.events());
-        if (mode == EventsMode.DUAL) {
-            // DUAL mode me purana raasta hi asli hai, isliye har event purani service se bhi chalao.
-            data.events().forEach(e -> replayLegacy(userId, e));
-        }
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("accepted", accepted));
     }
 
-    /** Batch ke ek event ko purani service se chalao (DUAL mode). Error aaye to ignore. */
-    private void replayLegacy(String userId, InteractionBatchRequestDto.Event e) {
-        try {
-            switch (e.type().trim().toLowerCase()) {
-                case "play" -> interactionAppService.trackPlay(userId, e.songId(), e.percentage() == null ? 0.0 : e.percentage());
-                case "skip" -> interactionAppService.trackSkip(userId, e.songId());
-                case "search-play" -> interactionAppService.trackSearchPlay(userId, e.songId());
-                case "search-click" -> interactionAppService.trackSearchClick(userId, e.entityType(), e.entityId());
-                case "queue-add" -> interactionAppService.trackQueueAdd(userId, e.songId());
-                case "queue-remove" -> interactionAppService.trackQueueRemove(userId, e.songId());
-                case "dislike" -> interactionAppService.trackDislike(userId, e.songId());
-                case "share" -> interactionAppService.trackShare(userId, e.songId());
-                default -> { }
-            }
-        } catch (RuntimeException ex) {
-            // Jaise: event queue me tha tab tak song delete ho gaya. Event to accept ho chuka hai, ignore karo.
-        }
-    }
-
-    /** Kafka pe events bhejne hain? */
-    private boolean sendsEvents() {
-        return mode.producesEvents() && telemetry != null;
-    }
-
-    /** Telemetry ka jawab: KAFKA mode me 202 Accepted, warna 200 OK. */
-    private ResponseEntity<Void> done() {
-        return mode == EventsMode.KAFKA ? ResponseEntity.accepted().build() : ResponseEntity.ok().build();
+    /** Telemetry ka jawab: 202 Accepted. */
+    private static ResponseEntity<Void> done() {
+        return ResponseEntity.accepted().build();
     }
 
     /** Login zaroori hai - nahi to 401. User ki id lautata hai. */

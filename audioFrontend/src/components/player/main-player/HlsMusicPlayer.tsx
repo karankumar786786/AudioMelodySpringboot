@@ -139,7 +139,7 @@ export function HlsMusicPlayer() {
   // Gaane ka video na ho to poora video band
   useEffect(() => {
     if (state.isFullVideoOpen && currentSong) {
-      const hasVideo = Boolean(currentSong.fullVideoKey || (currentSong as any).full_video_key);
+      const hasVideo = Boolean(currentSong.fullVideoKey);
       if (!hasVideo) {
         playerActions.closeFullVideo();
         toast.info("Video closed", {

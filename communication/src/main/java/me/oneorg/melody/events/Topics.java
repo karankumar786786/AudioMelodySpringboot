@@ -25,10 +25,6 @@ public final class Topics {
 
     // Stream services (streams/) inhe banati hain.
     public static final String EMAIL_RETRY = "notification.email.retry.v1";
-    public static final String STATS_SONG = "stats.song.v1";
-    public static final String STATS_SONG_DAILY = "stats.song-daily.v1";
-    public static final String STATS_ARTIST = "stats.artist.v1";
-    public static final String ACTIVITY_SESSION = "activity.session.v1";
     public static final String DLQ = "pipeline.dlq.v1";
 
     // Song analytics (streams/ ka analytics profile).

@@ -60,40 +60,6 @@ class AlgoliaSearchTest {
     }
 
     @Test
-    @DisplayName("Should increment searchCount atomically using partialUpdateObject")
-    void shouldIncrementSearchCount() {
-        algoliaSearch.incrementSearchCount("artist-queen");
-
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, Object>> updateCaptor = ArgumentCaptor.forClass(Map.class);
-        verify(searchClient).partialUpdateObject(eq(INDEX_NAME), eq("artist-queen"), updateCaptor.capture(), eq(true));
-
-        Map<String, Object> update = updateCaptor.getValue();
-        assertThat(update).containsKey("searchCount");
-        @SuppressWarnings("unchecked")
-        Map<String, Object> op = (Map<String, Object>) update.get("searchCount");
-        assertThat(op.get("_operation")).isEqualTo("Increment");
-        assertThat(op.get("value")).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("Should increment totalStreams atomically using partialUpdateObject")
-    void shouldIncrementTotalStreams() {
-        algoliaSearch.incrementTotalStreams("song-123");
-
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, Object>> updateCaptor = ArgumentCaptor.forClass(Map.class);
-        verify(searchClient).partialUpdateObject(eq(INDEX_NAME), eq("song-123"), updateCaptor.capture(), eq(true));
-
-        Map<String, Object> update = updateCaptor.getValue();
-        assertThat(update).containsKey("totalStreams");
-        @SuppressWarnings("unchecked")
-        Map<String, Object> op = (Map<String, Object>) update.get("totalStreams");
-        assertThat(op.get("_operation")).isEqualTo("Increment");
-        assertThat(op.get("value")).isEqualTo(1);
-    }
-
-    @Test
     @DisplayName("Should save Song record into Algolia including totalStreams")
     void shouldSaveSongRecordWithTotalStreams() throws Exception {
         SongMetadata metadata = SongMetadata.builder()

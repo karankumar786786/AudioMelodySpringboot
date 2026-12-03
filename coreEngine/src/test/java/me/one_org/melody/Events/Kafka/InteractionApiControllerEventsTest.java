@@ -1,10 +1,8 @@
 package me.one_org.melody.Events.Kafka;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -30,10 +28,10 @@ class InteractionApiControllerEventsTest {
     private final InteractionApiService service = mock(InteractionApiService.class);
     private final TelemetryProducer telemetry = mock(TelemetryProducer.class);
 
-    private MockMvc mvc(EventsMode mode) {
-        EventsProperties props = new EventsProperties(mode, null, null, 0, 0, null, 0, null);
+    private MockMvc mvc() {
+        EventsProperties props = new EventsProperties(null, null, 0, 0, null, 0, null);
         InteractionApiController controller =
-                new InteractionApiController(service, telemetry, new TelemetryRateLimiter(props), props);
+                new InteractionApiController(service, telemetry, new TelemetryRateLimiter(props));
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new CurrentUserTestArgumentResolver())
@@ -43,23 +41,12 @@ class InteractionApiControllerEventsTest {
     private static final String PLAY = "{\"songId\":\"song-1\",\"percentage\":0.85,\"durationMs\":180000}";
 
     @Test
-    void kafkaModeOnlySendsTheEventAndAnswers202() throws Exception {
-        mvc(EventsMode.KAFKA).perform(post("/api/interaction/play").requestAttr("userId", "u-1")
+    void playSendsTheEventAndAnswers202() throws Exception {
+        mvc().perform(post("/api/interaction/play").requestAttr("userId", "u-1")
                         .contentType(MediaType.APPLICATION_JSON).content(PLAY))
                 .andExpect(status().isAccepted());
 
         verify(telemetry).play(org.mockito.ArgumentMatchers.eq("u-1"), org.mockito.ArgumentMatchers.eq("song-1"), org.mockito.ArgumentMatchers.eq(0.85), org.mockito.ArgumentMatchers.eq(180000L), any(ListenDetail.class));
-        verify(service, never()).trackPlay(anyString(), anyString(), anyDouble());
-    }
-
-    @Test
-    void dualModeSendsTheEventAndKeepsTheLegacyPath() throws Exception {
-        mvc(EventsMode.DUAL).perform(post("/api/interaction/play").requestAttr("userId", "u-1")
-                        .contentType(MediaType.APPLICATION_JSON).content(PLAY))
-                .andExpect(status().isOk());
-
-        verify(telemetry).play(org.mockito.ArgumentMatchers.eq("u-1"), org.mockito.ArgumentMatchers.eq("song-1"), org.mockito.ArgumentMatchers.eq(0.85), org.mockito.ArgumentMatchers.eq(180000L), any(ListenDetail.class));
-        verify(service).trackPlay("u-1", "song-1", 0.85);
     }
 
     @Test
@@ -67,27 +54,20 @@ class InteractionApiControllerEventsTest {
         org.mockito.Mockito.doThrow(new EventsUnavailableException("down", null))
                 .when(telemetry).skip("u-1", "song-1", null);
 
-        mvc(EventsMode.KAFKA).perform(post("/api/interaction/skip").requestAttr("userId", "u-1")
+        mvc().perform(post("/api/interaction/skip").requestAttr("userId", "u-1")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"songId\":\"song-1\"}"))
                 .andExpect(status().isServiceUnavailable());
     }
 
     @Test
-    void batchIsAcceptedInKafkaMode() throws Exception {
+    void batchIsAccepted() throws Exception {
         when(telemetry.batch(anyString(), any())).thenReturn(2);
 
-        mvc(EventsMode.KAFKA).perform(post("/api/interaction/batch").requestAttr("userId", "u-1")
+        mvc().perform(post("/api/interaction/batch").requestAttr("userId", "u-1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"events\":[{\"type\":\"play\",\"songId\":\"s1\",\"percentage\":1.0},{\"type\":\"skip\",\"songId\":\"s2\"}]}"))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.accepted").value(2));
     }
 
-    @Test
-    void batchIsNotAvailableInLegacyMode() throws Exception {
-        mvc(EventsMode.LEGACY).perform(post("/api/interaction/batch").requestAttr("userId", "u-1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"events\":[{\"type\":\"skip\",\"songId\":\"s2\"}]}"))
-                .andExpect(status().isNotFound());
-    }
 }

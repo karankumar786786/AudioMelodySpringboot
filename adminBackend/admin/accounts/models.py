@@ -40,6 +40,8 @@ class User(models.Model):
     email = models.CharField(unique=True, max_length=255)
     status = models.CharField(max_length=255, default="ACTIVE")
     created_at = models.DateTimeField(auto_now_add=True, db_column="created_at")
+    # Kab tak shorts post nahi kar sakta (V18); null = ban nahi
+    shorts_banned_until = models.DateTimeField(blank=True, null=True, db_column="shorts_banned_until")
 
     class Meta:
         managed = False

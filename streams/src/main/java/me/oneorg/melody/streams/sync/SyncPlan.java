@@ -20,7 +20,7 @@ import me.oneorg.melody.events.SkipEvent;
 import me.oneorg.melody.events.SongFeedback;
 import me.oneorg.melody.events.UserLifecycleEvent;
 import me.oneorg.melody.events.UserLifecycleType;
-import me.oneorg.melody.streams.stats.StatsTopology;
+import me.oneorg.melody.streams.config.QualifiedStream;
 
 /**
  * Events ke ek batch ka Recombee aur Algolia ke liye kya matlab hai. Pure (koi bahar ki call nahi), to
@@ -66,7 +66,7 @@ public final class SyncPlan {
         switch (event) {
             case PlayEvent e -> {
                 ratings.add(new Rating(e.getUserId(), e.getSongId(), playRating(e.getListenedRatio())));
-                if (StatsTopology.qualifies(e.getListenedRatio(), e.getDurationMs())) streamedSongs.add(e.getSongId());
+                if (QualifiedStream.qualifies(e.getListenedRatio(), e.getDurationMs())) streamedSongs.add(e.getSongId());
             }
             case SkipEvent e -> ratings.add(new Rating(e.getUserId(), e.getSongId(), -1.0));
             case SearchInteraction e -> {

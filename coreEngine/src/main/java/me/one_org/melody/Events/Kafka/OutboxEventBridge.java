@@ -25,17 +25,14 @@ import me.oneorg.melody.events.Topics;
 public class OutboxEventBridge {
 
     private final OutboxWriter outbox;
-    private final EventsProperties properties;
 
-    public OutboxEventBridge(OutboxWriter outbox, EventsProperties properties) {
+    public OutboxEventBridge(OutboxWriter outbox) {
         this.outbox = outbox;
-        this.properties = properties;
     }
 
     /** Favourite joda/hataya -> engagement.favourite.v1 */
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void onFavourite(TelemetryEvents.SongFavouriteEvent e) {
-        if (!enabled()) return;
         outbox.write(Topics.FAVOURITE, e.userId(), map(
                 "user_id", e.userId(), "song_id", e.songId(), "added", e.isAdd()));
     }
@@ -43,7 +40,6 @@ public class OutboxEventBridge {
     /** Playlist me song joda/hataya -> engagement.playlist-song.v1 */
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void onPlaylistSong(TelemetryEvents.PlaylistSongEvent e) {
-        if (!enabled()) return;
         outbox.write(Topics.PLAYLIST_SONG, e.userId(), map(
                 "user_id", e.userId(), "song_id", e.songId(), "added", e.isAdd()));
     }
@@ -51,7 +47,6 @@ public class OutboxEventBridge {
     /** Artist follow -> social.artist-follow.v1 (followed = true) */
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void onFollow(TelemetryEvents.ArtistFollowEvent e) {
-        if (!enabled()) return;
         outbox.write(Topics.ARTIST_FOLLOW, e.userId(), map(
                 "user_id", e.userId(), "artist_id", e.artistId(), "followed", true));
     }
@@ -59,7 +54,6 @@ public class OutboxEventBridge {
     /** Artist unfollow -> social.artist-follow.v1 (followed = false) */
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void onUnfollow(TelemetryEvents.ArtistUnfollowEvent e) {
-        if (!enabled()) return;
         outbox.write(Topics.ARTIST_FOLLOW, e.userId(), map(
                 "user_id", e.userId(), "artist_id", e.artistId(), "followed", false));
     }
@@ -67,7 +61,6 @@ public class OutboxEventBridge {
     /** Naya user -> user.lifecycle.v1 (SIGNED_UP) */
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void onRegistered(TelemetryEvents.UserRegisteredEvent e) {
-        if (!enabled()) return;
         outbox.write(Topics.USER_LIFECYCLE, e.userId(), map(
                 "user_id", e.userId(), "type", "SIGNED_UP", "followed_artist_ids", List.of()));
     }
@@ -75,15 +68,9 @@ public class OutboxEventBridge {
     /** Onboarding khatam -> user.lifecycle.v1 (ONBOARDED, chune hue artists ke saath) */
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     public void onOnboarded(TelemetryEvents.OnboardingSeededEvent e) {
-        if (!enabled()) return;
         List<String> artists = e.followedArtistIds() == null ? List.of() : e.followedArtistIds();
         outbox.write(Topics.USER_LIFECYCLE, e.userId(), map(
                 "user_id", e.userId(), "type", "ONBOARDED", "followed_artist_ids", artists));
-    }
-
-    /** Sirf DUAL/KAFKA mode me outbox likhna hai. */
-    private boolean enabled() {
-        return properties.mode().producesEvents();
     }
 
     /** Chhota helper: map("a", 1, "b", 2) -> {a=1, b=2} (order wahi rehta hai). */

@@ -59,44 +59,4 @@ class RecombeeTest {
         assertThat(setItemValues.getItemId()).isEqualTo("song-10");
     }
 
-    @Test
-    @DisplayName("Should update totalStreams property in Recombee")
-    void shouldUpdateTotalStreams() throws Exception {
-        recombee.updateTotalStreams("song-99", 5800L);
-
-        ArgumentCaptor<Request> captor = ArgumentCaptor.forClass(Request.class);
-        verify(recombeeClient).send(captor.capture());
-
-        assertThat(captor.getValue()).isInstanceOf(SetItemValues.class);
-        SetItemValues setItemValues = (SetItemValues) captor.getValue();
-        assertThat(setItemValues.getItemId()).isEqualTo("song-99");
-    }
-
-    @Test
-    @DisplayName("Should record 0.7 rating for completed song (>=90%)")
-    void shouldRecordStrongPositiveForCompletedSong() throws Exception {
-        recombee.trackPlay("user-1", "song-1", 0.95);
-
-        ArgumentCaptor<Request> captor = ArgumentCaptor.forClass(Request.class);
-        verify(recombeeClient).send(captor.capture());
-
-        assertThat(captor.getValue()).isInstanceOf(AddRating.class);
-        AddRating rating = (AddRating) captor.getValue();
-        assertThat(rating.getRating()).isEqualTo(0.7);
-        assertThat(rating.getUserId()).isEqualTo("user-1");
-        assertThat(rating.getItemId()).isEqualTo("song-1");
-    }
-
-    @Test
-    @DisplayName("Should record -0.3 rating for drop-off song (<25%)")
-    void shouldRecordSoftNegativeForDropOff() throws Exception {
-        recombee.trackPlay("user-1", "song-2", 0.15);
-
-        ArgumentCaptor<Request> captor = ArgumentCaptor.forClass(Request.class);
-        verify(recombeeClient).send(captor.capture());
-
-        assertThat(captor.getValue()).isInstanceOf(AddRating.class);
-        AddRating rating = (AddRating) captor.getValue();
-        assertThat(rating.getRating()).isEqualTo(-0.3);
-    }
 }

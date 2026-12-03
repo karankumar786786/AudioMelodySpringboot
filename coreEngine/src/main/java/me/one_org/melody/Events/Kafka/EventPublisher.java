@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 import io.github.resilience4j.bulkhead.Bulkhead;
 import io.github.resilience4j.bulkhead.BulkheadConfig;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Kafka pe Avro events bhejta hai.
@@ -25,7 +24,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @NoLogging
 @Component
-@Slf4j
 public class EventPublisher {
 
     private final KafkaTemplate<String, SpecificRecord> kafkaTemplate;
@@ -41,28 +39,14 @@ public class EventPublisher {
                 .build());
     }
 
-    /** Abhi kaunsa events mode chal raha hai. */
-    public EventsMode mode() {
-        return properties.mode();
-    }
-
     /**
-     * Ek event bhejta hai.
-     * - LEGACY mode: kuch nahi karta.
-     * - KAFKA mode: Kafka ke "mil gaya" (ack) ka wait karta hai; fail ya timeout pe
-     *   EventsUnavailableException (503), taaki app event rakh ke baad me dobara bheje.
-     * - DUAL mode: bhej ke bhool jao (wait nahi). Fail ho to sirf log, kyunki asli kaam
-     *   abhi bhi legacy raasta kar raha hai.
+     * Ek event bhejta hai aur Kafka ke "mil gaya" (ack) ka wait karta hai. Fail ya timeout pe
+     * EventsUnavailableException (503), taaki app event rakh ke baad me dobara bheje.
      * occurredAt Kafka record ka timestamp banta hai (event kab hua tha).
      */
     public void publish(String topic, String key, SpecificRecord value, Instant occurredAt) {
-        if (!properties.mode().producesEvents()) return;
-        boolean strict = properties.mode() == EventsMode.KAFKA;
-
         if (!bulkhead.tryAcquirePermission()) {
-            if (strict) throw new EventsUnavailableException("Event pipeline is busy, retry shortly", null);
-            log.debug("Dropping {} event in DUAL mode: too many sends in flight", topic);
-            return;
+            throw new EventsUnavailableException("Event pipeline is busy, retry shortly", null);
         }
 
         CompletableFuture<?> future;
@@ -73,16 +57,7 @@ public class EventPublisher {
             future = kafkaTemplate.send(record).whenComplete((r, e) -> bulkhead.onComplete());
         } catch (Exception e) {
             bulkhead.onComplete();
-            if (strict) throw new EventsUnavailableException("Event pipeline unavailable", e);
-            log.warn("Kafka send to {} failed (DUAL mode, ignored): {}", topic, e.getMessage());
-            return;
-        }
-
-        if (!strict) {
-            future.whenComplete((r, e) -> {
-                if (e != null) log.warn("Kafka send to {} failed (DUAL mode, ignored): {}", topic, e.getMessage());
-            });
-            return;
+            throw new EventsUnavailableException("Event pipeline unavailable", e);
         }
 
         try {

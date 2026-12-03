@@ -45,7 +45,7 @@ public class PaginationMetaDataService {
         } else {
             PaginationMetaData meta = PaginationMetaData.builder()
                     .id(UUID.randomUUID().toString())
-                    .tableName(entityName)
+                    .entityName(entityName)
                     .totalCount(0L)
                     .activeCount(0L)
                     .blockedCount(0L)
@@ -72,7 +72,7 @@ public class PaginationMetaDataService {
         } else {
             meta = PaginationMetaData.builder()
                     .id(UUID.randomUUID().toString())
-                    .tableName(entityName)
+                    .entityName(entityName)
                     .totalCount(totalCount)
                     .activeCount(activeCount)
                     .blockedCount(blockedCount)

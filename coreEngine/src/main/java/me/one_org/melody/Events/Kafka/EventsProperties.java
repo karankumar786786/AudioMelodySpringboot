@@ -7,13 +7,12 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * application.yaml ki melody.events.* settings. Har mode kya karta hai, EventsMode me dekho.
+ * application.yaml ki melody.events.* settings (core API ke saare events Kafka se jaate hain).
  * Koi value na di ho to neeche ke defaults lagte hain.
  */
 @NoLogging
 @ConfigurationProperties(prefix = "melody.events")
 public record EventsProperties(
-        EventsMode mode,
         String source,
         Duration produceTimeout,
         int maxConcurrentSends,
@@ -23,9 +22,8 @@ public record EventsProperties(
         Duration otpFallbackAfter) {
 
     public EventsProperties {
-        if (mode == null) mode = EventsMode.LEGACY;                         // default: Kafka band
         if (source == null || source.isBlank()) source = "core-api";
-        if (produceTimeout == null) produceTimeout = Duration.ofSeconds(3); // KAFKA mode me ack ka max wait
+        if (produceTimeout == null) produceTimeout = Duration.ofSeconds(3); // Kafka ack ka max wait
         if (maxConcurrentSends <= 0) maxConcurrentSends = 64;              // bulkhead ki limit
         if (maxBatchSize <= 0) maxBatchSize = 50;                          // ek batch me max events
         if (maxClockSkew == null) maxClockSkew = Duration.ofHours(24);     // phone ki ghadi kitni galat chal sakti hai

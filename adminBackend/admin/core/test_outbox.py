@@ -1,4 +1,4 @@
-"""Outbox ke tests: EVENTS_MODE (LEGACY / DUAL / KAFKA), hashed email key, uuid7, relay ko jagana aur fallback."""
+"""Outbox ke tests: hashed email key, uuid7, relay ko jagana, OTP routing aur fallback."""
 import uuid
 from unittest import mock
 
@@ -6,18 +6,10 @@ from django.test import SimpleTestCase, override_settings
 
 from catalog.signals import classify_change
 from core.services import outbox_service
-from core.services.outbox_service import OutboxService, address_key, events_enabled
+from core.services.outbox_service import OutboxService, address_key
 
 
-class OutboxModeTests(SimpleTestCase):
-    @override_settings(EVENTS_MODE="LEGACY")
-    def test_legacy_mode_is_off(self):
-        self.assertFalse(events_enabled())
-
-    @override_settings(EVENTS_MODE="dual")
-    def test_dual_and_kafka_are_on(self):
-        self.assertTrue(events_enabled())
-
+class OutboxHelperTests(SimpleTestCase):
     def test_address_key_hides_the_address_and_ignores_case(self):
         self.assertEqual(address_key("A@B.com "), address_key("a@b.com"))
         self.assertNotIn("@", address_key("a@b.com"))
@@ -78,8 +70,8 @@ class OutboxWriteTests(SimpleTestCase):
 
 
 class AdminOtpRoutingTests(SimpleTestCase):
-    @override_settings(EVENTS_MODE="KAFKA", DEBUG=False)
-    def test_kafka_mode_uses_the_outbox(self):
+    @override_settings(DEBUG=False)
+    def test_otp_goes_through_the_outbox(self):
         from core.services.admin_auth_service import AdminAuthService
 
         with mock.patch.object(OutboxService, "write_email") as write_email, \
@@ -88,13 +80,3 @@ class AdminOtpRoutingTests(SimpleTestCase):
         args = write_email.call_args[0]
         self.assertEqual(args[:4], ("a@b.com", "LOGIN", "LOGIN", "654321"))
         redis_service.get_client.return_value.rpush.assert_not_called()
-
-    @override_settings(EVENTS_MODE="LEGACY", DEBUG=False)
-    def test_legacy_mode_keeps_the_redis_queue(self):
-        from core.services.admin_auth_service import AdminAuthService
-
-        with mock.patch.object(OutboxService, "write_email") as write_email, \
-                mock.patch("core.services.admin_auth_service.RedisService") as redis_service:
-            AdminAuthService.notify_otp("a@b.com", "LOGIN", "654321")
-        write_email.assert_not_called()
-        redis_service.get_client.return_value.rpush.assert_called_once()

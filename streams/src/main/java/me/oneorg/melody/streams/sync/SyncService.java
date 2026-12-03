@@ -31,13 +31,10 @@ import com.recombee.api_client.api_requests.SetItemValues;
 import lombok.extern.slf4j.Slf4j;
 import me.oneorg.melody.events.EventMeta;
 import me.oneorg.melody.events.Topics;
-import me.oneorg.melody.streams.config.PipelineProperties;
 
 /**
  * syncStreams: listeners jo karte hain uske hisaab se Recombee aur Algolia ko batches me update rakhta hai.
- * Core API ki per-event calls (TelemetryEventListener aur InteractionApiService ki seedhi Recombee/Algolia
- * calls) ki jagah leta hai. Jab tak core API KAFKA mode me nahi tab tak band (melody.streams.sync-enabled),
- * taaki DUAL mode me kuch do baar na jaaye.
+ * User ke saare actions (play, skip, favourite, follow, signup...) isi raaste Recombee/Algolia tak jaate hain.
  */
 @Component
 @Profile("sync")
@@ -51,27 +48,24 @@ public class SyncService {
     private final String indexName;
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
-    private final PipelineProperties props;
     /** Haal me bheje event ids: rebalance ke baad wahi batch dobara aaye to dobara nahi bhejte. */
     private final Cache<String, Boolean> sent = Caffeine.newBuilder().maximumSize(200_000)
             .expireAfterWrite(Duration.ofHours(6)).build();
 
     public SyncService(RecombeeClient recombee, SearchClient algolia, @Value("${algolia.index-name}") String indexName,
-                       JdbcTemplate jdbc, PipelineProperties props) {
+                       JdbcTemplate jdbc) {
         this.recombee = recombee;
         this.algolia = algolia;
         this.indexName = indexName;
         this.jdbc = jdbc;
         this.named = new NamedParameterJdbcTemplate(jdbc);
-        this.props = props;
     }
 
     /** Events ka batch: duplicates hatao, plan banao, Recombee aur Algolia ko bhejo. */
-    @KafkaListener(id = "sync", containerFactory = "syncFactory", autoStartup = "${melody.streams.sync-enabled:false}",
+    @KafkaListener(id = "sync", containerFactory = "syncFactory",
             topics = {Topics.PLAY, Topics.SKIP, Topics.SEARCH_INTERACTION, Topics.QUEUE_CHANGE, Topics.FEEDBACK,
                     Topics.FAVOURITE, Topics.PLAYLIST_SONG, Topics.ARTIST_FOLLOW, Topics.USER_LIFECYCLE})
     public void onBatch(List<ConsumerRecord<String, SpecificRecord>> records) throws Exception {
-        if (!props.syncEnabled()) return;
         List<SpecificRecord> fresh = new ArrayList<>();
         List<String> ids = new ArrayList<>();
         for (ConsumerRecord<String, SpecificRecord> r : records) {

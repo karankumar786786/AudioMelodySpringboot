@@ -55,8 +55,7 @@ export const recombeeService = {
 
   /**
    * Radio ke gaane, session ke recommId ke saath (taaki agla batch pichhle se jude).
-   * recommId ho to "agle items" maango; nahi to /radio/session (jo { songs, recommId } deta hai);
-   * wo bhi na chale to purana /radio endpoint.
+   * recommId ho to "agle items" maango; nahi to /radio/session (jo { songs, recommId } deta hai).
    */
   async getRadioSongs(
     seedSongId: string,
@@ -99,25 +98,8 @@ export const recombeeService = {
           recommId: response.data.recommId,
         };
       }
-    } catch {
-      // Neeche wale plain radio endpoint pe chalo
-    }
-
-    // Purana fallback: plain /radio endpoint
-    try {
-      const response = await api.get<Song[]>(
-        `/recommendations/radio?seedSongId=${encodeURIComponent(seedSongId)}${excParam}&count=${count}`
-      );
-      if (Array.isArray(response.data) && response.data.length > 0) {
-        return {
-          songs: response.data.map((s) => normalizeSong(s, "api")),
-        };
-      }
     } catch (err) {
-      console.warn(
-        `[RecombeeService] Backend /recommendations/radio failed for ${seedSongId}:`,
-        err
-      );
+      console.warn(`[RecombeeService] /radio/session failed for ${seedSongId}:`, err);
     }
     return { songs: [] };
   },

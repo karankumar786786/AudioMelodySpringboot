@@ -178,7 +178,6 @@ class AuthenticationServiceFlowTest {
         verify(usersRepository).save(any(User.class));
         verify(sessionRepository).save(any(Session.class));
         verify(eventPublisher).publishEvent(any(me.one_org.melody.Events.TelemetryEvents.UserRegisteredEvent.class));
-        verify(eventPublisher).publishEvent(any(me.one_org.melody.Events.TelemetryEvents.UserLoginEvent.class));
         verify(cache).delete("newbie@melody.com");
     }
 

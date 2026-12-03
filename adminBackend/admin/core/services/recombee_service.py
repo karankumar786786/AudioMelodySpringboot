@@ -43,16 +43,12 @@ class RecombeeService:
             ("totalStreams", "int"),
             ("imageKey", "string"),
             ("songKey", "string"),
-            ("audioKey", "string"),
             ("videoKey", "string"),
-            ("canvasKey", "string"),
             ("fullVideoKey", "string"),
             ("previewStartTime", "int"),
             ("previewEndTime", "int"),
             ("clipStartSec", "int"),
             ("clipEndSec", "int"),
-            ("canvasStartTime", "int"),
-            ("canvasEndTime", "int"),
             ("isFeatured", "boolean"),
             ("lrclibId", "string"),
             ("status", "string"),
@@ -94,16 +90,12 @@ class RecombeeService:
         image_key: Optional[str] = None,
         total_streams: Optional[int] = None,
         song_key: Optional[str] = None,
-        audio_key: Optional[str] = None,
         video_key: Optional[str] = None,
-        canvas_key: Optional[str] = None,
         full_video_key: Optional[str] = None,
         preview_start_time: Optional[int] = None,
         preview_end_time: Optional[int] = None,
         clip_start_sec: Optional[int] = None,
         clip_end_sec: Optional[int] = None,
-        canvas_start_time: Optional[int] = None,
-        canvas_end_time: Optional[int] = None,
         is_featured: Optional[bool] = None,
         lrclib_id: Optional[str] = None,
         status: Optional[str] = None,
@@ -133,8 +125,8 @@ class RecombeeService:
             song_id = song
             song = None
 
-        c_start = clip_start_sec if clip_start_sec is not None else canvas_start_time
-        c_end = clip_end_sec if clip_end_sec is not None else canvas_end_time
+        c_start = clip_start_sec
+        c_end = clip_end_sec
 
         if song is not None:
             if isinstance(song, dict):
@@ -153,9 +145,9 @@ class RecombeeService:
                 if image_key is None:
                     image_key = song.get("image_key") or song.get("imageKey")
                 if song_key is None:
-                    song_key = song.get("song_key") or song.get("songKey") or song.get("audio_key") or song.get("audioKey")
+                    song_key = song.get("song_key") or song.get("songKey")
                 if video_key is None:
-                    video_key = song.get("video_key") or song.get("videoKey") or song.get("canvas_key") or song.get("canvasKey")
+                    video_key = song.get("video_key") or song.get("videoKey")
                 if full_video_key is None:
                     full_video_key = song.get("full_video_key") or song.get("fullVideoKey")
                 if preview_start_time is None:
@@ -163,9 +155,9 @@ class RecombeeService:
                 if preview_end_time is None:
                     preview_end_time = song.get("preview_end_time") or song.get("previewEndTime")
                 if c_start is None:
-                    c_start = song.get("clip_start_sec") if song.get("clip_start_sec") is not None else (song.get("clipStartSec") if song.get("clipStartSec") is not None else song.get("canvasStartTime"))
+                    c_start = song.get("clip_start_sec") if song.get("clip_start_sec") is not None else song.get("clipStartSec")
                 if c_end is None:
-                    c_end = song.get("clip_end_sec") if song.get("clip_end_sec") is not None else (song.get("clipEndSec") if song.get("clipEndSec") is not None else song.get("canvasEndTime"))
+                    c_end = song.get("clip_end_sec") if song.get("clip_end_sec") is not None else song.get("clipEndSec")
                 if is_featured is None:
                     is_featured = song.get("is_featured") or song.get("isFeatured")
                 if lrclib_id is None:
@@ -224,9 +216,9 @@ class RecombeeService:
 
         # Na ho to kwargs ya us song ka Job dekho
         if c_start is None:
-            c_start = kwargs.get("clip_start_sec") if kwargs.get("clip_start_sec") is not None else (kwargs.get("clipStartSec") if kwargs.get("clipStartSec") is not None else kwargs.get("canvasStartTime"))
+            c_start = kwargs.get("clip_start_sec") if kwargs.get("clip_start_sec") is not None else kwargs.get("clipStartSec")
         if c_end is None:
-            c_end = kwargs.get("clip_end_sec") if kwargs.get("clip_end_sec") is not None else (kwargs.get("clipEndSec") if kwargs.get("clipEndSec") is not None else kwargs.get("canvasEndTime"))
+            c_end = kwargs.get("clip_end_sec") if kwargs.get("clip_end_sec") is not None else kwargs.get("clipEndSec")
 
         if c_start is None or not video_key or preview_start_time is None:
             try:
@@ -297,14 +289,12 @@ class RecombeeService:
         if total_streams is not None:
             values["totalStreams"] = total_streams
 
-        s_key = song_key or audio_key or kwargs.get("songKey") or kwargs.get("audioKey")
+        s_key = song_key or kwargs.get("songKey")
         if s_key:
             values["songKey"] = str(s_key)
-            values["audioKey"] = str(s_key)
-        v_key = video_key or canvas_key or kwargs.get("videoKey") or kwargs.get("canvasKey")
+        v_key = video_key or kwargs.get("videoKey")
         if v_key:
             values["videoKey"] = str(v_key)
-            values["canvasKey"] = str(v_key)
         fv_key = full_video_key or kwargs.get("fullVideoKey")
         if fv_key:
             values["fullVideoKey"] = str(fv_key)
@@ -316,10 +306,8 @@ class RecombeeService:
             values["previewEndTime"] = int(p_end)
         if c_start is not None and int(c_start) >= 0:
             values["clipStartSec"] = int(c_start)
-            values["canvasStartTime"] = int(c_start)
         if c_end is not None and int(c_end) > 0:
             values["clipEndSec"] = int(c_end)
-            values["canvasEndTime"] = int(c_end)
 
         feat = is_featured if is_featured is not None else kwargs.get("isFeatured", False)
         values["isFeatured"] = bool(feat)
@@ -505,7 +493,7 @@ class RecombeeService:
                 vals["album"] = s.album.strip()
             if s.image_key and s.image_key.strip():
                 vals["imageKey"] = s.image_key.strip()
-            # Job se audio features aur canvas timestamps
+            # Job se audio features aur clip timestamps
             s_id_val = str(getattr(s, "id", None) or "")
             s_job_id_val = str(getattr(s, "job_id", None) or "")
             job = None
@@ -518,11 +506,9 @@ class RecombeeService:
             song_key = getattr(s, "song_key", None) or (getattr(job, "song_key", None) if job else None)
             if song_key:
                 vals["songKey"] = str(song_key)
-                vals["audioKey"] = str(song_key)
             video_key = getattr(s, "video_key", None) or (getattr(job, "video_key", None) if job else None)
             if video_key:
                 vals["videoKey"] = str(video_key)
-                vals["canvasKey"] = str(video_key)
             full_video_key = getattr(s, "full_video_key", None) or (getattr(job, "full_video_key", None) if job else None)
             if full_video_key:
                 vals["fullVideoKey"] = str(full_video_key)
@@ -535,11 +521,9 @@ class RecombeeService:
             clip_start = getattr(s, "clip_start_sec", None) if getattr(s, "clip_start_sec", None) is not None else (getattr(job, "clip_start_sec", None) if job else None)
             if clip_start is not None and int(clip_start) >= 0:
                 vals["clipStartSec"] = int(clip_start)
-                vals["canvasStartTime"] = int(clip_start)
             clip_end = getattr(s, "clip_end_sec", None) if getattr(s, "clip_end_sec", None) is not None else (getattr(job, "clip_end_sec", None) if job else None)
             if clip_end is not None and int(clip_end) > 0:
                 vals["clipEndSec"] = int(clip_end)
-                vals["canvasEndTime"] = int(clip_end)
 
             vals["isFeatured"] = bool(getattr(s, "is_featured", False))
             lrclib_id = getattr(s, "lrclib_id", None)

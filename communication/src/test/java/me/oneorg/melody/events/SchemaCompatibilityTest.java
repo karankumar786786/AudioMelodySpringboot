@@ -16,11 +16,6 @@ import org.apache.avro.specific.SpecificRecord;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
-import me.oneorg.melody.events.stats.ArtistStats;
-import me.oneorg.melody.events.stats.ListeningSession;
-import me.oneorg.melody.events.stats.SongDailyStats;
-import me.oneorg.melody.events.stats.SongStatDelta;
-import me.oneorg.melody.events.stats.SongStats;
 
 /**
  * Schema Registry BACKWARD compatibility pe chalti hai: naya schema purane data ko padh sake.
@@ -35,8 +30,7 @@ class SchemaCompatibilityTest {
     static final List<Class<? extends SpecificRecord>> SCHEMAS = List.of(
             PlayEvent.class, SkipEvent.class, SearchInteraction.class, QueueChange.class, SongFeedback.class,
             FavouriteChanged.class, PlaylistSongChanged.class, ArtistFollowChanged.class, UserLifecycleEvent.class,
-            SongChanged.class, EmailRequested.class, SongStatDelta.class, SongStats.class, SongDailyStats.class,
-            ArtistStats.class, ListeningSession.class,
+            SongChanged.class, EmailRequested.class,
             me.oneorg.melody.events.analytics.SongSecondStats.class,
             me.oneorg.melody.events.analytics.SongTimeline.class,
             me.oneorg.melody.events.analytics.SongDayStats.class,

@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotBlank;
  * Ek listen (gaana suna) ki report.
  * {@code durationMs} ke baad ki saari fields optional hain - ye song analytics ke liye hain
  * (heatmap: gaane ka kaunsa hissa zyada suna, kahan chhoda, streaming quality).
- * Purane app versions ye nahi bhejte, aur wo bhi chalna chahiye.
+ * Detail na aaye (jaise bahut chhota listen) to bhi request chalni chahiye.
  */
 public record TrackPlayRequestDto(
     @NotBlank String songId,

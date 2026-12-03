@@ -1,4 +1,4 @@
-"""Purane api raaston ke end-to-end tests: webhooks, delete chain, accounts, admin login flow aur OTP limit."""
+"""Admin API ke end-to-end tests: webhooks, delete chain, accounts, admin login flow aur OTP limit."""
 import os
 import django
 
@@ -24,9 +24,11 @@ if TYPE_CHECKING:
         def options(self, *args: Any, **kwargs: Any) -> Any: ...
 else:
     from rest_framework.test import APIClient
-from .models import Admin, User, Artist, Song, Playlist, Job, DeleteJob, Session, SongMetadata
-from .helpers import format_ms, format_paginated_response, to_job_progress_dto
-from .services import (
+from accounts.models import Admin, Session, User
+from catalog.models import Artist, Playlist, Song, SongMetadata
+from jobs.models import DeleteJob, Job
+from core.helpers import format_ms, format_paginated_response, to_job_progress_dto
+from core.services import (
     AlgoliaService,
     ImageKitService,
     PaginationMetadataService,
@@ -34,7 +36,8 @@ from .services import (
     RedisService,
     S3Service,
 )
-from .serializers import SongSerializer, JobSerializer
+from catalog.serializers import SongSerializer
+from jobs.serializers import JobSerializer
 
 
 class AdminHelperAndAuthTests(SimpleTestCase):
@@ -218,7 +221,7 @@ class AdminEndpointRoutingTests(SimpleTestCase):
         fake_song.status = "ACTIVE"
 
         with patch("webhooks.views.get_object_or_404", return_value=fake_job), \
-             patch("api.views.get_object_or_404", return_value=fake_job), \
+             patch("core.shortcuts.django_get_object_or_404", return_value=fake_job), \
              patch.object(PaginationMetadataService, "transition_job"), \
              patch.object(PaginationMetadataService, "increment_status"), \
              patch.object(RecombeeService, "save_song"), \
@@ -272,7 +275,7 @@ class AdminEndpointRoutingTests(SimpleTestCase):
         fake_delete_job.created_at = None
 
         with patch("webhooks.views.find_delete_job", return_value=fake_delete_job), \
-             patch("api.views.find_delete_job", return_value=fake_delete_job), \
+             patch("webhooks.views.find_delete_job", return_value=fake_delete_job), \
              patch.object(PaginationMetadataService, "transition_delete_job"), \
              patch.object(PaginationMetadataService, "decrement_status"), \
              patch.object(AlgoliaService, "delete_record"), \
@@ -312,7 +315,7 @@ class AdminEndpointRoutingTests(SimpleTestCase):
         fake_target = MagicMock()
         fake_target.role = "USER"
         with patch("accounts.views.get_object_or_404", return_value=fake_target), \
-             patch("api.views.get_object_or_404", return_value=fake_target):
+             patch("core.shortcuts.django_get_object_or_404", return_value=fake_target):
             # self.client role="ADMIN" ke saath set hai
             res_upgrade_denied = self.client.post("/admin/account/target@example.com")
             self.assertEqual(res_upgrade_denied.status_code, 403)
@@ -323,7 +326,7 @@ class AdminEndpointRoutingTests(SimpleTestCase):
         super_client.credentials(HTTP_X_SESSION_ID=super_sid)
 
         with patch("accounts.views.get_object_or_404", return_value=fake_target), \
-             patch("api.views.get_object_or_404", return_value=fake_target), \
+             patch("core.shortcuts.django_get_object_or_404", return_value=fake_target), \
              patch.object(Admin.objects, "filter") as mock_admin_filter, \
              patch.object(Admin.objects, "get_or_create", return_value=(MagicMock(), True)):
             mock_admin_filter.return_value.first.return_value = None
@@ -332,7 +335,7 @@ class AdminEndpointRoutingTests(SimpleTestCase):
 
         # 3. Super Admin user delete karta hai: DELETE /admin/account/<email> aur /admin/account/<email>/delete
         with patch("accounts.views.get_object_or_404", return_value=fake_target), \
-             patch("api.views.get_object_or_404", return_value=fake_target), \
+             patch("core.shortcuts.django_get_object_or_404", return_value=fake_target), \
              patch.object(RecombeeService, "delete_user"), \
              patch.object(RedisService, "block_user_in_redis"), \
              patch.object(PaginationMetadataService, "decrement_status"), \
@@ -366,7 +369,7 @@ class AdminEndpointRoutingTests(SimpleTestCase):
         )
 
         with patch("accounts.views.get_object_or_404", return_value=fake_user), \
-             patch("api.views.get_object_or_404", return_value=fake_user), \
+             patch("core.shortcuts.django_get_object_or_404", return_value=fake_user), \
              patch.object(Session.objects, "filter") as mock_sess_filter:
             mock_sess_filter.return_value.order_by.return_value = [fake_session]
             mock_sess_filter.return_value.delete.return_value = (1, {})
@@ -454,7 +457,7 @@ class AdminAuthenticationFlowTests(SimpleTestCase):
 
         with patch.object(Admin.objects, "filter") as mock_filter, \
              patch.object(RedisService, "is_user_blocked", return_value=False), \
-             patch("api.services.RedisService.get_client"):
+             patch("core.services.RedisService.get_client"):
 
 
             mock_filter.return_value.first.return_value = fake_admin
@@ -467,7 +470,7 @@ class AdminAuthenticationFlowTests(SimpleTestCase):
             temp_token = data_login["tempToken"]
 
             # Bana hua OTP cache se padho
-            from .services import AdminAuthService
+            from core.services import AdminAuthService
             otp_data = AdminAuthService.get_otp("admin@example.com")
             self.assertIsNotNone(otp_data)
             otp_code = otp_data["otp"]
@@ -490,8 +493,8 @@ class AdminAuthenticationFlowTests(SimpleTestCase):
             )
             self.assertEqual(res_verify.status_code, 200)
             tokens = res_verify.json()
-            self.assertIn("accessToken", tokens)
-            self.assertIn("refreshToken", tokens)
+            self.assertIn("sessionId", tokens)
+            self.assertIn("refreshSessionId", tokens)
             self.assertIn("sessionId", tokens)
             self.assertIn("admin_session", res_verify.cookies)
 
@@ -523,7 +526,7 @@ class AdminAuthenticationFlowTests(SimpleTestCase):
             self.assertIn(res_revoked.status_code, [401, 403])
 
     def test_otp_brute_force_lockout(self):
-        from .services import AdminAuthService
+        from core.services import AdminAuthService
         fake_admin = MagicMock()
         fake_admin.id = "admin-lockout"
         fake_admin.email = "lockout@example.com"
@@ -533,7 +536,7 @@ class AdminAuthenticationFlowTests(SimpleTestCase):
 
         with patch.object(Admin.objects, "filter") as mock_filter, \
              patch.object(RedisService, "is_user_blocked", return_value=False), \
-             patch("api.services.RedisService.get_client"):
+             patch("core.services.RedisService.get_client"):
 
             mock_filter.return_value.first.return_value = fake_admin
             res_login = self.client.post("/auth/login", {"email": "lockout@example.com"}, format="json")
@@ -598,7 +601,7 @@ class AdminAuthenticationFlowTests(SimpleTestCase):
         fake_artist.name = "Test Artist"
 
         with patch("catalog.views.get_object_or_404", return_value=fake_artist), \
-             patch("api.views.get_object_or_404", return_value=fake_artist), \
+             patch("core.shortcuts.django_get_object_or_404", return_value=fake_artist), \
              patch.object(Song.objects, "filter") as mock_songs, \
              patch.object(PaginationMetadataService, "get_metadata", return_value=None):
 
@@ -654,7 +657,7 @@ class AdminAuthenticationFlowTests(SimpleTestCase):
         fake_playlist.updated_at = None
 
         with patch("catalog.views.get_object_or_404", return_value=fake_playlist), \
-             patch("api.views.get_object_or_404", return_value=fake_playlist):
+             patch("core.shortcuts.django_get_object_or_404", return_value=fake_playlist):
             res = authed_client.get("/admin/playlist/pl-123")
             self.assertEqual(res.status_code, 200)
             data = res.json()

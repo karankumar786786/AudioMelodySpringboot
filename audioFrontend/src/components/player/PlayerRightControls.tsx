@@ -62,9 +62,7 @@ export const PlayerRightControls: React.FC<PlayerRightControlsProps> = ({
   const activeModal = useAppSelector((s) => s.ui.activeModal);
   const isQueueOpen = showQueuePanel ?? (activeModal === "queue");
   const hasLyrics = useStore(playerStore, (s) => s.hasLyrics);
-  const hasFullVideo = Boolean(
-    currentSong.fullVideoKey || (currentSong as any).full_video_key,
-  );
+  const hasFullVideo = Boolean(currentSong.fullVideoKey);
 
   return (
     <div className="flex items-center justify-end gap-1.5 sm:gap-2 md:gap-2.5 w-[34%] md:w-[38%] max-w-100">

@@ -151,7 +151,6 @@ public class RedisConfig implements CachingConfigurer {
         ttls.put("popular_videos", defaultConfig.entryTtl(Duration.ofMinutes(15)));
         ttls.put("related_videos", defaultConfig.entryTtl(Duration.ofMinutes(15)));
         ttls.put("lyrics", defaultConfig.entryTtl(Duration.ofDays(30)));
-        ttls.put("canvas_featured", defaultConfig.entryTtl(Duration.ofMinutes(15)));
         ttls.put("paginationMetaData", defaultConfig.entryTtl(Duration.ofMinutes(5)));
         return ttls;
     }
