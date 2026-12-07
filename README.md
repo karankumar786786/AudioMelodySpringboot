@@ -48,11 +48,11 @@ That meant answering questions like these:
 
 ## ✨ Highlights
 
-- **Adaptive streaming pipeline:** every upload becomes HLS audio at 128/240/320 kbps,
-  music video up to 720p, and a vertical canvas loop. Encoding uses the GPU or hardware
-  encoder when one is available.
-- **Event-driven architecture:** Kafka with a transactional outbox, Avro contracts with
-  CI-enforced compatibility, and Kafka Streams with exactly-once processing.
+- **Adaptive streaming pipeline:** every upload becomes HLS + DASH audio at 128/240/320 kbps,
+  a music video ladder (360p to 1080p), and a silent vertical canvas loop. Encoding uses the
+  GPU or hardware encoder when one is available.
+- **Event-driven architecture:** Kafka-only side effects with a transactional outbox, Avro
+  contracts with CI-enforced compatibility, and Kafka Streams with duplicate-safe processing.
 - **Recommendations that actually personalise:**
   - Recombee supplies candidates; my own ranking engine re-ranks them using audio features
     (tempo, energy, valence, danceability) and the genres the user picked.
@@ -173,13 +173,251 @@ playback. Both sit in one VPC, and Kafka is reachable only over the private netw
 | **Core API** (`coreEngine/`) | Spring Boot 4.1, Java 21 virtual threads, JPA, Spring Security | Listener API: auth, catalog, playback, home, search, recommendations, telemetry |
 | **Admin API** (`adminBackend/`) | Django 6, DRF, Gunicorn | Catalog management, jobs, moderation, pipeline webhooks |
 | **Media pipeline** (`audioProcessing/`) | Bun, Inngest, FFmpeg | Validate, transcode, analyse, index and publish uploads |
-| **Stream services** (`streams/`) | Spring Boot, Kafka Streams, Spring Kafka | Outbox relay, stats, listening sessions, search/recs sync, email |
+| **Stream services** (`streams/`) | Spring Boot, Kafka Streams, Spring Kafka | Outbox relay, listening history, analytics, search/recs sync, email |
 | **Mail worker** (`workers/mailEvents/`) | Bun | OTP email through SMTP, SES or Resend, with retries and a dead-letter queue |
-| **Event contracts** (`communication/`) | Avro | 17 schemas shared by every JVM service |
+| **Event contracts** (`communication/`) | Avro | 16 schemas shared by every JVM service |
 | **Web player** (`audioFrontend/`) | Next.js 16, React 19, Tailwind 4 | Browser listening experience |
 | **Admin dashboard** (`adminFrontend/`) | Next.js 16, TanStack Query/Table, React Hook Form, Zod | Operations UI |
 | **Mobile app** (`audioApp/`) | Expo SDK 58, React Native, expo-audio | iOS and Android app |
-| **Schema** (`migration/`) | Flyway | 17 versioned, additive migrations; the single source of truth |
+| **Schema** (`migration/`) | Flyway | 20 versioned migrations; the single source of truth for the schema |
+
+---
+
+## 🧩 Service architectures
+
+The diagram above shows how the services talk to each other. This section zooms into each
+one: what is inside it, and why it is built that way.
+
+Three shared pieces sit underneath all of them:
+- **`communication/`**: the Avro schemas and topic names. Every JVM service builds against
+  this one module, so producers and consumers can't drift apart.
+- **`migration/`**: the only place the schema changes. The core API runs Hibernate in
+  *validate* mode and the Django models are unmanaged, so neither can alter tables, and a
+  missing migration stops the core API at boot instead of corrupting data.
+- **`infra/`**: Terraform for the VPC, both EC2 servers, S3, the Kafka volume and IAM; plus
+  the Kafka topic list, alert rules and the secrets guide.
+
+### Core API · `coreEngine/`
+
+```mermaid
+flowchart TB
+  client["Web player · Mobile app"] --> caddy["Caddy · TLS"]
+  caddy --> sec["Spring Security<br/>bearer · cookie + X-Melody-Client · ?token for SSE"]
+  sec --> rl["Rate limiters<br/>auth · telemetry · shorts"]
+  rl --> ctrl["Controllers<br/>songs · home · search · recs · playlists · auth · telemetry · shorts"]
+  ctrl --> svc["Services"]
+  svc --> cache[("Redis<br/>cache · OTP · token blacklist")]
+  svc --> jpa["JPA repositories"] --> pg[("Postgres · Neon")]
+  svc --> rank["Ranking engine"] --> recombee["Recombee"]
+  svc --> algolia["Algolia"]
+  svc -- "favourite, follow, signup..." --> outbox["Outbox bridge<br/>same transaction"] --> pg
+  outbox -. "after commit: wake-up" .-> kafka[("Kafka")]
+  ctrl -- "plays, skips, searches" --> tel["Telemetry producer · Avro"] --> kafka
+  ctrl -- "home sections" --> sse["Server-Sent Events"] --> client
+```
+
+**What it does:** everything a listener touches: sign-in, catalog, home, search,
+recommendations, playlists, history, playback progress, shorts and telemetry.
+
+**Why it's built this way:**
+- **Latency first.** Java 21 virtual threads let blocking JPA calls scale without a reactive
+  rewrite. Hot reads come from Redis, and media never passes through the API at all: clients
+  get S3/CDN keys and stream directly.
+- **Writes and events can't disagree.** When a listener favourites a song, the change and its
+  outbox row commit in one transaction. The relay publishes it later, so a Kafka outage never
+  loses the event or fails the request.
+- **Telemetry is fire-and-forget.** Plays and skips go straight to Kafka as Avro, off the
+  request thread. A warm-up at startup opens the producer connection so the first play
+  isn't slow.
+- **One API, two kinds of client.** The app sends a bearer token. The web uses HttpOnly
+  cookies, accepted only with the `X-Melody-Client` header, which a cross-site form can't
+  send. That is what makes cookie auth CSRF-safe without CSRF tokens.
+- **Recommendations are re-ranked, not just fetched.** Recombee returns candidates, and my
+  ranking engine re-orders them with audio features and the user's chosen genres.
+
+### Admin API · `adminBackend/`
+
+```mermaid
+flowchart TB
+  ui["Admin dashboard"] --> auth["Session auth<br/>admin-only permission"]
+  auth --> apps["Django apps<br/>accounts · catalog · jobs · dashboard"]
+  apps --> orm["Django ORM"] --> pg[("Postgres · Neon")]
+  apps -- "presigned PUT" --> temp[("S3 temp bucket")]
+  apps -- "audio/fetchjob" --> inngest["Inngest"]
+  pipe["Media pipeline"] -- "X-API-KEY webhooks" --> hooks["webhooks app<br/>started · transcoded · features · finalize · failed"]
+  hooks --> orm
+  hooks --> ext["Recombee · Algolia · ImageKit"]
+  apps -- "song published / updated / deleted" --> outbox["outbox_events row"] --> pg
+  outbox -. "wake-up via Redpanda HTTP proxy" .-> kafka[("Kafka")]
+```
+
+**What it does:** the control plane. Admins manage songs, artists, playlists and users, run
+upload jobs, moderate shorts, check catalog health and see platform stats.
+
+**Why it's built this way:**
+- **Django fits a CRUD-heavy back office.** The ORM (on unmanaged models, since Flyway owns
+  the schema) and DRF serializers make the 100+ admin routes cheap to build and keep consistent.
+- **It owns the job, not the encoding.** Creating a job is fast; the heavy work is handed to
+  Inngest. The pipeline reports back through webhooks, and only the admin API decides when a
+  song becomes a real `Song` row.
+- **No Kafka client in Python.** It writes plain JSON outbox rows in the same transaction as
+  the change, then pokes the relay through Redpanda's HTTP proxy. The JVM relay does the Avro
+  conversion, so there's one Avro implementation, not two.
+- **Sessions are shared across workers.** Gunicorn runs several workers, so session state
+  lives in Redis. A revoked session is revoked everywhere at once.
+
+### Media pipeline · `audioProcessing/`
+
+```mermaid
+flowchart LR
+  ev["audio/fetchjob"] --> fetch["fetch-job"]
+  fetch --> orch["transcode-song<br/>orchestrator"]
+  orch --> a["transcode-audio<br/>AAC ladder"]
+  orch --> v["transcode-video<br/>H.264 ladder"]
+  orch --> c["transcode-canvas<br/>silent 9:16 clip"]
+  orch --> f["extract-features<br/>BPM · loudness · energy"]
+  a & v --> shaka["Shaka Packager<br/>HLS + DASH"] --> s3[("S3 prod")]
+  c --> ik[("ImageKit")]
+  a & v & c & f --> done["POST transcoded"]
+  done --> rec["index Recombee"] --> alg["index Algolia"] --> fin["finalize"]
+  hw["Hardware probe<br/>VideoToolbox · NVENC · QSV · AMF · VA-API"] -.-> a & v & c
+```
+
+**What it does:** turns raw uploads into streamable media. The same engine also processes
+shorts and runs the delete chain (Algolia → Recombee → ImageKit → S3).
+
+**Why it's built this way:**
+- **Inngest instead of a hand-made queue.** Each box above is a separate durable step with
+  its own retries. If the server restarts mid-job, Inngest replays from the last finished
+  step. This replaced a Redis queue and its polling workers.
+- **Fan-out, then fan-in.** Audio, video, canvas and features don't depend on each other, so
+  they run in parallel and the slowest one sets the total time.
+- **Bun + FFmpeg directly.** FFmpeg and Shaka run as child processes with no wrapper library,
+  so every flag is visible and testable.
+- **Built to be cancelled.** Every function listens for `audio/job.cancel`, and an admin can
+  cancel or fully clean up a job (local files and S3) from the dashboard.
+
+The full flow is explained in [deep dive 1](#1-turning-one-upload-into-adaptive-streams).
+
+### Stream services · `streams/`
+
+```mermaid
+flowchart LR
+  pg[("Postgres<br/>outbox_events")] --> relay["outbox-relay<br/>always on"]
+  wake["outbox.wakeup.v1"] --> relay
+  relay --> topics[("Kafka topics<br/>Avro")]
+  core["Core API telemetry"] --> topics
+  topics --> act["activity"] --> h[("user_history<br/>total_streams")]
+  topics --> ana["analytics<br/>Kafka Streams · EOS v2"] --> t[("song_timeline<br/>song_listen_daily<br/>song_quality_daily")]
+  topics --> sync["sync"] --> ext["Recombee · Algolia"]
+  topics --> noti["notification"] --> mail["SMTP · SES · Resend"]
+  relay & act & ana & sync & noti -. "poison messages" .-> dlq[("pipeline.dlq.v1")]
+  topics --> lake["lake-writer<br/>Redpanda Connect"] --> s3[("S3 Parquet lake")]
+```
+
+**What it does:** every side effect of listening and engagement: history, stream counts,
+per-second skip analytics, search and recommendation sync, and email.
+
+**Why it's built this way:**
+- **One deployable, five roles.** Each role is a Spring profile, so the same image runs one
+  role or all of them. On a small server it is one JVM; under load each role can scale on its own.
+- **The relay is woken, not polling.** It sleeps until the API sends a wake-up message after a
+  commit, plus a safety sweep every 6 hours. That is what lets the serverless Postgres sleep.
+  Rows are claimed with `FOR UPDATE SKIP LOCKED`, so two relays never publish the same row.
+- **Replays are always safe.** Every event has a UUID v7 id. History inserts skip duplicates
+  by that id, and stream counts only go up for rows that were actually new.
+- **Batching where the far side is slow.** The sync role groups updates into batches for
+  Recombee and Algolia instead of one HTTP call per event.
+- **Nothing is silently dropped.** Failed emails go to a retry topic; anything that still fails
+  lands in the dead-letter topic for inspection. Raw events are also archived as Parquet in S3.
+
+### Mail worker · `workers/mailEvents/`
+
+```mermaid
+flowchart LR
+  api["Core API · Admin API"] -- "OTP not sent by Kafka in 30 s" --> q[("Redis mail_queue")]
+  q -- "BLPOP, 55 s wait" --> w["Mail worker"]
+  w --> p["Provider<br/>SMTP · SES · Resend"]
+  w -- "failure" --> d[("mail_queue_delayed<br/>backoff")] --> w
+  w -- "out of retries" --> dlq[("mail_queue_dlq")]
+```
+
+**What it does:** the safety net for sign-in codes.
+
+**Why it's built this way:** emails normally go through Kafka. But a sign-in code that arrives
+two minutes late is a broken login, so if Kafka hasn't delivered within 30 seconds the API puts
+the email on a Redis list and this worker sends it. It waits with one long blocking read
+instead of polling, which is a big part of the 90% Redis-cost cut. The provider is chosen by
+config, so switching from SMTP to SES or Resend needs no code change.
+
+### Web player · `audioFrontend/`
+
+```mermaid
+flowchart TB
+  pages["Next.js App Router pages"] --> rq["TanStack Query<br/>server data"]
+  pages --> store["Redux Toolkit<br/>player · queue slices"]
+  rq & store --> api["API client<br/>cookies + X-Melody-Client<br/>refresh on 401"]
+  api --> core["Core API"]
+  store --> hls["hls.js player"] --> cdn[("S3 · CDN segments")]
+  store --> canvas["Canvas loop<br/>ImageKit"]
+  store --> tel["Listen tracker"] --> api
+```
+
+**What it does:** the full listening experience in the browser, plus public share pages with
+Open Graph previews.
+
+**Why it's built this way:**
+- **Tokens never reach JavaScript.** Auth lives in HttpOnly cookies; the client only adds the
+  `X-Melody-Client` header and retries once after a silent refresh.
+- **Two kinds of state, two tools.** Server data (songs, playlists, home) is cached by TanStack
+  Query. The player and queue are local, fast-changing state in Redux slices, where queue logic
+  stays in plain reducers and actions.
+- **Media straight from the CDN.** `hls.js` picks the rendition that fits the connection; the
+  API only hands out keys.
+
+### Admin dashboard · `adminFrontend/`
+
+```mermaid
+flowchart TB
+  pages["Pages<br/>songs · artists · playlists · users · shorts · jobs · catalog health"] --> table["TanStack Table<br/>server-side filters · CSV"]
+  pages --> forms["React Hook Form + Zod"]
+  table & forms --> rq["TanStack Query"] --> api["adminFetch<br/>session cookie"] --> admin["Admin API"]
+  forms -- "presigned PUT" --> s3[("S3 temp bucket")]
+  pages -- "jobs page, visible tab only" --> poll["live job progress"] --> api
+```
+
+**What it does:** the operations UI for uploads, moderation and catalog health.
+
+**Why it's built this way:** most screens are big, filterable tables, so TanStack Table with
+server-side filtering keeps them fast at catalog scale. Forms are validated by Zod schemas
+before they hit the API, and destructive actions need typed confirmation. Uploads go
+directly to S3 with presigned URLs, so large files never pass through Django. Job progress
+polls only while the tab is visible, which matters on pay-per-request infrastructure.
+
+### Mobile app · `audioApp/`
+
+```mermaid
+flowchart TB
+  screens["Expo Router screens"] --> store["Redux Toolkit<br/>auth · player · queue"]
+  screens --> rq["TanStack Query<br/>persisted home cache"]
+  store --> player["Player service<br/>transition · crossfade · seek guard · sleep timer"]
+  player --> pool["Audio player pool<br/>expo-audio · next track preloaded"] --> cdn[("S3 · CDN HLS")]
+  player --> lock["Lock-screen controls"]
+  player --> tracker["Listen tracker"] --> tq["Telemetry queue<br/>on device · UUID v7"]
+  tq -- "batches of 50, retry when online" --> api["API client<br/>bearer token"] --> core["Core API"]
+  rq --> api
+```
+
+**What it does:** the iOS and Android app, with shorts, canvas, lyrics and offline-aware home.
+
+**Why it's built this way:**
+- **Gapless by design.** A small pool of players preloads the next track, and a transition
+  controller hands over at the right moment. The crossfade and handover maths are pure
+  functions, so they are unit-tested.
+- **Telemetry survives bad networks.** Every play and skip is stored on the device first and
+  sent in batches. The server drops duplicate ids, so retries can't double-count.
+- **Opens instantly.** The last home screen is persisted, so the app shows content before the
+  network answers, then the live sections stream in.
 
 ---
 
@@ -194,29 +432,71 @@ approach, and why it was built that way.
 both need smooth playback, and a corrupt upload must never reach the catalog.
 
 **Approach:** an [Inngest](https://www.inngest.com/) workflow where each stage is a durable,
-retryable step:
+retryable step. The media pipeline (`audioProcessing/`, Bun + FFmpeg) only does the heavy
+work; the admin API owns the job record and decides when a song goes live.
 
 ```mermaid
-flowchart LR
-  up[Upload to S3<br/>temp bucket] --> fetch[fetch-job]
-  fetch --> tr[transcode-song]
-  tr --> a[Audio HLS<br/>128 / 240 / 320 kbps AAC]
-  tr --> v[Video HLS<br/>720p / 480p / 360p]
-  tr --> c[Canvas<br/>720×1280 loop]
-  tr --> f[Audio features<br/>tempo · energy · valence · danceability]
-  a & v & c & f --> rec[Index in Recombee]
-  rec --> alg[Index in Algolia]
-  alg --> fin[Finalize<br/>song goes live]
+sequenceDiagram
+  autonumber
+  participant UI as Admin dashboard
+  participant A as Admin API (Django)
+  participant T as S3 temp bucket
+  participant I as Inngest
+  participant P as Media pipeline (Bun)
+  participant S as S3 prod bucket
+  participant K as ImageKit
+
+  UI->>A: create job (title, artist, clip range)
+  A-->>UI: presigned upload URLs
+  UI->>T: PUT audio, video, cover
+  A->>I: event audio/fetchjob
+  I->>P: fetch-job
+  P->>A: GET /webhook/job/id (keys, clip range)
+  P->>P: transcode-song fans out 4 steps in parallel
+  P->>T: download sources
+  P->>S: audios/id/ HLS + DASH
+  P->>S: videos/id/ HLS + DASH
+  P->>K: canvas clip id_canvas.mp4
+  P->>A: POST transcoded (keys, duration, audio features)
+  P->>A: index in Recombee, then Algolia
+  P->>A: POST finalize
+  A->>A: create Song row, delete temp files, job COMPLETED
 ```
 
-- **Fail fast:** every file is checked with `ffprobe` before any expensive work starts.
-- **Hardware encoding:** the pipeline detects VideoToolbox, NVENC, Quick Sync or VA-API and
-  falls back to `libx264`. The quality ladder never upscales past the source.
-- **Durable progress:** each step reports to the admin API through webhooks, so the
-  dashboard shows live progress and a crash resumes from the last completed step.
-- **Cancellable and tidy:** every step listens for a cancel event, temporary files are
-  tracked and cleaned up even on failure, and deletes run as their own step chain across
-  Algolia, Recombee, the CDN and S3.
+**The four parallel steps:**
+
+| Step | What it produces | How | Stored as |
+|---|---|---|---|
+| **Audio** | Adaptive audio stream | 3 AAC renditions (128 / 240 / 320 kbps, 44.1 kHz stereo), packaged by **Shaka Packager** into HLS (`master.m3u8`) and DASH (`master.mpd`) with 4-second segments | `audios/<songId>/` in the prod bucket → `songs.song_key` |
+| **Music video** | Adaptive video stream | H.264 ladder 1080p / 720p / 480p / 360p (capped at 720p by default, never above the source height) with one shared AAC track, also packaged by Shaka | `videos/<songId>/` in the prod bucket → `songs.full_video_key` |
+| **Canvas** | The silent looping visual behind the player | Cuts the admin-chosen range (15 s by default), strips the audio, crops to portrait 720×1280 at 800 kbps, `+faststart` so it plays instantly | ImageKit `/songs/videos/<songId>_canvas.mp4` → `songs.video_key` |
+| **Audio features** | Tempo, energy, valence, danceability (plus loudness and others) | Decodes the first 60 s to mono PCM, detects BPM with `music-tempo`, measures loudness with FFmpeg's EBU R128 filter, then derives the scores from RMS, peaks, zero-crossings and beat regularity. Heuristic, not a trained model, and non-fatal if it fails | Columns on `songs`, and item properties in Recombee |
+
+If an admin uploads only a video, the audio step extracts the soundtrack from it first, so
+every song still gets an audio stream.
+
+**Why it is built this way:**
+- **Fail fast:** every file is checked with `ffprobe` (exists, non-empty, has the expected
+  streams and a duration) before any expensive work starts. A bad file fails the job with a
+  non-retriable error instead of retrying forever.
+- **Hardware encoding:** the pipeline probes for VideoToolbox, NVENC, Quick Sync, AMF or VA-API
+  and falls back to `libx264`. A concurrency limiter (2 jobs by default) stops one big upload
+  from starving the server.
+- **Two buckets:** raw uploads land in a temporary bucket and only finished, packaged output
+  reaches the production bucket that the CDN serves. Temp files are deleted at finalize.
+- **The canvas is on ImageKit, the streams are on S3:** the canvas is one small MP4 that loops,
+  so an image CDN with on-the-fly transforms suits it. HLS segments are many small files
+  read in sequence, which S3 behind a CDN serves cheaply.
+- **Durable progress:** each step reports to the admin API through webhooks
+  (`transcoding-started`, `transcoded`, `audio-features`, `finalize`, `failed`), authenticated
+  with a shared API key. The dashboard shows live progress, and a crash resumes from the last
+  completed step instead of starting over.
+- **Search and recs before publish:** a song is indexed in Recombee and Algolia *before* it is
+  marked live, so it never appears in the app without being findable.
+- **Cancellable and tidy:** every step listens for a cancel event, temporary files are tracked
+  and cleaned up even on failure, and deletes run as their own step chain across Algolia,
+  Recombee, ImageKit and S3. Re-processing just the audio or just the video reuses the same
+  steps and replaces the old files.
 
 ### 2. Counting plays correctly with an event pipeline
 
@@ -232,25 +512,29 @@ listeners died with it.
   does the other.
 - **Idempotency everywhere:**
   - every event carries a UUID v7 id;
-  - Kafka Streams runs `exactly_once_v2` and drops duplicates for 24 h;
-  - history rows are keyed on the event id;
-  - stats are written as absolute totals, never `+1`.
+  - the analytics topology runs `exactly_once_v2` and drops duplicates by event id;
+  - history rows are keyed on the event id (`ON CONFLICT DO NOTHING`), and a stream is only
+    counted when its history row is actually new;
+  - analytics rows are upserts, so re-processing a batch rewrites the same totals.
 
   Result: retries and replays are always safe.
-- **Contracts as code:** 17 Avro schemas live in one shared module. A CI test enforces the
+- **Contracts as code:** 16 Avro schemas live in one shared module. A CI test enforces the
   same BACKWARD-compatibility rule as Schema Registry, so a breaking change fails before merge.
 - **Five stream services in one deployable**, chosen by Spring profile:
-  - stats: totals and daily windows;
-  - activity: 30-minute listening sessions;
+  - outbox relay: publishes committed outbox rows to their topics (always on);
+  - activity: listening history and per-song stream totals;
+  - analytics: a per-second "where do people skip" timeline, daily listens and daily quality;
   - sync: batched Recombee and Algolia updates;
-  - notification: email with a retry topic and a dead-letter queue;
-  - the outbox relay.
+  - notification: email with a retry topic and a dead-letter queue, plus new-release emails
+    to an artist's followers.
 - **Resilient by design:**
   - If Kafka goes down, the app keeps telemetry and retries.
   - Favourites still save, and their events publish seconds after Kafka returns (9 s in testing).
   - Login codes fall back to the Redis mail queue after 30 s, so sign-in never waits on Kafka.
-- **Safe rollout:** a feature flag (`LEGACY` → `DUAL` → `KAFKA`) lets the new pipeline run
-  next to the old one for a week of comparison before cutover, with instant rollback.
+- **Migrated, then simplified:** the pipeline first ran next to the old in-process listeners
+  behind a feature flag, so both could be compared before cutover. Once it was proven, the
+  flag, the old listeners, the Redis job queues and five tables nothing read any more were
+  deleted. Every side effect now goes through Kafka.
 
 ### 3. Engineering for cost: a 90% cut in Redis traffic
 
@@ -341,7 +625,7 @@ and sleeps after 5 idle minutes:
 | Area | Tests |
 |---|---|
 | Core API | ~220 tests: controllers, services, security, caching, event producers, plus a real Kafka container test |
-| Stream services | Kafka Streams topology tests, sync mapping, email retries, plus a Postgres + Kafka container test that runs all 17 migrations |
+| Stream services | Kafka Streams topology tests, sync mapping, email retries, plus a Postgres + Kafka container test that runs all 20 migrations |
 | Event contracts | Schema compatibility against committed snapshots, outbox conversion, UUID v7 ids |
 | Admin API | 105 tests: auth and sessions, catalog, jobs, webhooks, outbox |
 | Media pipeline | Transcoding, validation, hardware-encoder detection, audio features, the concurrency limiter |
@@ -419,7 +703,7 @@ assets/              Architecture diagram
 
 | Topic | Document |
 |---|---|
-| Event pipeline: modes, rollout, rollback | [`infra/kafka/README.md`](infra/kafka/README.md) |
+| Event pipeline: topics, outbox, sinks, fresh setup | [`infra/kafka/README.md`](infra/kafka/README.md) |
 | Secrets Manager setup and key rotation | [`infra/SECRETS.md`](infra/SECRETS.md) |
 | Terraform environments and modules | [`infra/README.md`](infra/README.md) |
 | Alerts and the signals behind them | [`infra/observability/README.md`](infra/observability/README.md) |
@@ -446,7 +730,7 @@ assets/              Architecture diagram
 
 ## 🗺 Roadmap
 
-- [ ] Cut over to the Kafka pipeline fully (`DUAL` → `KAFKA`), then retire the legacy paths
+- [x] Cut over to the Kafka pipeline fully and delete the legacy paths
 - [ ] SASL authentication on Kafka, and a managed multi-broker cluster
 - [ ] A staging environment, with migrations run automatically in the deploy pipeline
 - [ ] Analytics pages in the admin dashboard, built on the new stats tables
