@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset="utf-8"><title>mobile-artist</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@500;600&display=block');
+:root{--base:#0B0A10;--surface:#15131C;--elev:#1E1B28;--hover:#2A2638;--b1:rgba(255,255,255,.08);--b2:rgba(255,255,255,.16);
+--t1:#F5F3FA;--t2:#B4AEC4;--t3:#7D7790;--on:#0B0A10;--ember:#FFFFFF;--ember-soft:rgba(255,255,255,.10);--lav:#9B8CFF;
+--ok:#3DD68C;--warn:#F5B544;--bad:#FF5470;--info:#5AA9FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050408;color:var(--t1);font-family:'Plus Jakarta Sans',sans-serif;-webkit-font-smoothing:antialiased}
+.row{display:flex;align-items:center}.col{display:flex;flex-direction:column}.grow{flex:1;min-width:0}
+.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.display{font-weight:800;font-size:48px;line-height:56px;letter-spacing:-.02em}
+.h1{font-weight:700;font-size:32px;line-height:40px;letter-spacing:-.015em}
+.h2{font-weight:700;font-size:22px;line-height:28px;letter-spacing:-.01em}
+.h3{font-weight:600;font-size:17px;line-height:24px;letter-spacing:-.005em}
+.body{font-weight:500;font-size:15px;line-height:22px}
+.small{font-weight:500;font-size:13px;line-height:18px}
+.cap{font-weight:700;font-size:11px;line-height:16px;letter-spacing:.08em;text-transform:uppercase}
+.mono{font-family:'Geist Mono',monospace;font-weight:500;font-size:12px;line-height:16px}
+.t2{color:var(--t2)}.t3{color:var(--t3)}.em{color:var(--ember)}.ok{color:var(--ok)}
+.cover{background-size:cover;background-position:center;flex:none}
+.circle{border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.chip{padding:7px 14px;border-radius:999px;background:var(--elev);font-size:13px;font-weight:500;white-space:nowrap}
+.chip.on{background:var(--ember);color:var(--on)}.chip.out{background:none;border:1px solid var(--b2)}
+svg{flex:none}
+/* web */
+.web{width:1440px;height:900px;display:flex;flex-direction:column;background:var(--base);overflow:hidden}
+.wbody{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
+.side{width:248px;padding:20px 12px;display:flex;flex-direction:column;gap:4px;flex:none}
+.logo{gap:10px;padding:0 0 20px 10px;white-space:nowrap}
+.mark{width:34px;height:34px;border-radius:10px;background:#000;display:block;flex:none}
+.nav{gap:12px;padding:10px 14px;border-radius:12px;color:var(--t2);font-size:15px;font-weight:500}
+.nav.on{background:var(--elev);color:var(--t1)}
+.main{flex:1;min-width:0;background:var(--surface);border-radius:20px;padding:24px 32px;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.search{height:40px;border-radius:999px;border:1px solid var(--b2);background:rgba(255,255,255,.04);padding:0 14px 0 16px;gap:10px;color:var(--t3);font-size:15px}
+.player{height:88px;border-top:1px solid var(--b1);padding:0 24px 0 20px;gap:24px;flex:none}
+.track{height:4px;border-radius:2px;background:var(--hover);position:relative}
+.track>i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ember)}
+.track>b{position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--t1)}
+.rp{width:340px;flex:none;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.rcard{background:var(--surface);border:1px solid var(--b1);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.qp{flex:1;min-width:0;height:64px;background:var(--elev);border-radius:12px;overflow:hidden;gap:14px;padding-right:16px}
+.card{width:200px;flex:none;background:var(--surface);border-radius:18px;padding:10px 10px 14px;display:flex;flex-direction:column;gap:6px}
+.main .card{background:var(--elev)}
+.trow{gap:14px;padding:8px 12px;border-radius:10px;height:56px}
+.trow.on{background:var(--hover)}.trow.on .ttl{color:var(--ember)}
+/* admin */
+.adm{width:1440px;height:900px;display:flex;background:var(--base);font-family:'Geist',sans-serif;overflow:hidden}
+.adm .side{width:240px;background:var(--surface);border-right:1px solid var(--b1)}
+.adm .nav{font-size:14px;font-weight:400}.adm .nav.on{background:var(--ember-soft);color:var(--ember)}
+.amain{flex:1;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:24px}
+.ah1{font-weight:600;font-size:24px;line-height:32px;letter-spacing:-.015em}
+.ah2{font-weight:600;font-size:16px;line-height:24px}
+.abody{font-size:14px;line-height:20px}
+.alab{font-weight:500;font-size:12px;letter-spacing:.02em;color:var(--t3);text-transform:uppercase}
+.panel{background:var(--surface);border:1px solid var(--b1);border-radius:14px;padding:18px 20px}
+.stat{flex:1;background:var(--surface);border:1px solid var(--b1);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.num{font-family:'Geist Mono',monospace;font-weight:600;font-size:28px;line-height:34px;letter-spacing:-.02em}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;font-size:13px;background:var(--elev);color:var(--t2);white-space:nowrap}
+.tag.live{background:rgba(61,214,140,.14);color:var(--ok)}.tag.brand{background:var(--ember);color:var(--on)}
+.btn{background:var(--ember);color:var(--on);font-weight:600;font-size:14px;padding:10px 16px;border-radius:10px;gap:8px}
+.line{border-bottom:1px solid var(--b1)}
+/* phone */
+.phone{width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--base);display:flex;flex-direction:column;position:relative;flex:none;
+ box-shadow:0 0 0 10px #1b1a20,0 0 0 11px #2c2a33,0 30px 80px rgba(0,0,0,.6)}
+.status{padding:16px 30px 8px 32px;justify-content:space-between;font-weight:600;font-size:16px}
+.pcontent{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.mnav{background:var(--surface);padding:12px 6px 22px;display:flex;justify-content:space-around}
+.mnav>div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--t2);width:64px}
+.mnav .pill{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.mnav .on .pill{background:rgba(255,255,255,.16)}.mnav .on{color:var(--t1)}
+.mini{margin:0 8px 8px;background:var(--elev);border-radius:14px;overflow:hidden}
+.board{display:flex;gap:56px;padding:56px 64px;background:#050408}
+.mslider{height:16px;border-radius:8px;position:relative}
+html,body{width:438px;height:892px;overflow:hidden}</style></head><body><div style="padding:24px"><div class="phone" style=""><div class="col" style="height:340px;padding:0 20px 18px;justify-content:space-between;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 40%,#0B0A10 100%),url('media/artist4.jpg') center 25%/cover">
+        <div class="row status"><span>9:41</span><span class="row" style="gap:6px"><i style="width:18px;height:11px;border-radius:2px;background:var(--t1);display:block;opacity:.9"></i><i style="width:26px;height:12px;border-radius:4px;border:1.5px solid var(--t1);display:block"></i></span></div><div class="col" style="gap:4px"><div class="row" style="gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--info)" style="color:var(--info)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 2.1 3.2-.4.9 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.9 3.1-3.2-.4L12 22l-2.4-2.1-3.2.4-.9-3.1-2.8-1.6 1.2-3-1.2-3 2.8-1.6.9-3.1 3.2.4z" fill="currentColor" stroke="none"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="#0B0A10"/></svg><span class="small">Verified artist</span></div><span class="display">Alka Yagnik</span><span class="small t2">6,842,150 followers</span></div></div>
+      <div class="pcontent" style="padding:12px 20px 0;gap:12px"><div class="row" style="gap:16px"><span class="chip out">Following</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--t2)" style="color:var(--t2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><div class="grow"></div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--t2)" style="color:var(--t2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><div class="circle" style="width:52px;height:52px;background:var(--ember)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--on)" style="color:var(--on)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></div></div>
+        <span class="h2">Popular</span><div class="col"><div class="row" style="gap:12px;padding:6px 0"><div class="cover" style="background-image:url('media/song1.jpg');width:48px;height:48px;border-radius:8px;"></div><div class="col grow"><span class="body trunc">Mujhko Rana Ji Maaf Karna</span><span class="small t2 trunc">58,423 plays</span></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" style="color:var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></div><div class="row" style="gap:12px;padding:6px 0"><div class="cover" style="background-image:url('media/song2.jpg');width:48px;height:48px;border-radius:8px;"></div><div class="col grow"><span class="body trunc">Pucho Zara Pucho</span><span class="small t2 trunc">51,754 plays</span></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" style="color:var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></div><div class="row" style="gap:12px;padding:6px 0"><div class="cover" style="background-image:url('media/song3.jpg');width:48px;height:48px;border-radius:8px;"></div><div class="col grow"><span class="body trunc">Yeh Bandhan Toh</span><span class="small t2 trunc">50,726 plays</span></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" style="color:var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></div><div class="row" style="gap:12px;padding:6px 0"><div class="cover" style="background-image:url('media/song6.jpg');width:48px;height:48px;border-radius:8px;"></div><div class="col grow"><span class="body trunc">Dekhne Walon Ne</span><span class="small t2 trunc">43,425 plays</span></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" style="color:var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></div><div class="row" style="gap:12px;padding:6px 0"><div class="cover" style="background-image:url('media/song7.jpg');width:48px;height:48px;border-radius:8px;"></div><div class="col grow"><span class="body trunc">Tumsa Koi Pyaara</span><span class="small t2 trunc">43,389 plays</span></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" style="color:var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></div></div></div><div class="mini"><div class="row" style="gap:12px;padding:8px 14px 8px 8px"><div class="cover" style="background-image:url('media/song1.jpg');width:42px;height:42px;border-radius:8px;"></div><div class="col grow"><span class="body trunc">Mujhko Rana Ji Maaf Karna</span><span class="small t2">Alka Yagnik</span></div>
+      <span style="color:var(--t2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4M2 20h.01"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ember)" style="color:var(--ember)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" fill="currentColor"/></svg><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--t1)" style="color:var(--t1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></div><div style="height:2px;background:var(--hover)"><div style="width:43%;height:2px;background:var(--ember)"></div></div></div><div class="mnav"><div class=""><div class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--t2)" style="color:var(--t2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></div>Home</div><div class="on"><div class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--t1)" style="color:var(--t1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>Search</div><div class=""><div class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--t2)" style="color:var(--t2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/></svg></div>Shorts</div><div class=""><div class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--t2)" style="color:var(--t2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 4.5l5.5 15"/></svg></div>Library</div><div class=""><div class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--t2)" style="color:var(--t2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></div>Profile</div></div></div></div></body></html>
