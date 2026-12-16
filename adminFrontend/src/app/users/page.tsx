@@ -7,11 +7,20 @@ import { DataTable } from "@/components/data-table/DataTable";
 import { useServerTable } from "@/components/data-table/useServerTable";
 import { useConfirm } from "@/components/feedback/ConfirmProvider";
 import { useToast } from "@/components/feedback/ToastProvider";
+import {
+  GhostButton,
+  num,
+  PageHeader,
+  PageShell,
+  SelectPill,
+  StatCard,
+  StatRow,
+} from "@/components/studio/kit";
 import { useAuth } from "@/lib/auth-context";
 import { usePermissions } from "@/lib/permissions";
+import { useDashboardStats } from "@/lib/queries/dashboard";
 import { useUserAction, useUsers } from "@/lib/queries/users";
 import { SignupsByMonth } from "./components/SignupsByMonth";
-import { UserFilterBar } from "./components/UserFilterBar";
 import { UserSessionsModal } from "./components/UserSessionsModal";
 import { allowedActions, userColumns } from "./components/userColumns";
 import type {
@@ -106,53 +115,53 @@ export default function UsersPage() {
     onAction: handleAction,
   });
 
+  const { data: stats } = useDashboardStats();
+  const blocked = meta?.blockedCount ?? 0;
+
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-12">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-extrabold tracking-tight text-white">
-              Account Management
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/10 text-zinc-300 border border-white/5">
-              Admin Only
-            </span>
-          </div>
-          <p className="text-zinc-400 mt-1 text-sm">
-            Manage user accounts, assign admin privileges, and control platform
-            access.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => usersQuery.refetch()}
-          disabled={usersQuery.isFetching}
-          className="flex items-center gap-2 px-4 py-2 bg-surface-2 border border-border text-white rounded-full text-sm font-medium hover:border-zinc-500 hover:bg-surface-3 transition-all disabled:opacity-50 cursor-pointer self-start md:self-auto"
-        >
-          <RefreshCw
-            className={`w-4 h-4 ${usersQuery.isFetching ? "animate-spin" : ""}`}
-          />
-          <span>Refresh</span>
-        </button>
-      </div>
-
-      <SignupsByMonth />
-
-      <UserFilterBar
-        searchQuery={table.search}
-        onSearchChange={table.setSearch}
-        roleFilter={filters.role}
-        onRoleFilterChange={(role) => table.setFilter("role", role)}
-        statusFilter={filters.status}
-        onStatusFilterChange={(status) => table.setFilter("status", status)}
-        totalUsers={total}
-        displayedCount={rows.length}
-        page={pagination.pageIndex}
-        pageSize={pagination.pageSize}
-        activeCount={meta?.activeCount ?? null}
-        blockedCount={meta?.blockedCount ?? null}
-        onResetFilters={table.reset}
+    <PageShell>
+      <PageHeader
+        title="Users"
+        subtitle={`${num(total)} accounts`}
+        search={{
+          placeholder: "Search users…",
+          value: table.search,
+          onChange: table.setSearch,
+        }}
+        action={
+          <GhostButton
+            onClick={() => usersQuery.refetch()}
+            disabled={usersQuery.isFetching}
+            icon={
+              <RefreshCw
+                className={`w-[18px] h-[18px] ${usersQuery.isFetching ? "animate-spin" : ""}`}
+              />
+            }
+          >
+            Refresh
+          </GhostButton>
+        }
       />
+
+      <StatRow>
+        <StatCard
+          label="Total users"
+          value={num(stats?.totalUsers ?? total)}
+          hint={blocked ? `${num(blocked)} blocked` : "all active"}
+          tone={blocked ? "warn" : "ok"}
+        />
+        <StatCard
+          label="Admins"
+          value={num(stats?.adminCount)}
+          hint={`${num(stats?.superAdminCount)} super admin`}
+        />
+        <StatCard
+          label="With playlists"
+          value={num(stats?.usersWithPlaylists)}
+          hint={`${num(stats?.userPlaylistsTotal)} user playlists total`}
+        />
+        <SignupsByMonth />
+      </StatRow>
 
       <DataTable<UserItem>
         columns={columns}
@@ -165,19 +174,31 @@ export default function UsersPage() {
         fetching={usersQuery.isFetching}
         error={usersQuery.error}
         onRetry={() => usersQuery.refetch()}
-        enableRowSelection
-        rowSelection={table.rowSelection}
-        onRowSelectionChange={table.setRowSelection}
-        renderBulkActions={() => (
-          <span className="text-zinc-400">
-            Export the selection with Export CSV.
-          </span>
-        )}
+        toolbar={
+          <>
+            <SelectPill<RoleFilter>
+              value={filters.role}
+              onChange={(r) => table.setFilter("role", r)}
+              options={[
+                { value: "ALL", label: "All roles" },
+                { value: "ADMIN", label: "Admins" },
+                { value: "USER", label: "Users" },
+              ]}
+            />
+            <SelectPill<StatusFilter>
+              value={filters.status}
+              onChange={(st) => table.setFilter("status", st)}
+              options={[
+                { value: "ALL", label: "All statuses" },
+                { value: "ACTIVE", label: "Active" },
+                { value: "BLOCKED", label: "Blocked" },
+              ]}
+            />
+          </>
+        }
         exportFileName="users"
-        storageKey="users"
-        defaultHiddenColumns={["createdAt"]}
+        storageKey="users-v2"
         itemLabel="users"
-        pageSizeOptions={[5, 10, 20, 50, 100]}
       />
 
       <UserSessionsModal
@@ -185,6 +206,6 @@ export default function UsersPage() {
         isOpen={Boolean(sessionsUser)}
         onClose={() => setSessionsUser(null)}
       />
-    </div>
+    </PageShell>
   );
 }

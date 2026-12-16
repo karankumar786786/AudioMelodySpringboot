@@ -2,6 +2,7 @@
 from django.urls import path
 from .analytics_views import AnalyticsOverviewView, SongAnalyticsView
 from .shorts_views import (
+    ShortSummaryView,
     ShortBanView,
     ShortDetailView,
     ShortHideView,
@@ -23,6 +24,7 @@ from .views import (
     SongDetailView,
     SongJobDetailView,
     SongJobsListView,
+    SongGenreCountsView,
     SongListView,
     SongRecoverMediaView,
     SongReindexRecombeeView,
@@ -70,6 +72,7 @@ urlpatterns = [
 
     # Shorts (fixed routes pehle, warna <id> wale unhe pakad lete)
     path("admin/shorts/upload-url", ShortUploadUrlView.as_view(), name="admin-shorts-upload-url"),
+    path("admin/shorts/summary", ShortSummaryView.as_view(), name="admin-shorts-summary"),
     path("admin/shorts/reports", ShortReportListView.as_view(), name="admin-shorts-reports"),
     path("admin/shorts/reports/<str:report_id>/resolve", ShortReportResolveView.as_view(), name="admin-shorts-report-resolve"),
     path("admin/shorts/ban/<str:user_id>", ShortBanView.as_view(), name="admin-shorts-ban"),
@@ -81,6 +84,7 @@ urlpatterns = [
     # Songs (fixed routes pehle)
     path("admin/song/jobs", SongJobsListView.as_view(), name="admin-song-jobs"),
     path("admin/song/job/<str:pk>", SongJobDetailView.as_view(), name="admin-song-job-detail"),
+    path("admin/song/genres", SongGenreCountsView.as_view(), name="admin-song-genres"),
     path("admin/song", SongListView.as_view(), name="admin-song-list"),
     path("admin/analytics/overview", AnalyticsOverviewView.as_view(), name="admin-analytics-overview"),
     path("admin/song/<str:pk>/analytics", SongAnalyticsView.as_view(), name="admin-song-analytics"),

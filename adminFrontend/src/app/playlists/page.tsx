@@ -1,154 +1,333 @@
-/** Playlists page. */
+/** Playlists Studio (design/admin/05-playlists): table + chuni playlist ka teaser panel. */
 "use client";
 
-import { ListMusic, Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { AlertTriangle, Edit2, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
-import {
-  type CatalogStatus,
-  CatalogStatusFilter,
-} from "@/components/catalog/StatusFilter";
-import { DataTable } from "@/components/data-table/DataTable";
-import { SearchInput } from "@/components/data-table/Toolbar";
+import { formatDuration } from "@/components/catalog/SongCells";
 import { useServerTable } from "@/components/data-table/useServerTable";
-import { type ViewMode, ViewToggle } from "@/components/data-table/ViewToggle";
 import { useConfirm } from "@/components/feedback/ConfirmProvider";
+import { useToast } from "@/components/feedback/ToastProvider";
+import {
+  ColLabel,
+  Cover,
+  num,
+  PageHeader,
+  Pager,
+  PageShell,
+  Panel,
+  PrimaryButton,
+  shortDate,
+  Tag,
+} from "@/components/studio/kit";
+import { RowMenu } from "@/components/studio/RowMenu";
+import { getImageUrl, getVideoUrl } from "@/lib/image-utils";
 import { usePermissions } from "@/lib/permissions";
-import { useDeletePlaylist, usePlaylists } from "@/lib/queries/playlists";
+import {
+  useDeletePlaylist,
+  usePlaylistSongs,
+  usePlaylists,
+  useUpdatePlaylist,
+} from "@/lib/queries/playlists";
 import { CreatePlaylistModal } from "./components/CreatePlaylistModal";
-import { PlaylistsGrid } from "./components/PlaylistsGrid";
-import { playlistColumns } from "./components/playlistColumns";
 import type { Playlist } from "./types";
 
-/** PlaylistsPage component (kaam upar file header me). */
+/** Right panel: teaser video + tracks. */
+function TeaserPanel({ playlist }: { playlist: Playlist }) {
+  const toast = useToast();
+  const { can } = usePermissions();
+  const songs = usePlaylistSongs(playlist.id).data ?? [];
+  const update = useUpdatePlaylist(playlist.id);
+  // Video ki lambai aur size browser se (API me nahi hai)
+  const [meta, setMeta] = useState<{ d: number; w: number; h: number } | null>(
+    null,
+  );
+
+  return (
+    <Panel className="w-[400px] shrink-0 flex flex-col gap-4 self-stretch">
+      <h2 className="text-[19px] font-semibold truncate">
+        {playlist.name} · {playlist.videoKey ? "teaser" : "tracks"}
+      </h2>
+      {playlist.videoKey ? (
+        <>
+          <video
+            key={playlist.videoKey}
+            src={getVideoUrl(playlist.videoKey)}
+            autoPlay
+            muted
+            loop
+            playsInline
+            onLoadedMetadata={(e) =>
+              setMeta({
+                d: e.currentTarget.duration,
+                w: e.currentTarget.videoWidth,
+                h: e.currentTarget.videoHeight,
+              })
+            }
+            className="w-full aspect-video rounded-xl object-cover bg-black"
+          />
+          <div className="flex items-center gap-2">
+            {meta ? (
+              <>
+                <Tag>{formatDuration(Math.round(meta.d))} loop</Tag>
+                <Tag>
+                  {meta.w}×{meta.h}
+                </Tag>
+              </>
+            ) : null}
+            <div className="flex-1" />
+            {can("playlist.edit") ? (
+              <button
+                type="button"
+                disabled={update.isPending}
+                onClick={() =>
+                  update.mutate(
+                    { videoKey: null },
+                    {
+                      onSuccess: () => toast("Teaser video removed"),
+                      onError: () => toast("Could not remove video", "error"),
+                    },
+                  )
+                }
+                className="text-[15px] text-danger hover:underline disabled:opacity-50 cursor-pointer"
+              >
+                {update.isPending ? "Removing…" : "Remove video"}
+              </button>
+            ) : null}
+          </div>
+        </>
+      ) : (
+        <Link
+          href={`/playlists/${playlist.id}`}
+          className="w-full aspect-video rounded-xl border border-dashed border-white/16 flex items-center justify-center text-sm text-zinc-500 hover:text-zinc-300"
+        >
+          No teaser video · attach one
+        </Link>
+      )}
+      <div className="border-t border-white/8 pt-4 flex flex-col gap-3 min-h-0">
+        <ColLabel>Tracks</ColLabel>
+        {songs.length === 0 ? (
+          <p className="text-sm text-zinc-500">
+            No songs in this playlist yet.
+          </p>
+        ) : (
+          songs.slice(0, 8).map((s) => (
+            <div key={s.id} className="flex items-center gap-3">
+              <Cover
+                src={getImageUrl(s.imageKey, { width: 80, height: 80 })}
+                size={44}
+                rounded={6}
+              />
+              <span className="flex-1 text-[15px] truncate">{s.title}</span>
+              <span className="font-mono text-xs text-zinc-400">
+                {formatDuration(s.duration)}
+              </span>
+            </div>
+          ))
+        )}
+        {songs.length > 8 ? (
+          <Link
+            href={`/playlists/${playlist.id}`}
+            className="text-sm text-zinc-400 hover:text-white"
+          >
+            +{songs.length - 8} more
+          </Link>
+        ) : null}
+      </div>
+    </Panel>
+  );
+}
+
+/** PlaylistsPage component. */
 export default function PlaylistsPage() {
-  const router = useRouter();
   const { can } = usePermissions();
   const confirm = useConfirm();
   const table = useServerTable({
-    initialFilters: { status: "ACTIVE" as CatalogStatus },
+    initialFilters: { status: "ACTIVE" },
+    initialPageSize: 10,
   });
   const { pagination } = table;
-  const playlistsQuery = usePlaylists({
+  const query = usePlaylists({
     page: pagination.pageIndex,
     size: pagination.pageSize,
     search: table.debouncedSearch,
     status: table.filters.status,
   });
-  const rows = playlistsQuery.data?.rows ?? [];
-  const total = playlistsQuery.data?.total ?? 0;
-
-  const [view, setView] = useState<ViewMode>("grid");
+  const rows = query.data?.rows ?? [];
+  const total = query.data?.total ?? 0;
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const deletePlaylist = useDeletePlaylist();
-  const deletingId = deletePlaylist.isPending
-    ? (deletePlaylist.variables?.id ?? null)
-    : null;
 
-  /** Hatao. */
-  const handleDelete = async (playlist: Pick<Playlist, "id" | "name">) => {
+  // Default: pehli teaser wali playlist, warna pehli
+  const selected =
+    rows.find((p) => p.id === selectedId) ??
+    rows.find((p) => p.videoKey) ??
+    rows[0];
+  const empty = rows.filter((p) => !p.totalSongs).length;
+  const withTeaser = rows.filter((p) => p.videoKey).length;
+
+  /** Delete (confirm ke baad). */
+  const handleDelete = async (p: Playlist) => {
     const ok = await confirm({
-      title: `Delete playlist "${playlist.name}"?`,
+      title: `Delete playlist "${p.name}"?`,
       description: "The playlist and its cover and teaser media are removed.",
       confirmLabel: "Delete playlist",
       destructive: true,
-      typeToConfirm: playlist.name,
+      typeToConfirm: p.name,
     });
-    if (ok) deletePlaylist.mutate(playlist);
+    if (ok) deletePlaylist.mutate(p);
   };
-  /** Hatao. */
-  const onDelete = can("playlist.delete") ? handleDelete : undefined;
-
-  const columns = playlistColumns({ onDelete, deletingId });
-  /** Playlist page kholo. */
-  const open = (p: Playlist) => router.push(`/playlists/${p.id}`);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-card p-4 rounded-2xl border border-white/8">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
-            <ListMusic className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-white">Playlists Studio</h1>
-            <p className="text-xs text-zinc-400">
-              {rows.length} of {total}{" "}
-              {total === 1 ? "collection" : "collections"} curated
-            </p>
-          </div>
-        </div>
-        {can("playlist.create") && (
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-zinc-200 text-black font-bold text-sm rounded-xl transition-all shadow-lg active:scale-95 shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>New Playlist</span>
-          </button>
-        )}
-      </div>
-
-      <DataTable<Playlist>
-        columns={columns}
-        data={rows}
-        getRowId={(p) => p.id}
-        rowCount={total}
-        pagination={pagination}
-        onPaginationChange={table.setPagination}
-        loading={playlistsQuery.isPending}
-        fetching={playlistsQuery.isFetching}
-        error={playlistsQuery.error}
-        onRetry={() => playlistsQuery.refetch()}
-        onRowClick={open}
-        enableRowSelection={view === "table"}
-        rowSelection={table.rowSelection}
-        onRowSelectionChange={table.setRowSelection}
-        renderBulkActions={() => (
-          <span className="text-zinc-400">
-            Export the selection with Export CSV.
-          </span>
-        )}
-        toolbar={
-          <>
-            <SearchInput
-              value={table.search}
-              onChange={table.setSearch}
-              placeholder="Search playlists..."
-            />
-            <CatalogStatusFilter
-              value={table.filters.status}
-              onChange={(v) => table.setFilter("status", v)}
-            />
-          </>
-        }
-        actions={<ViewToggle value={view} onChange={setView} />}
-        exportFileName="playlists"
-        storageKey="playlists"
-        defaultHiddenColumns={["createdAt"]}
-        itemLabel="playlists"
-        renderRows={
-          view === "grid"
-            ? (tableRows, loading) => (
-                <PlaylistsGrid
-                  playlists={tableRows.map((r) => r.original)}
-                  loading={loading}
-                  deletingPlaylistId={deletingId}
-                  onSelectPlaylist={open}
-                  onDeletePlaylist={
-                    onDelete ? (id, name) => onDelete({ id, name }) : undefined
-                  }
-                />
-              )
-            : undefined
+    <PageShell>
+      <PageHeader
+        title="Playlists Studio"
+        subtitle={`${num(total)} system playlists · ${num(empty)} ${empty === 1 ? "is" : "are"} empty · ${num(withTeaser)} ${withTeaser === 1 ? "has a teaser video" : "have a teaser video"}`}
+        search={{
+          placeholder: "Search playlists…",
+          value: table.search,
+          onChange: table.setSearch,
+        }}
+        action={
+          can("playlist.create") ? (
+            <PrimaryButton
+              onClick={() => setIsCreateOpen(true)}
+              icon={<Plus className="w-[18px] h-[18px]" />}
+            >
+              New playlist
+            </PrimaryButton>
+          ) : null
         }
       />
+
+      <div className="flex gap-4 items-start flex-1 min-h-[560px]">
+        <div className="flex-1 min-w-0 self-stretch bg-card border border-white/8 rounded-[14px] px-5 pb-4 flex flex-col">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-white/8 text-zinc-500 uppercase text-xs tracking-[0.02em]">
+              <tr>
+                <th className="pt-5 pb-3 font-medium">Playlist</th>
+                <th className="pt-5 pb-3 px-3 font-medium">Status</th>
+                <th className="pt-5 pb-3 px-3 font-medium">Songs</th>
+                <th className="pt-5 pb-3 px-3 font-medium">Assets</th>
+                <th className="pt-5 pb-3 px-3 font-medium">Streams</th>
+                <th className="pt-5 pb-3 px-3 font-medium">Created</th>
+                <th className="pt-5 pb-3 w-10" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/8">
+              {query.isPending ? (
+                <tr>
+                  <td colSpan={7} className="py-16 text-center text-zinc-500">
+                    Loading…
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-16 text-center text-zinc-500">
+                    No playlists found.
+                  </td>
+                </tr>
+              ) : (
+                rows.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => setSelectedId(p.id)}
+                    className={`cursor-pointer transition-colors ${selected?.id === p.id ? "bg-white/4" : "hover:bg-white/2"}`}
+                  >
+                    <td className="py-3">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <Cover
+                          src={getImageUrl(p.coverImageKey, {
+                            width: 128,
+                            height: 128,
+                          })}
+                          size={64}
+                        />
+                        <div className="min-w-0">
+                          <Link
+                            href={`/playlists/${p.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="block text-[15px] text-foreground truncate max-w-56 hover:underline"
+                          >
+                            {p.name}
+                          </Link>
+                          <span className="block font-mono text-xs text-zinc-500 truncate max-w-56">
+                            {p.description || "—"}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <Tag tone={p.status === "BLOCKED" ? "bad" : "live"} dot>
+                        {p.status === "BLOCKED" ? "Blocked" : "Active"}
+                      </Tag>
+                    </td>
+                    <td className="py-3 px-3 font-mono text-sm">
+                      {p.totalSongs ? (
+                        num(p.totalSongs)
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-warning">
+                          0 <AlertTriangle className="w-3.5 h-3.5" />
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="flex gap-1.5">
+                        {p.coverImageKey ? <Tag>Cover</Tag> : null}
+                        {p.videoKey ? <Tag tone="live">Teaser</Tag> : null}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 font-mono text-sm text-foreground">
+                      {num(p.streams ?? 0)}
+                    </td>
+                    <td className="py-3 px-3 font-mono text-xs text-zinc-500 whitespace-nowrap">
+                      {shortDate(p.createdAt)}
+                    </td>
+                    <td className="py-3 text-right">
+                      <RowMenu
+                        label={`Actions for ${p.name}`}
+                        items={[
+                          {
+                            label: "Edit playlist",
+                            href: `/playlists/${p.id}`,
+                            icon: <Edit2 className="w-4 h-4" />,
+                          },
+                          can("playlist.delete") && {
+                            label: "Delete playlist",
+                            icon: <Trash2 className="w-4 h-4" />,
+                            danger: true,
+                            onClick: () => handleDelete(p),
+                          },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+          <div className="flex-1" />
+          {total > pagination.pageSize ? (
+            <Pager
+              page={pagination.pageIndex + 1}
+              totalPages={Math.ceil(total / pagination.pageSize)}
+              total={total}
+              pageSize={pagination.pageSize}
+              onPage={(pg) =>
+                table.setPagination({ ...pagination, pageIndex: pg - 1 })
+              }
+            />
+          ) : null}
+        </div>
+
+        {selected ? <TeaserPanel playlist={selected} /> : null}
+      </div>
 
       <CreatePlaylistModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
       />
-    </div>
+    </PageShell>
   );
 }

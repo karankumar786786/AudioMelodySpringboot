@@ -89,6 +89,11 @@ class PlaylistSerializer(serializers.ModelSerializer):
     totalSongs = serializers.IntegerField(source="total_songs", read_only=True)
     createdAt = serializers.DateTimeField(source="created_at", format="%Y-%m-%dT%H:%M:%S", required=False)
     updatedAt = serializers.DateTimeField(source="updated_at", format="%Y-%m-%dT%H:%M:%S", required=False)
+    streams = serializers.SerializerMethodField()
+
+    def get_streams(self, obj) -> int:
+        """List view ka annotation (streams_total); baaki jagah 0."""
+        return int(getattr(obj, "streams_total", 0) or 0)
 
     class Meta:
         model = Playlist
@@ -102,6 +107,7 @@ class PlaylistSerializer(serializers.ModelSerializer):
             "status",
             "createdAt",
             "updatedAt",
+            "streams",
         ]
 
 

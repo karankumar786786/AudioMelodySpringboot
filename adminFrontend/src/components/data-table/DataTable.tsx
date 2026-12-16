@@ -24,7 +24,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { PaginationBar } from "@/components/PaginationBar";
+import { Pager } from "@/components/studio/kit";
 import { ColumnVisibilityMenu } from "./ColumnVisibilityMenu";
 import { downloadCsv, tableToCsv } from "./csv";
 
@@ -82,6 +82,9 @@ export interface DataTableProps<T> {
   className?: string;
 }
 
+/** Loading wali skeleton cell ki padding. */
+const SKELETON_TD = "py-5 px-3 first:pl-0 last:pr-0";
+
 /** localStorage se columns ki pasand (fail = default). */
 function readVisibility(
   key: string | undefined,
@@ -123,7 +126,6 @@ export function DataTable<T>({
   storageKey,
   defaultHiddenColumns,
   itemLabel = "items",
-  pageSizeOptions = [10, 20, 50, 100],
   renderRows,
   className = "",
 }: DataTableProps<T>) {
@@ -222,10 +224,10 @@ export function DataTable<T>({
   }
 
   return (
-    <div className={`space-y-3 ${className}`}>
+    <div className={`space-y-4 ${className}`}>
       {(toolbar || actions || exportFileName) && (
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             {toolbar}
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -241,10 +243,10 @@ export function DataTable<T>({
                     ? "Export the selected rows on this page"
                     : "Export the rows on this page"
                 }
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-card hover:bg-surface-2 border border-white/8 text-zinc-300 hover:text-white disabled:opacity-40 cursor-pointer"
+                aria-label="Export CSV"
+                className="flex items-center justify-center w-9 h-9 rounded-lg bg-surface-2 hover:bg-surface-3 text-zinc-400 hover:text-white disabled:opacity-40 cursor-pointer transition-colors"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export CSV</span>
+                <Download className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -270,7 +272,7 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="relative bg-card border border-white/8 rounded-2xl overflow-hidden shadow-sm">
+      <div className="relative bg-card border border-white/8 rounded-[14px] overflow-hidden px-5 pb-4">
         {fetching && (
           <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-zinc-500 via-white to-zinc-400 animate-pulse z-20" />
         )}
@@ -280,10 +282,10 @@ export function DataTable<T>({
         ) : (
           <div className="overflow-x-auto">
             <table
-              className="w-full text-left text-xs"
+              className="w-full text-left text-sm"
               aria-busy={loading || fetching}
             >
-              <thead className="bg-[#0e0e11] border-b border-white/8 text-zinc-400 uppercase font-bold tracking-wider text-[10px]">
+              <thead className="border-b border-white/8 text-zinc-500 uppercase font-medium tracking-[0.02em] text-xs">
                 {table.getHeaderGroups().map((group) => (
                   <tr key={group.id}>
                     {group.headers.map((header) => {
@@ -306,7 +308,7 @@ export function DataTable<T>({
                                 ? "descending"
                                 : undefined
                           }
-                          className={`py-3.5 px-4 whitespace-nowrap ${header.column.columnDef.meta?.headerClassName ?? ""}`}
+                          className={`pt-5 pb-3 px-3 first:pl-0 last:pr-0 font-medium whitespace-nowrap ${header.column.columnDef.meta?.headerClassName ?? ""}`}
                         >
                           {canSort ? (
                             <button
@@ -337,7 +339,7 @@ export function DataTable<T>({
                   </tr>
                 ))}
               </thead>
-              <tbody className="divide-y divide-white/6">
+              <tbody className="divide-y divide-white/8">
                 {loading
                   ? Array.from(
                       { length: Math.min(pagination.pageSize, 8) },
@@ -348,7 +350,7 @@ export function DataTable<T>({
                             { length: visibleColumnCount },
                             (_, j) => (
                               // biome-ignore lint/suspicious/noArrayIndexKey: fixed skeleton cells
-                              <td key={j} className="py-4 px-4">
+                              <td key={j} className={SKELETON_TD}>
                                 <div
                                   className="h-3 rounded bg-white/6"
                                   style={{
@@ -372,14 +374,14 @@ export function DataTable<T>({
                             ? () => onRowClick(row.original)
                             : undefined
                         }
-                        className={`group transition-colors hover:bg-white/3 ${row.getIsSelected() ? "bg-white/4" : ""} ${
+                        className={`group transition-colors hover:bg-white/3 ${row.getIsSelected() ? "bg-white/5" : ""} ${
                           onRowClick ? "cursor-pointer" : ""
                         }`}
                       >
                         {row.getVisibleCells().map((cell) => (
                           <td
                             key={cell.id}
-                            className={`py-3 px-4 ${cell.column.columnDef.meta?.cellClassName ?? ""}`}
+                            className={`py-3 px-3 first:pl-0 last:pr-0 text-zinc-300 ${cell.column.columnDef.meta?.cellClassName ?? ""}`}
                           >
                             {flexRender(
                               cell.column.columnDef.cell,
@@ -394,20 +396,14 @@ export function DataTable<T>({
           </div>
         )}
 
-        <PaginationBar
-          page={pagination.pageIndex}
+        <Pager
+          page={pagination.pageIndex + 1}
+          totalPages={Math.max(1, Math.ceil(rowCount / pagination.pageSize))}
+          total={rowCount}
           pageSize={pagination.pageSize}
-          totalItems={rowCount}
-          currentCount={data.length}
-          itemLabel={itemLabel}
-          onPageChange={(pageIndex) =>
-            onPaginationChange({ ...pagination, pageIndex })
+          onPage={(p) =>
+            onPaginationChange({ ...pagination, pageIndex: p - 1 })
           }
-          onPageSizeChange={(pageSize) =>
-            onPaginationChange({ pageIndex: 0, pageSize })
-          }
-          pageSizeOptions={pageSizeOptions}
-          loading={fetching}
         />
       </div>
     </div>

@@ -8,6 +8,8 @@ export interface Playlist {
   totalSongs: number;
   status?: string;
   createdAt?: string;
+  /** Playlist ke gaano ke kul streams (list API). */
+  streams?: number;
 }
 
 /** PlaylistSong ka shape. */

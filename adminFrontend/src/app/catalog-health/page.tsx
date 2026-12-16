@@ -6,24 +6,33 @@ import {
   AudioWaveform,
   FileText,
   ImageOff,
-  RefreshCw,
   RotateCcw,
-  Search,
   SearchX,
-  Stethoscope,
-  Tag,
+  Tag as TagIcon,
   UploadCloud,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useConfirm } from "@/components/feedback/ConfirmProvider";
-import { PaginationBar } from "@/components/PaginationBar";
-import { TableSkeleton } from "@/components/TableSkeleton";
+import {
+  Chip,
+  GhostButton,
+  num,
+  PageHeader,
+  Pager,
+  PageShell,
+  PrimaryButton,
+  SelectPill,
+  SongCell,
+  StatCard,
+  StatRow,
+  Tag,
+} from "@/components/studio/kit";
+import { RowMenu } from "@/components/studio/RowMenu";
 import { Toast, type ToastType } from "@/components/Toast";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { adminFetch } from "@/lib/adminFetch";
 import { apiGet, withQuery } from "@/lib/http";
 import { getImageUrl } from "@/lib/image-utils";
+import { useSongs } from "@/lib/queries/songs";
 import { queryKeys } from "@/lib/query/keys";
 
 /** IssueKey ka shape. */
@@ -84,7 +93,7 @@ const ISSUE_META: Record<
   missingGenre: {
     label: "Missing genre",
     short: "Genre",
-    icon: Tag,
+    icon: TagIcon,
     variant: "warning",
     hint: "Edit the song in Songs Studio",
   },
@@ -133,11 +142,12 @@ export default function CatalogHealthPage() {
   const confirm = useConfirm();
   const [issues, setIssues] = useState<IssueKey[]>([]);
   const [match, setMatch] = useState<"any" | "all">("any");
-  const [statusFilter, setStatusFilter] = useState("ACTIVE");
+  // Design sirf active gaane dikhata hai
+  const statusFilter = "ACTIVE";
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
+  const pageSize = 10;
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busyAction, setBusyAction] = useState<"resync" | "reprocess" | null>(
@@ -272,321 +282,226 @@ export default function CatalogHealthPage() {
   };
 
   const summary = data?.summary;
+  const total = summary?.totalSongs ?? 0;
+  const withIssues = summary?.songsWithIssues ?? 0;
+  const healthy = Math.max(total - withIssues, 0);
+  const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
+  // Canvas coverage health summary me nahi; songs list se ginti
+  const canvas = useSongs({
+    page: 0,
+    size: 1,
+    search: "",
+    genre: "ALL",
+    preset: "CANVAS",
+  }).data?.total;
+  const totalPages = data?.totalPages ?? 1;
 
   return (
-    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-8 text-white font-sans">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/8">
-        <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-success/15 border border-success/30 flex items-center justify-center text-success">
-              <Stethoscope className="w-4 h-4" />
-            </div>
-            Catalog Health
-          </h1>
-          <p className="text-xs text-zinc-500 mt-1.5">
-            Songs missing metadata, audio features, lyrics or
-            search/recommendation indexing.
-          </p>
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => fetchHealth()}
-          loading={loading}
-          leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-        >
-          Refresh
-        </Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Catalog health"
+        subtitle={`${num(withIssues)} issues across ${num(total)} songs · checked live against Neon`}
+        search={{
+          placeholder: "Search songs…",
+          value: searchInput,
+          onChange: setSearchInput,
+        }}
+      />
 
-      {/* Summary cards (click = filter) */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-        <div className="rounded-2xl border border-white/8 bg-[#111114] p-4">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-            Songs with issues
-          </div>
-          <div className="mt-2 text-2xl font-bold tabular-nums">
-            {summary ? summary.songsWithIssues.toLocaleString() : "—"}
-          </div>
-          <div className="text-[11px] text-zinc-500 mt-0.5">
-            of {summary ? summary.totalSongs.toLocaleString() : "—"}{" "}
-            {statusFilter === "ALL" ? "" : statusFilter.toLowerCase()} songs
-          </div>
+      {error ? (
+        <div className="px-4 py-3 rounded-xl bg-danger/10 border border-danger/30 text-danger text-sm">
+          {error}
         </div>
-        {ISSUE_KEYS.map((key) => {
-          const meta = ISSUE_META[key];
-          const Icon = meta.icon;
-          const active = issues.includes(key);
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => toggleIssue(key)}
-              title={meta.hint}
-              aria-pressed={active}
-              className={`text-left rounded-2xl border p-4 transition-all cursor-pointer ${
-                active
-                  ? "border-white/30 bg-white/8"
-                  : "border-white/8 bg-[#111114] hover:border-white/16 hover:bg-surface-2"
-              }`}
-            >
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                <Icon className="w-3.5 h-3.5" />
-                {meta.label}
-              </div>
-              <div className="mt-2 text-2xl font-bold tabular-nums">
-                {summary ? summary[key].toLocaleString() : "—"}
-              </div>
-              <div className="text-[11px] text-zinc-500 mt-0.5 truncate">
-                {meta.hint}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      ) : null}
 
-      {/* Filters + ek saath kai par kaam */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search title, artist, album"
-              className="h-9 w-64 pl-8 pr-3 rounded-xl bg-surface-2 border border-white/8 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-white/20"
-            />
-          </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(0);
-            }}
-            className="h-9 px-3 rounded-xl bg-surface-2 border border-white/8 text-xs text-zinc-200 outline-none"
-            aria-label="Song status"
+      <StatRow>
+        <StatCard
+          label="Healthy songs"
+          value={num(healthy)}
+          hint={`${pct(healthy)}% of catalog`}
+          tone="ok"
+        />
+        <StatCard
+          label="No audio features"
+          value={num(summary?.missingAudioFeatures)}
+          hint="ranker falls back to genre"
+          tone={summary?.missingAudioFeatures ? "muted" : "ok"}
+        />
+        <StatCard
+          label="Missing genre"
+          value={num(summary?.missingGenre)}
+          hint={summary?.missingGenre ? "fix in Songs" : "all tagged"}
+          tone={summary?.missingGenre ? "warn" : "ok"}
+        />
+        <StatCard
+          label="Canvas coverage"
+          value={num(canvas)}
+          hint={`${pct(canvas ?? 0)}% have a loop`}
+        />
+      </StatRow>
+
+      <div className="flex items-center gap-2.5 flex-wrap">
+        {ISSUE_KEYS.map((key) => (
+          <Chip
+            key={key}
+            active={issues.includes(key)}
+            onClick={() => toggleIssue(key)}
           >
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-            <option value="ALL">All statuses</option>
-          </select>
-          {issues.length > 1 && (
-            <select
-              value={match}
-              onChange={(e) => {
-                setMatch(e.target.value as "any" | "all");
-                setPage(0);
-              }}
-              className="h-9 px-3 rounded-xl bg-surface-2 border border-white/8 text-xs text-zinc-200 outline-none"
-              aria-label="Issue match mode"
-            >
-              <option value="any">Any selected issue</option>
-              <option value="all">All selected issues</option>
-            </select>
-          )}
-          {issues.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setIssues([]);
-                setPage(0);
-              }}
-            >
-              Clear issue filters
-            </Button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500 tabular-nums">
-            {selected.size} selected
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={selected.size === 0 || busyAction !== null}
-            loading={busyAction === "resync"}
-            onClick={() => runAction("resync")}
-            leftIcon={<UploadCloud className="w-3.5 h-3.5" />}
-            title="Push selected active songs to Algolia and Recombee again"
-          >
-            Re-sync search &amp; recs
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={selected.size === 0 || busyAction !== null}
-            loading={busyAction === "reprocess"}
-            onClick={() => runAction("reprocess")}
-            leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
-            title="Retry each selected song's latest failed ingestion job"
-          >
-            Retry failed processing
-          </Button>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="rounded-2xl border border-white/8 bg-background overflow-hidden">
-        {error ? (
-          <div className="p-8 text-center text-sm text-rose-400">{error}</div>
-        ) : loading && !data ? (
-          <table className="w-full">
-            <tbody>
-              <TableSkeleton />
-            </tbody>
-          </table>
-        ) : rows.length === 0 ? (
-          <div className="p-12 text-center">
-            <div className="text-sm font-semibold text-zinc-200">
-              No songs match these filters
-            </div>
-            <div className="text-xs text-zinc-500 mt-1">
-              {issues.length || search
-                ? "Try clearing a filter."
-                : "Every song in this view looks healthy."}
-            </div>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="text-left text-[10px] uppercase tracking-widest text-zinc-500 border-b border-white/8">
-                  <th className="px-4 py-3 w-10">
-                    <input
-                      type="checkbox"
-                      checked={allSelected}
-                      onChange={toggleAll}
-                      aria-label="Select all on this page"
-                      className="accent-white cursor-pointer"
-                    />
-                  </th>
-                  <th className="px-4 py-3 font-bold">Song</th>
-                  <th className="px-4 py-3 font-bold">Genre</th>
-                  <th className="px-4 py-3 font-bold">Issues</th>
-                  <th className="px-4 py-3 font-bold">Status</th>
-                  <th className="px-4 py-3 font-bold">Added</th>
-                </tr>
-              </thead>
-              <tbody className={loading ? "opacity-60 transition-opacity" : ""}>
-                {rows.map((song) => {
-                  const img = getImageUrl(song.imageKey, {
-                    width: 80,
-                    height: 80,
-                  });
-                  const checked = selected.has(song.id);
-                  return (
-                    <tr
-                      key={song.id}
-                      onClick={() => toggleRow(song.id)}
-                      className={`border-b border-white/5 cursor-pointer transition-colors ${
-                        checked ? "bg-white/6" : "hover:bg-white/3"
-                      }`}
-                    >
-                      {/* biome-ignore lint/a11y/useKeyWithClickEvents: sirf row ka click rokta hai; asli control andar ka checkbox hai */}
-                      <td
-                        className="px-4 py-3"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleRow(song.id)}
-                          aria-label={`Select ${song.title}`}
-                          className="accent-white cursor-pointer"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-9 h-9 rounded-lg bg-[#1a1a1f] border border-white/8 overflow-hidden shrink-0 flex items-center justify-center">
-                            {img ? (
-                              <img
-                                src={img}
-                                alt=""
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <ImageOff className="w-3.5 h-3.5 text-zinc-600" />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-semibold text-white truncate max-w-[280px]">
-                              {song.title}
-                            </div>
-                            <div className="text-zinc-500 truncate max-w-[280px]">
-                              {[song.artistName, song.album]
-                                .filter(Boolean)
-                                .join(" • ")}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-zinc-300">
-                        {song.genre || <span className="text-zinc-600">—</span>}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1.5">
-                          {song.issues.map((key) => (
-                            <Badge
-                              key={key}
-                              variant={ISSUE_META[key].variant}
-                              size="xs"
-                              title={ISSUE_META[key].hint}
-                            >
-                              {ISSUE_META[key].short}
-                            </Badge>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge
-                          variant={
-                            song.status === "ACTIVE" ? "success" : "neutral"
-                          }
-                          size="xs"
-                        >
-                          {song.status}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-zinc-500 tabular-nums whitespace-nowrap">
-                        {song.createdAt
-                          ? new Date(song.createdAt).toLocaleDateString()
-                          : "—"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {data && data.totalElements > 0 && (
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          totalItems={data.totalElements}
-          currentCount={rows.length}
-          itemLabel="songs"
-          onPageChange={setPage}
-          onPageSizeChange={(size) => {
-            setPageSize(size);
+            {ISSUE_META[key].label} · {num(summary?.[key] ?? 0)}
+          </Chip>
+        ))}
+        <div className="flex-1" />
+        <SelectPill<"any" | "all">
+          value={match}
+          onChange={(m) => {
+            setMatch(m);
             setPage(0);
           }}
-          pageSizeOptions={[10, 20, 50, 100]}
-          loading={loading}
+          options={[
+            { value: "any", label: "Match: any issue" },
+            { value: "all", label: "Match: all issues" },
+          ]}
+        />
+      </div>
+
+      {selected.size > 0 ? (
+        <div className="flex items-center gap-4 bg-card border border-white/8 rounded-[14px] px-6 py-4">
+          <span className="text-[15px] flex-1">{selected.size} selected</span>
+          <GhostButton
+            onClick={() => runAction("reprocess")}
+            disabled={busyAction !== null}
+            icon={<RotateCcw className="w-4 h-4" />}
+          >
+            {busyAction === "reprocess" ? "Retrying…" : "Retry failed jobs"}
+          </GhostButton>
+          <PrimaryButton
+            onClick={() => runAction("resync")}
+            disabled={busyAction !== null}
+            icon={<UploadCloud className="w-4 h-4" />}
+          >
+            {busyAction === "resync"
+              ? "Re-indexing…"
+              : "Re-index in Algolia + Recombee"}
+          </PrimaryButton>
+        </div>
+      ) : null}
+
+      <div className="relative bg-card border border-white/8 rounded-[14px] px-5 pb-4">
+        {loading ? (
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-white/40 animate-pulse" />
+        ) : null}
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-white/8 text-zinc-500 uppercase font-medium tracking-[0.02em] text-xs">
+            <tr>
+              <th className="pt-5 pb-3 w-12 font-medium">
+                <input
+                  type="checkbox"
+                  aria-label="Select all on this page"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  className="w-5 h-5 accent-white cursor-pointer"
+                />
+              </th>
+              <th className="pt-5 pb-3 px-3 font-medium">Song</th>
+              <th className="pt-5 pb-3 px-3 font-medium">Genre</th>
+              <th className="pt-5 pb-3 px-3 font-medium">Issues</th>
+              <th className="pt-5 pb-3 px-3 font-medium">Status</th>
+              <th className="pt-5 pb-3 w-12" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/8">
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-16 text-center text-zinc-500">
+                  {loading ? "Loading…" : "No songs match these filters."}
+                </td>
+              </tr>
+            ) : (
+              rows.map((song) => {
+                const isSel = selected.has(song.id);
+                return (
+                  <tr
+                    key={song.id}
+                    className={isSel ? "bg-white/4" : "hover:bg-white/2"}
+                  >
+                    <td className="py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${song.title}`}
+                        checked={isSel}
+                        onChange={() => toggleRow(song.id)}
+                        className="w-5 h-5 accent-white cursor-pointer"
+                      />
+                    </td>
+                    <td className="py-3 px-3">
+                      <SongCell
+                        size={56}
+                        cover={getImageUrl(song.imageKey, {
+                          width: 112,
+                          height: 112,
+                        })}
+                        title={song.title}
+                        subtitle={song.artistName}
+                      />
+                    </td>
+                    <td className="py-3 px-3 text-[15px] text-zinc-300">
+                      {song.genre || <span className="text-zinc-500">—</span>}
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {song.issues.map((k) => (
+                          <span key={k} title={ISSUE_META[k].hint}>
+                            <Tag tone="warn">{ISSUE_META[k].label}</Tag>
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <Tag
+                        tone={song.status === "ACTIVE" ? "live" : "default"}
+                        dot
+                      >
+                        {song.status.charAt(0) +
+                          song.status.slice(1).toLowerCase()}
+                      </Tag>
+                    </td>
+                    <td className="py-3 text-right">
+                      <RowMenu
+                        label={`Actions for ${song.title}`}
+                        items={[
+                          {
+                            label: "Edit in Songs",
+                            href: `/songs?edit=${song.id}`,
+                          },
+                          {
+                            label: "Analytics",
+                            href: `/songs/${song.id}`,
+                          },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+        <Pager
+          page={page + 1}
+          totalPages={Math.max(1, totalPages)}
+          total={data?.totalElements ?? 0}
+          pageSize={pageSize}
+          onPage={(p) => setPage(p - 1)}
+        />
+      </div>
+
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
         />
       )}
-
-      <Toast
-        message={toast?.message ?? null}
-        type={toast?.type}
-        onClose={() => setToast(null)}
-        duration={6000}
-      />
-    </div>
+    </PageShell>
   );
 }

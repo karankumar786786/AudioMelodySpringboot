@@ -3,13 +3,13 @@
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { DataTable } from "@/components/data-table/DataTable";
-import { SearchInput, SegmentedFilter } from "@/components/data-table/Toolbar";
 import type { useServerTable } from "@/components/data-table/useServerTable";
 import { useConfirm } from "@/components/feedback/ConfirmProvider";
 import { useToast } from "@/components/feedback/ToastProvider";
-import type { JobProgress, JobSummaryMetrics } from "@/lib/api";
+import { SelectPill } from "@/components/studio/kit";
+import type { JobProgress } from "@/lib/api";
 import type { Page } from "@/lib/http";
 import { usePermissions } from "@/lib/permissions";
 import {
@@ -18,9 +18,7 @@ import {
   usePurgeFailedJobs,
   useRetryJob,
 } from "@/lib/queries/jobs";
-import { ActiveJobsLiveMonitor } from "./ActiveJobsLiveMonitor";
 import { JobDetailModal } from "./JobDetailModal";
-import { JobMetricsCards } from "./JobMetricsCards";
 import { ingestionColumns } from "./jobColumns";
 import { RecoverJobMediaModal } from "./RecoverJobMediaModal";
 
@@ -40,16 +38,15 @@ const STATUSES = [
 /** IngestionPanel component (kaam upar file header me). */
 export function IngestionPanel({
   table,
-  summary,
   active,
   list,
-  onRefresh,
+  tabs,
 }: {
   table: IngestionTable;
-  summary: UseQueryResult<JobSummaryMetrics>;
   active: UseQueryResult<JobProgress[]>;
   list: UseQueryResult<Page<JobProgress>>;
-  onRefresh: () => void;
+  /** Ingestion / Cascade delete tabs (table ke upar left me). */
+  tabs: ReactNode;
 }) {
   const toast = useToast();
   const confirm = useConfirm();
@@ -137,19 +134,6 @@ export function IngestionPanel({
 
   return (
     <>
-      <JobMetricsCards
-        type="INGESTION"
-        metrics={summary.data ?? null}
-        loading={summary.isPending}
-        onRefresh={onRefresh}
-        isRefreshing={summary.isFetching}
-      />
-
-      <ActiveJobsLiveMonitor
-        activeJobs={activeJobs}
-        onSelectJob={(job) => setSelectedId(job.id)}
-      />
-
       <DataTable<JobProgress>
         columns={columns}
         data={rows}
@@ -162,34 +146,30 @@ export function IngestionPanel({
         error={list.error}
         onRetry={() => list.refetch()}
         onRowClick={(job) => setSelectedId(job.id)}
-        toolbar={
+        toolbar={tabs}
+        actions={
           <>
-            <SegmentedFilter
-              label="Job status"
-              value={table.filters.status}
-              onChange={(s) => table.setFilter("status", s)}
-              options={STATUSES.map((s) => ({
-                value: s,
-                label: s === "ALL" ? "All Jobs" : s,
-              }))}
-            />
             {hasFailed && can("job.purgeFailed") && (
               <button
                 type="button"
                 onClick={handlePurge}
                 disabled={purge.isPending}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-400 border border-rose-500/25 hover:bg-rose-500/20 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="h-9 px-3.5 rounded-lg text-sm bg-danger/14 text-danger hover:bg-danger/20 transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>
-                  {purge.isPending ? "Purging..." : "Purge All Failed"}
-                </span>
+                <Trash2 className="w-4 h-4" />
+                {purge.isPending ? "Purging…" : "Purge failed"}
               </button>
             )}
-            <SearchInput
-              value={table.search}
-              onChange={table.setSearch}
-              placeholder="Search song, artist, job ID..."
+            <SelectPill
+              value={table.filters.status}
+              onChange={(s) => table.setFilter("status", s)}
+              options={STATUSES.map((s) => ({
+                value: s,
+                label:
+                  s === "ALL"
+                    ? "All statuses"
+                    : s.charAt(0) + s.slice(1).toLowerCase(),
+              }))}
             />
           </>
         }
@@ -202,7 +182,6 @@ export function IngestionPanel({
         storageKey="ingestion-jobs"
         defaultHiddenColumns={["failureReason"]}
         itemLabel="ingestion jobs"
-        pageSizeOptions={[5, 10, 20, 50, 100]}
       />
 
       <JobDetailModal

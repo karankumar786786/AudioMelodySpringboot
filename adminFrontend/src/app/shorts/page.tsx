@@ -1,23 +1,34 @@
-/** Shorts page: list, moderation, reports, ban. */
+/** Shorts (design/admin/06-shorts): stats, All / Reported tabs, moderation, ban. */
 "use client";
 
-import { Plus, RefreshCw, X } from "lucide-react";
-import { useState } from "react";
+import { Upload, Video, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { DataTable } from "@/components/data-table/DataTable";
 import { useServerTable } from "@/components/data-table/useServerTable";
 import { useConfirm } from "@/components/feedback/ConfirmProvider";
+import {
+  EmptyState,
+  num,
+  PageHeader,
+  PageShell,
+  PrimaryButton,
+  Segmented,
+  SelectPill,
+  StatCard,
+  StatRow,
+} from "@/components/studio/kit";
 import { usePermissions } from "@/lib/permissions";
 import {
   useBanFromShorts,
   useResolveReport,
   useShortAction,
   useShortReports,
+  useShortSummary,
   useShorts,
 } from "@/lib/queries/shorts";
 import { ShortUploadModal } from "./components/ShortUploadModal";
 import { shortColumns } from "./components/shortColumns";
 import {
-  SHORT_STATUS_FILTERS,
   type ShortAction,
   type ShortItem,
   type ShortOwnerFilter,
@@ -29,66 +40,111 @@ import {
 const select =
   "bg-surface-2 border border-border text-white rounded-full text-xs px-3 py-2 cursor-pointer";
 
-/** ShortsPage component (kaam upar file header me). */
+/** ShortsPage component. */
 export default function ShortsPage() {
   const [tab, setTab] = useState<"shorts" | "reports">("shorts");
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const { can } = usePermissions();
+  const summary = useShortSummary().data;
+  const canUpload = can("short.create");
+
+  const uploadBtn = canUpload ? (
+    <PrimaryButton
+      onClick={() => setUploadOpen(true)}
+      icon={<Upload className="w-[18px] h-[18px]" />}
+    >
+      Upload a short
+    </PrimaryButton>
+  ) : null;
+
+  const tabs = (
+    <Segmented<"shorts" | "reports">
+      value={tab}
+      onChange={setTab}
+      options={[
+        {
+          value: "shorts",
+          label: "All shorts",
+          count:
+            (summary?.listenerShorts ?? 0) + (summary?.officialShorts ?? 0),
+        },
+        {
+          value: "reports",
+          label: "Reported only",
+          count: summary?.openReports ?? 0,
+        },
+      ]}
+    />
+  );
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-12">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">
-            Shorts
-          </h1>
-          <p className="text-zinc-400 mt-1 text-sm">
-            Vertical videos with their own audio, posted by One Melody or by
-            listeners, optionally linked to a song.
-          </p>
-        </div>
-        {can("short.create") ? (
-          <button
-            type="button"
-            onClick={() => setUploadOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-white text-black rounded-full text-sm font-bold cursor-pointer self-start md:self-auto"
-          >
-            <Plus className="w-4 h-4" /> Upload short
-          </button>
-        ) : null}
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Shorts"
+        subtitle="Moderate listener clips and post official ones"
+        search={{
+          placeholder: "Search captions…",
+          value: search,
+          onChange: setSearch,
+        }}
+        action={uploadBtn}
+      />
 
-      <div className="flex gap-2" role="tablist">
-        {(["shorts", "reports"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`px-4 py-1.5 rounded-full text-sm font-semibold cursor-pointer ${
-              tab === t
-                ? "bg-white text-black"
-                : "bg-surface-2 text-zinc-300 border border-border"
-            }`}
-          >
-            {t === "shorts" ? "All shorts" : "Reports"}
-          </button>
-        ))}
-      </div>
+      <StatRow>
+        <StatCard
+          label="Published"
+          value={num(summary?.published ?? 0)}
+          hint={
+            summary?.published
+              ? `${num(summary.officialShorts)} official · ${num(summary.listenerShorts)} listener`
+              : "—"
+          }
+        />
+        <StatCard
+          label="Views"
+          value={num(summary?.views ?? 0)}
+          hint={summary?.views ? "across all shorts" : "—"}
+        />
+        <StatCard
+          label="Open reports"
+          value={num(summary?.openReports ?? 0)}
+          hint={
+            summary?.openReports ? "waiting for review" : "nothing to review"
+          }
+          tone={summary?.openReports ? "warn" : "ok"}
+        />
+        <StatCard
+          label="Who can post"
+          value={<span className="font-sans font-bold">Anyone</span>}
+          hint="listeners + One Melody"
+        />
+      </StatRow>
 
-      {tab === "shorts" ? <ShortsTab /> : <ReportsTab />}
+      {tab === "shorts" ? (
+        <ShortsTab tabs={tabs} search={search} emptyAction={uploadBtn} />
+      ) : (
+        <ReportsTab tabs={tabs} />
+      )}
 
       <ShortUploadModal
         isOpen={uploadOpen}
         onClose={() => setUploadOpen(false)}
       />
-    </div>
+    </PageShell>
   );
 }
 
 /** ShortsTab component (kaam upar file header me). */
-function ShortsTab() {
+function ShortsTab({
+  tabs,
+  search,
+  emptyAction,
+}: {
+  tabs: React.ReactNode;
+  search: string;
+  emptyAction: React.ReactNode;
+}) {
   const { can } = usePermissions();
   const confirm = useConfirm();
   const action = useShortAction();
@@ -101,8 +157,12 @@ function ShortsTab() {
       owner: "ALL" as ShortOwnerFilter,
       reported: "no",
     },
+    initialPageSize: 10,
   });
   const { pagination, filters } = table;
+  // Search page header se aata hai
+  const { setSearch } = table;
+  useEffect(() => setSearch(search), [search, setSearch]);
   const query = useShorts({
     page: pagination.pageIndex,
     size: pagination.pageSize,
@@ -176,63 +236,26 @@ function ShortsTab() {
         exportFileName="shorts"
         storageKey="shorts"
         itemLabel="shorts"
-        pageSizeOptions={[10, 20, 50, 100]}
-        toolbar={
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={table.search}
-              onChange={(e) => table.setSearch(e.target.value)}
-              placeholder="Search caption, song or id"
-              className="bg-surface-2 border border-border text-white rounded-full text-xs px-3 py-2 w-56"
-            />
-            <select
-              aria-label="Status"
-              className={select}
-              value={filters.status}
-              onChange={(e) =>
-                table.setFilter("status", e.target.value as ShortStatusFilter)
-              }
-            >
-              {SHORT_STATUS_FILTERS.map((s) => (
-                <option key={s} value={s}>
-                  {s === "ALL" ? "Any status" : s}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Posted by"
-              className={select}
-              value={filters.owner}
-              onChange={(e) =>
-                table.setFilter("owner", e.target.value as ShortOwnerFilter)
-              }
-            >
-              <option value="ALL">Anyone</option>
-              <option value="ADMIN">One Melody</option>
-              <option value="LISTENER">Listeners</option>
-            </select>
-            <select
-              aria-label="Reported"
-              className={select}
-              value={filters.reported}
-              onChange={(e) => table.setFilter("reported", e.target.value)}
-            >
-              <option value="no">All</option>
-              <option value="yes">Reported only</option>
-            </select>
-          </div>
-        }
+        toolbar={tabs}
         actions={
-          <button
-            type="button"
-            onClick={() => query.refetch()}
-            className={select}
-            aria-label="Refresh"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${query.isFetching ? "animate-spin" : ""}`}
-            />
-          </button>
+          <SelectPill<ShortOwnerFilter>
+            prefix="Posted by: "
+            value={filters.owner}
+            onChange={(o) => table.setFilter("owner", o)}
+            options={[
+              { value: "ALL", label: "Anyone" },
+              { value: "ADMIN", label: "One Melody" },
+              { value: "LISTENER", label: "Listeners" },
+            ]}
+          />
+        }
+        emptyState={
+          <EmptyState
+            icon={<Video className="w-8 h-8" />}
+            title="No shorts yet"
+            text="Upload an official clip linked to a song, or wait for listeners to post. Reported clips show up in the Reported tab."
+            action={emptyAction}
+          />
         }
       />
       {preview ? (
@@ -243,7 +266,7 @@ function ShortsTab() {
 }
 
 /** ReportsTab component (kaam upar file header me). */
-function ReportsTab() {
+function ReportsTab({ tabs }: { tabs: React.ReactNode }) {
   const [page, setPage] = useState({ pageIndex: 0, pageSize: 20 });
   const reports = useShortReports({
     page: page.pageIndex,
@@ -336,6 +359,14 @@ function ReportsTab() {
       onRetry={() => reports.refetch()}
       storageKey="short-reports"
       itemLabel="open reports"
+      toolbar={tabs}
+      emptyState={
+        <EmptyState
+          icon={<Video className="w-8 h-8" />}
+          title="No open reports"
+          text="When a listener reports a short it shows up here, so you can hide it or dismiss the report."
+        />
+      }
     />
   );
 }

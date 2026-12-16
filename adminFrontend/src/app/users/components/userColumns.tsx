@@ -5,16 +5,13 @@ import type { ColumnDef } from "@tanstack/react-table";
 import {
   ArrowDownCircle,
   ArrowUpCircle,
-  Loader2,
-  Mail,
-  ShieldAlert,
-  ShieldCheck,
   Smartphone,
   Trash2,
   UserCheck,
   UserX,
 } from "lucide-react";
-import { selectionColumn } from "@/components/data-table/columns";
+import { Tag } from "@/components/studio/kit";
+import { RowMenu } from "@/components/studio/RowMenu";
 import type { Permission } from "@/lib/permissions";
 import type { UserActionType, UserItem } from "../types";
 
@@ -24,9 +21,6 @@ export function roleOf(u: UserItem) {
   const isSuperAdmin = role === "SUPER_ADMIN" || role === "SUPERADMIN";
   return { role, isSuperAdmin, isAdmin: role === "ADMIN" || isSuperAdmin };
 }
-
-const pill =
-  "inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-zinc-300 bg-surface-2 hover:bg-white hover:text-black border border-white/8 transition-all disabled:opacity-40 cursor-pointer";
 
 /** Ctx ka shape. */
 interface Ctx {
@@ -57,7 +51,6 @@ export function allowedActions(
 /** Users table ke columns. */
 export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
   return [
-    selectionColumn<UserItem>(),
     {
       id: "name",
       accessorFn: (u) => u.userName || u.name || u.email.split("@")[0],
@@ -65,31 +58,41 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
       cell: ({ row, getValue }) => {
         const u = row.original;
         const name = getValue<string>();
-        const { isAdmin } = roleOf(u);
         const isSelf =
           u.id === ctx.currentUser?.id || u.email === ctx.currentUser?.email;
+        // Har user ka apna rang (id se), design jaisa
+        const colors = [
+          "#9b8cff",
+          "#3dd68c",
+          "#5aa9ff",
+          "#f5b544",
+          "#ff6fa8",
+          "#7a3552",
+          "#3d5a8a",
+          "#2e6e57",
+        ];
+        const key = u.id || u.email;
+        let h = 0;
+        for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        const bg = colors[h % colors.length];
+        const initial = (u.id || name).replace(/^user_/, "")[0]?.toUpperCase();
         return (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 shadow-sm ${
-                isAdmin
-                  ? "bg-white text-black font-black"
-                  : "bg-[#18181c] text-zinc-300 border border-white/10"
-              }`}
+              className="w-11 h-11 rounded-full flex items-center justify-center font-semibold text-lg text-[#0b0a10] shrink-0"
+              style={{ background: bg }}
             >
-              {name[0]?.toUpperCase() || "U"}
+              {initial || "U"}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-white text-xs">{name}</span>
-                {isSelf && (
-                  <span className="px-2 py-0.2 rounded-full text-[9px] font-bold bg-white text-black">
-                    You
-                  </span>
-                )}
+                <span className="text-[15px] text-foreground truncate max-w-52">
+                  {name}
+                </span>
+                {isSelf && <Tag tone="brand">You</Tag>}
               </div>
-              <span className="text-[10px] text-zinc-500 font-mono">
-                ID: {u.id ? `${u.id.substring(0, 8)}...` : "N/A"}
+              <span className="font-mono text-xs text-zinc-500">
+                id {u.id ? `${u.id.substring(0, 8)}…` : "—"}
               </span>
             </div>
           </div>
@@ -101,10 +104,9 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
       accessorFn: (u) => u.email,
       header: "Email",
       cell: ({ getValue }) => (
-        <div className="flex items-center gap-1.5 text-zinc-300 text-xs font-mono">
-          <Mail className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-          <span className="truncate max-w-[200px]">{getValue<string>()}</span>
-        </div>
+        <span className="font-mono text-xs text-zinc-400 truncate max-w-56 block">
+          {getValue<string>()}
+        </span>
       ),
     },
     {
@@ -112,26 +114,13 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
       accessorFn: (u) => roleOf(u).role,
       header: "Role",
       cell: ({ row }) => {
-        const { role, isAdmin, isSuperAdmin } = roleOf(row.original);
-        return (
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-              isSuperAdmin
-                ? "bg-amber-400/10 text-amber-400 border-amber-400/25"
-                : isAdmin
-                  ? "bg-white/10 text-white border-white/20"
-                  : "bg-zinc-800/40 text-zinc-400 border-zinc-700/40"
-            }`}
-          >
-            {isSuperAdmin ? (
-              <ShieldAlert className="w-3 h-3" />
-            ) : isAdmin ? (
-              <ShieldCheck className="w-3 h-3" />
-            ) : (
-              <UserCheck className="w-3 h-3 text-zinc-400" />
-            )}
-            <span>{role}</span>
-          </span>
+        const { isAdmin, isSuperAdmin } = roleOf(row.original);
+        return isSuperAdmin ? (
+          <Tag tone="brand">Super admin</Tag>
+        ) : isAdmin ? (
+          <Tag tone="info">Admin</Tag>
+        ) : (
+          <Tag>User</Tag>
         );
       },
     },
@@ -139,23 +128,16 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
       id: "status",
       accessorFn: (u) => (u.status || "ACTIVE").toUpperCase(),
       header: "Status",
-      cell: ({ getValue }) => {
-        const blocked = getValue<string>() === "BLOCKED";
-        return (
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-              blocked
-                ? "bg-rose-500/10 text-rose-400 border-rose-500/25"
-                : "bg-white/10 text-white border-white/20"
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${blocked ? "bg-rose-500" : "bg-white"}`}
-            />
-            <span>{blocked ? "Blocked" : "Active"}</span>
-          </span>
-        );
-      },
+      cell: ({ getValue }) =>
+        getValue<string>() === "BLOCKED" ? (
+          <Tag tone="bad" dot>
+            Blocked
+          </Tag>
+        ) : (
+          <Tag tone="live" dot>
+            Active
+          </Tag>
+        ),
     },
     {
       id: "createdAt",
@@ -164,8 +146,14 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
       cell: ({ getValue }) => {
         const v = getValue<string>();
         return (
-          <span className="text-zinc-500 text-[11px]">
-            {v ? new Date(v).toLocaleDateString() : "—"}
+          <span className="font-mono text-xs text-zinc-300 whitespace-nowrap">
+            {v
+              ? new Date(v).toLocaleDateString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })
+              : "—"}
           </span>
         );
       },
@@ -175,7 +163,9 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
       accessorFn: (u) => u.playlistCount ?? 0,
       header: "Playlists",
       cell: ({ getValue }) => (
-        <span className="font-mono text-zinc-300">{getValue<number>()}</span>
+        <span className="font-mono text-sm text-zinc-300">
+          {getValue<number>()}
+        </span>
       ),
     },
     {
@@ -183,7 +173,9 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
       accessorFn: (u) => u.likeCount ?? 0,
       header: "Likes",
       cell: ({ getValue }) => (
-        <span className="font-mono text-zinc-300">{getValue<number>()}</span>
+        <span className="font-mono text-sm text-zinc-300">
+          {getValue<number>()}
+        </span>
       ),
     },
     {
@@ -191,7 +183,9 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
       accessorFn: (u) => u.deviceCount ?? 0,
       header: "Devices",
       cell: ({ getValue }) => (
-        <span className="font-mono text-zinc-300">{getValue<number>()}</span>
+        <span className="font-mono text-sm text-zinc-300">
+          {getValue<number>()}
+        </span>
       ),
     },
     {
@@ -211,93 +205,48 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
         const { isAdmin } = roleOf(u);
         const isBlocked = (u.status || "ACTIVE").toUpperCase() === "BLOCKED";
         const op = ctx.pending?.email === u.email ? ctx.pending.action : null;
-        const spin = (a: UserActionType) => op === a;
+        const icon = "w-4 h-4";
         return (
-          <div className="inline-flex items-center justify-end gap-1.5">
-            {allowed.demote && (
-              <button
-                type="button"
-                onClick={() => ctx.onAction(u, "demote")}
-                disabled={Boolean(op)}
-                className={pill}
-                title="Demote to standard User"
-              >
-                {spin("demote") ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
+          <RowMenu
+            label={`Actions for ${u.email}`}
+            items={[
+              allowed.sessions && {
+                label: "Devices",
+                icon: <Smartphone className={icon} />,
+                onClick: () => ctx.onAction(u, "sessions"),
+              },
+              allowed.promote &&
+                !isAdmin && {
+                  label: "Make admin",
+                  icon: <ArrowUpCircle className={icon} />,
+                  disabled: Boolean(op),
+                  onClick: () => ctx.onAction(u, "promote"),
+                },
+              allowed.demote && {
+                label: "Demote to user",
+                icon: <ArrowDownCircle className={icon} />,
+                disabled: Boolean(op),
+                onClick: () => ctx.onAction(u, "demote"),
+              },
+              allowed.block && {
+                label: isBlocked ? "Unblock" : "Block",
+                icon: isBlocked ? (
+                  <UserCheck className={icon} />
                 ) : (
-                  <ArrowDownCircle className="w-3 h-3 text-amber-400" />
-                )}
-                <span className="hidden sm:inline text-[11px]">Demote</span>
-              </button>
-            )}
-            {allowed.promote && !isAdmin && (
-              <button
-                type="button"
-                onClick={() => ctx.onAction(u, "promote")}
-                disabled={Boolean(op)}
-                className={pill}
-                title="Promote to Admin"
-              >
-                {spin("promote") ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : (
-                  <ArrowUpCircle className="w-3 h-3 text-white" />
-                )}
-                <span className="hidden sm:inline text-[11px]">Make Admin</span>
-              </button>
-            )}
-            {allowed.sessions && (
-              <button
-                type="button"
-                onClick={() => ctx.onAction(u, "sessions")}
-                className={pill}
-                title="View and manage connected devices"
-              >
-                <Smartphone className="w-3 h-3 text-zinc-300" />
-                <span className="hidden sm:inline text-[11px]">Devices</span>
-              </button>
-            )}
-            {allowed.block && (
-              <button
-                type="button"
-                onClick={() => ctx.onAction(u, isBlocked ? "unblock" : "block")}
-                disabled={Boolean(op)}
-                aria-label={
-                  isBlocked ? `Unblock ${u.email}` : `Block ${u.email}`
-                }
-                className={`p-1.5 rounded-xl border transition-all disabled:opacity-40 cursor-pointer ${
-                  isBlocked
-                    ? "bg-white/10 text-white border-white/20 hover:bg-white/20"
-                    : "bg-surface-2 text-zinc-400 hover:text-amber-400 border-white/8 hover:border-amber-400/30"
-                }`}
-                title={isBlocked ? "Unblock User" : "Block User"}
-              >
-                {spin("block") || spin("unblock") ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : isBlocked ? (
-                  <UserCheck className="w-3.5 h-3.5" />
-                ) : (
-                  <UserX className="w-3.5 h-3.5" />
-                )}
-              </button>
-            )}
-            {allowed.delete && (
-              <button
-                type="button"
-                onClick={() => ctx.onAction(u, "delete")}
-                disabled={Boolean(op)}
-                aria-label={`Delete ${u.email}`}
-                className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all disabled:opacity-40 cursor-pointer"
-                title="Delete User permanently"
-              >
-                {spin("delete") ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-400" />
-                ) : (
-                  <Trash2 className="w-3.5 h-3.5" />
-                )}
-              </button>
-            )}
-          </div>
+                  <UserX className={icon} />
+                ),
+                disabled: Boolean(op),
+                onClick: () => ctx.onAction(u, isBlocked ? "unblock" : "block"),
+              },
+              allowed.delete && {
+                label: "Delete account",
+                icon: <Trash2 className={icon} />,
+                danger: true,
+                disabled: Boolean(op),
+                onClick: () => ctx.onAction(u, "delete"),
+              },
+            ]}
+          />
         );
       },
     },

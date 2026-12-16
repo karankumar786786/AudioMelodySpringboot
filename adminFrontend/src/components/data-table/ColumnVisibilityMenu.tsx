@@ -36,10 +36,11 @@ export function ColumnVisibilityMenu<T>({ table }: { table: Table<T> }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-card hover:bg-surface-2 border border-white/8 text-zinc-300 hover:text-white cursor-pointer"
+        title="Columns"
+        aria-label="Columns"
+        className="flex items-center justify-center w-9 h-9 rounded-lg bg-surface-2 hover:bg-surface-3 text-zinc-400 hover:text-white cursor-pointer transition-colors"
       >
-        <Columns3 className="w-3.5 h-3.5" />
-        <span>Columns</span>
+        <Columns3 className="w-4 h-4" />
       </button>
       {open && (
         <div

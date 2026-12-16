@@ -6,7 +6,7 @@ Flow: admin dashboard -> yeh views -> Postgres + Algolia / Recombee / ImageKit, 
 import logging
 import uuid
 from django.db import models
-from django.db.models import BigIntegerField, Count, IntegerField, OuterRef, Q, Subquery, Value
+from django.db.models import BigIntegerField, Count, F, IntegerField, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 # pyrefly: ignore[missing-import]
 from core.shortcuts import get_object_or_404
@@ -242,6 +242,16 @@ class PlaylistListView(BaseAdminView):
         if search:
             qs = qs.filter(Q(name__icontains=search) | Q(description__icontains=search))
 
+        # Redesign "Streams" column: playlist ke gaano ke total streams (ek hi query me)
+        streams_sq = (
+            PlaylistSong.objects.filter(playlist=OuterRef("pk"))
+            .values("playlist")
+            .annotate(total=Sum("song__metadata__total_streams"))
+            .values("total")[:1]
+        )
+        qs = qs.annotate(
+            streams_total=Coalesce(Subquery(streams_sq, output_field=BigIntegerField()), Value(0))
+        )
         playlists = list(qs.order_by("-created_at")[offset : offset + size])
 
         meta = PaginationMetadataService.get_metadata("PlaylistsEntity")
@@ -468,6 +478,9 @@ class SongListView(BaseAdminView):
         has_video_param = request.query_params.get("hasVideo")
         has_full_video_param = request.query_params.get("hasFullVideo")
         has_lyrics_param = request.query_params.get("hasLyrics")
+        # Redesign: "sorted by plays" aur genre chip ka exact match
+        sort_param = (request.query_params.get("sort") or "").strip().lower()
+        genre_exact = _is_true(request.query_params.get("genreExact"))
         offset = page * size
 
         qs = Song.objects.select_related("metadata").all()
@@ -477,7 +490,10 @@ class SongListView(BaseAdminView):
             qs = qs.filter(status="ACTIVE")
 
         if genre_param and genre_param.upper() != "ALL":
-            qs = qs.filter(Q(genre__iexact=genre_param) | Q(genre__icontains=genre_param))
+            if genre_exact:
+                qs = qs.filter(genre__iexact=genre_param)
+            else:
+                qs = qs.filter(Q(genre__iexact=genre_param) | Q(genre__icontains=genre_param))
         if lang_param and lang_param.upper() != "ALL":
             qs = qs.filter(language__iexact=lang_param)
         if country_param and country_param.upper() != "ALL":
@@ -502,7 +518,12 @@ class SongListView(BaseAdminView):
                 | Q(language__icontains=search)
             )
 
-        songs = list(qs.order_by("-created_at")[offset : offset + size])
+        if sort_param == "streams":
+            # Sabse zyada bajne wale pehle; jinka metadata nahi wo aakhir me
+            ordered = qs.order_by(F("metadata__total_streams").desc(nulls_last=True), "-created_at")
+        else:
+            ordered = qs.order_by("-created_at")
+        songs = list(ordered[offset : offset + size])
         meta = PaginationMetadataService.get_metadata("SongsEntity")
 
         has_filters = bool(
@@ -599,6 +620,21 @@ class SongListView(BaseAdminView):
 
         return Response({"jobId": job_id, "status": "PENDING"}, status=status.HTTP_201_CREATED)
 
+
+
+class SongGenreCountsView(BaseAdminView):
+    """GET /admin/song/genres - active gaano ke genre aur unki ginti (Songs page ke chips)."""
+    def get(self, request):
+        limit = min(int(request.query_params.get("limit", 6)), 50)
+        rows = (
+            Song.objects.filter(status="ACTIVE")
+            .exclude(genre__isnull=True)
+            .exclude(genre="")
+            .values("genre")
+            .annotate(count=Count("id"))
+            .order_by("-count", "genre")[:limit]
+        )
+        return Response([{"genre": r["genre"], "count": r["count"]} for r in rows])
 
 class SongDetailView(BaseAdminView):
     """GET / PUT / DELETE /admin/song/<id> - ek song dekho, badlo ya delete karo."""
