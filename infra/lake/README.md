@@ -26,4 +26,4 @@ user_history (> 90 days) ──archive job──────────▶ s3:/
    WHERE dt >= current_date - 30
    GROUP BY dt ORDER BY dt;
   ```
-- **Local:** `docker compose --profile lake up -d s3 lake-writer` (with Redpanda running) starts an S3 mock on `localhost:9090` with the `onemelody-lake-dev` bucket.
+- **Local:** `docker compose --profile lake up -d s3 lake-writer` (with Redpanda running) starts an S3 mock on `localhost:9091` (9090 is the core API) with the `onemelody-lake-dev` bucket.
