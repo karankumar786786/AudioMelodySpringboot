@@ -1,9 +1,25 @@
 # Local development services. The apps themselves run on the host.
 #   docker compose up -d redpanda redpanda-init   # Kafka + Schema Registry + topics
 #   docker compose up -d inngest                  # Inngest dev server
+#   docker compose up -d redis                    # Redis (mail queue, audio queue, sessions) on localhost:6379
 # From the host: Kafka localhost:19092, Schema Registry http://localhost:18081,
 # Redpanda Console http://localhost:8089 (docker compose up -d console).
 services:
+  # Local Redis: sab apps (core, admin, audioProcessing, mail worker) ek hi Redis share karte hain,
+  # isliye local chalana ho to sabke .env me REDIS_HOST=localhost karo.
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-dev:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   inngest:
     image: inngest/inngest:latest
     ports:
@@ -95,4 +111,5 @@ services:
     profiles: ["lake"]
 
 volumes:
+  redis-dev:
   redpanda-dev:
