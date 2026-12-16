@@ -48,7 +48,7 @@ export const ArtistSkeleton: React.FC = () => {
       </section>
 
       {/* Popular gaano ka skeleton */}
-      <section className="px-6 pb-10 pt-6 md:px-10">
+      <section className="px-2 pb-10 pt-6">
         {/* Header */}
         <div className="flex items-center justify-between px-4 pb-4">
           <div className="h-6 w-36 rounded-md bg-zinc-800/80" />

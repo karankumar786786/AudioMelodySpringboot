@@ -83,7 +83,7 @@ export function HomeHeroBanner() {
         </span>
         <Link
           href={`/artists/${artist.id}`}
-          className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight truncate hover:underline"
+          className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight leading-[1.15] pb-1 truncate hover:underline"
         >
           {artist.name}
         </Link>
