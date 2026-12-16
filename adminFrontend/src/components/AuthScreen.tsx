@@ -18,7 +18,7 @@ import { z } from "zod";
 import { useAuth } from "@/lib/auth-context";
 import { emailField } from "@/lib/forms/schemas";
 
-/** /auth/login aur /auth/register jaisa: email hamesha, register me naam bhi. */
+/** /admin/auth/login aur /admin/auth/register jaisa: email hamesha, register me naam bhi. */
 const emailFormSchema = z
   .object({
     mode: z.enum(["login", "register"]),
@@ -32,7 +32,7 @@ const emailFormSchema = z
 /** EmailForm ka shape. */
 type EmailForm = z.infer<typeof emailFormSchema>;
 
-/** /auth/verify-otp 6 ank ka code maangta hai. */
+/** /admin/auth/verify-otp 6 ank ka code maangta hai. */
 const otpSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code");
 
 /** AuthScreen component (kaam upar file header me). */
