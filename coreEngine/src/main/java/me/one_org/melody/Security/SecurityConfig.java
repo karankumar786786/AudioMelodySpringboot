@@ -188,7 +188,7 @@ public class SecurityConfig {
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:5173,https://one-melody.one-org.me,https://*.one-org.me}") String allowedOriginsStr) {
+            @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:3001,http://localhost:5173,https://one-melody.one-org.me,https://*.one-org.me}") String allowedOriginsStr) {
         CorsConfiguration configuration = new CorsConfiguration();
         List<String> origins = new ArrayList<>();
         if (allowedOriginsStr != null) {

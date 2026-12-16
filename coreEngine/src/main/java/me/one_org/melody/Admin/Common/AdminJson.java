@@ -72,7 +72,7 @@ public final class AdminJson {
                 "instrumentalness", "liveness", "speechiness", "loudness", "key", "mode"}) {
             m.put(f, r.get(f));
         }
-        m.put("audioFeatures", r.get("audio_features"));
+        m.put("audioFeatures", jsonb(r.get("audio_features")));
         m.put("createdAt", seconds(r.get("created_at")));
         return m;
     }
@@ -85,6 +85,21 @@ public final class AdminJson {
         m.put("size", size);
         m.put("paginationMetaData", meta);
         return m;
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    /** jsonb column (PGobject / String) -> Map / List; null -> null. Driver object kabhi seedha JSON me na jaaye. */
+    public static Object jsonb(Object v) {
+        if (v == null) return null;
+        if (v instanceof Map<?, ?> || v instanceof java.util.List<?>) return v;
+        String text = String.valueOf(v);   // PGobject.toString() = JSON text
+        if (text == null || text.equals("null")) return null;
+        try {
+            return JSON.readValue(text, Object.class);
+        } catch (RuntimeException e) {
+            return text;
+        }
     }
 
     /** "2026-11-20T10:00:00" (Django format, bina fraction / zone). */

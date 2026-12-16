@@ -1,1 +1,0 @@
-# catalog ke management commands

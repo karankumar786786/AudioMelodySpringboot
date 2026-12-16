@@ -88,7 +88,7 @@ public class JobWebhookService {
         m.put("status", j.get("status"));
         m.put("currentStage", j.get("current_stage"));
         for (String f : FEATURES) m.put(f, j.get(f));
-        m.put("audioFeatures", features(j.get("audio_features")));
+        m.put("audioFeatures", AdminJson.jsonb(j.get("audio_features")));
         m.put("createdAt", AdminJson.iso(j.get("created_at")));
         return m;
     }
@@ -416,14 +416,6 @@ public class JobWebhookService {
         return jdbc.sql("SELECT * FROM songs WHERE id = :id").param("id", id).query().listOfRows().stream().findFirst().orElse(null);
     }
 
-    private Object features(Object raw) {
-        if (raw == null) return null;
-        try {
-            return json.readValue(raw.toString(), Object.class);
-        } catch (RuntimeException e) {
-            return raw.toString();
-        }
-    }
 
     /** "key" Postgres me reserved word nahi, par safe rehne ke liye quote. */
     private static String quote(String col) {

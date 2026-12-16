@@ -170,11 +170,8 @@ playback. Both sit in one VPC, and Kafka is reachable only over the private netw
 
 | Service | Stack | Role |
 |---|---|---|
-| **Core API** (`coreEngine/`) | Spring Boot 4.1, Java 21 virtual threads, JPA, Spring Security | Listener API: auth, catalog, playback, home, search, recommendations, telemetry |
-| **Admin API** (`adminBackend/`) | Django 6, DRF, Gunicorn | Catalog management, jobs, moderation, pipeline webhooks |
+| **Core API** (`coreEngine/`) | Spring Boot 4.1, Java 21 virtual threads, JPA, Spring Security, Spring Kafka | The only backend: listener API, admin API (`/admin/**`), pipeline webhooks (`/webhook/**`), outbox relay, mail and activity consumers |
 | **Media pipeline** (`audioProcessing/`) | Bun, Inngest, FFmpeg | Validate, transcode, analyse, index and publish uploads |
-| **Stream services** (`streams/`) | Spring Boot, Kafka Streams, Spring Kafka | Outbox relay, listening history, analytics, search/recs sync, email |
-| **Mail worker** (`workers/mailEvents/`) | Bun | OTP email through SMTP, SES or Resend, with retries and a dead-letter queue |
 | **Event contracts** (`communication/`) | Avro | 16 schemas shared by every JVM service |
 | **Web player** (`audioFrontend/`) | Next.js 16, React 19, Tailwind 4 | Browser listening experience |
 | **Admin dashboard** (`adminFrontend/`) | Next.js 16, TanStack Query/Table, React Hook Form, Zod | Operations UI |
@@ -235,36 +232,19 @@ recommendations, playlists, history, playback progress, shorts and telemetry.
 - **Recommendations are re-ranked, not just fetched.** Recombee returns candidates, and my
   ranking engine re-orders them with audio features and the user's chosen genres.
 
-### Admin API · `adminBackend/`
+### Admin API · `coreEngine/…/Admin`
 
-```mermaid
-flowchart TB
-  ui["Admin dashboard"] --> auth["Session auth<br/>admin-only permission"]
-  auth --> apps["Django apps<br/>accounts · catalog · jobs · dashboard"]
-  apps --> orm["Django ORM"] --> pg[("Postgres · Neon")]
-  apps -- "presigned PUT" --> temp[("S3 temp bucket")]
-  apps -- "audio/fetchjob" --> inngest["Inngest"]
-  pipe["Media pipeline"] -- "X-API-KEY webhooks" --> hooks["webhooks app<br/>started · transcoded · features · finalize · failed"]
-  hooks --> orm
-  hooks --> ext["Recombee · Algolia · ImageKit"]
-  apps -- "song published / updated / deleted" --> outbox["outbox_events row"] --> pg
-  outbox -. "wake-up via Redpanda HTTP proxy" .-> kafka[("Kafka")]
-```
-
-**What it does:** the control plane. Admins manage songs, artists, playlists and users, run
-upload jobs, moderate shorts, check catalog health and see platform stats.
+**What it does:** the control plane, inside the core API. Admins manage songs, artists,
+playlists, shorts and users, run upload jobs, check catalog health and see listening analytics.
+The media pipeline reports each upload and delete step back to `/webhook/job/*` and `/webhook/delete/*`.
 
 **Why it's built this way:**
-- **Django fits a CRUD-heavy back office.** The ORM (on unmanaged models, since Flyway owns
-  the schema) and DRF serializers make the 100+ admin routes cheap to build and keep consistent.
-- **It owns the job, not the encoding.** Creating a job is fast; the heavy work is handed to
-  Inngest. The pipeline reports back through webhooks, and only the admin API decides when a
-  song becomes a real `Song` row.
-- **No Kafka client in Python.** It writes plain JSON outbox rows in the same transaction as
-  the change, then pokes the relay through Redpanda's HTTP proxy. The JVM relay does the Avro
-  conversion, so there's one Avro implementation, not two.
-- **Sessions are shared across workers.** Gunicorn runs several workers, so session state
-  lives in Redis. A revoked session is revoked everywhere at once.
+- **One backend.** The admin routes used to be a separate Django service. They now live in
+  coreEngine with the same URLs and JSON, so the admin dashboard only changed its base URL.
+- **Separate security chain.** `/admin/**` and `/webhook/**` use admin sessions (OTP login,
+  Postgres-backed) or a service API key, never the listener JWT.
+- **It owns the job, not the encoding.** Creating a job is fast; the heavy work goes to
+  Inngest, and only the finalize webhook turns a job into a real `songs` row.
 
 ### Media pipeline · `audioProcessing/`
 
@@ -659,12 +639,8 @@ docker compose up -d                            # Inngest dev server, http://loc
 # Postgres, Kafka and Redis are the cloud ones (set in each service's .env); nothing else runs in Docker.
 
 # 4. Start the services (one terminal each)
-./mvnw -q -am -pl coreEngine,streams install -DskipTests     # once: builds the shared contracts module
-./mvnw -pl coreEngine spring-boot:run                        # core API        :9090
-PORT=8095 ./mvnw -pl streams spring-boot:run \
-  -Dspring-boot.run.arguments="--spring.config.additional-location=optional:file:../coreEngine/.env[.properties]"
-                                                             # stream services :8095 (outbox relay, sync, mail, analytics)
-cd adminBackend/admin && uv run python manage.py runserver   # admin API       :8000
+./mvnw -q -am -pl coreEngine install -DskipTests            # once: builds the shared contracts module
+./mvnw -pl coreEngine spring-boot:run                        # core + admin API :9090
 cd audioProcessing && bun install && bun run dev             # media pipeline  :5010
 cd audioFrontend && bun install && bun run dev               # web player      :3000
 cd adminFrontend && bun install && bun run dev -- -p 3001    # admin dashboard :3001
@@ -674,8 +650,6 @@ cd audioApp && npm install && npx expo start                 # mobile app
 ```bash
 # Tests
 ./mvnw -pl coreEngine -am test                   # core API (Docker tests skip without Docker)
-./mvnw -pl streams -am test                      # stream services
-cd adminBackend/admin && uv run python manage.py test
 cd audioApp && npm test
 cd adminFrontend && bun run test:e2e
 ```
@@ -690,10 +664,7 @@ cd adminFrontend && bun run test:e2e
 ```
 coreEngine/          Core API (Spring Boot)
 communication/       Shared Avro event contracts
-streams/             Outbox relay + Kafka Streams services
-adminBackend/        Admin API (Django)
 audioProcessing/     Media pipeline (Bun + FFmpeg + Inngest)
-workers/mailEvents/  Mail worker (Bun)
 audioFrontend/       Web player (Next.js)
 adminFrontend/       Admin dashboard (Next.js)
 audioApp/            Mobile app (Expo / React Native)

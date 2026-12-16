@@ -7,7 +7,7 @@
  * na padhi ja sakti hain. 401 / 403 pe session apne aap refresh.
  */
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:9090";
 
 /** Backend ko batao ki ye cookie wala web client hai (JSON me session IDs mat bhejo). */
 export const ADMIN_WEB_HEADERS = { "X-Admin-Client": "web" } as const;

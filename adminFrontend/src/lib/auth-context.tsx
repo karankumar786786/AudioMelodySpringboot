@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Backend se cookie session check karo, zaroorat ho to ek baar refresh
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:9090";
     /** Profile lao. */
     const fetchProfile = () =>
       fetch(`${apiBase}/admin/auth/profile`, {
@@ -225,7 +225,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   /** Logout. */
   const logout = () => {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:9090";
     // Session band aur server se HttpOnly cookies saaf
     fetch(`${apiBase}/admin/auth/logout`, {
       method: "POST",
