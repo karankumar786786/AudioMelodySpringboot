@@ -68,7 +68,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
     <div className="min-h-screen w-full flex flex-col justify-between items-center bg-background text-white p-4 sm:p-6 relative">
       {/* Upar-left logo (LeftSidebar jaisa) */}
       <div className="absolute top-6 left-6 sm:top-8 sm:left-8 flex items-center gap-3 z-20">
-        <div className="w-8 h-8 rounded-lg bg-background flex items-center justify-center overflow-hidden shrink-0 border border-white/10">
+        <div className="w-8 h-8 flex items-center justify-center shrink-0">
           <img
             src="/image.png"
             alt="One Melody Logo"

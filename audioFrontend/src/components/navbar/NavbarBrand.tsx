@@ -12,7 +12,7 @@ export function NavbarBrand() {
         className="flex items-center gap-2.5 px-1 group cursor-pointer"
         title="One Melody"
       >
-        <div className="w-8 h-8 rounded-lg bg-background flex items-center justify-center overflow-hidden shrink-0 border border-white/10 group-hover:border-white/20 transition-all">
+        <div className="w-8 h-8 flex items-center justify-center shrink-0 group-hover:opacity-90 transition-opacity">
           <img
             src="/image.png"
             alt="Logo"

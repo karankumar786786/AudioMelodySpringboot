@@ -134,7 +134,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
       <div className="flex-1 flex flex-col items-center justify-center min-h-screen bg-background select-none">
         <NetworkStatusBanner />
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-background flex items-center justify-center overflow-hidden animate-pulse">
+          <div className="w-12 h-12 flex items-center justify-center animate-pulse">
             <img
               src="/image.png"
               alt="One Melody"

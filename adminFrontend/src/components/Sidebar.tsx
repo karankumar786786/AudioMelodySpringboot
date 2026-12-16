@@ -106,7 +106,7 @@ export function Sidebar() {
         <img
           src="/image.png"
           alt="One Melody"
-          className="w-[34px] h-[34px] rounded-[10px] bg-black object-cover border border-white/16 shrink-0"
+          className="w-[34px] h-[34px] object-contain shrink-0"
         />
         <span className="text-base font-semibold text-foreground whitespace-nowrap">
           One Melody
