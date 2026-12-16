@@ -32,6 +32,8 @@ import com.recombee.api_client.api_requests.Batch;
 
 import me.oneorg.melody.events.EventIds;
 import me.oneorg.melody.events.FavouriteChanged;
+import me.oneorg.melody.events.ListenRange;
+import me.oneorg.melody.events.SkipEvent;
 import me.oneorg.melody.events.PlayEvent;
 import me.oneorg.melody.events.Topics;
 
@@ -78,7 +80,9 @@ class ActivityConsumerIT {
 
         Instant at = Instant.parse("2026-11-20T10:00:00Z");
         PlayEvent full = PlayEvent.newBuilder().setMeta(EventIds.meta(EventIds.newId(), at, at, "t"))
-                .setUserId("u-it").setSongId("s-it").setListenedRatio(1.0).setDurationMs(200_000L).build();
+                .setUserId("u-it").setSongId("s-it").setListenedRatio(1.0).setDurationMs(200_000L)
+                .setRanges(List.of(ListenRange.newBuilder().setStartMs(0).setEndMs(3_000).build()))
+                .setQuality("320kbps").setPlatform("web").setStartupMs(400L).build();
         PlayEvent tooShort = PlayEvent.newBuilder().setMeta(EventIds.meta(EventIds.newId(), at, at, "t"))
                 .setUserId("u-it").setSongId("s-it").setListenedRatio(0.05).setDurationMs(200_000L).build();
         PlayEvent unknownSong = PlayEvent.newBuilder().setMeta(EventIds.meta(EventIds.newId(), at, at, "t"))
@@ -86,19 +90,30 @@ class ActivityConsumerIT {
         FavouriteChanged fav = FavouriteChanged.newBuilder().setMeta(EventIds.meta(EventIds.newId(), at, at, "t"))
                 .setUserId("u-it").setSongId("s-it").setAdded(true).build();
 
-        consumer.onBatch(List.of(record(full), record(tooShort), record(unknownSong), record(fav)));
-        consumer.onBatch(List.of(record(full)));   // dobara aaya (rebalance/replay)
+        SkipEvent skip = SkipEvent.newBuilder().setMeta(EventIds.meta(EventIds.newId(), at, at, "t"))
+                .setUserId("u-it").setSongId("s-it").setPositionMs(1_000L).build();
+
+        consumer.onBatch(List.of(record(full), record(tooShort), record(unknownSong), record(fav), record(skip)));
+        consumer.onBatch(List.of(record(full), record(skip)));   // dobara aaya (rebalance/replay)
 
         // History: 2 rows (missing song skip), qualified stream sirf 1, history count 2
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_history WHERE user_id = 'u-it'", Long.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT total_streams FROM song_metadata WHERE song_id = 's-it'", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT total_count FROM pagination_metadata WHERE entity_name = 'UserHistory_u-it'", Long.class)).isEqualTo(2);
 
+        // Analytics: sirf naye plays (full + tooShort) aur ek skip - replay se kuch dobara nahi juda
+        assertThat(jdbc.queryForObject("SELECT plays FROM song_listen_daily WHERE song_id = 's-it' AND day = DATE '2026-11-20'", Long.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT qualified_streams FROM song_listen_daily WHERE song_id = 's-it'", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT skips FROM song_listen_daily WHERE song_id = 's-it'", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT listens FROM song_timeline WHERE song_id = 's-it' AND sec = 2", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT startup_ms_sum FROM song_quality_daily WHERE song_id = 's-it' AND quality = '320kbps' AND platform = 'web'", Long.class)).isEqualTo(400);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM song_listen_daily WHERE song_id = 'missing'", Long.class)).isZero();
+
         // Recombee: pehle batch pe ek Batch call; replay pe dobara nahi (event id yaad hai)
         ArgumentCaptor<Batch> batch = ArgumentCaptor.forClass(Batch.class);
         verify(recombee, times(1)).send(batch.capture());
-        // 3 play ratings + 1 favourite rating + 1 totalStreams update
-        assertThat(batch.getValue().getRequests()).hasSize(5);
+        // 3 play ratings + 1 skip rating + 1 favourite rating + 1 totalStreams update
+        assertThat(batch.getValue().getRequests()).hasSize(6);
 
         // Algolia: song ke naye totalStreams
         ArgumentCaptor<List<java.util.Map<String, Object>>> updates = ArgumentCaptor.forClass(List.class);
