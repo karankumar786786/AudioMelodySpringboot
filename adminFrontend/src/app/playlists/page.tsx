@@ -44,7 +44,7 @@ function TeaserPanel({ playlist }: { playlist: Playlist }) {
   );
 
   return (
-    <Panel className="w-[400px] shrink-0 flex flex-col gap-4 self-stretch">
+    <Panel className="w-full max-w-xl xl:max-w-none xl:w-[400px] shrink-0 flex flex-col gap-4 xl:self-stretch">
       <h2 className="text-[19px] font-semibold truncate">
         {playlist.name} · {playlist.videoKey ? "teaser" : "tracks"}
       </h2>
@@ -201,18 +201,22 @@ export default function PlaylistsPage() {
         }
       />
 
-      <div className="flex gap-4 items-start flex-1 min-h-[560px]">
-        <div className="flex-1 min-w-0 self-stretch bg-card border border-white/8 rounded-[14px] px-5 pb-4 flex flex-col">
-          <table className="w-full text-left text-sm">
+      {/* Chhoti screen pe teaser panel table ke neeche, taaki table apne card se bahar na jaaye */}
+      <div className="flex flex-col xl:flex-row gap-4 items-stretch xl:items-start flex-1 min-h-[560px]">
+        <div className="flex-1 min-w-0 xl:self-stretch bg-card border border-white/8 rounded-[14px] px-5 pb-4 flex flex-col">
+          {/* table-fixed: naam wala column bacha hua space leta hai aur lamba naam "…" ho jaata hai */}
+          <table className="w-full table-fixed text-left text-sm">
             <thead className="border-b border-white/8 text-zinc-500 uppercase text-xs tracking-[0.02em]">
               <tr>
                 <th className="pt-5 pb-3 font-medium">Playlist</th>
-                <th className="pt-5 pb-3 px-3 font-medium">Status</th>
-                <th className="pt-5 pb-3 px-3 font-medium">Songs</th>
-                <th className="pt-5 pb-3 px-3 font-medium">Assets</th>
-                <th className="pt-5 pb-3 px-3 font-medium">Streams</th>
-                <th className="pt-5 pb-3 px-3 font-medium">Created</th>
-                <th className="pt-5 pb-3 w-10" />
+                <th className="pt-5 pb-3 px-3 font-medium w-28">Status</th>
+                <th className="pt-5 pb-3 px-3 font-medium w-20">Songs</th>
+                <th className="pt-5 pb-3 px-3 font-medium w-40">Assets</th>
+                <th className="pt-5 pb-3 px-3 font-medium w-24">Streams</th>
+                <th className="pt-5 pb-3 px-3 font-medium w-24 hidden 2xl:table-cell">
+                  Created
+                </th>
+                <th className="pt-5 pb-3 w-12" />
               </tr>
             </thead>
             <tbody className="divide-y divide-white/8">
@@ -244,15 +248,15 @@ export default function PlaylistsPage() {
                           })}
                           size={64}
                         />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <Link
                             href={`/playlists/${p.id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="block text-[15px] text-foreground truncate max-w-56 hover:underline"
+                            className="block text-[15px] text-foreground truncate hover:underline"
                           >
                             {p.name}
                           </Link>
-                          <span className="block font-mono text-xs text-zinc-500 truncate max-w-56">
+                          <span className="block font-mono text-xs text-zinc-500 truncate">
                             {p.description || "—"}
                           </span>
                         </div>
@@ -273,7 +277,7 @@ export default function PlaylistsPage() {
                       )}
                     </td>
                     <td className="py-3 px-3">
-                      <div className="flex gap-1.5">
+                      <div className="flex flex-wrap gap-1.5">
                         {p.coverImageKey ? <Tag>Cover</Tag> : null}
                         {p.videoKey ? <Tag tone="live">Teaser</Tag> : null}
                       </div>
@@ -281,7 +285,7 @@ export default function PlaylistsPage() {
                     <td className="py-3 px-3 font-mono text-sm text-foreground">
                       {num(p.streams ?? 0)}
                     </td>
-                    <td className="py-3 px-3 font-mono text-xs text-zinc-500 whitespace-nowrap">
+                    <td className="py-3 px-3 font-mono text-xs text-zinc-500 whitespace-nowrap hidden 2xl:table-cell">
                       {shortDate(p.createdAt)}
                     </td>
                     <td className="py-3 text-right">
