@@ -17,13 +17,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PlaylistThumbnail } from "@/components/PlaylistThumbnail";
+import { focusSearchBar } from "@/components/search";
 import { useCreatePlaylistMutation, useUserPlaylists } from "@/hooks/queries";
 import { useAppSelector } from "@/store/hooks";
 import { playerActions } from "@/store/player.store";
 
 const menuItems = [
   { icon: Home, label: "Home", href: "/home" },
-  { icon: Search, label: "Search", href: "/search" },
+  // Search alag page nahi - header ka search bar focus hota hai
+  { icon: Search, label: "Search", href: null },
   { icon: Library, label: "Your library", href: "/library" },
   { icon: Clapperboard, label: "Shorts", href: "/shorts" },
   { icon: Heart, label: "Liked songs", href: "/my-playlists/favourites" },
@@ -89,19 +91,14 @@ export function LeftSidebar() {
           {/* Main nav */}
           <nav className="space-y-1">
             {menuItems.map((item) => {
-              const active = isActive(item.href);
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  onClick={handleSidebarClick}
-                  title={item.label}
-                  className={`flex items-center justify-center xl:justify-start gap-3.5 px-2 xl:px-3 py-2.5 rounded-xl text-[15px] font-semibold transition-all duration-200 ${
-                    active
-                      ? "bg-muted text-white"
-                      : "text-zinc-400 hover:text-white hover:bg-muted/60"
-                  }`}
-                >
+              const active = item.href !== null && isActive(item.href);
+              const className = `w-full flex items-center justify-center xl:justify-start gap-3.5 px-2 xl:px-3 py-2.5 rounded-xl text-[15px] font-semibold transition-all duration-200 ${
+                active
+                  ? "bg-muted text-white"
+                  : "text-zinc-400 hover:text-white hover:bg-muted/60"
+              }`;
+              const content = (
+                <>
                   <item.icon
                     size={20}
                     className={`shrink-0 ${active ? "text-white" : "text-zinc-400"}`}
@@ -110,6 +107,33 @@ export function LeftSidebar() {
                     }
                   />
                   <span className="hidden xl:inline">{item.label}</span>
+                </>
+              );
+              if (item.href === null) {
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => {
+                      handleSidebarClick();
+                      focusSearchBar();
+                    }}
+                    title={item.label}
+                    className={className}
+                  >
+                    {content}
+                  </button>
+                );
+              }
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  onClick={handleSidebarClick}
+                  title={item.label}
+                  className={className}
+                >
+                  {content}
                 </Link>
               );
             })}

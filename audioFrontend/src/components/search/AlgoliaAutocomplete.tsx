@@ -184,6 +184,14 @@ function extractWordSuggestions(query: string, hits: any[]): WordSuggestion[] {
 }
 
 /** AlgoliaAutocomplete component (kaam upar file header me). */
+/** Is event pe search bar focus hota hai (sidebar ka Search button bhejta hai). */
+export const FOCUS_SEARCH_EVENT = "melody:focus-search";
+
+/** Kahin se bhi header ke search bar pe focus karo. */
+export function focusSearchBar() {
+  window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
+}
+
 export function AlgoliaAutocomplete({
   placeholder = "Search for songs, artists, albums or playlists...",
   onSongSelected,
@@ -443,6 +451,16 @@ export function AlgoliaAutocomplete({
     return () => window.removeEventListener("keydown", handleGlobalShortcuts);
   }, []);
 
+  // Sidebar ka "Search" button: search bar pe focus karo aur dropdown kholo
+  useEffect(() => {
+    const focusSearch = () => {
+      inputRef.current?.focus();
+      setIsOpen(true);
+    };
+    window.addEventListener(FOCUS_SEARCH_EVENT, focusSearch);
+    return () => window.removeEventListener(FOCUS_SEARCH_EVENT, focusSearch);
+  }, []);
+
   // Poora shabd input me daalo aur turant search (focus na jaaye)
   const handleApplyWord = useCallback(
     (wordToApply: string) => {
@@ -634,10 +652,8 @@ export function AlgoliaAutocomplete({
         });
         setRecentSearches(getStoredRecentSearches());
         executeSearch(trimmed);
-        // Enter = poora results page (Search page)
-        setIsOpen(false);
-        inputRef.current?.blur();
-        router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+        // Enter = isi dropdown me results (alag Search page nahi hai)
+        setIsOpen(true);
       }
     }
 
