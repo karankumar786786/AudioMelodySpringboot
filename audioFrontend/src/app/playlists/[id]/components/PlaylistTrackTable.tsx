@@ -30,7 +30,7 @@ export const PlaylistTrackTable: React.FC<PlaylistTrackTableProps> = ({
   onRemoveSong,
 }) => {
   return (
-    <section className="px-6 pb-10 pt-4 md:px-10">
+    <section className="px-2 pb-10 pt-4">
       {/* Header */}
       <div className="grid grid-cols-12 items-center border-b border-white/10 px-4 pb-3 text-xs font-medium uppercase tracking-wider text-zinc-500">
         <div className="col-span-1 text-center">#</div>

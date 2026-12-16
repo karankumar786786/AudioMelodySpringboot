@@ -36,7 +36,7 @@ export const ArtistPopularSongs: React.FC<ArtistPopularSongsProps> = ({
   observerRef,
 }) => {
   return (
-    <section className="px-6 pb-10 pt-6 md:px-10">
+    <section className="px-2 pb-10 pt-6">
       {/* Header */}
       <div className="flex items-center justify-between px-4 pb-4">
         <h3 className="text-lg font-bold tracking-tight text-white">Popular Songs</h3>

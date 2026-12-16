@@ -31,7 +31,7 @@ export function PlaylistTrackList({
   onRemoveSong,
 }: PlaylistTrackListProps) {
   return (
-    <section className="px-6 pb-10 pt-6 md:px-10">
+    <section className="px-2 pb-10 pt-6">
       {/* Header */}
       <div className="grid grid-cols-12 items-center border-b border-white/10 px-4 pb-3 text-xs font-medium uppercase tracking-wider text-zinc-500">
         <div className="col-span-1 text-center">#</div>
