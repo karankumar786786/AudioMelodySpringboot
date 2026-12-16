@@ -77,6 +77,16 @@ public final class AdminJson {
         return m;
     }
 
+    /** Django format_paginated_response: {content, page, size, paginationMetaData}. */
+    public static Map<String, Object> page(java.util.List<?> content, int page, int size, Map<String, Object> meta) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("content", content);
+        m.put("page", page);
+        m.put("size", size);
+        m.put("paginationMetaData", meta);
+        return m;
+    }
+
     /** "2026-11-20T10:00:00" (Django format, bina fraction / zone). */
     public static String seconds(Object ts) {
         LocalDateTime t = local(ts);

@@ -1,0 +1,69 @@
+package me.one_org.melody.Admin.Common;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.stereotype.Component;
+
+import lombok.extern.slf4j.Slf4j;
+import me.one_org.melody.AlgoliaSearch.AlgoliaSearch;
+import me.one_org.melody.Recommendation.Recombee;
+import me.one_org.melody.Repository.SongsRepository;
+
+/**
+ * Admin ne song badla -> Algolia (search) aur Recombee (recommendations) me bhi update karo,
+ * aur app API ke purane cache entries hatao (pehle Django ye cache nahi hata pata tha, ab ek hi backend hai).
+ * Engine fail ho to sirf warning: DB me badlaav ho chuka hai, catalog health / reindex baad me theek kar dete hain.
+ */
+@Component
+@Slf4j
+public class EngineSync {
+
+    private final SongsRepository songs;
+    private final AlgoliaSearch algolia;
+    private final Recombee recombee;
+    private final ObjectProvider<CacheManager> caches;
+
+    public EngineSync(SongsRepository songs, AlgoliaSearch algolia, Recombee recombee, ObjectProvider<CacheManager> caches) {
+        this.songs = songs;
+        this.algolia = algolia;
+        this.recombee = recombee;
+        this.caches = caches;
+    }
+
+    public void song(String songId) {
+        evict("songs", songId);
+        clear("featured_songs");
+        songs.findById(songId).ifPresent(song -> {
+            try {
+                algolia.save(song);
+            } catch (Exception e) {
+                log.warn("Algolia update failed for song {}: {}", songId, e.getMessage());
+            }
+            try {
+                recombee.saveSong(song);
+            } catch (Exception e) {
+                log.warn("Recombee update failed for song {}: {}", songId, e.getMessage());
+            }
+        });
+    }
+
+    public void evict(String cacheName, Object key) {
+        Cache c = cache(cacheName);
+        if (c != null) {
+            try { c.evict(key); } catch (RuntimeException e) { log.debug("evict {} failed: {}", cacheName, e.getMessage()); }
+        }
+    }
+
+    public void clear(String cacheName) {
+        Cache c = cache(cacheName);
+        if (c != null) {
+            try { c.clear(); } catch (RuntimeException e) { log.debug("clear {} failed: {}", cacheName, e.getMessage()); }
+        }
+    }
+
+    private Cache cache(String name) {
+        CacheManager cm = caches.getIfAvailable();
+        return cm == null ? null : cm.getCache(name);
+    }
+}
