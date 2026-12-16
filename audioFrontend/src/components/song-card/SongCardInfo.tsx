@@ -54,7 +54,7 @@ export function SongCardInfo({ song, isActiveSong }: SongCardInfoProps) {
         )}
       </div>
 
-      {/* Plays aur genre ki line */}
+      {/* Plays aur genre ki line - genre jagah na ho to "…" se kat jaata hai (patle right-panel cards) */}
       <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[10.5px] font-mono pt-0.5 min-w-0">
         <span
           className="inline-flex items-center gap-1 text-zinc-300 shrink-0"
@@ -67,7 +67,7 @@ export function SongCardInfo({ song, isActiveSong }: SongCardInfoProps) {
         </span>
 
         {song.genre && (
-          <div className="flex items-center gap-1 overflow-hidden shrink-0">
+          <div className="flex items-center gap-1 overflow-hidden min-w-0">
             {song.genre
               .split(",")
               .map((g) => g.trim())
@@ -76,7 +76,7 @@ export function SongCardInfo({ song, isActiveSong }: SongCardInfoProps) {
               .map((genre) => (
                 <span
                   key={genre}
-                  className="text-[9px] sm:text-[9.5px] font-sans px-1.5 py-0.5 text-zinc-400 bg-white/5 border border-white/10 rounded-full truncate max-w-21.25"
+                  className="text-[9px] sm:text-[9.5px] font-sans px-1.5 py-0.5 text-zinc-400 bg-white/5 border border-white/10 rounded-full truncate block min-w-0 max-w-21.25"
                   title={`Genre: ${song.genre}`}
                 >
                   {genre}
