@@ -10,6 +10,7 @@ import { ListeningOverview } from "@/components/dashboard/ListeningOverview";
 import { RecentJobsWidget } from "@/components/dashboard/RecentJobsWidget";
 import { RecentSongsWidget } from "@/components/dashboard/RecentSongsWidget";
 import { SystemStatusWidget } from "@/components/dashboard/SystemStatusWidget";
+import { TopSongsWidget } from "@/components/dashboard/TopSongsWidget";
 import { QueueBackpressureWidget } from "@/components/QueueBackpressureWidget";
 import { useDashboardStats } from "@/lib/queries/dashboard";
 
@@ -75,10 +76,13 @@ export default function DashboardPage() {
       <ListeningOverview />
 
       {/* Catalog aur upload pipeline ki activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <RecentSongsWidget songs={stats?.recentSongs} loading={loading} />
-        <RecentJobsWidget jobs={stats?.recentJobs} loading={loading} />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <RecentJobsWidget jobs={stats?.recentJobs} loading={loading} />
+        </div>
+        <TopSongsWidget songs={stats?.topSongs} loading={loading} />
       </div>
+      <RecentSongsWidget songs={stats?.recentSongs} loading={loading} />
 
       {/* Jaldi wale kaam aur system health */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -93,12 +97,12 @@ export default function DashboardPage() {
       {stats?.queueStats && (
         <div
           id="mail-queue"
-          className="rounded-2xl border border-white/8 bg-[#121215] overflow-hidden"
+          className="rounded-2xl border border-white/8 bg-card overflow-hidden"
         >
           <details className="group">
             <summary className="flex items-center justify-between p-4 sm:p-5 cursor-pointer list-none select-none hover:bg-white/[0.02] transition-colors">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-black border border-white/10 text-white">
+                <div className="p-2 rounded-xl bg-background border border-white/10 text-white">
                   <Layers className="w-4 h-4 text-zinc-300" />
                 </div>
                 <div>

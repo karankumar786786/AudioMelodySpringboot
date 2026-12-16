@@ -2,7 +2,8 @@
 
 Flow: admin dashboard (aur media pipeline ka heartbeat) -> yeh views -> SystemHealthService / Postgres.
 """
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncMonth
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -11,6 +12,7 @@ from rest_framework.views import APIView
 # pyrefly: ignore[missing-import]
 from accounts.models import User
 # pyrefly: ignore[missing-import]
+from catalog import health as catalog_health
 from catalog.models import Artist, Playlist, Song, SongMetadata
 # pyrefly: ignore[missing-import]
 from catalog.serializers import SongSerializer
@@ -158,6 +160,40 @@ class DashboardStatsView(BaseAdminView):
 
         queue_summary = RedisService.get_queue_backpressure_summary()
 
+        # Sabse zyada stream hue gaane (redesign: "Most played" card + "Most streamed" list)
+        top_meta = (
+            SongMetadata.objects.select_related("song")
+            .filter(song__status="ACTIVE")
+            .order_by("-total_streams")[:6]
+        )
+        top_songs = [
+            {
+                "id": m.song.id,
+                "title": m.song.title,
+                "artistName": m.song.artist_name,
+                "imageKey": m.song.image_key,
+                "streams": m.total_streams,
+            }
+            for m in top_meta
+        ]
+
+        # Har mahine kitne users jude (purane se naye)
+        signups_by_month = [
+            {"month": row["month"].strftime("%Y-%m"), "count": row["count"]}
+            for row in User.objects.annotate(month=TruncMonth("created_at"))
+            .values("month")
+            .annotate(count=Count("id"))
+            .order_by("month")
+            if row["month"]
+        ]
+
+        # Kitne active gaano me koi health issue hai (sidebar badge)
+        catalog_issue_count = catalog_health.filter_by_issues(
+            catalog_health.annotate_health(Song.objects.filter(status="ACTIVE")),
+            catalog_health.ISSUES,
+            "any",
+        ).count()
+
         data = {
             "totalSongs": songs_meta.total_count if songs_meta else Song.objects.count(),
             "activeSongs": songs_meta.active_count if songs_meta else Song.objects.filter(status="ACTIVE").count(),
@@ -178,6 +214,10 @@ class DashboardStatsView(BaseAdminView):
             "recentSongs": SongSerializer(recent_songs, many=True).data,
             "recentJobs": JobSerializer(recent_jobs, many=True).data,
             "queueStats": queue_summary,
+            "mostPlayedSong": top_songs[0] if top_songs else None,
+            "topSongs": top_songs,
+            "signupsByMonth": signups_by_month,
+            "catalogIssueCount": catalog_issue_count,
             "systemHealth": SystemHealthService.get_system_health(),
         }
         return Response(data, status=status.HTTP_200_OK)

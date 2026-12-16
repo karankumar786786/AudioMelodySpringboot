@@ -8,7 +8,7 @@ import { TimeRangeFields } from "@/components/forms/TimeRangeFields";
 import type { CreateSongValues } from "./schema";
 
 export const createInputCls =
-  "w-full bg-[#181818] border border-[#282828] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white transition-colors aria-[invalid=true]:border-rose-500/60";
+  "w-full bg-surface-2 border border-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white transition-colors aria-[invalid=true]:border-rose-500/60";
 
 /** MetadataSection component (kaam upar file header me). */
 export function MetadataSection({

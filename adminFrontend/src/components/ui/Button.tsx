@@ -45,7 +45,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       primary:
         "bg-white hover:bg-zinc-200 text-black shadow-sm shadow-white/5 font-bold",
       secondary:
-        "bg-[#16161a] hover:bg-[#202026] text-zinc-200 hover:text-white border border-white/8 hover:border-white/14",
+        "bg-surface-2 hover:bg-[#202026] text-zinc-200 hover:text-white border border-white/8 hover:border-white/14",
       outline:
         "bg-transparent hover:bg-white/5 text-zinc-300 hover:text-white border border-white/10 hover:border-white/20",
       ghost: "bg-transparent hover:bg-white/6 text-zinc-400 hover:text-white",

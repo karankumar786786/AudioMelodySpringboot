@@ -5,9 +5,9 @@ import {
   Activity,
   ArrowUpRight,
   Cpu,
-  ListMusic,
   Mic2,
   Music,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -72,14 +72,14 @@ export function DashboardMetricCards({
       trend: "Catalog sync",
     },
     {
-      name: "Playlists",
-      rawValue: stats?.totalPlaylists ?? 0,
-      displayValue: formatCompactMetric(stats?.totalPlaylists ?? 0),
-      subValue: `${stats?.activePlaylists ?? 0} public`,
+      name: "Most Played",
+      rawValue: stats?.mostPlayedSong?.streams ?? 0,
+      displayValue: formatCompactMetric(stats?.mostPlayedSong?.streams ?? 0),
+      subValue: stats?.mostPlayedSong?.title ?? "No streams yet",
       badge: null,
-      icon: ListMusic,
-      href: "/playlists",
-      trend: "Editorial",
+      icon: TrendingUp,
+      href: "/songs",
+      trend: stats?.mostPlayedSong?.artistName ?? "",
     },
     {
       name: "User Accounts",
@@ -129,10 +129,10 @@ export function DashboardMetricCards({
           <Link
             key={card.name}
             href={card.href}
-            className="group relative overflow-hidden bg-[#121215] hover:bg-[#16161b] p-5 rounded-2xl border border-white/8 hover:border-white/16 transition-all duration-200 shadow-sm hover:shadow-lg hover:shadow-black/50"
+            className="group relative overflow-hidden bg-card hover:bg-[#16161b] p-5 rounded-2xl border border-white/8 hover:border-white/16 transition-all duration-200 shadow-sm hover:shadow-lg hover:shadow-black/50"
           >
             <div className="flex items-center justify-between mb-4">
-              <div className="w-10 h-10 rounded-xl bg-black border border-white/10 flex items-center justify-center text-white transition-transform group-hover:scale-105 group-hover:border-white/20">
+              <div className="w-10 h-10 rounded-xl bg-background border border-white/10 flex items-center justify-center text-white transition-transform group-hover:scale-105 group-hover:border-white/20">
                 <Icon className="w-5 h-5" />
               </div>
 

@@ -68,7 +68,7 @@ export function SongsFilterBar({
   return (
     <div className="space-y-3">
       {/* Upar filter aur search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#121215] p-3 rounded-2xl border border-white/8">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-white/8">
         {/* Search Input */}
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
@@ -77,13 +77,13 @@ export function SongsFilterBar({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search by title, artist, country, language, genre, or album..."
-            className="w-full bg-[#16161a] border border-white/8 hover:border-white/14 focus:border-white/30 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none transition-all"
+            className="w-full bg-surface-2 border border-white/8 hover:border-white/14 focus:border-white/30 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none transition-all"
           />
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap justify-between">
           {/* View: table / grid */}
-          <div className="flex bg-[#16161a] p-1 rounded-xl border border-white/8">
+          <div className="flex bg-surface-2 p-1 rounded-xl border border-white/8">
             <button
               type="button"
               onClick={() => onViewModeChange("table")}
@@ -111,7 +111,7 @@ export function SongsFilterBar({
           </div>
 
           {/* Gaano ki ginti */}
-          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-[#16161a] border border-white/8 rounded-xl text-xs text-zinc-400 font-mono">
+          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-surface-2 border border-white/8 rounded-xl text-xs text-zinc-400 font-mono">
             <Music className="w-3.5 h-3.5 text-zinc-300" />
             <span className="tabular-nums">
               {totalSongs.toLocaleString()}{" "}
@@ -124,7 +124,7 @@ export function SongsFilterBar({
             <select
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="bg-[#16161a] border border-white/8 text-zinc-300 text-xs font-semibold rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="bg-surface-2 border border-white/8 text-zinc-300 text-xs font-semibold rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-white/30 cursor-pointer"
             >
               <option value={10}>10 / page</option>
               <option value={20}>20 / page</option>
@@ -158,7 +158,7 @@ export function SongsFilterBar({
           className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
             presetFilter === "ALL"
               ? "bg-white text-black font-bold shadow-sm"
-              : "bg-[#141418] text-zinc-400 hover:text-white hover:bg-[#1a1a20] border border-white/6"
+              : "bg-card text-zinc-400 hover:text-white hover:bg-surface-2 border border-white/6"
           }`}
         >
           All Tracks
@@ -169,7 +169,7 @@ export function SongsFilterBar({
           className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
             presetFilter === "FEATURED"
               ? "bg-white text-black font-bold shadow-sm"
-              : "bg-[#141418] text-zinc-400 hover:text-white hover:bg-[#1a1a20] border border-white/6"
+              : "bg-card text-zinc-400 hover:text-white hover:bg-surface-2 border border-white/6"
           }`}
         >
           <Star
@@ -183,7 +183,7 @@ export function SongsFilterBar({
           className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
             presetFilter === "CANVAS"
               ? "bg-white text-black font-bold shadow-sm"
-              : "bg-[#141418] text-zinc-400 hover:text-white hover:bg-[#1a1a20] border border-white/6"
+              : "bg-card text-zinc-400 hover:text-white hover:bg-surface-2 border border-white/6"
           }`}
         >
           <Film className="w-3.5 h-3.5 text-zinc-300" />
@@ -195,7 +195,7 @@ export function SongsFilterBar({
           className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
             presetFilter === "FULL_VIDEO"
               ? "bg-white text-black font-bold shadow-sm"
-              : "bg-[#141418] text-zinc-400 hover:text-white hover:bg-[#1a1a20] border border-white/6"
+              : "bg-card text-zinc-400 hover:text-white hover:bg-surface-2 border border-white/6"
           }`}
         >
           <Video className="w-3.5 h-3.5 text-zinc-300" />
@@ -207,7 +207,7 @@ export function SongsFilterBar({
           className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
             presetFilter === "LYRICS"
               ? "bg-white text-black font-bold shadow-sm"
-              : "bg-[#141418] text-zinc-400 hover:text-white hover:bg-[#1a1a20] border border-white/6"
+              : "bg-card text-zinc-400 hover:text-white hover:bg-surface-2 border border-white/6"
           }`}
         >
           <span className="font-mono text-[10px] font-bold">LRC</span>
@@ -230,7 +230,7 @@ export function SongsFilterBar({
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 isActive
                   ? "bg-white text-black font-bold shadow-sm"
-                  : "bg-[#141418] text-zinc-400 hover:text-white hover:bg-[#1a1a20] border border-white/6"
+                  : "bg-card text-zinc-400 hover:text-white hover:bg-surface-2 border border-white/6"
               }`}
             >
               {g === "ALL" ? "All Genres" : g}

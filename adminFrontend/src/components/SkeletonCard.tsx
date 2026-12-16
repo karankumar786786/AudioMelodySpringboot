@@ -20,7 +20,7 @@ export function SkeletonCard({
       <>
         {items.map((_, idx) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
-          <tr key={idx} className="animate-pulse border-b border-[#282828]">
+          <tr key={idx} className="animate-pulse border-b border-border">
             <td className="px-6 py-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-zinc-800 shrink-0" />
@@ -58,7 +58,7 @@ export function SkeletonCard({
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             key={idx}
-            className="animate-pulse flex items-center justify-between p-3.5 rounded-2xl bg-black/60 border border-[#282828]"
+            className="animate-pulse flex items-center justify-between p-3.5 rounded-2xl bg-black/60 border border-border"
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-zinc-800 shrink-0" />
@@ -83,7 +83,7 @@ export function SkeletonCard({
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             key={idx}
-            className="animate-pulse bg-[#121212] rounded-3xl p-6 border border-[#282828] space-y-4"
+            className="animate-pulse bg-card rounded-3xl p-6 border border-border space-y-4"
           >
             <div className="aspect-square w-full rounded-2xl bg-zinc-800" />
             <div className="space-y-2">
@@ -103,7 +103,7 @@ export function SkeletonCard({
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
           key={idx}
-          className={`animate-pulse relative overflow-hidden bg-[#121212] p-7 rounded-3xl border border-[#282828] shadow-sm ${className}`}
+          className={`animate-pulse relative overflow-hidden bg-card p-7 rounded-3xl border border-border shadow-sm ${className}`}
         >
           <div className="flex items-center justify-between mb-5">
             <div className="w-12 h-12 rounded-2xl bg-zinc-800" />
@@ -113,7 +113,7 @@ export function SkeletonCard({
             <div className="h-9 w-24 bg-zinc-800 rounded-lg" />
             <div className="h-4 w-32 bg-zinc-800/60 rounded-md" />
           </div>
-          <div className="mt-4 pt-4 border-t border-[#282828] flex items-center justify-between">
+          <div className="mt-4 pt-4 border-t border-border flex items-center justify-between">
             <div className="h-3 w-20 bg-zinc-800/60 rounded" />
             <div className="h-3 w-12 bg-zinc-800/60 rounded" />
           </div>

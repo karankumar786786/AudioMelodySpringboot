@@ -34,7 +34,7 @@ export default function ArtistSongsPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-4 border-white border-t-transparent rounded-full animate-spin" />
           <p className="text-zinc-400 font-medium animate-pulse">
@@ -47,7 +47,7 @@ export default function ArtistSongsPage({
 
   if (!artist) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black p-8">
+      <div className="min-h-screen flex items-center justify-center bg-background p-8">
         <div className="text-center max-w-md">
           <h2 className="text-3xl font-bold text-white mb-4">
             Artist Not Found
@@ -82,7 +82,7 @@ export default function ArtistSongsPage({
   }
 
   return (
-    <div className="min-h-screen bg-black space-y-4">
+    <div className="min-h-screen bg-background space-y-4">
       {/* Hero Section */}
       <ArtistHeroBanner artist={artist} />
 

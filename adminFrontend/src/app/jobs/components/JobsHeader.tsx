@@ -45,7 +45,7 @@ export function JobsHeader({
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
             {ingestion ? (
-              <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+              <div className="w-8 h-8 rounded-xl bg-lavender/15 border border-lavender/30 flex items-center justify-center text-lavender">
                 <Zap className="w-4 h-4 fill-indigo-400" />
               </div>
             ) : (
@@ -59,12 +59,12 @@ export function JobsHeader({
             <span
               className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border animate-pulse ${
                 ingestion
-                  ? "bg-indigo-500/15 text-indigo-300 border-indigo-500/30"
+                  ? "bg-lavender/15 text-lavender border-lavender/30"
                   : "bg-rose-500/15 text-rose-300 border-rose-500/30"
               }`}
             >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${ingestion ? "bg-indigo-400" : "bg-rose-400"}`}
+                className={`w-1.5 h-1.5 rounded-full ${ingestion ? "bg-lavender" : "bg-rose-400"}`}
               />
               {activeCount} active
             </span>
@@ -79,7 +79,7 @@ export function JobsHeader({
 
       <div className="flex items-center gap-2.5 flex-wrap">
         <div
-          className="flex bg-[#121215] p-1 rounded-xl border border-white/8"
+          className="flex bg-card p-1 rounded-xl border border-white/8"
           role="tablist"
         >
           <button
@@ -112,7 +112,7 @@ export function JobsHeader({
           className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 border cursor-pointer ${
             live
               ? "bg-white/10 text-white border-white/20"
-              : "bg-[#141418] text-zinc-400 border-white/8"
+              : "bg-card text-zinc-400 border-white/8"
           }`}
         >
           <span
@@ -127,7 +127,7 @@ export function JobsHeader({
           disabled={refreshing}
           aria-label="Refresh metrics now"
           title="Refresh metrics now"
-          className="p-2 rounded-xl bg-[#141418] hover:bg-[#1a1a20] border border-white/8 hover:border-white/14 text-zinc-400 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+          className="p-2 rounded-xl bg-card hover:bg-surface-2 border border-white/8 hover:border-white/14 text-zinc-400 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
         >
           <RotateCcw
             className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-white" : ""}`}
@@ -139,7 +139,7 @@ export function JobsHeader({
             type="button"
             onClick={onSyncMetadata}
             disabled={syncing || refreshing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#141418] hover:bg-[#1a1a20] border border-white/8 hover:border-white/14 text-zinc-300 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-card hover:bg-surface-2 border border-white/8 hover:border-white/14 text-zinc-300 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
             title="Reconcile pagination metadata with actual PostgreSQL rows and flush caches"
           >
             <Database

@@ -6,6 +6,10 @@ export interface Artist {
   dob?: string;
   coverImageKey: string;
   status?: string;
+  /** artist_metadata.followers_count (list API) */
+  followersCount?: number;
+  /** Is artist ke naam wale gaane (list API) */
+  songCount?: number;
 }
 
 /** CreateArtistFormData ka shape. */

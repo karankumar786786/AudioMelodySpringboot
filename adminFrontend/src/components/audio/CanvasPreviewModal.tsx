@@ -17,11 +17,11 @@ export function CanvasPreviewModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200">
-      <div className="relative flex flex-col items-center max-w-sm w-full bg-[#121215] border border-white/12 rounded-3xl overflow-hidden shadow-2xl">
+      <div className="relative flex flex-col items-center max-w-sm w-full bg-card border border-white/12 rounded-3xl overflow-hidden shadow-2xl">
         {/* Header bar */}
-        <div className="w-full px-5 py-4 flex items-center justify-between border-b border-white/8 bg-[#0d0d0f]">
+        <div className="w-full px-5 py-4 flex items-center justify-between border-b border-white/8 bg-background">
           <div className="flex items-center gap-2 text-xs font-bold text-white">
-            <Film className="w-4 h-4 text-indigo-400" />
+            <Film className="w-4 h-4 text-lavender" />
             <span>Vertical Video Canvas (9:16)</span>
           </div>
           <button
@@ -34,7 +34,7 @@ export function CanvasPreviewModal() {
         </div>
 
         {/* Canvas video ka dabba (9:16) */}
-        <div className="relative w-full aspect-[9/16] bg-black flex items-center justify-center overflow-hidden">
+        <div className="relative w-full aspect-[9/16] bg-background flex items-center justify-center overflow-hidden">
           {videoUrl ? (
             <video
               src={videoUrl}

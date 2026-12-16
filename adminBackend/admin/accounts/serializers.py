@@ -29,6 +29,10 @@ class UserSerializer(serializers.ModelSerializer):
     userName = serializers.CharField(source="user_name", required=False, allow_null=True)
     role = serializers.CharField(read_only=True)
     createdAt = serializers.DateTimeField(source="created_at", format="%Y-%m-%dT%H:%M:%S", required=False)
+    # Users list view context["user_counts"] me {user_id: {...}} deta hai; na ho to 0
+    playlistCount = serializers.SerializerMethodField()
+    likeCount = serializers.SerializerMethodField()
+    deviceCount = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -39,7 +43,23 @@ class UserSerializer(serializers.ModelSerializer):
             "role",
             "status",
             "createdAt",
+            "playlistCount",
+            "likeCount",
+            "deviceCount",
         ]
+
+    def _count(self, obj, key: str) -> int:
+        """context se is user ki ek ginti."""
+        return int(self.context.get("user_counts", {}).get(obj.id, {}).get(key, 0))
+
+    def get_playlistCount(self, obj) -> int:
+        return self._count(obj, "playlists")
+
+    def get_likeCount(self, obj) -> int:
+        return self._count(obj, "likes")
+
+    def get_deviceCount(self, obj) -> int:
+        return self._count(obj, "devices")
 
 
 class UserSessionSerializer(serializers.ModelSerializer):

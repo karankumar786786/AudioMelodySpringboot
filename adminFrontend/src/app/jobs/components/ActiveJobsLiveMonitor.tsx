@@ -21,16 +21,16 @@ export function ActiveJobsLiveMonitor({
   if (activeJobs.length === 0) return null;
 
   return (
-    <div className="p-6 rounded-2xl bg-[#0f0f13] border border-indigo-500/25 shadow-lg shadow-indigo-950/20 space-y-4">
+    <div className="p-6 rounded-2xl bg-[#0f0f13] border border-lavender/25 shadow-lg shadow-lavender/20 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-500" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lavender opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-lavender" />
           </span>
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             Actively In Flight ({activeJobs.length})
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-lavender/20 text-lavender border border-lavender/30">
               Live Workers
             </span>
           </h3>
@@ -56,10 +56,10 @@ export function ActiveJobsLiveMonitor({
                   onSelectJob(job);
                 }
               }}
-              className="p-4 rounded-xl bg-[#141418] border border-white/8 shadow-sm cursor-pointer hover:border-indigo-500/40 hover:bg-[#191920] transition-all space-y-3 group"
+              className="p-4 rounded-xl bg-card border border-white/8 shadow-sm cursor-pointer hover:border-lavender/40 hover:bg-[#191920] transition-all space-y-3 group"
             >
               <div className="flex items-center gap-3">
-                <div className="relative w-11 h-11 rounded-xl overflow-hidden bg-black shrink-0 border border-white/10">
+                <div className="relative w-11 h-11 rounded-xl overflow-hidden bg-background shrink-0 border border-white/10">
                   {job.imageKey ? (
                     <Image
                       src={getImageUrl(job.imageKey, {
@@ -78,7 +78,7 @@ export function ActiveJobsLiveMonitor({
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-bold text-xs text-white truncate group-hover:text-indigo-300 transition-colors">
+                  <h4 className="font-bold text-xs text-white truncate group-hover:text-lavender transition-colors">
                     {job.title}
                   </h4>
                   <p className="text-[11px] text-zinc-400 truncate">

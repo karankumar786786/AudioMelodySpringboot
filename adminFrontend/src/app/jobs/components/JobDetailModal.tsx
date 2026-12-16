@@ -45,11 +45,11 @@ export function JobDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#121215] border border-white/10 rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col shadow-2xl">
+      <div className="bg-card border border-white/10 rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col shadow-2xl">
         {/* Modal Header */}
         <div className="p-6 border-b border-white/8 flex items-center justify-between bg-[#0e0e11]">
           <div className="flex items-center gap-4">
-            <div className="relative w-13 h-13 rounded-xl overflow-hidden bg-black shrink-0 border border-white/12 shadow-sm">
+            <div className="relative w-13 h-13 rounded-xl overflow-hidden bg-background shrink-0 border border-white/12 shadow-sm">
               {job.imageKey ? (
                 <Image
                   src={getImageUrl(job.imageKey, { width: 140, height: 140 })}
@@ -68,7 +68,7 @@ export function JobDetailModal({
               <h3 className="font-bold text-base text-white flex items-center gap-2">
                 {job.title}
                 {job.isVideoReprocess && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 font-bold border border-indigo-500/30">
+                  <span className="text-[10px] px-2 py-0.5 rounded-md bg-lavender/10 text-lavender font-bold border border-lavender/30">
                     Canvas Reprocess
                   </span>
                 )}
@@ -215,7 +215,7 @@ export function JobDetailModal({
                       isDone
                         ? "bg-white/5 border-white/20"
                         : isInProgress
-                          ? "bg-indigo-500/10 border-indigo-500/30 animate-pulse"
+                          ? "bg-lavender/10 border-lavender/30 animate-pulse"
                           : isFailed
                             ? "bg-rose-500/10 border-rose-500/30"
                             : isSkipped
@@ -229,7 +229,7 @@ export function JobDetailModal({
                           isDone
                             ? "bg-white text-black"
                             : isInProgress
-                              ? "bg-indigo-600 text-white animate-spin"
+                              ? "bg-lavender text-white animate-spin"
                               : isFailed
                                 ? "bg-rose-500 text-white"
                                 : isSkipped
@@ -270,7 +270,7 @@ export function JobDetailModal({
                           isDone
                             ? "text-zinc-200"
                             : isInProgress
-                              ? "text-indigo-400"
+                              ? "text-lavender"
                               : "text-zinc-500"
                         }`}
                       >
@@ -284,7 +284,7 @@ export function JobDetailModal({
           </div>
 
           {/* S3 aur media keys */}
-          <div className="p-4 rounded-2xl bg-[#0d0d0f] border border-white/8 space-y-2 text-xs font-mono">
+          <div className="p-4 rounded-2xl bg-background border border-white/8 space-y-2 text-xs font-mono">
             <div className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider mb-2">
               S3 Media &amp; Index Artifacts
             </div>
@@ -305,7 +305,7 @@ export function JobDetailModal({
             {job.fullVideoKey && (
               <div className="flex justify-between truncate">
                 <span className="text-zinc-500">Full Video:</span>
-                <span className="text-indigo-400 font-semibold truncate max-w-85">
+                <span className="text-lavender font-semibold truncate max-w-85">
                   {job.fullVideoKey}
                 </span>
               </div>

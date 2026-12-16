@@ -80,7 +80,7 @@ export function MiniAudioDock() {
               <button
                 type="button"
                 onClick={() => setIsCanvasOpen(true)}
-                className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors w-fit"
+                className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-lavender hover:text-lavender transition-colors w-fit"
               >
                 <Film className="w-2.5 h-2.5" />
                 <span>Preview Canvas</span>

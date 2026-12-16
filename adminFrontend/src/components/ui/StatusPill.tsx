@@ -43,10 +43,10 @@ export function StatusPill({
       dot: "bg-white",
     },
     processing: {
-      text: "text-indigo-400",
-      bg: "bg-indigo-500/10",
-      border: "border-indigo-500/20",
-      dot: "bg-indigo-400",
+      text: "text-lavender",
+      bg: "bg-lavender/10",
+      border: "border-lavender/20",
+      dot: "bg-lavender",
       ping: true,
     },
     queued: {

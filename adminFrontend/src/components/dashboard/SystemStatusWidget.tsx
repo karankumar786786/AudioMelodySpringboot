@@ -137,7 +137,7 @@ export function SystemStatusWidget({
   };
 
   return (
-    <div className="bg-[#121215] rounded-2xl border border-white/8 p-6 shadow-sm flex flex-col justify-between">
+    <div className="bg-card rounded-2xl border border-white/8 p-6 shadow-sm flex flex-col justify-between">
       <div>
         {/* Header */}
         <div className="flex items-center justify-between mb-1">

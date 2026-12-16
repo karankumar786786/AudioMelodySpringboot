@@ -31,7 +31,7 @@ export function ModeTabs({
 }) {
   return (
     <div
-      className="px-6 py-2.5 bg-black/60 border-b border-[#282828] flex gap-2"
+      className="px-6 py-2.5 bg-black/60 border-b border-border flex gap-2"
       role="tablist"
     >
       {TABS.map(({ mode: m, label, hint, Icon }) => (

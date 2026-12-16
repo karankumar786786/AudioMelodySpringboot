@@ -20,7 +20,7 @@ export function TableSkeleton({
       <>
         {rowList.map((_, rIdx) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
-          <tr key={rIdx} className="animate-pulse border-b border-[#282828]">
+          <tr key={rIdx} className="animate-pulse border-b border-border">
             <td className="py-3 px-4">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-zinc-800 shrink-0" />
@@ -65,7 +65,7 @@ export function TableSkeleton({
       <>
         {rowList.map((_, rIdx) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
-          <tr key={rIdx} className="animate-pulse border-b border-[#282828]">
+          <tr key={rIdx} className="animate-pulse border-b border-border">
             <td className="px-6 py-4">
               <div className="flex items-center gap-3.5">
                 <div className="w-10 h-10 rounded-2xl bg-zinc-800 shrink-0" />
@@ -101,7 +101,7 @@ export function TableSkeleton({
       <>
         {rowList.map((_, rIdx) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
-          <tr key={rIdx} className="animate-pulse border-b border-[#282828]">
+          <tr key={rIdx} className="animate-pulse border-b border-border">
             <td className="py-3 px-4">
               <div className="flex items-center gap-2">
                 <div className="w-6 h-6 rounded bg-zinc-800 shrink-0" />
@@ -137,7 +137,7 @@ export function TableSkeleton({
     <>
       {rowList.map((_, rIdx) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
-        <tr key={rIdx} className="animate-pulse border-b border-[#282828]">
+        <tr key={rIdx} className="animate-pulse border-b border-border">
           {Array.from({ length: columns }).map((_, cIdx) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             <td key={cIdx} className="py-3.5 px-4">

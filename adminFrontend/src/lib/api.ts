@@ -318,6 +318,23 @@ export interface DashboardStats {
   recentJobs: Job[];
   queueStats?: QueueBackpressureSummary;
   systemHealth?: SystemHealthTelemetry;
+  /** Sabse zyada stream hua gaana (redesign dashboard). */
+  mostPlayedSong?: TopSong | null;
+  /** Top 6 gaane streams ke hisaab se. */
+  topSongs?: TopSong[];
+  /** Har mahine kitne users jude ("YYYY-MM"). */
+  signupsByMonth?: { month: string; count: number }[];
+  /** Kitne active gaano me health issue hai. */
+  catalogIssueCount?: number;
+}
+
+/** Dashboard ka top-streamed gaana. */
+export interface TopSong {
+  id: string;
+  title: string;
+  artistName: string;
+  imageKey?: string | null;
+  streams: number;
 }
 
 /** PaginatedResponse ka shape. */

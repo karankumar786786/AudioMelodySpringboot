@@ -97,11 +97,11 @@ export function PipelineDagVisualizer({
 
   return (
     <div
-      className={`w-full bg-[#121215] border border-white/8 rounded-2xl p-5 ${className}`}
+      className={`w-full bg-card border border-white/8 rounded-2xl p-5 ${className}`}
     >
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/6">
         <div className="flex items-center gap-2">
-          <Clock className="w-4 h-4 text-indigo-400" />
+          <Clock className="w-4 h-4 text-lavender" />
           <h4 className="text-xs font-bold text-white uppercase tracking-wider">
             Ingestion Pipeline DAG Execution Flow
           </h4>
@@ -126,10 +126,10 @@ export function PipelineDagVisualizer({
                     stepStatus === "completed"
                       ? "bg-white/10 border-2 border-white text-white shadow-[0_0_12px_rgba(255,255,255,0.2)]"
                       : stepStatus === "in_progress"
-                        ? "bg-indigo-500/20 border-2 border-indigo-400 text-indigo-300 shadow-[0_0_15px_rgba(99,102,241,0.4)] animate-pulse"
+                        ? "bg-lavender/20 border-2 border-lavender text-lavender shadow-[0_0_15px_rgba(99,102,241,0.4)] animate-pulse"
                         : stepStatus === "failed"
                           ? "bg-rose-500/20 border-2 border-rose-500 text-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.3)]"
-                          : "bg-[#16161a] border border-white/8 text-zinc-600"
+                          : "bg-surface-2 border border-white/8 text-zinc-600"
                   }`}
                 >
                   {stepStatus === "failed" ? (
@@ -144,7 +144,7 @@ export function PipelineDagVisualizer({
                     stepStatus === "completed"
                       ? "text-white"
                       : stepStatus === "in_progress"
-                        ? "text-indigo-300 font-bold"
+                        ? "text-lavender font-bold"
                         : stepStatus === "failed"
                           ? "text-rose-400 font-bold"
                           : "text-zinc-500"
@@ -169,7 +169,7 @@ export function PipelineDagVisualizer({
                     <div className="absolute inset-0 bg-white" />
                   )}
                   {stepStatus === "in_progress" && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-white to-indigo-500 animate-pulse" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-white to-lavender animate-pulse" />
                   )}
                 </div>
               )}

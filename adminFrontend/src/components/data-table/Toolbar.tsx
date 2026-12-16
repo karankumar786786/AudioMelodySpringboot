@@ -25,7 +25,7 @@ export function SearchInput({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full pl-9 pr-8 py-2 bg-[#121215] border border-white/8 hover:border-white/14 focus:border-white/30 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none transition-all"
+        className="w-full pl-9 pr-8 py-2 bg-card border border-white/8 hover:border-white/14 focus:border-white/30 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none transition-all"
       />
       {value && (
         <button
@@ -61,7 +61,7 @@ export function SegmentedFilter<V extends string>({
 }) {
   return (
     <fieldset
-      className="flex items-center bg-[#141418] p-1 rounded-xl border border-white/8 text-xs"
+      className="flex items-center bg-card p-1 rounded-xl border border-white/8 text-xs"
       aria-label={label}
     >
       {options.map((opt) => (

@@ -10,6 +10,7 @@ import { useToast } from "@/components/feedback/ToastProvider";
 import { useAuth } from "@/lib/auth-context";
 import { usePermissions } from "@/lib/permissions";
 import { useUserAction, useUsers } from "@/lib/queries/users";
+import { SignupsByMonth } from "./components/SignupsByMonth";
 import { UserFilterBar } from "./components/UserFilterBar";
 import { UserSessionsModal } from "./components/UserSessionsModal";
 import { allowedActions, userColumns } from "./components/userColumns";
@@ -126,7 +127,7 @@ export default function UsersPage() {
           type="button"
           onClick={() => usersQuery.refetch()}
           disabled={usersQuery.isFetching}
-          className="flex items-center gap-2 px-4 py-2 bg-[#181818] border border-[#282828] text-white rounded-full text-sm font-medium hover:border-zinc-500 hover:bg-[#202020] transition-all disabled:opacity-50 cursor-pointer self-start md:self-auto"
+          className="flex items-center gap-2 px-4 py-2 bg-surface-2 border border-border text-white rounded-full text-sm font-medium hover:border-zinc-500 hover:bg-surface-3 transition-all disabled:opacity-50 cursor-pointer self-start md:self-auto"
         >
           <RefreshCw
             className={`w-4 h-4 ${usersQuery.isFetching ? "animate-spin" : ""}`}
@@ -134,6 +135,8 @@ export default function UsersPage() {
           <span>Refresh</span>
         </button>
       </div>
+
+      <SignupsByMonth />
 
       <UserFilterBar
         searchQuery={table.search}

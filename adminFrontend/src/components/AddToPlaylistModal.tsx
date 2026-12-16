@@ -76,11 +76,11 @@ export function AddToPlaylistModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-[#121215] border border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div className="relative w-full max-w-md bg-card border border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
         {/* Header */}
         <div className="p-5 border-b border-white/8 bg-[#0e0e11] flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0 pr-2">
-            <div className="w-10 h-10 rounded-xl bg-black border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-background border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
               {song.imageKey ? (
                 <img
                   src={getImageUrl(song.imageKey, { width: 80, height: 80 })}
@@ -111,7 +111,7 @@ export function AddToPlaylistModal({
         </div>
 
         {/* Filter Search */}
-        <div className="p-3 border-b border-white/6 bg-[#141418]">
+        <div className="p-3 border-b border-white/6 bg-card">
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
             <input
@@ -154,10 +154,10 @@ export function AddToPlaylistModal({
                   type="button"
                   onClick={() => handleSelectPlaylist(p)}
                   disabled={Boolean(addingToId)}
-                  className="w-full flex items-center justify-between p-2.5 rounded-xl bg-[#141418] hover:bg-[#1a1a20] border border-white/6 hover:border-white/14 transition-all group text-left cursor-pointer disabled:opacity-50"
+                  className="w-full flex items-center justify-between p-2.5 rounded-xl bg-card hover:bg-surface-2 border border-white/6 hover:border-white/14 transition-all group text-left cursor-pointer disabled:opacity-50"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-black border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-lg bg-background border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
                       {p.coverImageKey ? (
                         <img
                           src={getImageUrl(p.coverImageKey, {

@@ -147,7 +147,7 @@ export function ShortUploadModal({
     >
       <form
         onSubmit={onSubmit}
-        className="w-full max-w-lg bg-[#121214] border border-white/10 rounded-2xl p-6 space-y-5"
+        className="w-full max-w-lg bg-card border border-white/10 rounded-2xl p-6 space-y-5"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-white">Upload a short</h2>

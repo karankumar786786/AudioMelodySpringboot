@@ -48,10 +48,10 @@ export function Toast({
     },
     info: {
       icon: Info,
-      bg: "bg-blue-500/10 dark:bg-blue-950/40",
-      border: "border-blue-500/30 dark:border-blue-700/50",
-      text: "text-blue-800 dark:text-blue-200",
-      iconColor: "text-blue-500",
+      bg: "bg-info/10 dark:bg-info/40",
+      border: "border-info/30 dark:border-info/50",
+      text: "text-info dark:text-info",
+      iconColor: "text-info",
     },
   }[type];
 

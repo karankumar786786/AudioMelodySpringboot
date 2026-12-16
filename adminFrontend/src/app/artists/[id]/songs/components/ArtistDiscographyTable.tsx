@@ -34,10 +34,10 @@ export function ArtistDiscographyTable({ songs }: ArtistDiscographyTableProps) {
 
   return (
     <div className="max-w-7xl mx-auto p-8 md:px-12 -mt-4 relative z-10">
-      <div className="bg-[#121212] rounded-[2.5rem] border border-[#282828] shadow-xl overflow-hidden">
-        <div className="p-8 border-b border-[#282828] flex justify-between items-center bg-black/40">
+      <div className="bg-card rounded-[2.5rem] border border-border shadow-xl overflow-hidden">
+        <div className="p-8 border-b border-border flex justify-between items-center bg-black/40">
           <h2 className="text-2xl font-bold text-white">Discography</h2>
-          <div className="bg-black/60 border border-[#282828] text-zinc-300 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest">
+          <div className="bg-black/60 border border-border text-zinc-300 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest">
             {songs.length} Tracks
           </div>
         </div>
@@ -45,7 +45,7 @@ export function ArtistDiscographyTable({ songs }: ArtistDiscographyTableProps) {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#282828] bg-black/60">
+              <tr className="border-b border-border bg-black/60">
                 <th className="p-6 text-xs font-black uppercase tracking-widest text-zinc-400">
                   #
                 </th>
@@ -77,7 +77,7 @@ export function ArtistDiscographyTable({ songs }: ArtistDiscographyTableProps) {
                   </td>
                   <td className="p-6">
                     <div className="flex items-center gap-5">
-                      <div className="w-12 h-12 rounded-xl bg-black/60 border border-[#282828] shrink-0 overflow-hidden">
+                      <div className="w-12 h-12 rounded-xl bg-black/60 border border-border shrink-0 overflow-hidden">
                         {song.imageKey ? (
                           <img
                             src={getImageUrl(song.imageKey, {
@@ -123,7 +123,7 @@ export function ArtistDiscographyTable({ songs }: ArtistDiscographyTableProps) {
                     </span>
                   </td>
                   <td className="p-6">
-                    <span className="bg-black/60 border border-[#282828] text-zinc-300 px-3 py-1.5 rounded-full font-mono text-xs">
+                    <span className="bg-black/60 border border-border text-zinc-300 px-3 py-1.5 rounded-full font-mono text-xs">
                       {formatDuration(song.duration)}
                     </span>
                   </td>

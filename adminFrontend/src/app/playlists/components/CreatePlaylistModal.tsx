@@ -40,7 +40,7 @@ const DEFAULTS: Values = {
 };
 
 const inputCls =
-  "w-full bg-[#181818] border border-[#282828] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white transition-colors aria-[invalid=true]:border-rose-500/60";
+  "w-full bg-surface-2 border border-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white transition-colors aria-[invalid=true]:border-rose-500/60";
 const labelCls =
   "block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5";
 const fileCls =
@@ -178,9 +178,9 @@ export function CreatePlaylistModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-playlist-heading"
-        className="bg-[#121212] w-full max-w-lg rounded-3xl shadow-2xl border border-[#282828] overflow-hidden flex flex-col text-white"
+        className="bg-card w-full max-w-lg rounded-3xl shadow-2xl border border-border overflow-hidden flex flex-col text-white"
       >
-        <div className="px-6 py-4.5 border-b border-[#282828] flex justify-between items-center">
+        <div className="px-6 py-4.5 border-b border-border flex justify-between items-center">
           <div>
             <h2
               id="create-playlist-heading"
@@ -281,12 +281,12 @@ export function CreatePlaylistModal({
             />
           </div>
 
-          <div className="pt-4 border-t border-[#282828] flex items-center justify-end gap-3">
+          <div className="pt-4 border-t border-border flex items-center justify-end gap-3">
             <button
               type="button"
               disabled={creating}
               onClick={handleClose}
-              className="px-5 py-2.5 rounded-xl border border-[#282828] text-zinc-400 hover:text-white hover:bg-zinc-800 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl border border-border text-zinc-400 hover:text-white hover:bg-zinc-800 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>

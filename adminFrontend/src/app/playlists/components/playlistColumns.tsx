@@ -26,7 +26,7 @@ export function playlistColumns({
         const p = row.original;
         return (
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl overflow-hidden bg-black border border-white/10 shrink-0 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl overflow-hidden bg-background border border-white/10 shrink-0 flex items-center justify-center">
               {p.coverImageKey ? (
                 <img
                   src={getImageUrl(p.coverImageKey, { width: 80, height: 80 })}

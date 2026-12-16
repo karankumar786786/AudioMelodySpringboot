@@ -26,7 +26,7 @@ export function roleOf(u: UserItem) {
 }
 
 const pill =
-  "inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-zinc-300 bg-[#16161a] hover:bg-white hover:text-black border border-white/8 transition-all disabled:opacity-40 cursor-pointer";
+  "inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-zinc-300 bg-surface-2 hover:bg-white hover:text-black border border-white/8 transition-all disabled:opacity-40 cursor-pointer";
 
 /** Ctx ka shape. */
 interface Ctx {
@@ -171,6 +171,30 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
       },
     },
     {
+      id: "playlists",
+      accessorFn: (u) => u.playlistCount ?? 0,
+      header: "Playlists",
+      cell: ({ getValue }) => (
+        <span className="font-mono text-zinc-300">{getValue<number>()}</span>
+      ),
+    },
+    {
+      id: "likes",
+      accessorFn: (u) => u.likeCount ?? 0,
+      header: "Likes",
+      cell: ({ getValue }) => (
+        <span className="font-mono text-zinc-300">{getValue<number>()}</span>
+      ),
+    },
+    {
+      id: "devices",
+      accessorFn: (u) => u.deviceCount ?? 0,
+      header: "Devices",
+      cell: ({ getValue }) => (
+        <span className="font-mono text-zinc-300">{getValue<number>()}</span>
+      ),
+    },
+    {
       id: "actions",
       header: () => <span className="sr-only">Actions</span>,
       enableSorting: false,
@@ -244,7 +268,7 @@ export function userColumns(ctx: Ctx): ColumnDef<UserItem>[] {
                 className={`p-1.5 rounded-xl border transition-all disabled:opacity-40 cursor-pointer ${
                   isBlocked
                     ? "bg-white/10 text-white border-white/20 hover:bg-white/20"
-                    : "bg-[#16161a] text-zinc-400 hover:text-amber-400 border-white/8 hover:border-amber-400/30"
+                    : "bg-surface-2 text-zinc-400 hover:text-amber-400 border-white/8 hover:border-amber-400/30"
                 }`}
                 title={isBlocked ? "Unblock User" : "Block User"}
               >
