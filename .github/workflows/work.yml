@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - main-simple
   pull_request:
     branches:
       - main
+      - main-simple
   workflow_dispatch:
 
 # Cancel redundant in-progress workflow runs when new commits are pushed
@@ -394,7 +396,7 @@ jobs:
   build-core:
     name: Docker Build & Push (core)
     needs: [changes, test-core]
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.core == 'true' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.core == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -434,7 +436,7 @@ jobs:
   build-streams:
     name: Docker Build & Push (streams)
     needs: [changes, test-streams]
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.streams == 'true' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.streams == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -474,7 +476,7 @@ jobs:
   build-admin:
     name: Docker Build & Push (admin)
     needs: [changes, test-admin]
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.admin == 'true' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.admin == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -513,7 +515,7 @@ jobs:
   build-audioprocessing:
     name: Docker Build & Push (audioprocessing)
     needs: [changes, test-audio]
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.audioprocessing == 'true' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.audioprocessing == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -552,7 +554,7 @@ jobs:
   build-mail:
     name: Docker Build & Push (mail)
     needs: [changes, test-mail]
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.mail == 'true' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.mail == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
