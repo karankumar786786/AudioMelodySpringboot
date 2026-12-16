@@ -12,7 +12,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 
-import me.one_org.melody.Cache.Redis;
 import me.one_org.melody.Dto.Controllers.Authentication.RefreshTokenResponseDto;
 import me.one_org.melody.Dto.Controllers.Authentication.VerifyOtpResponse;
 import me.one_org.melody.Dto.Internal.JwtPayloadDto;
@@ -59,7 +58,7 @@ class AuthenticationServiceSessionTest {
     private OtpUtil otpUtil;
 
     @Mock
-    private Redis<OtpDataDto> cache;
+    private OtpStore cache;
 
     @Mock
     private PaginationMetaDataService paginationMetaDataService;
@@ -74,10 +73,16 @@ class AuthenticationServiceSessionTest {
 
     @BeforeEach
     void setUp() {
-        when(cache.of(anyString(), eq(OtpDataDto.class))).thenReturn(cache);
+        // Rotated refresh tokens ka in-memory nakli store (asli Postgres wala RotatedTokenStore hai)
+        java.util.Map<String, String> rotated = new java.util.HashMap<>();
+        RotatedTokenStore rotatedTokens = new RotatedTokenStore(null) {
+            @Override public void record(String oldToken, String sessionId, java.time.Duration grace) { rotated.put(oldToken, sessionId); }
+            @Override public boolean inGrace(String token, String sessionId) { return sessionId.equals(rotated.get(token)); }
+            @Override public void remove(String token) { rotated.remove(token); }
+        };
         authenticationService = new AuthenticationService(
                 usersRepository, sessionRepository, jwtUtil, hmacUtil, otpUtil,
-                cache, paginationMetaDataService, mailQueue, eventPublisher
+                cache, paginationMetaDataService, mailQueue, eventPublisher, null, null, rotatedTokens
         );
     }
 
@@ -90,7 +95,7 @@ class AuthenticationServiceSessionTest {
         String deviceId = "iphone-15-pro";
 
         when(hmacUtil.getMessageIfValid(tempToken)).thenReturn(email);
-        OtpDataDto otpDto = new OtpDataDto(otp, tempToken, email, "JohnDoe", PurposeEnum.LOGIN);
+        OtpDataDto otpDto = new OtpDataDto(OtpStore.hash(otp), tempToken, email, "JohnDoe", PurposeEnum.LOGIN);
         when(cache.get(email)).thenReturn(Optional.of(otpDto));
 
         User user = User.builder()
