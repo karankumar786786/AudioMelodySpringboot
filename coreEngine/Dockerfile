@@ -12,7 +12,6 @@ ADD https://github.com/open-telemetry/opentelemetry-java-instrumentation/release
 COPY pom.xml .
 COPY communication/pom.xml communication/
 COPY coreEngine/pom.xml coreEngine/
-COPY streams/pom.xml streams/
 RUN mvn -q -pl coreEngine -am dependency:go-offline -DexcludeArtifactIds=communication || true
 
 COPY communication/src communication/src

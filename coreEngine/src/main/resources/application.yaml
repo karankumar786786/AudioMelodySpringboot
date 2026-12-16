@@ -52,7 +52,6 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
-      mailqueue: ${REDIS_MAIL_QUEUE:mail_queue}
       ssl:
         enabled: ${REDIS_SSL_ENABLED:true}
 
@@ -135,7 +134,6 @@ melody:
     produce-timeout: 3s
     max-batch-size: 50
     telemetry-per-user-per-minute: 300
-    otp-fallback-after: 30s
 
 jwt:
   secret: ${JWT_SECRET:super_secret_jwt_key_that_is_at_least_32_bytes_long_and_very_secure_12345}

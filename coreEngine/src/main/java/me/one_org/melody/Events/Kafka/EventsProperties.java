@@ -28,6 +28,6 @@ public record EventsProperties(
         if (maxBatchSize <= 0) maxBatchSize = 50;                          // ek batch me max events
         if (maxClockSkew == null) maxClockSkew = Duration.ofHours(24);     // phone ki ghadi kitni galat chal sakti hai
         if (telemetryPerUserPerMinute <= 0) telemetryPerUserPerMinute = 300; // rate limit
-        if (otpFallbackAfter == null) otpFallbackAfter = Duration.ofSeconds(30); // OTP email Kafka se na jaaye to itne baad Redis se
+        if (otpFallbackAfter == null) otpFallbackAfter = Duration.ofSeconds(30); // ab use nahi hota (Redis fallback hata diya); record ka shape same rakha hai
     }
 }
