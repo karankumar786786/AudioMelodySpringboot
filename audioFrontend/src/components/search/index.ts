@@ -1,2 +1,2 @@
 /** search folder ke exports. */
-export { AlgoliaAutocomplete } from "./AlgoliaAutocomplete";
+export { AlgoliaAutocomplete, focusSearchBar } from "./AlgoliaAutocomplete";
