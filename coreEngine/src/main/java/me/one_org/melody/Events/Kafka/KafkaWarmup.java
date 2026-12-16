@@ -22,12 +22,9 @@ import me.oneorg.melody.events.Topics;
 public class KafkaWarmup {
 
     private final KafkaTemplate<String, SpecificRecord> avro;
-    private final KafkaTemplate<String, String> strings;
 
-    public KafkaWarmup(KafkaTemplate<String, SpecificRecord> avroKafkaTemplate,
-                       KafkaTemplate<String, String> stringKafkaTemplate) {
+    public KafkaWarmup(KafkaTemplate<String, SpecificRecord> avroKafkaTemplate) {
         this.avro = avroKafkaTemplate;
-        this.strings = stringKafkaTemplate;
     }
 
     /**
@@ -38,8 +35,7 @@ public class KafkaWarmup {
     public void warmUp() {
         Thread.ofVirtual().name("kafka-warmup").start(() -> {
             try {
-                strings.partitionsFor(Topics.OUTBOX_WAKEUP);
-                for (String topic : List.of(Topics.PLAY, Topics.SKIP, Topics.SEARCH_INTERACTION, Topics.QUEUE_CHANGE, Topics.FEEDBACK)) {
+                for (String topic : List.of(Topics.ACTIVITY, Topics.EMAIL)) {
                     avro.partitionsFor(topic);
                 }
                 log.info("Kafka producers ready");

@@ -48,6 +48,8 @@ class EventPublisherRedpandaIT {
         props.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, 3000);
         props.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, 2000);
         props.put("schema.registry.url", REDPANDA.getSchemaRegistryAddress());
+        // App jaisa: ek topic pe kai record types
+        props.put("value.subject.name.strategy", "io.confluent.kafka.serializers.subject.TopicRecordNameStrategy");
         return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(props));
     }
 
@@ -70,13 +72,16 @@ class EventPublisherRedpandaIT {
         c.put("schema.registry.url", REDPANDA.getSchemaRegistryAddress());
         c.put(KafkaAvroDeserializerConfig.SPECIFIC_AVRO_READER_CONFIG, true);
         try (KafkaConsumer<String, PlayEvent> consumer = new KafkaConsumer<>(c)) {
-            consumer.subscribe(List.of(Topics.PLAY));
+            // Play event ab activity.v1 pe jaata hai, naam header me
+            consumer.subscribe(List.of(Topics.ACTIVITY));
             PlayEvent read = null;
             long deadline = System.currentTimeMillis() + 20_000;
             while (read == null && System.currentTimeMillis() < deadline) {
                 ConsumerRecords<String, PlayEvent> records = consumer.poll(Duration.ofMillis(500));
                 for (var r : records) {
                     assertThat(r.key()).isEqualTo("u-1");
+                    assertThat(new String(r.headers().lastHeader(Topics.EVENT_TYPE_HEADER).value(),
+                            java.nio.charset.StandardCharsets.UTF_8)).isEqualTo(Topics.PLAY);
                     read = r.value();
                 }
             }

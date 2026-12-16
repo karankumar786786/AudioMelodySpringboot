@@ -1,7 +1,6 @@
 package me.one_org.melody.Events.Kafka;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
@@ -56,21 +55,6 @@ public class OutboxEventBridge {
     public void onUnfollow(TelemetryEvents.ArtistUnfollowEvent e) {
         outbox.write(Topics.ARTIST_FOLLOW, e.userId(), map(
                 "user_id", e.userId(), "artist_id", e.artistId(), "followed", false));
-    }
-
-    /** Naya user -> user.lifecycle.v1 (SIGNED_UP) */
-    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
-    public void onRegistered(TelemetryEvents.UserRegisteredEvent e) {
-        outbox.write(Topics.USER_LIFECYCLE, e.userId(), map(
-                "user_id", e.userId(), "type", "SIGNED_UP", "followed_artist_ids", List.of()));
-    }
-
-    /** Onboarding khatam -> user.lifecycle.v1 (ONBOARDED, chune hue artists ke saath) */
-    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
-    public void onOnboarded(TelemetryEvents.OnboardingSeededEvent e) {
-        List<String> artists = e.followedArtistIds() == null ? List.of() : e.followedArtistIds();
-        outbox.write(Topics.USER_LIFECYCLE, e.userId(), map(
-                "user_id", e.userId(), "type", "ONBOARDED", "followed_artist_ids", artists));
     }
 
     /** Chhota helper: map("a", 1, "b", 2) -> {a=1, b=2} (order wahi rehta hai). */
