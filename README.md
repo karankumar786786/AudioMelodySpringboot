@@ -645,7 +645,8 @@ and Kafka:
 ## 🚀 Run it locally
 
 **You'll need:** Java 21, Bun 1.3+, Node 20+, Python 3.12 with [uv](https://docs.astral.sh/uv/),
-Docker, FFmpeg, plus a Postgres and a Redis (local or free-tier cloud).
+Docker, FFmpeg, plus cloud services that dev uses directly: Postgres (Aiven), Kafka (Aiven) and
+Redis (Upstash, cache only).
 
 ```bash
 # 1. Configure: copy each service's .env.example to .env and fill it in
@@ -654,10 +655,8 @@ Docker, FFmpeg, plus a Postgres and a Redis (local or free-tier cloud).
 cd migration && ../mvnw spring-boot:run && cd ..
 
 # 3. Start local infrastructure
-docker compose up -d                            # Redis :6379, Kafka :19092, Inngest http://localhost:8288
-# Optional: --profile console (Kafka UI :8089), --profile lake (S3 mock :9091 + lake writer).
-# For local Redis set REDIS_HOST=localhost, REDIS_PASSWORD=, REDIS_SSL_ENABLED=false in every
-# service's .env (core, admin, audioProcessing, mail worker): they share one Redis.
+docker compose up -d                            # Inngest dev server, http://localhost:8288
+# Postgres, Kafka and Redis are the cloud ones (set in each service's .env); nothing else runs in Docker.
 
 # 4. Start the services (one terminal each)
 ./mvnw -q -am -pl coreEngine,streams install -DskipTests     # once: builds the shared contracts module
