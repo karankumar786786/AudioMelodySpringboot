@@ -68,7 +68,7 @@ export function GlobalSearch() {
     queryFn: async ({ signal }) => {
       const data = await apiGet<
         { data?: UnifiedSearchResponse } & UnifiedSearchResponse
-      >(`/api/search?q=${encodeURIComponent(debouncedQuery)}`, signal);
+      >(`/admin/search?q=${encodeURIComponent(debouncedQuery)}`, signal);
       return data.data || data;
     },
     enabled: debouncedQuery.length > 1,

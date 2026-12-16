@@ -1,6 +1,6 @@
 /**
  * Telemetry: is worker ki CPU, memory aur chal rahe jobs ki jaankari jama karo, aur har 10 second
- * admin API ko "heartbeat" bhejo (POST /api/telemetry/heartbeat). Admin dashboard isse dikhata hai ki
+ * admin API ko "heartbeat" bhejo (POST /webhook/telemetry/heartbeat). Admin dashboard isse dikhata hai ki
  * media pipeline zinda hai ya nahi; admin ka jawab (ack) bhi yahan yaad rakhte hain.
  */
 import os from "os";
@@ -115,7 +115,7 @@ export function getLastAdminAck(): AdminHealthAck {
 
 /**
  * Heartbeat kahan bhejna hai: ADMIN_TELEMETRY_URL ho to wahi, warna APPLICATION_URL ke origin pe
- * /api/telemetry/heartbeat. URL parse na ho to "/webhook" aur "/api" se pehle ka hissa le lete hain.
+ * /webhook/telemetry/heartbeat (coreEngine me /api/** app users ka hai). URL parse na ho to "/webhook" aur "/api" se pehle ka hissa le lete hain.
  */
 export function getAdminTelemetryUrl(): string {
   if (process.env.ADMIN_TELEMETRY_URL) {
@@ -125,11 +125,11 @@ export function getAdminTelemetryUrl(): string {
   const appUrl = process.env.APPLICATION_URL || "http://localhost:8000/webhook/job";
   try {
     const parsed = new URL(appUrl);
-    return `${parsed.origin}/api/telemetry/heartbeat`;
+    return `${parsed.origin}/webhook/telemetry/heartbeat`;
   } catch {
     const withoutWebhook = appUrl.split("/webhook")[0] ?? appUrl;
     const base = (withoutWebhook.split("/api")[0] ?? withoutWebhook).replace(/\/+$/, "");
-    return `${base}/api/telemetry/heartbeat`;
+    return `${base}/webhook/telemetry/heartbeat`;
   }
 }
 
