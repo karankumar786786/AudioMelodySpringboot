@@ -18,6 +18,7 @@ import {
 import { mapListToPlayerSongs } from "../../lib/player-utils";
 import { playerActions } from "../../store/player.store";
 import {
+  FeaturedPlaylistsSection,
   HomeHeader,
   HomeHeroBanner,
   HomeSkeleton,
@@ -53,6 +54,8 @@ export function HomeClientView() {
           queryClient.setQueryData(["trending-songs"], payload);
         } else if (section === "artists") {
           queryClient.setQueryData(["home-artists"], formatPaginated(payload));
+        } else if (section === "playlists") {
+          queryClient.setQueryData(["home-playlists"], formatPaginated(payload));
         } else if (section === "recommendations" && systemUser?.id) {
           queryClient.setQueryData(["recommendations", systemUser.id], payload);
         }
@@ -84,6 +87,8 @@ export function HomeClientView() {
   // Sections ke refs (scroll ke liye)
   const trendingSectionRef = useRef<HTMLElement>(null);
   const artistsSectionRef = useRef<HTMLElement>(null);
+  const playlistsSectionRef = useRef<HTMLElement>(null);
+  const playlistsScrollRef = useRef<HTMLDivElement>(null);
   const trendingScrollRef = useRef<HTMLDivElement>(null);
   const artistsScrollRef = useRef<HTMLDivElement>(null);
   const recentlyPlayedScrollRef = useRef<HTMLDivElement>(null);
@@ -122,6 +127,14 @@ export function HomeClientView() {
   } = useQuery({
     queryKey: ["home-artists"],
     queryFn: () => musicApi.artists.list(1, 15),
+    enabled: useFallback,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // 3b. Featured (system) playlists - stream ke "playlists" section se, warna fallback
+  const { data: playlists, isLoading: isPlaylistsLoading } = useQuery({
+    queryKey: ["home-playlists"],
+    queryFn: () => musicApi.playlists.list(1, 15),
     enabled: useFallback,
     staleTime: 5 * 60 * 1000,
   });
@@ -259,6 +272,10 @@ export function HomeClientView() {
 
   const effectiveIsArtistsLoading =
     isArtistsLoading || (streamActive && !artists?.data?.data);
+
+  const playlistList = playlists?.data?.data || [];
+  const effectiveIsPlaylistsLoading =
+    isPlaylistsLoading || (streamActive && !playlists?.data?.data);
 
   const isQuickPicksLoading =
     (isFeaturedLoading ||
@@ -437,6 +454,17 @@ export function HomeClientView() {
         title="Artists you love"
         subtitle="Based on your taste"
       />
+
+      {/* 4b. Featured (system) playlists */}
+      {(effectiveIsPlaylistsLoading || playlistList.length > 0) && (
+        <FeaturedPlaylistsSection
+          sectionRef={playlistsSectionRef}
+          scrollRef={playlistsScrollRef}
+          onScroll={(dist) => scrollContainer(playlistsScrollRef, dist)}
+          isPlaylistsLoading={effectiveIsPlaylistsLoading}
+          playlists={playlistList}
+        />
+      )}
 
       {/* 5. Trending */}
       {trendingShelfSongs.length > 0 && (
