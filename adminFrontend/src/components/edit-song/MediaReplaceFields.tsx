@@ -10,7 +10,7 @@ import type { UploadProgress } from "@/lib/forms/useUploadProgress";
 import type { EditSongValues } from "./schema";
 import type { SongData } from "./types";
 
-const box = "border border-dashed border-[#282828] rounded-2xl p-3 bg-black/40";
+const box = "border border-dashed border-border rounded-2xl p-3 bg-black/40";
 const optional = (
   <span className="text-zinc-500 normal-case font-normal">(optional)</span>
 );

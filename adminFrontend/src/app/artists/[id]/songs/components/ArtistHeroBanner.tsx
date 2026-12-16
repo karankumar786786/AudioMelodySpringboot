@@ -33,7 +33,7 @@ export function ArtistHeroBanner({ artist }: ArtistHeroBannerProps) {
       <div className="absolute bottom-0 left-0 w-full p-8 md:p-12">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-end gap-8">
           {/* Avatar */}
-          <div className="w-36 h-36 rounded-4xl border-2 border-[#282828] bg-black/60 overflow-hidden shadow-2xl shrink-0">
+          <div className="w-36 h-36 rounded-4xl border-2 border-border bg-black/60 overflow-hidden shadow-2xl shrink-0">
             {artist.coverImageKey ? (
               <img
                 src={getImageUrl(artist.coverImageKey, {
@@ -77,7 +77,7 @@ export function ArtistHeroBanner({ artist }: ArtistHeroBannerProps) {
           <div className="pb-2">
             <Link
               href="/artists"
-              className="bg-black/60 hover:bg-white hover:text-black border border-[#282828] text-zinc-300 px-5 py-2.5 rounded-full font-bold transition-all flex items-center gap-2 text-sm"
+              className="bg-black/60 hover:bg-white hover:text-black border border-border text-zinc-300 px-5 py-2.5 rounded-full font-bold transition-all flex items-center gap-2 text-sm"
             >
               <svg
                 aria-hidden="true"

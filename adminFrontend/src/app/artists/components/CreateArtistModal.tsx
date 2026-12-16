@@ -34,7 +34,7 @@ type Values = z.infer<typeof schema>;
 const DEFAULTS: Values = { name: "", about: "", coverImage: null };
 
 const inputCls =
-  "w-full bg-black/60 border border-[#282828] rounded-xl p-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-400 transition-all aria-[invalid=true]:border-rose-500/60";
+  "w-full bg-black/60 border border-border rounded-xl p-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-400 transition-all aria-[invalid=true]:border-rose-500/60";
 const labelCls =
   "block text-xs font-bold text-zinc-400 mb-2 uppercase tracking-wider";
 
@@ -110,9 +110,9 @@ export function CreateArtistModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-artist-heading"
-        className="bg-[#121212] w-full max-w-xl rounded-3xl shadow-2xl border border-[#282828] overflow-hidden"
+        className="bg-card w-full max-w-xl rounded-3xl shadow-2xl border border-border overflow-hidden"
       >
-        <div className="p-6 border-b border-[#282828] flex justify-between items-center bg-black/40">
+        <div className="p-6 border-b border-border flex justify-between items-center bg-black/40">
           <h2
             id="create-artist-heading"
             className="text-lg font-bold text-white"
@@ -172,7 +172,7 @@ export function CreateArtistModal({
                   shouldValidate: Boolean(errors.coverImage),
                 })
               }
-              className="w-full text-xs text-zinc-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border file:border-[#282828] file:text-xs file:font-semibold file:bg-black/60 file:text-zinc-200 hover:file:bg-white hover:file:text-black file:transition-all"
+              className="w-full text-xs text-zinc-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border file:border-border file:text-xs file:font-semibold file:bg-black/60 file:text-zinc-200 hover:file:bg-white hover:file:text-black file:transition-all"
             />
             <FieldErrorText error={errors.coverImage} />
           </div>

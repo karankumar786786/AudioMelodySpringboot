@@ -189,7 +189,7 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-black px-4 py-12 text-white overflow-hidden font-sans">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12 text-white overflow-hidden font-sans">
       {/* Halki chamak */}
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-150 h-150 bg-white/3 rounded-full blur-[140px] pointer-events-none" />
 
@@ -198,11 +198,11 @@ export function AuthScreen() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-md bg-[#121212] border border-[#282828] rounded-3xl p-8 shadow-2xl relative z-10"
+        className="w-full max-w-md bg-card border border-border rounded-3xl p-8 shadow-2xl relative z-10"
       >
         {/* Header logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-[#282828] p-2 flex items-center justify-center mb-4 shadow-inner">
+          <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-border p-2 flex items-center justify-center mb-4 shadow-inner">
             <img
               src="/image.png"
               alt="One Melody Logo"
@@ -260,7 +260,7 @@ export function AuthScreen() {
                     placeholder="Admin Name"
                     aria-invalid={Boolean(formErrors.name)}
                     {...emailForm.register("name")}
-                    className="w-full bg-black/60 border border-[#282828] rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-white focus:ring-1 focus:ring-white/20 transition-all"
+                    className="w-full bg-black/60 border border-border rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-white focus:ring-1 focus:ring-white/20 transition-all"
                   />
                 </div>
               </div>
@@ -284,7 +284,7 @@ export function AuthScreen() {
                   placeholder="admin@onemelody.com"
                   aria-invalid={Boolean(formErrors.email)}
                   {...emailForm.register("email")}
-                  className="w-full bg-black/60 border border-[#282828] rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-white focus:ring-1 focus:ring-white/20 transition-all"
+                  className="w-full bg-black/60 border border-border rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-white focus:ring-1 focus:ring-white/20 transition-all"
                 />
               </div>
             </div>
@@ -356,7 +356,7 @@ export function AuthScreen() {
                   value={digit}
                   onChange={(e) => handleOtpChange(idx, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                  className="w-12 h-14 bg-black/60 border border-[#282828] rounded-xl text-center text-xl font-bold text-white focus:outline-none focus:border-white focus:ring-1 focus:ring-white/20 transition-all"
+                  className="w-12 h-14 bg-black/60 border border-border rounded-xl text-center text-xl font-bold text-white focus:outline-none focus:border-white focus:ring-1 focus:ring-white/20 transition-all"
                 />
               ))}
             </div>
@@ -419,7 +419,7 @@ export function AuthScreen() {
                 setMode(name ? "register" : "login");
                 setError(null);
               }}
-              className="w-full border border-[#282828] hover:bg-white/5 text-zinc-400 hover:text-white font-semibold text-xs py-3 rounded-full transition-all"
+              className="w-full border border-border hover:bg-white/5 text-zinc-400 hover:text-white font-semibold text-xs py-3 rounded-full transition-all"
             >
               Back to Email
             </button>

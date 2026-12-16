@@ -226,9 +226,9 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#121212] border border-[#282828] rounded-3xl w-full max-w-xl overflow-hidden flex flex-col shadow-2xl">
+      <div className="bg-card border border-border rounded-3xl w-full max-w-xl overflow-hidden flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="p-6 border-b border-[#282828] flex items-center justify-between">
+        <div className="p-6 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-3 bg-white/10 text-white rounded-2xl border border-white/20">
               <UploadCloud className="w-6 h-6" />
@@ -326,7 +326,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
           )}
 
           {/* Replacement Audio */}
-          <div className="border border-dashed border-[#282828] rounded-2xl p-4 bg-black/40 space-y-2">
+          <div className="border border-dashed border-border rounded-2xl p-4 bg-black/40 space-y-2">
             <div className="flex items-center justify-between">
               <label
                 htmlFor="recover-audio-file"
@@ -355,7 +355,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
               accept="audio/*,.mp3,.wav,.flac,.aac,.m4a"
               disabled={isRecovering}
               onChange={(e) => setRecoverAudioFile(e.target.files?.[0] || null)}
-              className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#282828] file:text-white hover:file:bg-zinc-700 cursor-pointer"
+              className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-surface-3 file:text-white hover:file:bg-zinc-700 cursor-pointer"
             />
             {recoverAudioFile && (
               <div className="text-[11px] text-zinc-200 flex items-center gap-1.5">
@@ -369,13 +369,13 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
           </div>
 
           {/* Replacement Video */}
-          <div className="border border-dashed border-[#282828] rounded-2xl p-4 bg-black/40 space-y-2">
+          <div className="border border-dashed border-border rounded-2xl p-4 bg-black/40 space-y-2">
             <div className="flex items-center justify-between">
               <label
                 htmlFor="recover-video-file"
                 className="text-xs font-bold text-zinc-200 flex items-center gap-1.5 uppercase tracking-wider"
               >
-                <Film className="w-4 h-4 text-blue-400" />
+                <Film className="w-4 h-4 text-info" />
                 Replacement Video File (optional)
               </label>
               {recoverVideoFile && (
@@ -398,10 +398,10 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
               accept="video/*,.mp4,.mov"
               disabled={isRecovering}
               onChange={(e) => setRecoverVideoFile(e.target.files?.[0] || null)}
-              className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#282828] file:text-white hover:file:bg-zinc-700 cursor-pointer"
+              className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-surface-3 file:text-white hover:file:bg-zinc-700 cursor-pointer"
             />
             {recoverVideoFile && (
-              <div className="text-[11px] text-blue-400 flex items-center gap-1.5">
+              <div className="text-[11px] text-info flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>
                   Selected: {recoverVideoFile.name} (
@@ -413,7 +413,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
 
           {/* Canvas time (optional) */}
           {recoverVideoFile && (
-            <div className="p-3 bg-black/50 border border-[#282828] rounded-2xl space-y-2">
+            <div className="p-3 bg-black/50 border border-border rounded-2xl space-y-2">
               <span className="text-[11px] font-bold text-zinc-300 block">
                 Optional Canvas Loop Timestamps
               </span>
@@ -429,7 +429,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
                       placeholder="0"
                       value={recoverClipStartMin}
                       onChange={(e) => setRecoverClipStartMin(e.target.value)}
-                      className="w-14 bg-black/60 border border-[#282828] rounded-lg px-2 py-1 text-center font-mono text-white text-xs"
+                      className="w-14 bg-black/60 border border-border rounded-lg px-2 py-1 text-center font-mono text-white text-xs"
                     />
                     <span className="text-zinc-500 font-bold">:</span>
                     <input
@@ -439,7 +439,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
                       placeholder="00"
                       value={recoverClipStartSec}
                       onChange={(e) => setRecoverClipStartSec(e.target.value)}
-                      className="w-14 bg-black/60 border border-[#282828] rounded-lg px-2 py-1 text-center font-mono text-white text-xs"
+                      className="w-14 bg-black/60 border border-border rounded-lg px-2 py-1 text-center font-mono text-white text-xs"
                     />
                   </div>
                 </div>
@@ -454,7 +454,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
                       placeholder="0"
                       value={recoverClipEndMin}
                       onChange={(e) => setRecoverClipEndMin(e.target.value)}
-                      className="w-14 bg-black/60 border border-[#282828] rounded-lg px-2 py-1 text-center font-mono text-white text-xs"
+                      className="w-14 bg-black/60 border border-border rounded-lg px-2 py-1 text-center font-mono text-white text-xs"
                     />
                     <span className="text-zinc-500 font-bold">:</span>
                     <input
@@ -464,7 +464,7 @@ export const RecoverJobMediaModal: React.FC<RecoverJobMediaModalProps> = ({
                       placeholder="00"
                       value={recoverClipEndSec}
                       onChange={(e) => setRecoverClipEndSec(e.target.value)}
-                      className="w-14 bg-black/60 border border-[#282828] rounded-lg px-2 py-1 text-center font-mono text-white text-xs"
+                      className="w-14 bg-black/60 border border-border rounded-lg px-2 py-1 text-center font-mono text-white text-xs"
                     />
                   </div>
                 </div>

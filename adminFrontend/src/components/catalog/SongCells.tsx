@@ -71,7 +71,7 @@ export function SongTitleCell({
 
   return (
     <div className="flex items-center gap-3">
-      <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-black border border-white/10 shrink-0 group/cover">
+      <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-background border border-white/10 shrink-0 group/cover">
         {song.imageKey ? (
           <img
             src={getImageUrl(song.imageKey, { width: 80, height: 80 })}

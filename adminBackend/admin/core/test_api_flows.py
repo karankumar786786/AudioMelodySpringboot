@@ -134,6 +134,11 @@ class AdminEndpointRoutingTests(SimpleTestCase):
             self.assertIn("totalUsers", data)
             self.assertIn("totalJobs", data)
             self.assertIn("queueStats", data)
+            # Redesign wale naye fields
+            self.assertIn("topSongs", data)
+            self.assertIn("mostPlayedSong", data)
+            self.assertIn("signupsByMonth", data)
+            self.assertIn("catalogIssueCount", data)
 
     def test_queue_metrics(self):
         with patch.object(RedisService, "get_queue_backpressure_summary") as mock_queue:
@@ -665,6 +670,60 @@ class AdminAuthenticationFlowTests(SimpleTestCase):
             self.assertEqual(data["totalSongs"], 42)
 
 
+class RedesignCountsTests(SimpleTestCase):
+    """Redesign ke liye naye counts: users list ki ginti aur artist serializer ke fields."""
 
+    def test_user_activity_counts_groups_per_user_and_survives_missing_likes_table(self):
+        from django.db import DatabaseError
+        from accounts import views as account_views
+        from catalog.models import UserPlaylist
 
+        with patch.object(UserPlaylist, "objects") as mock_pl, \
+             patch.object(Session, "objects") as mock_sess, \
+             patch.object(account_views, "transaction") as mock_tx, \
+             patch.object(account_views, "connection") as mock_conn:
+            mock_pl.filter.return_value.values.return_value.annotate.return_value = [{"user_id": "u1", "c": 3}]
+            mock_sess.filter.return_value.values.return_value.annotate.return_value = [{"user_id": "u2", "c": 1}]
+            mock_tx.atomic.return_value.__enter__ = MagicMock()
+            mock_tx.atomic.return_value.__exit__ = MagicMock(return_value=False)
+            mock_conn.cursor.side_effect = DatabaseError("no such table: user_favourite_songs")
+
+            counts = account_views._user_activity_counts(["u1", "u2"])
+
+        self.assertEqual(counts["u1"], {"playlists": 3, "likes": 0, "devices": 0})
+        self.assertEqual(counts["u2"], {"playlists": 0, "likes": 0, "devices": 1})
+        self.assertEqual(account_views._user_activity_counts([]), {})
+
+    def test_user_activity_counts_reads_likes(self):
+        from accounts import views as account_views
+        from catalog.models import UserPlaylist
+
+        cursor = MagicMock()
+        cursor.fetchall.return_value = [("u1", 6)]
+        with patch.object(UserPlaylist, "objects") as mock_pl, \
+             patch.object(Session, "objects") as mock_sess, \
+             patch.object(account_views, "transaction") as mock_tx, \
+             patch.object(account_views, "connection") as mock_conn:
+            mock_pl.filter.return_value.values.return_value.annotate.return_value = []
+            mock_sess.filter.return_value.values.return_value.annotate.return_value = []
+            mock_tx.atomic.return_value.__enter__ = MagicMock()
+            mock_tx.atomic.return_value.__exit__ = MagicMock(return_value=False)
+            mock_conn.cursor.return_value.__enter__.return_value = cursor
+
+            counts = account_views._user_activity_counts(["u1"])
+
+        self.assertEqual(counts["u1"]["likes"], 6)
+
+    def test_artist_serializer_exposes_counts(self):
+        from catalog.serializers import ArtistSerializer
+
+        artist = Artist(id="a1", name="Alka Yagnik", about="alka", cover_image_key="/x.jpg", status="ACTIVE")
+        artist.followers_total = 6842150
+        artist.songs_total = 56
+        data = ArtistSerializer(artist).data
+        self.assertEqual(data["followersCount"], 6842150)
+        self.assertEqual(data["songCount"], 56)
+
+        bare = Artist(id="a2", name="New", about="", cover_image_key="", status="ACTIVE")
+        self.assertEqual(ArtistSerializer(bare).data["followersCount"], 0)
 

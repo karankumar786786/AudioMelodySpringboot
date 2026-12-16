@@ -27,7 +27,7 @@ import {
 } from "./types";
 
 const select =
-  "bg-[#181818] border border-[#282828] text-white rounded-full text-xs px-3 py-2 cursor-pointer";
+  "bg-surface-2 border border-border text-white rounded-full text-xs px-3 py-2 cursor-pointer";
 
 /** ShortsPage component (kaam upar file header me). */
 export default function ShortsPage() {
@@ -69,7 +69,7 @@ export default function ShortsPage() {
             className={`px-4 py-1.5 rounded-full text-sm font-semibold cursor-pointer ${
               tab === t
                 ? "bg-white text-black"
-                : "bg-[#181818] text-zinc-300 border border-[#282828]"
+                : "bg-surface-2 text-zinc-300 border border-border"
             }`}
           >
             {t === "shorts" ? "All shorts" : "Reports"}
@@ -183,7 +183,7 @@ function ShortsTab() {
               value={table.search}
               onChange={(e) => table.setSearch(e.target.value)}
               placeholder="Search caption, song or id"
-              className="bg-[#181818] border border-[#282828] text-white rounded-full text-xs px-3 py-2 w-56"
+              className="bg-surface-2 border border-border text-white rounded-full text-xs px-3 py-2 w-56"
             />
             <select
               aria-label="Status"
@@ -372,7 +372,7 @@ function PreviewModal({
           controls
           autoPlay
           playsInline
-          className="h-[80vh] aspect-[9/16] rounded-2xl bg-black"
+          className="h-[80vh] aspect-[9/16] rounded-2xl bg-background"
         />
         <a
           href={shortMediaUrl(short.hlsKey)}

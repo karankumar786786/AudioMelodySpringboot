@@ -38,9 +38,9 @@ export function DeleteJobDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#121212] border border-[#282828] rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
+      <div className="bg-card border border-border rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
         {/* Modal Header */}
-        <div className="p-6 border-b border-[#282828] flex items-center justify-between">
+        <div className="p-6 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20">
               <Trash2 className="w-6 h-6" />
@@ -48,7 +48,7 @@ export function DeleteJobDetailModal({
             <div>
               <h3 className="font-bold text-base text-white flex items-center gap-2">
                 {job.entityTitle || "Untitled Entity"}
-                <span className="text-[10px] px-2 py-0.5 rounded-md bg-black/60 border border-[#282828] text-zinc-300 font-bold">
+                <span className="text-[10px] px-2 py-0.5 rounded-md bg-black/60 border border-border text-zinc-300 font-bold">
                   {job.entityType}
                 </span>
               </h3>
@@ -121,7 +121,7 @@ export function DeleteJobDetailModal({
                         )}
                       </button>
                       {showRawDeleteError && (
-                        <pre className="mt-2 p-2.5 rounded-lg bg-black/80 border border-[#282828] text-[10px] font-mono text-zinc-400 overflow-x-auto max-h-36 whitespace-pre-wrap leading-tight">
+                        <pre className="mt-2 p-2.5 rounded-lg bg-black/80 border border-border text-[10px] font-mono text-zinc-400 overflow-x-auto max-h-36 whitespace-pre-wrap leading-tight">
                           {failure.raw}
                         </pre>
                       )}
@@ -155,8 +155,8 @@ export function DeleteJobDetailModal({
                           : isFailed
                             ? "bg-rose-500/10 border-rose-500/30"
                             : isSkipped
-                              ? "bg-black/40 border-[#282828] opacity-60"
-                              : "bg-black/40 border-[#282828]"
+                              ? "bg-black/40 border-border opacity-60"
+                              : "bg-black/40 border-border"
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -170,7 +170,7 @@ export function DeleteJobDetailModal({
                                 ? "bg-rose-500 text-white"
                                 : isSkipped
                                   ? "bg-zinc-600 text-white"
-                                  : "bg-black/60 text-zinc-400 border border-[#282828]"
+                                  : "bg-black/60 text-zinc-400 border border-border"
                         }`}
                       >
                         {isDone
@@ -220,7 +220,7 @@ export function DeleteJobDetailModal({
           </div>
 
           {/* Media aur keys */}
-          <div className="p-4 rounded-2xl bg-black/60 border border-[#282828] space-y-2 text-xs font-mono">
+          <div className="p-4 rounded-2xl bg-black/60 border border-border space-y-2 text-xs font-mono">
             <div className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider mb-2">
               Cloud Keys &amp; Resources Purged
             </div>
@@ -235,7 +235,7 @@ export function DeleteJobDetailModal({
             {job.fullVideoKey && (
               <div className="flex justify-between truncate">
                 <span className="text-zinc-500">Full Video Prefix:</span>
-                <span className="text-indigo-400 font-semibold truncate max-w-[280px]">
+                <span className="text-lavender font-semibold truncate max-w-[280px]">
                   {job.fullVideoKey}
                 </span>
               </div>
@@ -268,7 +268,7 @@ export function DeleteJobDetailModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-6 border-t border-[#282828] flex items-center justify-between">
+        <div className="p-6 border-t border-border flex items-center justify-between">
           <button
             type="button"
             onClick={() => onDeleteJob(job.id)}

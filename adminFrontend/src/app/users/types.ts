@@ -7,6 +7,12 @@ export interface UserItem {
   role: string;
   status: "ACTIVE" | "BLOCKED" | "DELETED" | string;
   createdAt?: string;
+  /** User ki playlists (list API) */
+  playlistCount?: number;
+  /** Liked songs (list API) */
+  likeCount?: number;
+  /** Logged-in devices / sessions (list API) */
+  deviceCount?: number;
 }
 
 /** RoleFilter ka shape. */

@@ -41,7 +41,7 @@ export function PlaylistHero({
     <div className="relative overflow-hidden rounded-3xl bg-linear-to-b from-[#18181c] to-[#101013] border border-white/8 p-6 md:p-8 shadow-xl">
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 min-w-0">
-          <div className="relative w-36 h-36 md:w-44 md:h-44 rounded-2xl overflow-hidden bg-black border border-white/10 shrink-0 shadow-2xl group">
+          <div className="relative w-36 h-36 md:w-44 md:h-44 rounded-2xl overflow-hidden bg-background border border-white/10 shrink-0 shadow-2xl group">
             {playlist.coverImageKey ? (
               <img
                 src={getImageUrl(playlist.coverImageKey, {

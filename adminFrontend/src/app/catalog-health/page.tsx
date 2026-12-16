@@ -279,7 +279,7 @@ export default function CatalogHealthPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/8">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <div className="w-8 h-8 rounded-xl bg-success/15 border border-success/30 flex items-center justify-center text-success">
               <Stethoscope className="w-4 h-4" />
             </div>
             Catalog Health
@@ -328,7 +328,7 @@ export default function CatalogHealthPage() {
               className={`text-left rounded-2xl border p-4 transition-all cursor-pointer ${
                 active
                   ? "border-white/30 bg-white/8"
-                  : "border-white/8 bg-[#111114] hover:border-white/16 hover:bg-[#16161a]"
+                  : "border-white/8 bg-[#111114] hover:border-white/16 hover:bg-surface-2"
               }`}
             >
               <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
@@ -355,7 +355,7 @@ export default function CatalogHealthPage() {
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search title, artist, album"
-              className="h-9 w-64 pl-8 pr-3 rounded-xl bg-[#16161a] border border-white/8 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-white/20"
+              className="h-9 w-64 pl-8 pr-3 rounded-xl bg-surface-2 border border-white/8 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-white/20"
             />
           </div>
           <select
@@ -364,7 +364,7 @@ export default function CatalogHealthPage() {
               setStatusFilter(e.target.value);
               setPage(0);
             }}
-            className="h-9 px-3 rounded-xl bg-[#16161a] border border-white/8 text-xs text-zinc-200 outline-none"
+            className="h-9 px-3 rounded-xl bg-surface-2 border border-white/8 text-xs text-zinc-200 outline-none"
             aria-label="Song status"
           >
             <option value="ACTIVE">Active</option>
@@ -378,7 +378,7 @@ export default function CatalogHealthPage() {
                 setMatch(e.target.value as "any" | "all");
                 setPage(0);
               }}
-              className="h-9 px-3 rounded-xl bg-[#16161a] border border-white/8 text-xs text-zinc-200 outline-none"
+              className="h-9 px-3 rounded-xl bg-surface-2 border border-white/8 text-xs text-zinc-200 outline-none"
               aria-label="Issue match mode"
             >
               <option value="any">Any selected issue</option>
@@ -429,7 +429,7 @@ export default function CatalogHealthPage() {
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl border border-white/8 bg-[#0d0d0f] overflow-hidden">
+      <div className="rounded-2xl border border-white/8 bg-background overflow-hidden">
         {error ? (
           <div className="p-8 text-center text-sm text-rose-400">{error}</div>
         ) : loading && !data ? (

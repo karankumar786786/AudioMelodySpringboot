@@ -88,9 +88,9 @@ function ModalHeader({
   saving: boolean;
 }) {
   return (
-    <div className="px-6 py-4 border-b border-[#282828] flex items-center justify-between gap-4 bg-black/40 shrink-0">
+    <div className="px-6 py-4 border-b border-border flex items-center justify-between gap-4 bg-black/40 shrink-0">
       <div className="flex items-center gap-3.5 min-w-0">
-        <div className="w-12 h-12 rounded-xl bg-black/60 border border-[#282828] overflow-hidden shrink-0 flex items-center justify-center">
+        <div className="w-12 h-12 rounded-xl bg-black/60 border border-border overflow-hidden shrink-0 flex items-center justify-center">
           {song.imageKey ? (
             <img
               src={getImageUrl(song.imageKey, {
@@ -190,7 +190,7 @@ export function EditSongModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-song-heading"
-        className="bg-[#121212] w-full max-w-lg rounded-3xl shadow-2xl border border-[#282828] overflow-hidden text-white flex flex-col max-h-[85vh] my-auto min-h-0"
+        className="bg-card w-full max-w-lg rounded-3xl shadow-2xl border border-border overflow-hidden text-white flex flex-col max-h-[85vh] my-auto min-h-0"
       >
         <ModalHeader song={song} onClose={onClose} saving={saving} />
         {error && (
@@ -217,7 +217,7 @@ export function EditSongModal({
         </form>
 
         {(saving || error) && (
-          <div className="px-6 py-3 border-t border-[#282828] bg-[#141414] shrink-0">
+          <div className="px-6 py-3 border-t border-border bg-card shrink-0">
             <UploadProgressBar
               percent={progress.percent ?? 0}
               statusText={progress.text || "Transferring media..."}
@@ -234,12 +234,12 @@ export function EditSongModal({
           </div>
         )}
 
-        <div className="px-6 py-4 border-t border-[#282828] bg-black/40 flex items-center justify-end gap-3 shrink-0">
+        <div className="px-6 py-4 border-t border-border bg-black/40 flex items-center justify-end gap-3 shrink-0">
           <button
             type="button"
             onClick={() => !saving && onClose()}
             disabled={saving}
-            className="px-5 py-2.5 rounded-full text-xs font-bold text-zinc-400 hover:text-white hover:bg-[#282828] transition-all disabled:opacity-40"
+            className="px-5 py-2.5 rounded-full text-xs font-bold text-zinc-400 hover:text-white hover:bg-surface-3 transition-all disabled:opacity-40"
           >
             Cancel
           </button>

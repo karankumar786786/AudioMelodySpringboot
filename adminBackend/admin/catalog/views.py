@@ -6,7 +6,8 @@ Flow: admin dashboard -> yeh views -> Postgres + Algolia / Recombee / ImageKit, 
 import logging
 import uuid
 from django.db import models
-from django.db.models import Q
+from django.db.models import BigIntegerField, Count, IntegerField, OuterRef, Q, Subquery, Value
+from django.db.models.functions import Coalesce
 # pyrefly: ignore[missing-import]
 from core.shortcuts import get_object_or_404
 from rest_framework import status
@@ -29,7 +30,7 @@ from core.views import BaseAdminView
 from jobs.models import Job
 # pyrefly: ignore[missing-import]
 from jobs.serializers import JobSerializer
-from .models import Artist, Playlist, PlaylistSong, Song
+from .models import Artist, ArtistMetadata, Playlist, PlaylistSong, Song
 from .serializers import ArtistSerializer, CatalogHealthSongSerializer, PlaylistSerializer, SongSerializer
 from . import health as catalog_health
 
@@ -61,7 +62,28 @@ class ArtistListView(BaseAdminView):
         if search:
             qs = qs.filter(Q(name__icontains=search) | Q(about__icontains=search))
 
-        artists = list(qs.order_by("-created_at")[offset : offset + size])
+        sort = (request.query_params.get("sort") or "").strip().lower()
+        qs = qs.annotate(
+            followers_total=Coalesce(
+                Subquery(ArtistMetadata.objects.filter(artist_id=OuterRef("id")).values("followers_count")[:1]),
+                Value(0),
+                output_field=BigIntegerField(),
+            ),
+            songs_total=Coalesce(
+                Subquery(
+                    Song.objects.filter(artist_name__icontains=OuterRef("name"))
+                    .order_by()
+                    .annotate(one=Value(1, output_field=IntegerField()))
+                    .values("one")
+                    .annotate(c=Count("id"))
+                    .values("c")[:1]
+                ),
+                Value(0),
+                output_field=IntegerField(),
+            ),
+        )
+        ordering = ("-followers_total", "name") if sort == "followers" else ("-created_at",)
+        artists = list(qs.order_by(*ordering)[offset : offset + size])
 
         meta = PaginationMetadataService.get_metadata("ArtistsEntity")
         has_filters = bool(search or (status_param and status_param.upper() != "ACTIVE"))

@@ -5,6 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { RotateCcw, Trash2, UploadCloud } from "lucide-react";
 import Image from "next/image";
 import { iconButton } from "@/components/catalog/SongCells";
+import { PipelineSteps } from "@/components/dashboard/PipelineSteps";
 import type { DeleteJobProgress, JobProgress } from "@/lib/api";
 import { getImageUrl } from "@/lib/image-utils";
 import {
@@ -74,7 +75,7 @@ export function ingestionColumns(a: JobRowActions): ColumnDef<JobProgress>[] {
         const job = row.original;
         return (
           <div className="flex items-center gap-3">
-            <div className="relative w-8 h-8 rounded-lg overflow-hidden bg-black border border-white/10 shrink-0">
+            <div className="relative w-8 h-8 rounded-lg overflow-hidden bg-background border border-white/10 shrink-0">
               {job.imageKey ? (
                 <Image
                   src={getImageUrl(job.imageKey, { width: 64, height: 64 })}
@@ -90,7 +91,7 @@ export function ingestionColumns(a: JobRowActions): ColumnDef<JobProgress>[] {
               )}
             </div>
             <div className="min-w-0">
-              <p className="font-bold text-white group-hover:text-indigo-300 transition-colors truncate max-w-[200px]">
+              <p className="font-bold text-white group-hover:text-lavender transition-colors truncate max-w-[200px]">
                 {job.title}
               </p>
               <p className="text-[11px] text-zinc-400 truncate max-w-[200px]">
@@ -112,7 +113,13 @@ export function ingestionColumns(a: JobRowActions): ColumnDef<JobProgress>[] {
       accessorFn: (j) => j.currentStage,
       header: "Current Stage",
       cell: ({ row }) => (
-        <StageCell badge={getStageBadge(row.original.currentStage)} />
+        <div className="flex flex-col gap-1.5">
+          <StageCell badge={getStageBadge(row.original.currentStage)} />
+          <PipelineSteps
+            status={row.original.status}
+            currentStage={row.original.currentStage}
+          />
+        </div>
       ),
     },
     {

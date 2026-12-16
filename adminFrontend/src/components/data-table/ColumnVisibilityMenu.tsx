@@ -36,7 +36,7 @@ export function ColumnVisibilityMenu<T>({ table }: { table: Table<T> }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#141418] hover:bg-[#1a1a20] border border-white/8 text-zinc-300 hover:text-white cursor-pointer"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-card hover:bg-surface-2 border border-white/8 text-zinc-300 hover:text-white cursor-pointer"
       >
         <Columns3 className="w-3.5 h-3.5" />
         <span>Columns</span>
@@ -44,7 +44,7 @@ export function ColumnVisibilityMenu<T>({ table }: { table: Table<T> }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-30 mt-1.5 w-52 rounded-xl border border-white/10 bg-[#16161a] p-1.5 shadow-2xl"
+          className="absolute right-0 z-30 mt-1.5 w-52 rounded-xl border border-white/10 bg-surface-2 p-1.5 shadow-2xl"
         >
           {columns.map((column) => {
             const h = column.columnDef.header;

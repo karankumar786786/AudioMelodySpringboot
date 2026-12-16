@@ -94,9 +94,9 @@ export function MultiSelectTagInput({
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: upar wali wajah */}
       <div
         onClick={() => inputRef.current?.focus()}
-        className={`min-h-[42px] w-full bg-[#121215] border rounded-xl p-1.5 flex flex-wrap items-center gap-1.5 cursor-text transition-all ${
+        className={`min-h-[42px] w-full bg-card border rounded-xl p-1.5 flex flex-wrap items-center gap-1.5 cursor-text transition-all ${
           isFocused
-            ? "border-white/30 bg-[#16161a] ring-1 ring-white/10"
+            ? "border-white/30 bg-surface-2 ring-1 ring-white/10"
             : "border-white/8 hover:border-white/14"
         } ${error ? "border-rose-500/50" : ""}`}
       >

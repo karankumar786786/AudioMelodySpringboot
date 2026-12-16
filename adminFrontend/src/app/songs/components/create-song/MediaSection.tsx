@@ -8,7 +8,7 @@ import type { CreateSongValues } from "./schema";
 
 const fileCls =
   "w-full text-xs text-zinc-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700 cursor-pointer";
-const box = "bg-[#181818] border border-[#282828] rounded-2xl p-4";
+const box = "bg-surface-2 border border-border rounded-2xl p-4";
 
 /** FileName ka shape. */
 type FileName = "imageFile" | "songFile" | "fullVideoFile" | "videoFile";

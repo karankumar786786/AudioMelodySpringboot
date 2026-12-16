@@ -78,7 +78,7 @@ export function UploadProgressBar({
   if (variant === "inline") {
     if (error) {
       return (
-        <div className="w-full bg-[#181818] border border-rose-500/30 rounded-2xl p-4 space-y-3 animate-in fade-in duration-200">
+        <div className="w-full bg-surface-2 border border-rose-500/30 rounded-2xl p-4 space-y-3 animate-in fade-in duration-200">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
               {error.isNetworkError ? (
@@ -135,7 +135,7 @@ export function UploadProgressBar({
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="px-3 py-1.5 bg-black/60 hover:bg-[#282828] text-zinc-400 hover:text-white border border-[#282828] rounded-lg text-xs font-medium transition-all"
+                  className="px-3 py-1.5 bg-black/60 hover:bg-surface-3 text-zinc-400 hover:text-white border border-border rounded-lg text-xs font-medium transition-all"
                 >
                   Cancel
                 </button>
@@ -147,7 +147,7 @@ export function UploadProgressBar({
     }
 
     return (
-      <div className="w-full bg-[#181818] border border-[#282828] rounded-2xl p-4 space-y-3 animate-in fade-in duration-200">
+      <div className="w-full bg-surface-2 border border-border rounded-2xl p-4 space-y-3 animate-in fade-in duration-200">
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-white shrink-0" />
@@ -161,7 +161,7 @@ export function UploadProgressBar({
         </div>
 
         {/* Progress Track */}
-        <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden p-0.5 border border-[#282828]">
+        <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden p-0.5 border border-border">
           <div
             className="h-full bg-white rounded-full transition-all duration-200 ease-out shadow-[0_0_8px_rgba(255,255,255,0.4)]"
             style={{ width: `${safePercent}%` }}
@@ -267,7 +267,7 @@ export function UploadProgressBar({
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 max-w-[180px] py-3.5 px-4 bg-black/60 hover:bg-[#202020] text-zinc-300 hover:text-white border border-[#282828] font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2"
+              className="flex-1 max-w-[180px] py-3.5 px-4 bg-black/60 hover:bg-[#202020] text-zinc-300 hover:text-white border border-border font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2"
             >
               <ArrowLeft className="w-4 h-4" />
               Edit Details
@@ -290,8 +290,8 @@ export function UploadProgressBar({
                     isFailed
                       ? "bg-rose-950/30 border-rose-500/50 text-rose-200 shadow-md shadow-rose-950/30"
                       : isDone
-                        ? "bg-[#181818] border-zinc-700 text-white"
-                        : "bg-black/60 border-[#282828] text-zinc-500"
+                        ? "bg-surface-2 border-zinc-700 text-white"
+                        : "bg-black/60 border-border text-zinc-500"
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-bold text-xs mb-0.5">
@@ -329,9 +329,9 @@ export function UploadProgressBar({
     <div className="w-full max-w-lg flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-200">
       {/* Dhadakta icon */}
       <div className="relative mb-6">
-        <div className="w-20 h-20 rounded-full border-4 border-[#282828] border-t-white animate-spin" />
+        <div className="w-20 h-20 rounded-full border-4 border-border border-t-white animate-spin" />
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-12 h-12 rounded-full bg-[#121212] border border-[#282828] flex items-center justify-center shadow-lg">
+          <div className="w-12 h-12 rounded-full bg-card border border-border flex items-center justify-center shadow-lg">
             {safePercent >= 100 ? (
               <CheckCircle2 className="w-6 h-6 text-white" />
             ) : (
@@ -363,7 +363,7 @@ export function UploadProgressBar({
           </span>
         </div>
 
-        <div className="w-full h-3 bg-black/80 rounded-full overflow-hidden p-0.5 border border-[#282828] shadow-inner">
+        <div className="w-full h-3 bg-black/80 rounded-full overflow-hidden p-0.5 border border-border shadow-inner">
           <div
             className="h-full bg-gradient-to-r from-zinc-200 to-white rounded-full transition-all duration-200 ease-out shadow-[0_0_12px_rgba(255,255,255,0.45)]"
             style={{ width: `${safePercent}%` }}
@@ -406,15 +406,15 @@ export function UploadProgressBar({
                   isCurrent
                     ? "bg-white text-black border-white shadow-lg shadow-white/5"
                     : isDone
-                      ? "bg-[#181818] border-zinc-700 text-white"
-                      : "bg-black/60 border-[#282828] text-zinc-500"
+                      ? "bg-surface-2 border-zinc-700 text-white"
+                      : "bg-black/60 border-border text-zinc-500"
                 }`}
               >
                 <div className="flex items-center gap-1.5 font-bold text-xs mb-0.5">
                   <span
                     className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
                       isCurrent
-                        ? "bg-black text-white"
+                        ? "bg-background text-white"
                         : isDone
                           ? "bg-white text-black"
                           : "bg-zinc-800 text-zinc-400"

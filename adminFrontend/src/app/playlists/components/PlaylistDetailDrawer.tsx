@@ -33,11 +33,11 @@ export function PlaylistDetailDrawer({
   onRemoveVideo,
 }: PlaylistDetailDrawerProps) {
   return (
-    <div className="bg-[#121212] rounded-3xl border border-[#282828] p-6 sm:p-8 space-y-6 shadow-xl text-white">
+    <div className="bg-card rounded-3xl border border-border p-6 sm:p-8 space-y-6 shadow-xl text-white">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-[#282828] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-border pb-6">
         <div className="flex items-center gap-5">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-zinc-900 border border-[#282828] overflow-hidden shrink-0 shadow-lg">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-zinc-900 border border-border overflow-hidden shrink-0 shadow-lg">
             {playlist.coverImageKey ? (
               <img
                 src={getImageUrl(playlist.coverImageKey, {
@@ -87,7 +87,7 @@ export function PlaylistDetailDrawer({
           )}
 
           <label
-            className={`cursor-pointer bg-zinc-800 hover:bg-zinc-700 border border-[#282828] text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+            className={`cursor-pointer bg-zinc-800 hover:bg-zinc-700 border border-border text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
               uploadingVideo ? "opacity-75 cursor-wait" : ""
             }`}
           >
@@ -137,7 +137,7 @@ export function PlaylistDetailDrawer({
             Loading tracks...
           </div>
         ) : songs.length === 0 ? (
-          <div className="border border-dashed border-[#282828] rounded-2xl p-8 text-center text-zinc-500 text-xs">
+          <div className="border border-dashed border-border rounded-2xl p-8 text-center text-zinc-500 text-xs">
             No tracks in this playlist yet. Add songs using the &quot;+&quot;
             button on any song in the Songs catalog.
           </div>
@@ -146,7 +146,7 @@ export function PlaylistDetailDrawer({
             {songs.map((song, index) => (
               <div
                 key={song.id}
-                className="flex items-center justify-between p-3.5 bg-black/40 hover:bg-black/60 border border-[#282828] rounded-xl transition-colors"
+                className="flex items-center justify-between p-3.5 bg-black/40 hover:bg-black/60 border border-border rounded-xl transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="text-xs font-mono text-zinc-500 w-5 text-right">

@@ -41,7 +41,7 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
     searchQuery || roleFilter !== "ALL" || statusFilter !== "ALL";
 
   return (
-    <div className="bg-[#121212] border border-[#282828] rounded-3xl p-6 shadow-xl space-y-6">
+    <div className="bg-card border border-border rounded-3xl p-6 shadow-xl space-y-6">
       {/* Search + filters */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Search */}
@@ -52,14 +52,14 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
             placeholder="Search by name, email, or user ID..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full bg-[#181818] border border-[#282828] text-white placeholder-zinc-500 pl-11 pr-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:border-white transition-all shadow-inner"
+            className="w-full bg-surface-2 border border-border text-white placeholder-zinc-500 pl-11 pr-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:border-white transition-all shadow-inner"
           />
         </div>
 
         {/* Filter Pills */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Role Filter */}
-          <div className="flex items-center bg-[#181818] p-1 rounded-full border border-[#282828] text-xs font-semibold">
+          <div className="flex items-center bg-surface-2 p-1 rounded-full border border-border text-xs font-semibold">
             {(["ALL", "ADMIN", "USER"] as const).map((role) => (
               <button
                 type="button"
@@ -77,7 +77,7 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
           </div>
 
           {/* Status Filter */}
-          <div className="flex items-center bg-[#181818] p-1 rounded-full border border-[#282828] text-xs font-semibold">
+          <div className="flex items-center bg-surface-2 p-1 rounded-full border border-border text-xs font-semibold">
             {(["ALL", "ACTIVE", "BLOCKED"] as const).map((status) => (
               <button
                 type="button"
@@ -97,7 +97,7 @@ export const UserFilterBar: React.FC<UserFilterBarProps> = ({
       </div>
 
       {/* Count overview */}
-      <div className="flex items-center justify-between text-xs text-zinc-400 pt-2 border-t border-[#282828]">
+      <div className="flex items-center justify-between text-xs text-zinc-400 pt-2 border-t border-border">
         <span>
           Showing{" "}
           <strong className="text-white">

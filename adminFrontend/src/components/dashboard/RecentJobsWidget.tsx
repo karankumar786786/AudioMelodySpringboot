@@ -5,6 +5,7 @@ import { ArrowUpRight, Cpu } from "lucide-react";
 import Link from "next/link";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import type { Job } from "@/lib/api";
+import { PipelineSteps } from "./PipelineSteps";
 
 /** RecentJobsWidget ke props. */
 interface RecentJobsWidgetProps {
@@ -15,11 +16,11 @@ interface RecentJobsWidgetProps {
 /** RecentJobsWidget component (kaam upar file header me). */
 export function RecentJobsWidget({ jobs, loading }: RecentJobsWidgetProps) {
   return (
-    <div className="bg-[#121215] rounded-2xl border border-white/8 p-6 shadow-sm">
+    <div className="bg-card rounded-2xl border border-white/8 p-6 shadow-sm">
       <div className="flex items-center justify-between mb-5 pb-4 border-b border-white/6">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-black border border-white/10 text-white">
-            <Cpu className="w-5 h-5 text-indigo-400" />
+          <div className="p-2 rounded-xl bg-background border border-white/10 text-white">
+            <Cpu className="w-5 h-5 text-lavender" />
           </div>
           <div>
             <h2 className="text-base font-bold text-white">Pipeline Jobs</h2>
@@ -49,13 +50,13 @@ export function RecentJobsWidget({ jobs, loading }: RecentJobsWidgetProps) {
           {jobs.map((job) => {
             const statusConfig = {
               COMPLETED: {
-                badge: "bg-white/10 text-white border-white/20",
-                dot: "bg-white",
-                label: "Completed",
+                badge: "bg-success/10 text-success border-success/25",
+                dot: "bg-success",
+                label: "Live",
               },
               PROCESSING: {
-                badge: "bg-indigo-500/10 text-indigo-400 border-indigo-500/25",
-                dot: "bg-indigo-400 animate-pulse",
+                badge: "bg-lavender/10 text-lavender border-lavender/25",
+                dot: "bg-lavender animate-pulse",
                 label: "Processing",
               },
               PENDING: {
@@ -78,10 +79,10 @@ export function RecentJobsWidget({ jobs, loading }: RecentJobsWidgetProps) {
               <Link
                 key={job.id}
                 href="/jobs"
-                className="flex items-center justify-between p-2.5 rounded-xl bg-[#141418] hover:bg-[#1a1a20] border border-white/6 hover:border-white/14 transition-all group"
+                className="flex items-center justify-between p-2.5 rounded-xl bg-card hover:bg-surface-2 border border-white/6 hover:border-white/14 transition-all group"
               >
                 <div className="min-w-0 pr-3">
-                  <p className="font-bold text-white text-xs truncate group-hover:text-indigo-300 transition-colors">
+                  <p className="font-bold text-white text-xs truncate group-hover:text-lavender transition-colors">
                     {job.title}
                   </p>
                   <p className="text-[11px] text-zinc-400 truncate flex items-center gap-1.5 mt-0.5">
@@ -101,6 +102,12 @@ export function RecentJobsWidget({ jobs, loading }: RecentJobsWidgetProps) {
                         </span>
                       )}
                   </p>
+                  <div className="mt-1.5">
+                    <PipelineSteps
+                      status={job.status}
+                      currentStage={job.currentStage}
+                    />
+                  </div>
                 </div>
 
                 <span

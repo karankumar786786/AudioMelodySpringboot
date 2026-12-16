@@ -40,7 +40,7 @@ export function BulkActionsBar({
             type="button"
             onClick={onBulkSyncAlgolia}
             disabled={isProcessing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/25 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-info/10 hover:bg-info/20 text-info border border-info/25 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
             title="Push selected songs to Algolia Search Index"
           >
             <Search className="w-3.5 h-3.5" />
@@ -53,7 +53,7 @@ export function BulkActionsBar({
             type="button"
             onClick={onBulkSyncRecombee}
             disabled={isProcessing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 border border-purple-500/25 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-lavender/10 hover:bg-lavender/20 text-lavender border border-lavender/25 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
             title="Push selected songs to Recombee Recommendation Vectors"
           >
             <Sparkles className="w-3.5 h-3.5" />

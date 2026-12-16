@@ -234,12 +234,12 @@ export function GlobalSearch() {
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}
           placeholder="Search songs, artists, playlists..."
-          className="w-full bg-[#121212] border border-[#282828] rounded-xl py-2 pl-10 pr-4 text-xs focus:border-white focus:ring-1 focus:ring-white/20 transition-all outline-none text-white placeholder-zinc-500"
+          className="w-full bg-card border border-border rounded-xl py-2 pl-10 pr-4 text-xs focus:border-white focus:ring-1 focus:ring-white/20 transition-all outline-none text-white placeholder-zinc-500"
         />
       </div>
 
       {isFocused && query.length >= 2 && (
-        <div className="absolute top-full left-0 right-0 mt-3 bg-[#121212] rounded-2xl border border-[#282828] shadow-2xl overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute top-full left-0 right-0 mt-3 bg-card rounded-2xl border border-border shadow-2xl overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
           {!results && loading && (
             <div className="p-8 text-center text-xs text-zinc-500 italic">
               Searching archives...
@@ -264,9 +264,9 @@ export function GlobalSearch() {
                       <Link
                         href={`/songs?edit=${song.id}`}
                         onClick={() => setIsFocused(false)}
-                        className="flex items-center gap-3 p-2.5 hover:bg-[#181818] rounded-xl transition-colors pr-28"
+                        className="flex items-center gap-3 p-2.5 hover:bg-surface-2 rounded-xl transition-colors pr-28"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-[#181818] border border-[#282828] overflow-hidden shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-surface-2 border border-border overflow-hidden shrink-0">
                           {song.imageKey && (
                             <img
                               alt=""
@@ -293,7 +293,7 @@ export function GlobalSearch() {
                             onClick={(e) => handleEditSong(song, e)}
                             disabled={fetchingSongId === song.id}
                             title="Edit Song"
-                            className="p-1.5 text-zinc-400 hover:text-white hover:bg-[#282828] rounded-lg transition-all"
+                            className="p-1.5 text-zinc-400 hover:text-white hover:bg-surface-3 rounded-lg transition-all"
                           >
                             {fetchingSongId === song.id ? (
                               <Loader2 className="w-4 h-4 animate-spin text-white" />
@@ -307,7 +307,7 @@ export function GlobalSearch() {
                             type="button"
                             onClick={(e) => openPlaylistPicker(song.id, e)}
                             title="Add to Playlist"
-                            className="p-1.5 text-zinc-400 hover:text-white hover:bg-[#282828] rounded-lg transition-all"
+                            className="p-1.5 text-zinc-400 hover:text-white hover:bg-surface-3 rounded-lg transition-all"
                           >
                             <svg
                               aria-hidden="true"
@@ -352,8 +352,8 @@ export function GlobalSearch() {
 
                       {/* Playlist chunne ka overlay */}
                       {showPlaylistPicker === song.id && (
-                        <div className="absolute top-0 right-0 mt-12 w-64 bg-[#181818] border border-[#282828] rounded-xl shadow-2xl z-[110] p-2 animate-in fade-in zoom-in-95 duration-150">
-                          <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-400 border-b border-[#282828] mb-1 flex justify-between">
+                        <div className="absolute top-0 right-0 mt-12 w-64 bg-surface-2 border border-border rounded-xl shadow-2xl z-[110] p-2 animate-in fade-in zoom-in-95 duration-150">
+                          <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-400 border-b border-border mb-1 flex justify-between">
                             <span>Select Playlist</span>
                             <button
                               type="button"
@@ -379,7 +379,7 @@ export function GlobalSearch() {
                                 onClick={() =>
                                   handleAddToPlaylist(p.id, song.id)
                                 }
-                                className="w-full text-left px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-[#282828] hover:text-white rounded-lg transition-colors truncate"
+                                className="w-full text-left px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-surface-3 hover:text-white rounded-lg transition-colors truncate"
                               >
                                 {p.name}
                               </button>
@@ -406,9 +406,9 @@ export function GlobalSearch() {
                     <Link
                       key={artist.id}
                       href={`/artists/${artist.id}/songs`}
-                      className="flex items-center gap-3 p-2.5 hover:bg-[#181818] rounded-xl transition-colors"
+                      className="flex items-center gap-3 p-2.5 hover:bg-surface-2 rounded-xl transition-colors"
                     >
-                      <div className="w-9 h-9 rounded-full bg-[#181818] overflow-hidden shrink-0 border border-[#282828]">
+                      <div className="w-9 h-9 rounded-full bg-surface-2 overflow-hidden shrink-0 border border-border">
                         {artist.coverImageKey && (
                           <img
                             alt=""
@@ -439,9 +439,9 @@ export function GlobalSearch() {
                     <Link
                       key={playlist.id}
                       href="/playlists"
-                      className="flex items-center gap-3 p-2.5 hover:bg-[#181818] rounded-xl transition-colors"
+                      className="flex items-center gap-3 p-2.5 hover:bg-surface-2 rounded-xl transition-colors"
                     >
-                      <div className="w-9 h-9 rounded-lg bg-[#181818] border border-[#282828] flex items-center justify-center overflow-hidden shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-surface-2 border border-border flex items-center justify-center overflow-hidden shrink-0">
                         {playlist.coverImageKey ? (
                           <img
                             alt=""

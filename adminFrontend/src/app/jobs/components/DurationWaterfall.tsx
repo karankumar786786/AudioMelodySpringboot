@@ -37,7 +37,7 @@ export function DurationWaterfall({
 
   return (
     <div
-      className={`bg-[#141418] border border-white/8 rounded-2xl p-4 space-y-3 ${className}`}
+      className={`bg-card border border-white/8 rounded-2xl p-4 space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between text-xs font-semibold text-zinc-300">
         <span>Execution Waterfall &amp; Latency</span>
@@ -51,21 +51,21 @@ export function DurationWaterfall({
         {tPct > 0 && (
           <div
             style={{ width: `${tPct}%` }}
-            className="h-full bg-indigo-500 transition-all"
+            className="h-full bg-lavender transition-all"
             title={`Transcode: ${formatMs(tMs)} (${tPct.toFixed(0)}%)`}
           />
         )}
         {rPct > 0 && (
           <div
             style={{ width: `${rPct}%` }}
-            className="h-full bg-purple-500 transition-all"
+            className="h-full bg-lavender transition-all"
             title={`Recombee: ${formatMs(rMs)} (${rPct.toFixed(0)}%)`}
           />
         )}
         {sPct > 0 && (
           <div
             style={{ width: `${sPct}%` }}
-            className="h-full bg-cyan-500 transition-all"
+            className="h-full bg-info transition-all"
             title={`Algolia: ${formatMs(sMs)} (${sPct.toFixed(0)}%)`}
           />
         )}
@@ -81,17 +81,17 @@ export function DurationWaterfall({
       {/* Legend Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px] font-mono">
         <div className="flex items-center gap-1.5 text-zinc-400">
-          <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-lavender shrink-0" />
           <span>Transcode:</span>
           <span className="text-zinc-200">{formatMs(tMs)}</span>
         </div>
         <div className="flex items-center gap-1.5 text-zinc-400">
-          <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-lavender shrink-0" />
           <span>Recombee:</span>
           <span className="text-zinc-200">{formatMs(rMs)}</span>
         </div>
         <div className="flex items-center gap-1.5 text-zinc-400">
-          <span className="w-2 h-2 rounded-full bg-cyan-500 shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-info shrink-0" />
           <span>Algolia:</span>
           <span className="text-zinc-200">{formatMs(sMs)}</span>
         </div>

@@ -29,7 +29,7 @@ export function QueueBackpressureWidget({
     return (
       <div
         id="mail-queue"
-        className="rounded-2xl border border-white/8 bg-[#121215] p-5 animate-pulse"
+        className="rounded-2xl border border-white/8 bg-card p-5 animate-pulse"
       >
         <div className="h-6 w-48 bg-zinc-800 rounded mb-4" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -159,7 +159,7 @@ export function QueueBackpressureWidget({
       className={
         compact
           ? "relative z-10 pt-2"
-          : "rounded-2xl border border-white/8 bg-[#121215] p-5 sm:p-6 shadow-xl relative overflow-hidden transition-all duration-300 hover:border-white/16"
+          : "rounded-2xl border border-white/8 bg-card p-5 sm:p-6 shadow-xl relative overflow-hidden transition-all duration-300 hover:border-white/16"
       }
     >
       {/* Peeche halki chamak */}
@@ -171,7 +171,7 @@ export function QueueBackpressureWidget({
       {!compact && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-white/6 relative z-10">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-black border border-white/10 text-white">
+            <div className="p-2.5 rounded-xl bg-background border border-white/10 text-white">
               <Mail className="w-5 h-5" />
             </div>
             <div>
@@ -261,12 +261,12 @@ export function QueueBackpressureWidget({
               className={`rounded-2xl border p-4 transition-all duration-200 ${
                 isDlq && q.size > 0
                   ? "bg-rose-950/20 border-rose-500/40 hover:border-rose-500/60 shadow-lg shadow-rose-950/30"
-                  : "bg-[#141418] border-white/6 hover:border-white/14 hover:bg-[#1a1a20]"
+                  : "bg-card border-white/6 hover:border-white/14 hover:bg-surface-2"
               }`}
             >
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="p-2 rounded-xl bg-black border border-white/10 shrink-0 text-white">
+                  <div className="p-2 rounded-xl bg-background border border-white/10 shrink-0 text-white">
                     {icon}
                   </div>
                   <div className="truncate">

@@ -49,7 +49,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#080809] text-white">
+      <div className="flex min-h-screen items-center justify-center bg-background text-white">
         <div className="flex flex-col items-center gap-3">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-white/20 border-t-white" />
           <span className="text-xs text-zinc-500 font-mono tracking-wider">
@@ -73,8 +73,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (!isAuthorized) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#080809] text-white font-sans p-6">
-        <div className="max-w-md w-full text-center space-y-6 p-8 bg-[#121215] border border-white/8 rounded-3xl shadow-2xl">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background text-white font-sans p-6">
+        <div className="max-w-md w-full text-center space-y-6 p-8 bg-card border border-white/8 rounded-3xl shadow-2xl">
           <div className="w-14 h-14 bg-rose-500/10 border border-rose-500/20 rounded-2xl flex items-center justify-center mx-auto text-rose-500 mb-2">
             <svg
               aria-hidden="true"
@@ -113,7 +113,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#080809] text-white">
+    <div className="flex min-h-screen bg-background text-white">
       <Sidebar />
       <div className="flex-1 ml-64 flex flex-col min-w-0">
         <header className="h-16 border-b border-white/8 bg-[#0a0a0c]/85 backdrop-blur-xl sticky top-0 z-40 px-8 flex items-center justify-between">
@@ -174,7 +174,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         )}
 
         <main
-          className={`flex-1 relative overflow-y-auto bg-[#080809] custom-scrollbar ${
+          className={`flex-1 relative overflow-y-auto bg-background custom-scrollbar ${
             currentTrack ? "pb-28" : "pb-12"
           }`}
         >

@@ -32,7 +32,7 @@ export function ViewToggle({
     </button>
   );
   return (
-    <div className="flex items-center bg-[#141418] p-1 rounded-xl border border-white/8">
+    <div className="flex items-center bg-card p-1 rounded-xl border border-white/8">
       {btn("table", "Table view", List)}
       {btn("grid", "Grid view", LayoutGrid)}
     </div>

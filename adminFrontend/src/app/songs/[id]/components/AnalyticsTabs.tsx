@@ -69,7 +69,7 @@ function Change({
         value === 0
           ? "text-zinc-500"
           : good
-            ? "text-emerald-400"
+            ? "text-success"
             : "text-red-400"
       }
     >

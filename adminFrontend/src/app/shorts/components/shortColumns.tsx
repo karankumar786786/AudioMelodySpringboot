@@ -11,11 +11,11 @@ import {
 } from "../types";
 
 const pill =
-  "inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-zinc-300 bg-[#16161a] hover:bg-white hover:text-black border border-white/8 transition-all disabled:opacity-40 cursor-pointer";
+  "inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-zinc-300 bg-surface-2 hover:bg-white hover:text-black border border-white/8 transition-all disabled:opacity-40 cursor-pointer";
 
 const STATUS_STYLE: Record<string, string> = {
-  READY: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
-  PROCESSING: "bg-sky-500/10 text-sky-300 border-sky-500/20",
+  READY: "bg-success/10 text-success border-success/20",
+  PROCESSING: "bg-info/10 text-info border-info/20",
   UPLOADING: "bg-zinc-500/10 text-zinc-300 border-zinc-500/20",
   FAILED: "bg-red-500/10 text-red-300 border-red-500/20",
   HIDDEN: "bg-amber-500/10 text-amber-300 border-amber-500/20",

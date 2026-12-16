@@ -90,11 +90,11 @@ export const UserSessionsModal: React.FC<UserSessionsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-[#121215] border border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="relative w-full max-w-2xl bg-card border border-white/10 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
         <div className="flex items-center justify-between p-6 border-b border-white/8 bg-[#0e0e11]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-black border border-white/10 flex items-center justify-center text-white">
+            <div className="w-10 h-10 rounded-xl bg-background border border-white/10 flex items-center justify-center text-white">
               <Smartphone className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -119,7 +119,7 @@ export const UserSessionsModal: React.FC<UserSessionsModalProps> = ({
         </div>
 
         {/* Modal Toolbar */}
-        <div className="px-6 py-3 bg-[#141418] border-b border-white/6 flex items-center justify-between gap-4">
+        <div className="px-6 py-3 bg-card border-b border-white/6 flex items-center justify-between gap-4">
           <p className="text-xs text-zinc-400">
             Database-backed refresh sessions verified by{" "}
             <span className="font-semibold text-zinc-200">coreEngine</span>.
@@ -189,10 +189,10 @@ export const UserSessionsModal: React.FC<UserSessionsModalProps> = ({
               return (
                 <div
                   key={sess.id}
-                  className="group bg-black/60 rounded-2xl border border-[#282828] p-4 flex items-center justify-between gap-4 hover:border-zinc-700 hover:bg-zinc-900/40 transition-all"
+                  className="group bg-black/60 rounded-2xl border border-border p-4 flex items-center justify-between gap-4 hover:border-zinc-700 hover:bg-zinc-900/40 transition-all"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-[#282828] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-border flex items-center justify-center shrink-0">
                       {isMobile ? (
                         <Smartphone className="w-5 h-5 text-white" />
                       ) : (
@@ -225,7 +225,7 @@ export const UserSessionsModal: React.FC<UserSessionsModalProps> = ({
                     type="button"
                     onClick={() => handleRevokeSingle(sess.id)}
                     disabled={isCurrentRevoking || revokingAll}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-zinc-300 hover:text-rose-400 bg-zinc-900 hover:bg-rose-500/10 border border-[#282828] hover:border-rose-500/30 transition-all shrink-0 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-zinc-300 hover:text-rose-400 bg-zinc-900 hover:bg-rose-500/10 border border-border hover:border-rose-500/30 transition-all shrink-0 disabled:opacity-40"
                     title="Force logout this device"
                   >
                     {isCurrentRevoking ? (
@@ -242,7 +242,7 @@ export const UserSessionsModal: React.FC<UserSessionsModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 border-t border-[#282828] bg-black/40 flex justify-end">
+        <div className="p-4 border-t border-border bg-black/40 flex justify-end">
           <button
             type="button"
             onClick={onClose}

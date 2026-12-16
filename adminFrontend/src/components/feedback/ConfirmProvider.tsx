@@ -115,7 +115,7 @@ function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
-        className="w-full max-w-md rounded-2xl border border-white/10 bg-[#121215] text-white shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-white/10 bg-card text-white shadow-2xl"
       >
         <form
           onSubmit={(e) => {

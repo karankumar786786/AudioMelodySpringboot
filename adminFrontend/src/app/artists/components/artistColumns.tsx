@@ -25,7 +25,7 @@ export function artistColumns({
         const a = row.original;
         return (
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl overflow-hidden bg-black border border-white/10 shrink-0 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl overflow-hidden bg-background border border-white/10 shrink-0 flex items-center justify-center">
               {a.coverImageKey ? (
                 <img
                   src={getImageUrl(a.coverImageKey, { width: 80, height: 80 })}
@@ -42,15 +42,43 @@ export function artistColumns({
       },
     },
     {
+      id: "followers",
+      accessorFn: (a) => a.followersCount ?? 0,
+      header: "Followers",
+      cell: ({ getValue }) => (
+        <span className="font-mono text-white">
+          {getValue<number>().toLocaleString("en-IN")}
+        </span>
+      ),
+    },
+    {
+      id: "songs",
+      accessorFn: (a) => a.songCount ?? 0,
+      header: "Songs",
+      cell: ({ getValue }) => (
+        <span className="font-mono text-zinc-300">{getValue<number>()}</span>
+      ),
+    },
+    {
       id: "about",
       accessorFn: (a) => a.about ?? "",
       header: "About",
       enableSorting: false,
-      cell: ({ getValue }) => (
-        <span className="text-zinc-400 line-clamp-2 max-w-md">
-          {getValue<string>() || "—"}
-        </span>
-      ),
+      cell: ({ getValue }) => {
+        const about = (getValue<string>() || "").trim();
+        // Ek-do shabd ki bio = profile adhoori (redesign: bio warning)
+        const tooShort = about.split(/\s+/).filter(Boolean).length < 3;
+        return (
+          <div className="flex items-center gap-2 max-w-md">
+            <span className="text-zinc-400 line-clamp-2">{about || "—"}</span>
+            {tooShort && (
+              <span className="shrink-0 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[10px] font-bold text-warning">
+                Bio too short
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       id: "dob",

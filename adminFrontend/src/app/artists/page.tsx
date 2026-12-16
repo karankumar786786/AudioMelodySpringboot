@@ -58,7 +58,7 @@ export default function ArtistsPage() {
 
   return (
     <div className="p-6 md:p-8 max-w-400 mx-auto space-y-6 text-white font-sans">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#121215] p-5 rounded-2xl border border-white/8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-card p-5 rounded-2xl border border-white/8">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight">
             Artist Management

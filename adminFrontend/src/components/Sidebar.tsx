@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { useDashboardStats } from "@/lib/queries/dashboard";
 
 /** NavItem ka shape. */
 interface NavItem {
@@ -68,8 +69,34 @@ const baseNavItems: NavItem[] = [
 export function Sidebar() {
   const pathname = usePathname();
   const { user } = useAuth();
+  const { data: stats } = useDashboardStats();
 
-  const visibleNavItems = [...baseNavItems];
+  /** Har page ke saamne uski ginti (dashboard stats se). */
+  const fmt = (n?: number) =>
+    typeof n === "number" ? n.toLocaleString("en-IN") : undefined;
+  const counts: Record<string, Pick<NavItem, "badge" | "badgeVariant">> = {
+    "/songs": { badge: fmt(stats?.totalSongs) },
+    "/jobs": {
+      badge: stats?.failedJobs
+        ? `${fmt(stats.failedJobs)} failed`
+        : fmt(stats?.totalJobs),
+      badgeVariant: stats?.failedJobs ? "danger" : "default",
+    },
+    "/catalog-health": {
+      badge: stats?.catalogIssueCount
+        ? fmt(stats.catalogIssueCount)
+        : undefined,
+      badgeVariant: "warning",
+    },
+    "/artists": { badge: fmt(stats?.totalArtists) },
+    "/playlists": { badge: fmt(stats?.totalPlaylists) },
+    "/users": { badge: fmt(stats?.totalUsers) },
+  };
+
+  const visibleNavItems = baseNavItems.map((item) => ({
+    ...item,
+    ...counts[item.href],
+  }));
   const roleUpper = user?.role?.toUpperCase() || "";
   const isSuperAdmin =
     roleUpper === "SUPERADMIN" || roleUpper === "SUPER_ADMIN";
@@ -79,15 +106,16 @@ export function Sidebar() {
       name: "Security & Admins",
       href: "/users",
       icon: ShieldAlert,
+      ...counts["/users"],
     });
   }
 
   return (
-    <aside className="fixed left-0 top-0 h-full w-64 bg-[#0d0d0f] border-r border-white/8 flex flex-col z-50 select-none">
+    <aside className="fixed left-0 top-0 h-full w-64 bg-sidebar border-r border-white/8 flex flex-col z-50 select-none">
       {/* Logo header */}
       <div className="p-5 pb-4 flex items-center justify-between border-b border-white/6">
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-9 h-9 rounded-xl bg-black flex items-center justify-center overflow-hidden shrink-0 border border-white/12 group-hover:border-white/30 transition-all shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-background flex items-center justify-center overflow-hidden shrink-0 border border-white/12 group-hover:border-white/30 transition-all shadow-sm">
             <img
               src="/image.png"
               alt="One Melody Logo"
@@ -153,8 +181,10 @@ export function Sidebar() {
                 <span
                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                     item.badgeVariant === "danger"
-                      ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                      : "bg-white/10 text-zinc-300 border-white/20"
+                      ? "bg-danger/15 text-danger border-danger/30"
+                      : item.badgeVariant === "warning"
+                        ? "bg-warning/15 text-warning border-warning/30"
+                        : "bg-white/5 text-zinc-400 border-white/10 font-mono"
                   }`}
                 >
                   {item.badge}
@@ -189,9 +219,9 @@ export function Sidebar() {
 
       {/* Neeche admin profile */}
       {user && (
-        <div className="p-3 border-t border-white/8 bg-[#09090b]">
-          <div className="p-2.5 rounded-xl bg-[#141417] border border-white/6 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-zinc-700 to-zinc-900 border border-white/15 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-inner">
+        <div className="p-3 border-t border-white/8 bg-background">
+          <div className="p-2.5 rounded-xl bg-card border border-white/6 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-lavender text-background font-black text-xs flex items-center justify-center shrink-0">
               {user.name ? user.name.charAt(0).toUpperCase() : "A"}
             </div>
             <div className="flex flex-col min-w-0 flex-1">

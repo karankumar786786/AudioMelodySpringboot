@@ -71,7 +71,7 @@ export function TimeRangeFields<T extends FieldValues>({
   placeholders?: [string, string, string, string];
 }) {
   return (
-    <fieldset className="grid grid-cols-2 gap-3 bg-black/40 p-3.5 rounded-2xl border border-[#282828]">
+    <fieldset className="grid grid-cols-2 gap-3 bg-black/40 p-3.5 rounded-2xl border border-border">
       <legend className="sr-only">{title}</legend>
       <div>
         <span className={`${labelCls} text-zinc-300 mb-1`}>{title} Start</span>

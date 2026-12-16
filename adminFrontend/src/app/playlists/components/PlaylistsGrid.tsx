@@ -32,7 +32,7 @@ export function PlaylistsGrid({
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: placeholders apni jagah fixed hain, order kabhi nahi badalta
             key={i}
-            className="bg-[#121215] border border-white/8 rounded-2xl p-4 animate-pulse space-y-3"
+            className="bg-card border border-white/8 rounded-2xl p-4 animate-pulse space-y-3"
           >
             <div className="aspect-square bg-zinc-800 rounded-xl w-full" />
             <div className="h-4 bg-zinc-800 rounded-md w-3/4" />
@@ -45,7 +45,7 @@ export function PlaylistsGrid({
 
   if (playlists.length === 0) {
     return (
-      <div className="bg-[#121215] border border-white/8 rounded-2xl p-16 text-center">
+      <div className="bg-card border border-white/8 rounded-2xl p-16 text-center">
         <ListMusic className="w-12 h-12 text-zinc-600 mx-auto mb-3" />
         <h3 className="text-white font-bold text-base">No playlists found</h3>
         <p className="text-zinc-500 text-xs mt-1">
@@ -76,14 +76,14 @@ export function PlaylistsGrid({
                 onSelectPlaylist(playlist);
               }
             }}
-            className={`group relative bg-[#121215] hover:bg-[#16161b] border rounded-2xl p-3.5 transition-all duration-200 cursor-pointer flex flex-col justify-between shadow-sm hover:shadow-lg hover:shadow-black/50 ${
+            className={`group relative bg-card hover:bg-[#16161b] border rounded-2xl p-3.5 transition-all duration-200 cursor-pointer flex flex-col justify-between shadow-sm hover:shadow-lg hover:shadow-black/50 ${
               isSelected
                 ? "border-white shadow-lg ring-1 ring-white"
                 : "border-white/8 hover:border-white/16"
             }`}
           >
             {/* Cover Art */}
-            <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-black mb-3">
+            <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-background mb-3">
               {playlist.coverImageKey ? (
                 <img
                   src={getImageUrl(playlist.coverImageKey, {
@@ -110,7 +110,7 @@ export function PlaylistsGrid({
                 </span>
 
                 {playlist.videoKey && (
-                  <span className="flex items-center gap-1 bg-indigo-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
+                  <span className="flex items-center gap-1 bg-lavender/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
                     <Video className="w-2.5 h-2.5" />
                     <span>Teaser</span>
                   </span>
@@ -142,7 +142,7 @@ export function PlaylistsGrid({
 
             {/* Playlist Info */}
             <div className="space-y-1">
-              <h4 className="text-xs font-bold text-white truncate group-hover:text-indigo-300 transition-colors">
+              <h4 className="text-xs font-bold text-white truncate group-hover:text-lavender transition-colors">
                 {playlist.name}
               </h4>
               <p className="text-[11px] text-zinc-400 line-clamp-1">

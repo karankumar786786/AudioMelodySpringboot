@@ -75,7 +75,7 @@ export function PaginationBar({
 
   return (
     <div
-      className={`relative overflow-hidden p-4 border-t border-[#282828] bg-black/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400 ${className}`}
+      className={`relative overflow-hidden p-4 border-t border-border bg-black/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400 ${className}`}
     >
       {/* Upar loading patti */}
       {loading && (
@@ -97,7 +97,7 @@ export function PaginationBar({
             onPageSizeChange(Number(e.target.value));
           }}
           disabled={loading}
-          className="bg-[#181818] border border-[#282828] text-zinc-300 text-xs rounded-lg px-2.5 py-1 focus:outline-none focus:border-zinc-500 cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+          className="bg-surface-2 border border-border text-zinc-300 text-xs rounded-lg px-2.5 py-1 focus:outline-none focus:border-zinc-500 cursor-pointer disabled:opacity-50 disabled:cursor-wait"
         >
           {pageSizeOptions.map((opt) => (
             <option key={opt} value={opt}>
@@ -113,7 +113,7 @@ export function PaginationBar({
           type="button"
           onClick={() => handleNav(0, "first")}
           disabled={isFirstDisabled}
-          className="p-1.5 rounded-lg border border-[#282828] bg-[#181818] text-zinc-400 hover:text-white hover:border-zinc-500 disabled:opacity-30 disabled:hover:border-[#282828] disabled:hover:text-zinc-400 transition-all cursor-pointer disabled:cursor-not-allowed"
+          className="p-1.5 rounded-lg border border-border bg-surface-2 text-zinc-400 hover:text-white hover:border-zinc-500 disabled:opacity-30 disabled:hover:border-border disabled:hover:text-zinc-400 transition-all cursor-pointer disabled:cursor-not-allowed"
           title="First Page"
         >
           {loading && pendingNav === "first" ? (
@@ -126,7 +126,7 @@ export function PaginationBar({
           type="button"
           onClick={() => handleNav(Math.max(0, page - 1), "prev")}
           disabled={isPrevDisabled}
-          className="p-1.5 rounded-lg border border-[#282828] bg-[#181818] text-zinc-400 hover:text-white hover:border-zinc-500 disabled:opacity-30 disabled:hover:border-[#282828] disabled:hover:text-zinc-400 transition-all cursor-pointer disabled:cursor-not-allowed"
+          className="p-1.5 rounded-lg border border-border bg-surface-2 text-zinc-400 hover:text-white hover:border-zinc-500 disabled:opacity-30 disabled:hover:border-border disabled:hover:text-zinc-400 transition-all cursor-pointer disabled:cursor-not-allowed"
           title="Previous Page"
         >
           {loading && pendingNav === "prev" ? (
@@ -151,7 +151,7 @@ export function PaginationBar({
           type="button"
           onClick={() => handleNav(page + 1, "next")}
           disabled={isNextDisabled}
-          className="p-1.5 rounded-lg border border-[#282828] bg-[#181818] text-zinc-400 hover:text-white hover:border-zinc-500 disabled:opacity-30 disabled:hover:border-[#282828] disabled:hover:text-zinc-400 transition-all cursor-pointer disabled:cursor-not-allowed"
+          className="p-1.5 rounded-lg border border-border bg-surface-2 text-zinc-400 hover:text-white hover:border-zinc-500 disabled:opacity-30 disabled:hover:border-border disabled:hover:text-zinc-400 transition-all cursor-pointer disabled:cursor-not-allowed"
           title="Next Page"
         >
           {loading && pendingNav === "next" ? (
@@ -164,7 +164,7 @@ export function PaginationBar({
           type="button"
           onClick={() => handleNav(Math.max(0, totalPages - 1), "last")}
           disabled={isLastDisabled}
-          className="p-1.5 rounded-lg border border-[#282828] bg-[#181818] text-zinc-400 hover:text-white hover:border-zinc-500 disabled:opacity-30 disabled:hover:border-[#282828] disabled:hover:text-zinc-400 transition-all cursor-pointer disabled:cursor-not-allowed"
+          className="p-1.5 rounded-lg border border-border bg-surface-2 text-zinc-400 hover:text-white hover:border-zinc-500 disabled:opacity-30 disabled:hover:border-border disabled:hover:text-zinc-400 transition-all cursor-pointer disabled:cursor-not-allowed"
           title="Last Page"
         >
           {loading && pendingNav === "last" ? (

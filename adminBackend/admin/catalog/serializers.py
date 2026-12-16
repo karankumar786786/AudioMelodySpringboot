@@ -55,6 +55,9 @@ class ArtistSerializer(serializers.ModelSerializer):
     """Artist row -> JSON."""
     coverImageKey = serializers.CharField(source="cover_image_key", required=False, allow_null=True)
     createdAt = serializers.DateTimeField(source="created_at", format="%Y-%m-%dT%H:%M:%S", required=False)
+    # List view annotate karta hai (followers_total, songs_total); detail me na ho to 0
+    followersCount = serializers.SerializerMethodField()
+    songCount = serializers.SerializerMethodField()
 
     class Meta:
         model = Artist
@@ -66,7 +69,17 @@ class ArtistSerializer(serializers.ModelSerializer):
             "dob",
             "status",
             "createdAt",
+            "followersCount",
+            "songCount",
         ]
+
+    def get_followersCount(self, obj) -> int:
+        """artist_metadata.followers_count (annotation se)."""
+        return int(getattr(obj, "followers_total", 0) or 0)
+
+    def get_songCount(self, obj) -> int:
+        """Is artist ke naam wale gaano ki ginti (annotation se)."""
+        return int(getattr(obj, "songs_total", 0) or 0)
 
 
 class PlaylistSerializer(serializers.ModelSerializer):

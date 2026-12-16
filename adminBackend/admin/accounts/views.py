@@ -7,7 +7,8 @@ import json
 import logging
 import uuid
 from django.conf import settings
-from django.db.models import Q
+from django.db import DatabaseError, connection, transaction
+from django.db.models import Count, Q
 from core.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -522,6 +523,38 @@ class AdminSessionRevokeView(BaseAdminView):
 # App users ke accounts sambhalne wale views
 # ==============================================================================
 
+def _user_activity_counts(user_ids: list) -> dict:
+    """Ek page ke users ke liye {user_id: {playlists, likes, devices}} - har ginti ek grouped query (N+1 nahi).
+
+    Likes ka Django model nahi hai (user_favourite_songs table), isliye raw SQL; table na mile
+    (jaise SQLite tests) to likes 0 rehte hain.
+    """
+    counts = {uid: {"playlists": 0, "likes": 0, "devices": 0} for uid in user_ids}
+    if not user_ids:
+        return counts
+    # pyrefly: ignore[missing-import]
+    from catalog.models import UserPlaylist
+
+    for row in UserPlaylist.objects.filter(user_id__in=user_ids).values("user_id").annotate(c=Count("id")):
+        counts[row["user_id"]]["playlists"] = row["c"]
+    for row in Session.objects.filter(user_id__in=user_ids).values("user_id").annotate(c=Count("id")):
+        counts[row["user_id"]]["devices"] = row["c"]
+    try:
+        placeholders = ", ".join(["%s"] * len(user_ids))
+        # savepoint: query fail ho to baaki request ki transaction kharab na ho
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(
+                f"SELECT user_id, COUNT(*) FROM user_favourite_songs WHERE user_id IN ({placeholders}) GROUP BY user_id",
+                list(user_ids),
+            )
+            for user_id, c in cursor.fetchall():
+                if user_id in counts:
+                    counts[user_id]["likes"] = c
+    except DatabaseError:
+        logger.warning("user_favourite_songs nahi padh paye; likes 0 dikhayenge")
+    return counts
+
+
 class AccountListView(BaseAdminView):
     """GET /admin/account - app users ki list (search, role, status filter ke saath)."""
     def get(self, request):
@@ -564,8 +597,11 @@ class AccountListView(BaseAdminView):
             "deletedCount": meta.deleted_count if meta else 0,
         }
 
+        user_counts = _user_activity_counts([u.id for u in users])
         return Response(
-            format_paginated_response(UserSerializer(users, many=True).data, page, size, meta_dict),
+            format_paginated_response(
+                UserSerializer(users, many=True, context={"user_counts": user_counts}).data, page, size, meta_dict
+            ),
             status=status.HTTP_200_OK,
         )
 

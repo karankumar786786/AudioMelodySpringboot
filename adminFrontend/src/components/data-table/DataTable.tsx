@@ -241,7 +241,7 @@ export function DataTable<T>({
                     ? "Export the selected rows on this page"
                     : "Export the rows on this page"
                 }
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#141418] hover:bg-[#1a1a20] border border-white/8 text-zinc-300 hover:text-white disabled:opacity-40 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-card hover:bg-surface-2 border border-white/8 text-zinc-300 hover:text-white disabled:opacity-40 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export CSV</span>
@@ -270,7 +270,7 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="relative bg-[#121215] border border-white/8 rounded-2xl overflow-hidden shadow-sm">
+      <div className="relative bg-card border border-white/8 rounded-2xl overflow-hidden shadow-sm">
         {fetching && (
           <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-zinc-500 via-white to-zinc-400 animate-pulse z-20" />
         )}
