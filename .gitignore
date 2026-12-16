@@ -92,3 +92,6 @@ credentials.json
 *credentials*.json
 *serviceAccount*.json
 *service-account*.json
+# Python cache
+__pycache__/
+*.pyc
