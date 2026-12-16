@@ -42,6 +42,11 @@ public final class Topics {
     /** Record header jisme logical event naam (jaise listening.play.v1) jaata hai. */
     public static final String EVENT_TYPE_HEADER = "event-type";
 
+    /** Kya ye event type naye layout me publish hota hai? catalog.song / user.lifecycle jaise retired types nahi. */
+    public static boolean isPublished(String eventType) {
+        return EMAIL.equals(eventType) || ACTIVITY.equals(physical(eventType));
+    }
+
     /** Logical event naam -> asli Kafka topic. Activity wale sab ACTIVITY pe, baaki jaise ke taise. */
     public static String physical(String eventType) {
         return switch (eventType) {
