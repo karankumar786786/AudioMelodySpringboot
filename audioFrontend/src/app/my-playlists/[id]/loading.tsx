@@ -3,5 +3,5 @@ import { PlaylistSkeleton } from "@/app/playlists/[id]/components/PlaylistSkelet
 
 /** LoadingMyPlaylistPage component (kaam upar file header me). */
 export default function LoadingMyPlaylistPage() {
-  return <PlaylistSkeleton />;
+  return <PlaylistSkeleton hero="cover" inset />;
 }

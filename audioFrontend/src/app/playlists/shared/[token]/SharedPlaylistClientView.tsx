@@ -194,7 +194,7 @@ export function SharedPlaylistClientView({
   /* -------------------------------------------------------------------------- */
 
   if (!playlist && isPlaylistLoading) {
-    return <PlaylistSkeleton />;
+    return <PlaylistSkeleton hero="cover" />;
   }
 
   /* -------------------------------------------------------------------------- */

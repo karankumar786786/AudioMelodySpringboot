@@ -236,7 +236,7 @@ export function MyPlaylistClientView({
   }, [colorSourceImage, playlist?.name, isFavourites]);
 
   if (isPlaylistLoading && !playlist) {
-    return <PlaylistSkeleton />;
+    return <PlaylistSkeleton hero="cover" inset />;
   }
 
   if (playlistError || !playlist) {
