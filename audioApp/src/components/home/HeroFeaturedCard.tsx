@@ -7,7 +7,7 @@ import { Song } from "@/types";
 import { formatSongSubtitle } from "@/utils/formatUtils";
 import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
-import { shadows } from "@/theme";
+import { shadows, fonts } from "@/theme";
 
 /** Props. */
 interface HeroFeaturedCardProps {
@@ -222,15 +222,15 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.3,
     color: "#FFFFFF",
     marginBottom: 4,
   },
   subtitle: {
     fontSize: 13,
-    color: "#8E8E93",
-    fontWeight: "500",
+    color: "#B4AEC4",
+    fontFamily: fonts.medium,
   },
   actionsRow: {
     flexDirection: "row",

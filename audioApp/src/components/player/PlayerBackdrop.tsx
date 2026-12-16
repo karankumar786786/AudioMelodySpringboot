@@ -10,7 +10,7 @@ const CANVAS_SCRIM_COLORS = [
   "rgba(0, 0, 0, 0.2)",
   "rgba(0, 0, 0, 0.4)",
   "rgba(18, 18, 18, 0.94)",
-  "#121212",
+  "#15131C",
 ] as const;
 
 /** Props. */

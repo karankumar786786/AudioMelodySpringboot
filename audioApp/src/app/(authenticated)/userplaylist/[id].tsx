@@ -26,6 +26,7 @@ import { Song } from "@/types";
 import { AppDispatch, AppState, playAll, playWithSimilarSongs, deleteUserPlaylist, removeSongFromUserPlaylist } from "@/store";
 import { PlaylistTrackItem, UserPlaylistThumbnail, PlaylistAccessModal } from "@/components";
 import { userPlaylistDetailStyles as styles } from "@/styles";
+import { fonts } from "@/theme";
 
 
 /** Screen component. */
@@ -282,7 +283,7 @@ export default function UserPlaylistDetailScreen() {
                     ? "#10B981"
                     : playlist?.privacy === "SHARE_BY_LINK"
                     ? "#3B82F6"
-                    : "#F59E0B"
+                    : "#F5B544"
                 }
                 style={{ marginRight: 4 }}
               />
@@ -293,7 +294,7 @@ export default function UserPlaylistDetailScreen() {
                     ? { color: "#10B981" }
                     : playlist?.privacy === "SHARE_BY_LINK"
                     ? { color: "#3B82F6" }
-                    : { color: "#F59E0B" },
+                    : { color: "#F5B544" },
                 ]}
               >
                 {playlist?.privacy === "PUBLIC"
@@ -342,7 +343,7 @@ export default function UserPlaylistDetailScreen() {
             <Ionicons
               name="play"
               size={26}
-              color="#000000"
+              color="#0B0A10"
               style={{ marginLeft: 3 }}
             />
           </TouchableOpacity>
@@ -411,7 +412,7 @@ export default function UserPlaylistDetailScreen() {
             onRefresh={handleRefresh}
             tintColor="#FFFFFF"
             colors={["#FFFFFF"]}
-            progressBackgroundColor="#1A1A1A"
+            progressBackgroundColor="#1E1B28"
           />
         }
         contentContainerStyle={{ paddingBottom: bottomSpace }}
@@ -439,12 +440,13 @@ const localStyles = StyleSheet.create({
   },
   categoryLabel: {
     fontSize: 10,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "rgba(255, 255, 255, 0.65)",
     letterSpacing: 0.8,
   },
   bullet: {
     fontSize: 10,
+    fontFamily: fonts.regular,
     color: "rgba(255, 255, 255, 0.4)",
   },
   privacyPill: {
@@ -469,7 +471,7 @@ const localStyles = StyleSheet.create({
   },
   privacyPillText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
   },
 });
 

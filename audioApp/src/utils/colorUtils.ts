@@ -306,7 +306,7 @@ export function useDominantColor(
       `${dominantColor}40`, // beech me 25% opacity
       "rgba(18, 18, 18, 0.70)", // dheere se milna
       "rgba(18, 18, 18, 0.94)", // neeche gehra base
-      "#121212",
+      "#15131C",
     ],
     cardBg: `${dominantColor}1F`, // halka 12% rang
     cardBorder: `${dominantColor}4D`, // 30% border chamak

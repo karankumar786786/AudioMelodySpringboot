@@ -1,7 +1,7 @@
 /** Home section ka title + "See all". */
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { colors, spacing } from "@/theme";
+import { colors, spacing, fonts } from "@/theme";
 
 /** Props. */
 interface SectionHeaderProps {
@@ -53,22 +53,22 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 12.5,
-    color: "#8E8E93",
+    color: "#B4AEC4",
     marginTop: 3,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
   },
   seeAllButton: {
     paddingBottom: 2,
   },
   seeAllText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "#A0A0A0",
   },
 });

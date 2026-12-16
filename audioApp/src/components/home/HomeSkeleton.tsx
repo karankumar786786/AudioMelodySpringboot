@@ -70,7 +70,7 @@ export function HomeSkeleton() {
   );
 }
 
-const SKELETON_BG = "#1A1A1A";
+const SKELETON_BG = "#1E1B28";
 
 const styles = StyleSheet.create({
   container: {

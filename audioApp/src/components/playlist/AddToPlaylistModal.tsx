@@ -34,7 +34,7 @@ import { UserPlaylist, Song } from "@/types";
 import { UserPlaylistThumbnail } from "./UserPlaylistThumbnail";
 import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
-import { colors, radii, spacing, typography } from "@/theme";
+import { colors, radii, spacing, typography, fonts } from "@/theme";
 
 /** Props. */
 interface AddToPlaylistModalProps {
@@ -243,7 +243,7 @@ export function AddToPlaylistModal({
               <TextInput
                 style={styles.createInput}
                 placeholder="New playlist name"
-                placeholderTextColor="#666"
+                placeholderTextColor="#7D7790"
                 value={newPlaylistName}
                 onChangeText={setNewPlaylistName}
                 autoFocus
@@ -256,7 +256,7 @@ export function AddToPlaylistModal({
                 <Text style={styles.privacyLabel}>Privacy</Text>
                 <View style={styles.privacyRow}>
                   {[
-                    { key: "PRIVATE" as const, label: "Private", icon: "lock-closed-outline" as const, color: "#F59E0B" },
+                    { key: "PRIVATE" as const, label: "Private", icon: "lock-closed-outline" as const, color: "#F5B544" },
                     { key: "SHARE_BY_LINK" as const, label: "Link Only", icon: "link-outline" as const, color: "#3B82F6" },
                     { key: "PUBLIC" as const, label: "Public", icon: "globe-outline" as const, color: "#10B981" },
                   ].map((p) => {
@@ -277,7 +277,7 @@ export function AddToPlaylistModal({
                         <Ionicons
                           name={p.icon}
                           size={14}
-                          color={isSelected ? "#000000" : p.color}
+                          color={isSelected ? "#0B0A10" : p.color}
                           style={{ marginRight: 5 }}
                         />
                         <Text
@@ -314,7 +314,7 @@ export function AddToPlaylistModal({
                   disabled={!newPlaylistName.trim() || isSubmitting}
                 >
                   {isSubmitting ? (
-                    <ActivityIndicator size="small" color="#000" />
+                    <ActivityIndicator size="small" color="#0B0A10" />
                   ) : (
                     <Text style={styles.submitButtonText}>Create & Add</Text>
                   )}
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sheetContainer: {
-    backgroundColor: "#161616",
+    backgroundColor: "#15131C",
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     maxHeight: "75%",
@@ -474,12 +474,13 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     color: "#FFFFFF",
   },
   songName: {
     fontSize: 12.5,
-    color: "#8E8E93",
+    fontFamily: fonts.regular,
+    color: "#B4AEC4",
     marginTop: 2,
   },
   closeButton: {
@@ -497,8 +498,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   toastText: {
-    color: "#000000",
-    fontWeight: "700",
+    color: "#0B0A10",
+    fontFamily: fonts.bold,
     fontSize: 13,
   },
   newPlaylistButton: {
@@ -523,7 +524,7 @@ const styles = StyleSheet.create({
   },
   newPlaylistText: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "#FFFFFF",
   },
   createBox: {
@@ -535,11 +536,12 @@ const styles = StyleSheet.create({
   },
   createInput: {
     height: 44,
-    backgroundColor: "#202020",
+    backgroundColor: "#1E1B28",
     borderRadius: 8,
     paddingHorizontal: 12,
     color: "#FFFFFF",
     fontSize: 15,
+    fontFamily: fonts.regular,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.12)",
   },
@@ -548,8 +550,8 @@ const styles = StyleSheet.create({
   },
   privacyLabel: {
     fontSize: 11,
-    fontWeight: "700",
-    color: "#8E8E93",
+    fontFamily: fonts.bold,
+    color: "#B4AEC4",
     marginBottom: 6,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -566,7 +568,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 6,
     borderRadius: 8,
-    backgroundColor: "#202020",
+    backgroundColor: "#1E1B28",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.1)",
   },
@@ -576,12 +578,12 @@ const styles = StyleSheet.create({
   },
   privacyOptionText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "#FFFFFF",
   },
   privacyOptionTextActive: {
-    color: "#000000",
-    fontWeight: "700",
+    color: "#0B0A10",
+    fontFamily: fonts.bold,
   },
   createButtonsRow: {
     flexDirection: "row",
@@ -595,9 +597,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   cancelButtonText: {
-    color: "#8E8E93",
+    color: "#B4AEC4",
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
   },
   submitButton: {
     backgroundColor: "#FFFFFF",
@@ -609,9 +611,9 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   submitButtonText: {
-    color: "#000000",
+    color: "#0B0A10",
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
   },
   listContent: {
     paddingTop: 4,
@@ -630,12 +632,13 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     marginTop: 10,
   },
   emptySubtext: {
-    color: "#8E8E93",
+    color: "#B4AEC4",
     fontSize: 12.5,
+    fontFamily: fonts.regular,
     marginTop: 4,
   },
   playlistItem: {
@@ -653,13 +656,14 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "#FFFFFF",
     marginBottom: 3,
   },
   itemSubtitle: {
     fontSize: 12.5,
-    color: "#8E8E93",
+    fontFamily: fonts.regular,
+    color: "#B4AEC4",
   },
   checkIconWrap: {
     paddingLeft: 12,

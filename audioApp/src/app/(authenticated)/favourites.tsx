@@ -176,7 +176,7 @@ export default function FavouritesScreen() {
           <Ionicons
             name={isCurrentPlaylistPlaying ? "pause" : "play"}
             size={26}
-            color="#000000"
+            color="#0B0A10"
             style={!isCurrentPlaylistPlaying ? { marginLeft: 3 } : undefined}
           />
         </TouchableOpacity>
@@ -242,7 +242,7 @@ export default function FavouritesScreen() {
               }}
               tintColor="#FFFFFF"
               colors={["#FFFFFF"]}
-              progressBackgroundColor="#1A1A1A"
+              progressBackgroundColor="#1E1B28"
             />
           }
           contentContainerStyle={{ paddingBottom: bottomSpace }}

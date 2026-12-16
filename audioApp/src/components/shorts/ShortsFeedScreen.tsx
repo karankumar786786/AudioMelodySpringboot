@@ -38,6 +38,7 @@ import {
 import { ShortsSource, useShortsFeed, useToggleShortLike } from "@/hooks/useShortsFeed";
 import { ShortVideo } from "./ShortVideo";
 import { configureAudioPriority, getImageUrl, hapticFeedback, normalizeSong } from "@/utils";
+import { fonts } from "@/theme";
 
 /** Feed ki sort tabs. */
 const SORTS: { key: ShortSort; label: string }[] = [
@@ -216,7 +217,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
     ({ item, index }: { item: Short; index: number }) => {
       const active = index === activeIndex && isFocused && appActive;
       return (
-        <View style={{ height: itemHeight, width, backgroundColor: "#000" }}>
+        <View style={{ height: itemHeight, width, backgroundColor: "#0B0A10" }}>
           {item.thumbnailKey ? (
             <Image source={{ uri: shortMediaUrl(item.thumbnailKey) }} style={StyleSheet.absoluteFill} contentFit="cover" />
           ) : null}
@@ -374,25 +375,25 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
+  root: { flex: 1, backgroundColor: "#0B0A10" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 10 },
-  emptyTitle: { color: "#fff", fontSize: 18, fontWeight: "700", marginTop: 8 },
+  emptyTitle: { color: "#fff", fontSize: 18, fontFamily: fonts.bold, marginTop: 8 },
   emptyText: { color: "#aaa", fontSize: 14, textAlign: "center" },
   primary: { marginTop: 12, backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 20, paddingVertical: 10 },
-  primaryText: { color: "#000", fontWeight: "700" },
+  primaryText: { color: "#0B0A10", fontFamily: fonts.bold },
   topBar: { position: "absolute", left: 12, right: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  topTitle: { color: "#fff", fontWeight: "700", fontSize: 16 },
+  topTitle: { color: "#fff", fontFamily: fonts.bold, fontSize: 16 },
   sorts: { flexDirection: "row", gap: 18 },
-  sortText: { color: "rgba(255,255,255,0.6)", fontSize: 15, fontWeight: "600" },
-  sortActive: { color: "#fff", fontWeight: "800" },
+  sortText: { color: "rgba(255,255,255,0.6)", fontSize: 15, fontFamily: fonts.semibold },
+  sortActive: { color: "#fff", fontFamily: fonts.extrabold },
   centerIcon: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   bottomShade: { position: "absolute", left: 0, right: 0, bottom: 0 },
   rail: { position: "absolute", right: 10, alignItems: "center", gap: 22 },
   railButton: { alignItems: "center", gap: 2 },
-  railText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  railText: { color: "#fff", fontSize: 12, fontFamily: fonts.semibold },
   meta: { position: "absolute", left: 14, right: 80, gap: 6 },
-  owner: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  owner: { color: "#fff", fontFamily: fonts.extrabold, fontSize: 15 },
   caption: { color: "#eee", fontSize: 14, lineHeight: 19 },
   songChip: {
     flexDirection: "row",
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   songArt: { width: 20, height: 20, borderRadius: 4 },
-  songText: { color: "#fff", fontSize: 13, fontWeight: "600", flexShrink: 1 },
+  songText: { color: "#fff", fontSize: 13, fontFamily: fonts.semibold, flexShrink: 1 },
   progressTrack: { position: "absolute", left: 0, right: 0, height: 2, backgroundColor: "rgba(255,255,255,0.2)" },
   progressFill: { height: 2, backgroundColor: "#fff" },
 });

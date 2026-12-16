@@ -1,11 +1,12 @@
 /** User playlist screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
+import { fonts } from "@/theme";
 
 export const userPlaylistDetailStyles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#000000" },
+  container: { flex: 1, backgroundColor: "#0B0A10" },
   centerContainer: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -16,7 +17,7 @@ export const userPlaylistDetailStyles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 12,
     paddingBottom: 6,
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
   },
   topBarActions: { flexDirection: "row", alignItems: "center" },
   iconButton: {
@@ -38,13 +39,13 @@ export const userPlaylistDetailStyles = StyleSheet.create({
   titleText: { flex: 1 },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.7,
     marginBottom: 5,
   },
   metaRow: { flexDirection: "row", alignItems: "center" },
-  meta: { fontSize: 13, color: "#8A8A8A", flexShrink: 1 },
+  meta: { fontSize: 13, color: "#B4AEC4", flexShrink: 1 },
   playButton: {
     width: 56,
     height: 56,
@@ -57,14 +58,15 @@ export const userPlaylistDetailStyles = StyleSheet.create({
   empty: { alignItems: "center", paddingTop: 40, paddingHorizontal: 32 },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     marginTop: 14,
     marginBottom: 6,
   },
   emptyText: {
     fontSize: 14,
-    color: "#8A8A8A",
+    fontFamily: fonts.regular,
+    color: "#B4AEC4",
     textAlign: "center",
     lineHeight: 20,
   },

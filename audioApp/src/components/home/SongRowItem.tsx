@@ -8,7 +8,7 @@ import { getImageUrl } from "@/utils/imageUtils";
 import { formatDuration, formatSongSubtitle } from "@/utils/formatUtils";
 import { hapticFeedback } from "@/utils/haptics";
 import { splitHighlight } from "@/utils/lyricsMatch";
-import { colors, radius, spacing } from "@/theme";
+import { colors, radius, spacing, fonts } from "@/theme";
 
 /** Props. */
 interface SongRowItemProps {
@@ -90,7 +90,7 @@ export function SongRowItem({
             style={styles.lyricsRow}
             accessibilityLabel={`Matched lyrics: ${splitHighlight(lyricsMatch).map((p) => p.text).join("")}`}
           >
-            <Ionicons name="musical-notes-outline" size={11} color="#8E8E93" style={styles.lyricsIcon} />
+            <Ionicons name="musical-notes-outline" size={11} color="#B4AEC4" style={styles.lyricsIcon} />
             <Text style={styles.lyricsText} numberOfLines={1}>
               {splitHighlight(lyricsMatch).map((part, i) => (
                 <Text key={i} style={part.highlighted ? styles.lyricsHighlight : undefined}>
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 10,
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     marginRight: 12,
     position: "relative",
     borderWidth: 1,
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     height: "100%",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#202020",
+    backgroundColor: "#1E1B28",
   },
   activeOverlay: {
     ...StyleSheet.absoluteFill,
@@ -155,19 +155,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14.5,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
     color: "#FFFFFF",
     marginBottom: 2,
   },
   titleActive: {
     color: "#FFFFFF",
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
   },
   subtitle: {
     fontSize: 12.5,
-    color: "#8E8E93",
-    fontWeight: "500",
+    color: "#B4AEC4",
+    fontFamily: fonts.medium,
   },
   lyricsRow: {
     flexDirection: "row",
@@ -180,22 +180,23 @@ const styles = StyleSheet.create({
   lyricsText: {
     flex: 1,
     fontSize: 12,
+    fontFamily: fonts.regular,
     fontStyle: "italic",
-    color: "#8E8E93",
+    color: "#B4AEC4",
   },
   lyricsHighlight: {
     color: "#FFFFFF",
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     fontStyle: "normal",
   },
   duration: {
     fontSize: 12.5,
-    color: "#8E8E93",
+    color: "#B4AEC4",
     fontVariant: ["tabular-nums"],
-    fontWeight: "500",
+    fontFamily: fonts.medium,
   },
   durationActive: {
     color: "#FFFFFF",
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
   },
 });

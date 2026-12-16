@@ -173,7 +173,7 @@ export default function PlaylistDetailScreen() {
 
       {/* Kaale page background me ghul jaaye */}
       <LinearGradient
-        colors={["rgba(0,0,0,0.25)", "rgba(0,0,0,0)", "rgba(0,0,0,0.65)", "#000000"]}
+        colors={["rgba(0,0,0,0.25)", "rgba(0,0,0,0)", "rgba(0,0,0,0.65)", "#0B0A10"]}
         locations={[0, 0.3, 0.72, 1]}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
@@ -197,7 +197,7 @@ export default function PlaylistDetailScreen() {
               <Ionicons
                 name="play"
                 size={26}
-                color="#000000"
+                color="#0B0A10"
                 style={{ marginLeft: 3 }}
               />
             </TouchableOpacity>
@@ -269,7 +269,7 @@ export default function PlaylistDetailScreen() {
             onRefresh={handleRefresh}
             tintColor="#FFFFFF"
             colors={["#FFFFFF"]}
-            progressBackgroundColor="#1A1A1A"
+            progressBackgroundColor="#1E1B28"
           />
         }
         contentContainerStyle={{ paddingBottom: bottomSpace }}

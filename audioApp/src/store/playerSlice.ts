@@ -23,7 +23,7 @@ const initialState: PlayerState = {
   audioQuality: "auto",
   sleepTimer: null,
   crossfadeSeconds: 0,
-  dominantColor: "#1A1A1A",
+  dominantColor: "#1E1B28",
   playbackMode: "audio",
 };
 
@@ -44,7 +44,7 @@ export const playerSlice = createSlice({
         const fallbackKey = `${action.payload.title || ""}-${action.payload.artistName || ""}-${action.payload.id || ""}`;
         state.dominantColor = stringToSolidDarkColor(fallbackKey);
       } else {
-        state.dominantColor = "#1A1A1A";
+        state.dominantColor = "#1E1B28";
       }
     },
     setIsPlaying: (state, action: PayloadAction<boolean>) => {

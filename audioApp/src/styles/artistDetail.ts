@@ -1,12 +1,13 @@
 /** Artist screen ke StyleSheet styles. */
 import { StyleSheet, Dimensions } from "react-native";
+import { fonts } from "@/theme";
 const SIDE = 18;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const HERO_HEIGHT = 480;
 
 export const artistDetailStyles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#000000" },
+  container: { flex: 1, backgroundColor: "#0B0A10" },
   floatingNav: {
     position: "absolute",
     left: SIDE,
@@ -28,24 +29,24 @@ export const artistDetailStyles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
     justifyContent: "center",
     alignItems: "center",
   },
-  loadingText: { color: "#8A8A8A", fontSize: 14, marginTop: 12 },
+  loadingText: { color: "#B4AEC4", fontSize: 14, marginTop: 12 },
   listContent: { paddingTop: 0, paddingBottom: 40 },
   headerContainer: { marginBottom: 8 },
   heroImageWrapper: {
     width: SCREEN_WIDTH,
     height: HERO_HEIGHT,
     position: "relative",
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
   },
   heroImage: { width: "100%", height: "100%" },
   fallbackHero: {
     width: "100%",
     height: "100%",
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -62,18 +63,18 @@ export const artistDetailStyles = StyleSheet.create({
     gap: 6,
     marginBottom: 6,
   },
-  verifiedText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  verifiedText: { color: "#FFFFFF", fontSize: 12, fontFamily: fonts.semibold },
   artistName: {
     color: "#FFFFFF",
     fontSize: 38,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -1,
     lineHeight: 42,
   },
   followersText: {
     color: "rgba(255, 255, 255, 0.7)",
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     marginTop: 6,
   },
   heroActions: {
@@ -91,10 +92,10 @@ export const artistDetailStyles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   followingButton: {
-    borderColor: "#262626",
-    backgroundColor: "#151515",
+    borderColor: "#2A2638",
+    backgroundColor: "#15131C",
   },
-  followButtonText: { color: "#000000", fontSize: 13, fontWeight: "700" },
+  followButtonText: { color: "#0B0A10", fontSize: 13, fontFamily: fonts.bold },
   followingButtonText: { color: "#FFFFFF" },
   playButton: {
     width: 48,
@@ -114,12 +115,12 @@ export const artistDetailStyles = StyleSheet.create({
   sectionHeading: {
     color: "#FFFFFF",
     fontSize: 21,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.3,
   },
   footerContainer: { paddingVertical: 16, paddingHorizontal: SIDE },
   footerLoader: { paddingVertical: 16, alignItems: "center" },
   emptyContainer: { paddingVertical: 40, alignItems: "center" },
-  emptyText: { color: "#5A5A5A", fontSize: 14, marginTop: 10 },
+  emptyText: { color: "#7D7790", fontSize: 14, marginTop: 10 },
   songsLoadingContainer: { paddingVertical: 32, alignItems: "center" },
 });

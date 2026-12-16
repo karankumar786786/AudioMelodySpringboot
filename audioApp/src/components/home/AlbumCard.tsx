@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
-import { colors, radius, shadows, spacing } from "@/theme";
+import { colors, radius, shadows, spacing, fonts } from "@/theme";
 
 /** Album card ka data. */
 export interface AlbumItem {
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
     height: 140,
     borderRadius: 18,
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     marginBottom: 8,
     position: "relative",
     borderWidth: 1,
@@ -105,18 +105,18 @@ const styles = StyleSheet.create({
   fallback: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#202020",
+    backgroundColor: "#1E1B28",
   },
   title: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
     marginBottom: 2,
   },
   artist: {
-    color: "#8E8E93",
+    color: "#B4AEC4",
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
   },
 });

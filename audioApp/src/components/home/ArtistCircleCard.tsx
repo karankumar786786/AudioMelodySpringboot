@@ -7,7 +7,7 @@ import { Artist } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { formatFollowerCount } from "@/utils/formatUtils";
 import { hapticFeedback } from "@/utils/haptics";
-import { colors, shadows } from "@/theme";
+import { colors, shadows, fonts } from "@/theme";
 
 /** Props. */
 interface ArtistCircleCardProps {
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     width: 102,
     height: 102,
     borderRadius: 51,
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     overflow: "hidden",
     marginBottom: 8,
     borderWidth: 1,
@@ -91,21 +91,21 @@ const styles = StyleSheet.create({
   fallback: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#202020",
+    backgroundColor: "#1E1B28",
   },
   name: {
     color: "#FFFFFF",
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
     textAlign: "center",
     width: "100%",
     marginBottom: 2,
   },
   followersText: {
-    color: "#8E8E93",
+    color: "#B4AEC4",
     fontSize: 11.5,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     textAlign: "center",
   },
 });

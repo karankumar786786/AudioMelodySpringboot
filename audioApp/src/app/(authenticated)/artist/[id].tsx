@@ -207,13 +207,13 @@ export default function ArtistDetailScreen() {
           />
         ) : (
           <View style={styles.fallbackHero}>
-            <Ionicons name="person" size={80} color="#5A5A5A" />
+            <Ionicons name="person" size={80} color="#7D7790" />
           </View>
         )}
 
         {/* Neeche ka scrim photo ko kaale me ghola deta hai; purani text shadows ki jagah */}
         <LinearGradient
-          colors={["transparent", "rgba(0, 0, 0, 0.55)", "#000000"]}
+          colors={["transparent", "rgba(0, 0, 0, 0.55)", "#0B0A10"]}
           locations={[0, 0.6, 1]}
           style={StyleSheet.absoluteFill}
         />
@@ -259,7 +259,7 @@ export default function ArtistDetailScreen() {
                 <Ionicons
                   name="play"
                   size={22}
-                  color="#000000"
+                  color="#0B0A10"
                   style={{ marginLeft: 2 }}
                 />
               </TouchableOpacity>
@@ -310,7 +310,7 @@ export default function ArtistDetailScreen() {
         ListEmptyComponent={
           !isSongsLoading ? (
             <View style={styles.emptyContainer}>
-              <Ionicons name="musical-notes-outline" size={44} color="#5A5A5A" />
+              <Ionicons name="musical-notes-outline" size={44} color="#7D7790" />
               <Text style={styles.emptyText}>No songs yet</Text>
             </View>
           ) : (
@@ -331,7 +331,7 @@ export default function ArtistDetailScreen() {
             onRefresh={handleRefresh}
             tintColor="#FFFFFF"
             colors={["#FFFFFF"]}
-            progressBackgroundColor="#1A1A1A"
+            progressBackgroundColor="#1E1B28"
           />
         }
         contentContainerStyle={styles.listContent}

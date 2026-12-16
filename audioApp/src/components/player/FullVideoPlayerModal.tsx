@@ -27,6 +27,7 @@ import { useHlsQualities } from "@/hooks/useHlsQualities";
 import { PlayerSettingsModal, VideoResizeMode } from "./PlayerSettingsModal";
 import { hapticFeedback } from "@/utils/haptics";
 import { MarqueeText } from "../common/MarqueeText";
+import { fonts } from "@/theme";
 
 /** Video fit mode ki setting (label, icon, contentFit). */
 interface ResizeModeConfig {
@@ -741,7 +742,7 @@ export function FullVideoPlayerModal({
                       : "play"
                   }
                   size={34}
-                  color="#000000"
+                  color="#0B0A10"
                   style={
                     isPlaying || (duration > 0 && (currentTimeRef.current || currentTime) >= duration - 0.5)
                       ? undefined
@@ -897,7 +898,7 @@ export function FullVideoPlayerModal({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
     position: "relative",
   },
   containerLandscape: { position: "relative" },
@@ -925,9 +926,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -937,38 +938,38 @@ const styles = StyleSheet.create({
     height: 38,
     paddingHorizontal: 12,
     borderRadius: 19,
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     gap: 6,
   },
   fitModeBtnText: {
     color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
   },
   titleInfo: { flex: 1, alignItems: "center", paddingHorizontal: 16, minWidth: 0, overflow: "hidden" },
   title: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.3,
   },
-  artist: { color: "#8A8A8A", fontSize: 12, marginTop: 2 },
+  artist: { color: "#B4AEC4", fontSize: 12, marginTop: 2 },
   videoWrapper: {
     ...StyleSheet.absoluteFill,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
   },
   videoWrapperLandscape: { ...StyleSheet.absoluteFill },
-  videoViewPortrait: { backgroundColor: "#000000" },
-  videoViewLandscape: { width: "100%", height: "100%", backgroundColor: "#000000" },
+  videoViewPortrait: { backgroundColor: "#0B0A10" },
+  videoViewLandscape: { width: "100%", height: "100%", backgroundColor: "#0B0A10" },
   videoViewFullScreen: {
     width: "100%",
     height: "100%",
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
   },
   hudToastOverlay: {
     position: "absolute",
@@ -982,7 +983,7 @@ const styles = StyleSheet.create({
   hudToastBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#181818",
+    backgroundColor: "#1E1B28",
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 24,
@@ -993,7 +994,7 @@ const styles = StyleSheet.create({
   hudToastText: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
   },
   loaderOverlay: {
@@ -1064,7 +1065,7 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     height: 4,
-    backgroundColor: "#262626",
+    backgroundColor: "#2A2638",
     borderRadius: 2,
     position: "relative",
   },
@@ -1108,19 +1109,19 @@ const styles = StyleSheet.create({
   currentTimeText: {
     color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     fontVariant: ["tabular-nums"],
   },
   timeDivider: {
-    color: "#666666",
+    color: "#7D7790",
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     marginHorizontal: 3,
   },
   totalDurationText: {
-    color: "#8A8A8A",
+    color: "#B4AEC4",
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     fontVariant: ["tabular-nums"],
   },
   orientationBtn: {

@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { fonts } from "@/theme";
 
 // Deep links (jaise audioapp://song/<id>) tabs ke upar khulte hain, isliye "back" home pe aata hai.
 export const unstable_settings = {
@@ -11,13 +12,13 @@ export default function AuthenticatedLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        headerStyle: { backgroundColor: "#121212" },
+        headerStyle: { backgroundColor: "#15131C" },
         headerTintColor: "#FFFFFF",
         headerShadowVisible: false,
         headerBackButtonDisplayMode: "minimal",
         headerBackTitle: "",
         headerTitleStyle: {
-          fontWeight: "700",
+          fontFamily: fonts.bold,
           color: "#FFFFFF",
         },
       }}

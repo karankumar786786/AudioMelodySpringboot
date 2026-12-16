@@ -8,6 +8,7 @@ import { Image } from "expo-image";
 import { useQueryClient } from "@tanstack/react-query";
 import { useShortsFeed } from "@/hooks/useShortsFeed";
 import { Short, shortMediaUrl, shortsService } from "@/service/shortsService";
+import { fonts } from "@/theme";
 
 const STATUS_LABEL: Record<string, { text: string; color: string }> = {
   UPLOADING: { text: "Uploading", color: "#9e9e9e" },
@@ -117,13 +118,13 @@ export default function MyShortsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#0b0b0d" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10 },
-  title: { color: "#fff", fontSize: 17, fontWeight: "700" },
+  title: { color: "#fff", fontSize: 17, fontFamily: fonts.bold },
   cell: { flex: 1 / 3, aspectRatio: 9 / 16, margin: 1, backgroundColor: "#151518", overflow: "hidden" },
   placeholder: { alignItems: "center", justifyContent: "center" },
   badge: { position: "absolute", left: 4, bottom: 4, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  badgeText: { color: "#000", fontSize: 10, fontWeight: "800" },
+  badgeText: { color: "#0B0A10", fontSize: 10, fontFamily: fonts.extrabold },
   empty: { alignItems: "center", marginTop: 60, gap: 12 },
   emptyText: { color: "#aaa" },
   primary: { backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
-  primaryText: { color: "#000", fontWeight: "700" },
+  primaryText: { color: "#0B0A10", fontFamily: fonts.bold },
 });

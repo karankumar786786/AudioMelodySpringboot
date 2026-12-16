@@ -1,8 +1,9 @@
 /** Search screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
+import { fonts } from "@/theme";
 
 export const searchStyles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#000000" },
+  safeArea: { flex: 1, backgroundColor: "#0B0A10" },
   scroll: { flex: 1 },
 
   header: {
@@ -12,7 +13,7 @@ export const searchStyles = StyleSheet.create({
   },
   screenTitle: {
     fontSize: 32,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.8,
     marginBottom: 14,
@@ -31,6 +32,7 @@ export const searchStyles = StyleSheet.create({
     height: "100%",
     color: "#FFFFFF",
     fontSize: 16,
+    fontFamily: fonts.regular,
   },
   searchSpinner: { marginRight: 6 },
   clearButton: { padding: 4, marginLeft: 2 },
@@ -45,7 +47,7 @@ export const searchStyles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 21,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.3,
     marginBottom: 12,
@@ -53,7 +55,7 @@ export const searchStyles = StyleSheet.create({
   linkText: {
     color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     textDecorationLine: "underline",
     marginBottom: 12,
   },
@@ -74,14 +76,15 @@ export const searchStyles = StyleSheet.create({
   },
   noResultsTitle: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     marginTop: 16,
     textAlign: "center",
   },
   noResultsText: {
     fontSize: 14,
-    color: "#8A8A8A",
+    fontFamily: fonts.regular,
+    color: "#B4AEC4",
     marginTop: 8,
     textAlign: "center",
     lineHeight: 20,
@@ -97,14 +100,14 @@ export const searchStyles = StyleSheet.create({
   userPlaylistName: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     marginBottom: 3,
   },
-  userPlaylistMeta: { color: "#8A8A8A", fontSize: 12.5 },
+  userPlaylistMeta: { color: "#B4AEC4", fontSize: 12.5 },
   subSectionTitle: {
     fontSize: 12,
-    fontWeight: "700",
-    color: "#8E8E93",
+    fontFamily: fonts.bold,
+    color: "#B4AEC4",
     textTransform: "uppercase",
     letterSpacing: 0.6,
     marginBottom: 6,
@@ -131,7 +134,7 @@ export const searchStyles = StyleSheet.create({
   trendingChipText: {
     color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     marginLeft: 6,
   },
 });

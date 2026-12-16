@@ -15,6 +15,7 @@ import { useMutation } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { genrePreferenceService } from "@/service";
+import { colors, fonts } from "@/theme/tokens";
 
 const { width } = Dimensions.get("window");
 const COLUMN_COUNT = 3;
@@ -99,7 +100,7 @@ export default function OnboardingGenreScreen() {
           <Ionicons
             name="checkmark-circle"
             size={16}
-            color="#1DB954"
+            color={colors.primary}
             style={styles.chipCheck}
           />
         )}
@@ -144,7 +145,7 @@ export default function OnboardingGenreScreen() {
           ]}
         >
           {saveMutation.isPending ? (
-            <ActivityIndicator color="#000" />
+            <ActivityIndicator color="#0B0A10" />
           ) : (
             <Text style={styles.continueText}>
               Continue ({selected.size}/{MIN_SELECTION}+)
@@ -175,12 +176,13 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#fff",
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 15,
+    fontFamily: fonts.regular,
     color: "#aaa",
     lineHeight: 22,
   },
@@ -194,29 +196,29 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 8,
     borderRadius: 12,
-    backgroundColor: "#1e1e1e",
+    backgroundColor: "#1E1B28",
     borderWidth: 1.5,
-    borderColor: "#333",
+    borderColor: "#3A3548",
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
     minHeight: 50,
   },
   chipSelected: {
-    backgroundColor: "#1DB95420",
-    borderColor: "#1DB954",
+    backgroundColor: colors.primaryGlow,
+    borderColor: colors.primary,
   },
   chipCheck: {
     marginRight: 4,
   },
   chipText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: "#ccc",
+    fontFamily: fonts.semibold,
+    color: "#B4AEC4",
     textAlign: "center",
   },
   chipTextSelected: {
-    color: "#1DB954",
+    color: colors.textPrimary,
   },
   footer: {
     paddingHorizontal: 20,
@@ -224,18 +226,18 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   continueBtn: {
-    backgroundColor: "#1DB954",
+    backgroundColor: colors.primary,
     borderRadius: 30,
     paddingVertical: 16,
     alignItems: "center",
   },
   continueBtnDisabled: {
-    backgroundColor: "#333",
+    backgroundColor: "#3A3548",
   },
   continueText: {
     fontSize: 16,
-    fontWeight: "700",
-    color: "#000",
+    fontFamily: fonts.bold,
+    color: colors.onPrimary,
   },
   skipBtn: {
     alignItems: "center",
@@ -243,6 +245,7 @@ const styles = StyleSheet.create({
   },
   skipText: {
     fontSize: 14,
+    fontFamily: fonts.regular,
     color: "#888",
   },
 });

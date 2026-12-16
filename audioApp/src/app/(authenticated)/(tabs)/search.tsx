@@ -538,13 +538,13 @@ export default function SearchScreen() {
           <Ionicons
             name="search"
             size={19}
-            color="#8A8A8A"
+            color="#B4AEC4"
             style={styles.searchIcon}
           />
           <TextInput
             style={styles.searchInput}
             placeholder="Songs, artists, playlists"
-            placeholderTextColor="#5A5A5A"
+            placeholderTextColor="#7D7790"
             value={inputText}
             onChangeText={handleTextChange}
             onSubmitEditing={() => {
@@ -576,7 +576,7 @@ export default function SearchScreen() {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel="Clear search"
             >
-              <Ionicons name="close-circle" size={19} color="#8A8A8A" />
+              <Ionicons name="close-circle" size={19} color="#B4AEC4" />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -640,7 +640,7 @@ export default function SearchScreen() {
                       handleSelectWord(trend.label);
                     }}
                   >
-                    <Ionicons name="trending-up" size={14} color="#8E8E93" />
+                    <Ionicons name="trending-up" size={14} color="#B4AEC4" />
                     <Text style={styles.trendingChipText}>{trend.label}</Text>
                   </TouchableOpacity>
                 ))}

@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Song } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
-import { colors, radius, shadows, spacing } from "@/theme";
+import { colors, radius, shadows, spacing, fonts } from "@/theme";
 
 /** Props. */
 interface JumpBackInCardProps {
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     height: 140,
     borderRadius: 18,
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     marginBottom: 8,
     position: "relative",
     borderWidth: 1,
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   fallback: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#202020",
+    backgroundColor: "#1E1B28",
   },
   activeOverlay: {
     ...StyleSheet.absoluteFill,
@@ -117,17 +117,17 @@ const styles = StyleSheet.create({
   title: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
     marginBottom: 2,
   },
   titleActive: {
     color: "#FFFFFF",
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
   },
   artist: {
-    color: "#8E8E93",
+    color: "#B4AEC4",
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
   },
 });

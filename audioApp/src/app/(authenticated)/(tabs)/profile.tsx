@@ -36,11 +36,11 @@ import { UserSession } from "@/types";
 import {profileStyles as styles} from "@/styles";
 
 const C = {
-  black: "#000000",
+  black: "#0B0A10",
   white: "#FFFFFF",
   line: "#1F1F1F",
-  muted: "#8A8A8A",
-  dim: "#5A5A5A",
+  muted: "#B4AEC4",
+  dim: "#7D7790",
   field: "#141414",
 };
 
@@ -267,7 +267,7 @@ export default function ProfileScreen() {
             onRefresh={handleRefresh}
             tintColor={C.white}
             colors={[C.white]}
-            progressBackgroundColor="#1A1A1A"
+            progressBackgroundColor="#1E1B28"
           />
         }
       >

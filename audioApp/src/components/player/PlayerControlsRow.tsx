@@ -67,12 +67,12 @@ export const PlayerControlsRow = memo(function PlayerControlsRow({
         accessibilityLabel={isPlaying ? "Pause" : "Play"}
       >
         {isLoading ? (
-          <ActivityIndicator size="small" color="#000000" />
+          <ActivityIndicator size="small" color="#0B0A10" />
         ) : (
           <Ionicons
             name={isPlaying ? "pause" : "play"}
             size={32}
-            color="#000000"
+            color="#0B0A10"
             style={isPlaying ? undefined : { marginLeft: 3 }}
           />
         )}

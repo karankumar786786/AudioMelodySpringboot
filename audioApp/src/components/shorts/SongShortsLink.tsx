@@ -7,6 +7,7 @@ import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import { shortMediaUrl, shortsService } from "@/service/shortsService";
 import { hapticFeedback } from "@/utils/haptics";
+import { fonts } from "@/theme";
 
 /** Song screen pe "is gaane wale Shorts" ki line; koi short na ho to chhupi. */
 export function SongShortsLink({ songId }: { songId?: string }) {
@@ -59,7 +60,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)",
   },
   thumbs: { flexDirection: "row" },
-  thumb: { width: 30, height: 52, borderRadius: 6, marginRight: -8, borderWidth: 1, borderColor: "#000", backgroundColor: "#222" },
-  title: { color: "#fff", fontWeight: "700", fontSize: 15, marginLeft: 8 },
+  thumb: { width: 30, height: 52, borderRadius: 6, marginRight: -8, borderWidth: 1, borderColor: "#0B0A10", backgroundColor: "#222" },
+  title: { color: "#fff", fontFamily: fonts.bold, fontSize: 15, marginLeft: 8 },
   sub: { color: "rgba(255,255,255,0.7)", fontSize: 12, marginLeft: 8 },
 });

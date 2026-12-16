@@ -1,10 +1,11 @@
 /** Login screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
+import { fonts } from "@/theme";
 
 const SIDE = 18;
 
 export const loginStyles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#000000" },
+  safeArea: { flex: 1, backgroundColor: "#0B0A10" },
   keyboardView: { flex: 1 },
   scrollContainer: {
     flexGrow: 1,
@@ -24,14 +25,15 @@ export const loginStyles = StyleSheet.create({
   },
   title: {
     fontSize: 32,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.8,
     color: "#FFFFFF",
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: "#8A8A8A",
+    fontFamily: fonts.regular,
+    color: "#B4AEC4",
     textAlign: "center",
     paddingHorizontal: 20,
     lineHeight: 20,
@@ -40,17 +42,17 @@ export const loginStyles = StyleSheet.create({
   inputGroup: { marginBottom: 18 },
   inputLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     color: "#FFFFFF",
     marginBottom: 8,
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     paddingHorizontal: 14,
     height: 54,
   },
@@ -68,9 +70,9 @@ export const loginStyles = StyleSheet.create({
   },
   buttonDisabled: { opacity: 0.6 },
   primaryButtonText: {
-    color: "#000000",
+    color: "#0B0A10",
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.2,
   },
   footer: {
@@ -79,6 +81,6 @@ export const loginStyles = StyleSheet.create({
     alignItems: "center",
     marginTop: 12,
   },
-  footerText: { color: "#8A8A8A", fontSize: 14 },
-  linkText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  footerText: { color: "#B4AEC4", fontSize: 14 },
+  linkText: { color: "#FFFFFF", fontSize: 14, fontFamily: fonts.extrabold },
 });

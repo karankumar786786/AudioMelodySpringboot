@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MiniPlayer } from "@/components";
 import { configureAudioPriority } from "@/utils/audioConfig";
+import { fonts } from "@/theme";
 
 /** Tabs ka layout. */
 export default function TabLayout() {
@@ -25,26 +26,26 @@ export default function TabLayout() {
     <View style={styles.container}>
       <NativeTabs
         hidden={isShortsTab}
-        backgroundColor="#000000"
-        indicatorColor="transparent"
+        backgroundColor="#0B0A10"
+        indicatorColor="rgba(255, 255, 255, 0.16)"
         disableIndicator={true}
         rippleColor="rgba(255, 255, 255, 0.08)"
         blurEffect="systemChromeMaterialDark"
         tintColor="#FFFFFF"
         iconColor={{
-          default: "#8E8E93",
+          default: "#B4AEC4",
           selected: "#FFFFFF",
         }}
         labelStyle={{
           default: {
-            color: "#8E8E93",
+            color: "#B4AEC4",
             fontSize: 11,
-            fontWeight: "600",
+            fontFamily: fonts.semibold,
           },
           selected: {
             color: "#FFFFFF",
             fontSize: 11,
-            fontWeight: "600",
+            fontFamily: fonts.semibold,
           },
         }}
       >
@@ -105,7 +106,7 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#121212",
+    backgroundColor: "#15131C",
   },
   miniPlayerWrapper: {
     position: "absolute",

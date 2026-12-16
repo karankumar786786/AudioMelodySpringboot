@@ -21,6 +21,7 @@ import { AppDispatch } from "@/store";
 import { updateUserPlaylistPrivacy } from "@/store/userPlaylistSlice";
 import { UserPlaylist } from "@/types";
 import { hapticFeedback } from "@/utils/haptics";
+import { fonts } from "@/theme";
 
 /** Props. */
 interface PlaylistAccessModalProps {
@@ -65,7 +66,7 @@ const PRIVACY_OPTIONS: {
     label: "Private",
     description: "Only you can see and listen to this playlist.",
     icon: "lock-closed-outline",
-    color: "#F59E0B", // peela (amber)
+    color: "#F5B544", // peela (amber)
     badgeBg: "rgba(245, 158, 11, 0.15)",
     badgeBorder: "rgba(245, 158, 11, 0.4)",
   },
@@ -209,7 +210,7 @@ export function PlaylistAccessModal({
             {isCurrentlyPrivate && isOwner ? (
               <View style={styles.warningCard}>
                 <View style={styles.warningLeft}>
-                  <Ionicons name="lock-closed" size={18} color="#F59E0B" />
+                  <Ionicons name="lock-closed" size={18} color="#F5B544" />
                   <View style={styles.warningTextWrap}>
                     <Text style={styles.warningTitle}>Playlist is Private</Text>
                     <Text style={styles.warningSubtitle}>
@@ -306,7 +307,7 @@ export function PlaylistAccessModal({
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionLabel}>SHAREABLE LINK</Text>
                 {isCurrentlyPrivate ? (
-                  <Text style={[styles.linkStatusText, { color: "#F59E0B" }]}>
+                  <Text style={[styles.linkStatusText, { color: "#F5B544" }]}>
                     Link Disabled (Private)
                   </Text>
                 ) : currentPrivacy === "SHARE_BY_LINK" ? (
@@ -357,7 +358,7 @@ export function PlaylistAccessModal({
                 <Ionicons
                   name="share-social-outline"
                   size={18}
-                  color={isCurrentlyPrivate ? "#666" : "#000000"}
+                  color={isCurrentlyPrivate ? "#7D7790" : "#0B0A10"}
                   style={{ marginRight: 6 }}
                 />
                 <Text
@@ -387,7 +388,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sheetContainer: {
-    backgroundColor: "#161616",
+    backgroundColor: "#15131C",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: "85%",
@@ -419,12 +420,13 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 17,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     color: "#FFFFFF",
     letterSpacing: -0.3,
   },
   playlistName: {
     fontSize: 12,
+    fontFamily: fonts.regular,
     color: "#888888",
     marginTop: 2,
   },
@@ -443,9 +445,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   toastText: {
-    color: "#000000",
+    color: "#0B0A10",
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     textAlign: "center",
   },
   scrollContent: {
@@ -475,25 +477,26 @@ const styles = StyleSheet.create({
   },
   warningTitle: {
     fontSize: 13,
-    fontWeight: "700",
-    color: "#F59E0B",
+    fontFamily: fonts.bold,
+    color: "#F5B544",
   },
   warningSubtitle: {
     fontSize: 11,
+    fontFamily: fonts.regular,
     color: "rgba(245, 158, 11, 0.85)",
     marginTop: 2,
     lineHeight: 15,
   },
   warningButton: {
-    backgroundColor: "#F59E0B",
+    backgroundColor: "#F5B544",
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
   },
   warningButtonText: {
-    color: "#000000",
+    color: "#0B0A10",
     fontSize: 11,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
   },
   section: {
     gap: 10,
@@ -505,13 +508,14 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 11,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#888888",
     letterSpacing: 0.8,
   },
   sectionSublabel: {
     fontSize: 11,
-    color: "#666666",
+    fontFamily: fonts.regular,
+    color: "#7D7790",
   },
   optionsList: {
     gap: 8,
@@ -521,7 +525,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 12,
     borderRadius: 14,
-    backgroundColor: "#1E1E1E",
+    backgroundColor: "#1E1B28",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.08)",
     gap: 12,
@@ -543,7 +547,7 @@ const styles = StyleSheet.create({
   },
   optionTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     color: "#FFFFFF",
   },
   activeBadge: {
@@ -554,23 +558,24 @@ const styles = StyleSheet.create({
   },
   activeBadgeText: {
     fontSize: 9,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: 0.6,
   },
   optionDesc: {
     fontSize: 11,
+    fontFamily: fonts.regular,
     color: "#888888",
     marginTop: 2,
     lineHeight: 15,
   },
   linkStatusText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
   },
   linkContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.1)",
     borderRadius: 12,
@@ -584,11 +589,11 @@ const styles = StyleSheet.create({
   linkText: {
     flex: 1,
     fontSize: 12,
-    color: "#CCCCCC",
+    color: "#B4AEC4",
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
   linkTextDisabled: {
-    color: "#666666",
+    color: "#7D7790",
     fontStyle: "italic",
   },
   shareButton: {
@@ -601,12 +606,12 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   shareButtonDisabled: {
-    backgroundColor: "#222222",
+    backgroundColor: "#2A2638",
   },
   shareButtonText: {
-    color: "#000000",
+    color: "#0B0A10",
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
   },
   shareButtonTextDisabled: {
     color: "#555555",

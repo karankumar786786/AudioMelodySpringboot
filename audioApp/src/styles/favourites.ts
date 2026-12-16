@@ -1,10 +1,11 @@
 /** Liked Songs screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
+import { fonts } from "@/theme";
 
 export const favouriteStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
   },
   center: {
     flex: 1,
@@ -26,14 +27,15 @@ export const favouriteStyles = StyleSheet.create({
   },
   title: {
     fontSize: 32,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.8,
     marginBottom: 4,
   },
   subtitle: {
     fontSize: 14,
-    color: "#8A8A8A",
+    fontFamily: fonts.regular,
+    color: "#B4AEC4",
   },
   playButton: {
     width: 56,
@@ -51,14 +53,15 @@ export const favouriteStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     marginTop: 16,
     marginBottom: 6,
   },
   emptyText: {
     fontSize: 14,
-    color: "#8A8A8A",
+    fontFamily: fonts.regular,
+    color: "#B4AEC4",
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 24,
@@ -70,9 +73,9 @@ export const favouriteStyles = StyleSheet.create({
     borderRadius: 999,
   },
   exploreButtonText: {
-    color: "#000000",
+    color: "#0B0A10",
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
   },
 
   footerLoader: {
