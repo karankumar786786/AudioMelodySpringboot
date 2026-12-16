@@ -70,7 +70,6 @@ export function MyPlaylistClientView({
         const favouritesPlaylist: UserPlaylist = {
           id: "favourites",
           name: "Favourites",
-          description: "Your saved collection of favourite tracks and songs.",
           privacy: "PRIVATE" as PlaylistPrivacy,
           ownerName: systemUser?.username || systemUser?.name || "You",
           ownerId: systemUser?.id || "",

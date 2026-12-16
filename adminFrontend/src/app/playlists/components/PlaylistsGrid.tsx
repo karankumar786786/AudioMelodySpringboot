@@ -145,9 +145,6 @@ export function PlaylistsGrid({
               <h4 className="text-xs font-bold text-white truncate group-hover:text-lavender transition-colors">
                 {playlist.name}
               </h4>
-              <p className="text-[11px] text-zinc-400 line-clamp-1">
-                {playlist.description || "Curated platform collection."}
-              </p>
             </div>
           </div>
         );

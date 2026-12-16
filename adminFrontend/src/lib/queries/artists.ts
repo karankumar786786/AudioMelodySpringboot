@@ -58,7 +58,6 @@ export function useArtistSongs<T>(
 /** CreateArtistInput ka shape. */
 export interface CreateArtistInput {
   name: string;
-  about?: string;
   dob?: string | null;
   coverImageKey?: string;
 }

@@ -60,27 +60,6 @@ export function artistColumns({
       ),
     },
     {
-      id: "about",
-      accessorFn: (a) => a.about ?? "",
-      header: "About",
-      enableSorting: false,
-      cell: ({ getValue }) => {
-        const about = (getValue<string>() || "").trim();
-        // Ek-do shabd ki bio = profile adhoori (redesign: bio warning)
-        const tooShort = about.split(/\s+/).filter(Boolean).length < 3;
-        return (
-          <div className="flex items-center gap-2 max-w-md">
-            <span className="text-zinc-400 line-clamp-2">{about || "—"}</span>
-            {tooShort && (
-              <span className="shrink-0 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[10px] font-bold text-warning">
-                Bio too short
-              </span>
-            )}
-          </div>
-        );
-      },
-    },
-    {
       id: "dob",
       accessorFn: (a) => a.dob ?? "",
       header: "Born",

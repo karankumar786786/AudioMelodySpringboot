@@ -23,7 +23,6 @@ import {
 /** `PlaylistListView.post` ko naam chahiye; app ke cards ke liye cover bhi zaroori. */
 export const playlistSchema = z.object({
   name: requiredText("Playlist name"),
-  description: z.string().trim(),
   coverImage: fileOrNull.refine(
     (f) => Boolean(f),
     "Please select a cover image",
@@ -34,7 +33,6 @@ export const playlistSchema = z.object({
 type Values = z.infer<typeof playlistSchema>;
 const DEFAULTS: Values = {
   name: "",
-  description: "",
   coverImage: null,
   videoFile: null,
 };
@@ -98,7 +96,7 @@ export function CreatePlaylistModal({
   };
 
   const submit = form.handleSubmit(
-    async ({ name, description, coverImage, videoFile }) => {
+    async ({ name, coverImage, videoFile }) => {
       if (!coverImage) return;
       if (!isDeviceOnline()) {
         const offline = getFriendlyUploadErrorMessage(
@@ -149,7 +147,6 @@ export function CreatePlaylistModal({
         progress.step("Registering curated playlist...", 100);
         await createPlaylist.mutateAsync({
           name,
-          description,
           coverImageKey,
           videoKey,
         });
@@ -231,19 +228,6 @@ export function CreatePlaylistModal({
               {...register("name")}
             />
             <FieldErrorText error={errors.name} />
-          </div>
-
-          <div>
-            <label htmlFor="playlist-desc" className={labelCls}>
-              Description
-            </label>
-            <textarea
-              id="playlist-desc"
-              rows={3}
-              placeholder="Describe the mood, vibe, or genres in this playlist..."
-              className={`${inputCls} resize-none`}
-              {...register("description")}
-            />
           </div>
 
           <div>

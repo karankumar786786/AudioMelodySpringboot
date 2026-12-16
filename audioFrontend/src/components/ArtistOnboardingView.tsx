@@ -110,7 +110,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
       if (
         key &&
         !seenNames.has(key) &&
-        (key.includes(queryLower) || (artist.about && artist.about.toLowerCase().includes(queryLower)))
+        key.includes(queryLower)
       ) {
         seenNames.add(key);
         merged.push(artist);

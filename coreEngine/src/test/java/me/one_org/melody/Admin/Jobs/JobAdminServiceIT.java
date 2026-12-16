@@ -70,7 +70,7 @@ class JobAdminServiceIT {
                 INSERT INTO songs (id, title, artist_name, duration, song_key, image_key, language, lrclib_id, status, job_id)
                 VALUES ('s1','Alpha','Arijit',1,'k','i','hi','0','ACTIVE','j1'), ('s2','Beta','Badshah',1,'k','i','hi','0','ACTIVE','j2')
                 """);
-        jdbc.update("INSERT INTO artists (id, name, about, cover_image_key, status) VALUES ('a1','Arijit','x','c','ACTIVE')");
+        jdbc.update("INSERT INTO artists (id, name, cover_image_key, status) VALUES ('a1','Arijit','c','ACTIVE')");
         jdbc.update("""
                 INSERT INTO delete_jobs (id, entity_type, entity_id, entity_title, status, current_stage, attempt_count,
                                          max_attempts, created_at, updated_at)

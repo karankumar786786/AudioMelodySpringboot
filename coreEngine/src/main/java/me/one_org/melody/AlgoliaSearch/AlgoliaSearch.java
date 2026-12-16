@@ -180,9 +180,6 @@ public class AlgoliaSearch {
         record.put("objectID", artist.getId());
         record.put("type", "artist");
         record.put("name", artist.getName());
-        if (artist.getAbout() != null && !artist.getAbout().isBlank()) {
-            record.put("about", artist.getAbout());
-        }
         if (artist.getDob() != null) {
             record.put("dob", artist.getDob().toString());
         }
@@ -209,9 +206,6 @@ public class AlgoliaSearch {
         record.put("objectID", playlist.getId());
         record.put("type", "playlist");
         record.put("name", playlist.getName());
-        if (playlist.getDescription() != null && !playlist.getDescription().isBlank()) {
-            record.put("description", playlist.getDescription());
-        }
         if (playlist.getCoverImageKey() != null && !playlist.getCoverImageKey().isBlank()) {
             record.put("coverImageKey", playlist.getCoverImageKey());
         }
@@ -453,7 +447,6 @@ public class AlgoliaSearch {
         String id = (String) h.get("objectID");
         if (id == null) return null;
         String name = (String) h.get("name");
-        String about = (String) h.get("about");
         LocalDateTime dob = null;
         if (h.get("dob") instanceof String s) {
             try { dob = LocalDateTime.parse(s); } catch (Exception ignored) {}
@@ -468,7 +461,7 @@ public class AlgoliaSearch {
         if (h.get("createdAt") instanceof String s) {
             try { createdAt = LocalDateTime.parse(s); } catch (Exception ignored) {}
         }
-        return new ArtistDto(id, name, about, dob, coverImageKey, status, followersCount, createdAt);
+        return new ArtistDto(id, name, dob, coverImageKey, status, followersCount, createdAt);
     }
 
     /** Algolia hit -> PlaylistDto. */
@@ -476,7 +469,6 @@ public class AlgoliaSearch {
         String id = (String) h.get("objectID");
         if (id == null) return null;
         String name = (String) h.get("name");
-        String description = (String) h.get("description");
         String coverImageKey = (String) h.get("coverImageKey");
         String videoKey = (String) h.get("videoKey");
         int totalSongs = h.get("totalSongs") instanceof Number n ? n.intValue() : 0;
@@ -492,7 +484,7 @@ public class AlgoliaSearch {
         if (h.get("updatedAt") instanceof String s) {
             try { updatedAt = LocalDateTime.parse(s); } catch (Exception ignored) {}
         }
-        return new PlaylistDto(id, name, description, coverImageKey, videoKey, totalSongs, status, createdAt, updatedAt);
+        return new PlaylistDto(id, name, coverImageKey, videoKey, totalSongs, status, createdAt, updatedAt);
     }
 
     /** Algolia hit -> UserPlaylistDto. */

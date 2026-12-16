@@ -92,12 +92,6 @@ export const ArtistHero: React.FC<ArtistHeroProps> = ({
             {artist?.name}
           </h1>
 
-          {artist?.about && (
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/70">
-              {artist.about}
-            </p>
-          )}
-
           <div className="mt-4 flex items-center gap-3 text-xs text-white/80 flex-wrap">
             <span className="font-semibold">
               {followersCount.toLocaleString()}{" "}

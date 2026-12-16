@@ -10,7 +10,6 @@ import me.one_org.melody.Enums.StatusEnum;
 public record PlaylistDto(
     String id,
     String name,
-    String description,
     String coverImageKey,
     String videoKey,
     int totalSongs,
@@ -23,7 +22,6 @@ public record PlaylistDto(
         return new PlaylistDto(
             playlist.getId(),
             playlist.getName(),
-            playlist.getDescription(),
             playlist.getCoverImageKey(),
             playlist.getVideoKey(),
             playlist.getTotalSongs(),

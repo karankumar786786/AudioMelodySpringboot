@@ -33,9 +33,6 @@ public class Playlist{
     private String name;
 
     @Column(nullable = false)
-    private String description;
-
-    @Column(nullable = false)
     private String coverImageKey;
 
     private String videoKey;
@@ -69,12 +66,11 @@ public class Playlist{
     }
 
     @Builder
-    public Playlist(String id, String name, String description, String coverImageKey, String videoKey,
+    public Playlist(String id, String name, String coverImageKey, String videoKey,
                     int totalSongs, StatusEnum status, List<Song> songs, LocalDateTime createdAt, LocalDateTime updatedAt) {
         super();
         this.id = id;
         this.name = name;
-        this.description = description;
         this.coverImageKey = coverImageKey;
         this.videoKey = videoKey;
         this.totalSongs = totalSongs;

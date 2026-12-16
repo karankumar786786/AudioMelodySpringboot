@@ -56,7 +56,7 @@ public class ArtistAdminService {
             where.add("a.status = 'ACTIVE'");
         }
         if (!search.isEmpty()) {
-            where.add("(a.name ILIKE :q OR a.about ILIKE :q)");
+            where.add("a.name ILIKE :q");
             params.put("q", Body.like(search));
         }
         String w = where.isEmpty() ? "" : " WHERE " + String.join(" AND ", where);
@@ -85,9 +85,9 @@ public class ArtistAdminService {
         if (name.isEmpty()) throw AdminApiException.badRequest("Artist name is required");
         String id = UUID.randomUUID().toString();
         jdbc.sql("""
-                INSERT INTO artists (id, name, about, cover_image_key, dob, status, created_at)
-                VALUES (:id, :name, :about, :cover, :dob, 'ACTIVE', CURRENT_TIMESTAMP)
-                """).param("id", id).param("name", name).param("about", Body.str(data, "about"))
+                INSERT INTO artists (id, name, cover_image_key, dob, status, created_at)
+                VALUES (:id, :name, :cover, :dob, 'ACTIVE', CURRENT_TIMESTAMP)
+                """).param("id", id).param("name", name)
                 .param("cover", Body.str(data, "coverImageKey")).param("dob", dob(data.get("dob"))).update();
         counters.increment("ArtistsEntity", "ACTIVE");
         counters.set("ArtistSongs_" + id, 0, 0, 0, 0);
@@ -104,7 +104,6 @@ public class ArtistAdminService {
         Map<String, Object> a = row(id);
         Map<String, Object> set = new LinkedHashMap<>();
         if (data.containsKey("name")) set.put("name", data.get("name"));
-        if (data.containsKey("about")) set.put("about", data.get("about"));
         if (data.containsKey("dob")) set.put("dob", dob(data.get("dob")));
         String oldCover = (String) a.get("cover_image_key");
         String newCover = Body.str(data, "coverImageKey");
@@ -203,7 +202,6 @@ public class ArtistAdminService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", r.get("id"));
         m.put("name", r.get("name"));
-        m.put("about", r.get("about"));
         m.put("coverImageKey", r.get("cover_image_key"));
         m.put("dob", AdminJson.iso(r.get("dob")));
         m.put("status", r.get("status"));

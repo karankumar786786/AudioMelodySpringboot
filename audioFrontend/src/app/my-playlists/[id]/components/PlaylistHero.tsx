@@ -190,10 +190,6 @@ export function PlaylistHero({
             )}
           </div>
 
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/70">
-            {playlist?.description || "A curated playlist of songs."}
-          </p>
-
           <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs text-white/80">
             <span className="font-semibold">
               {isOwner

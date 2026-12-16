@@ -28,9 +28,6 @@ public class Artist{
     private String name;
 
     @Column(nullable = false)
-    private String about;
-
-    @Column(nullable = false)
     private LocalDateTime dob;
 
     @Column(nullable = false)
@@ -56,12 +53,11 @@ public class Artist{
     }
 
     @Builder
-    public Artist(String id, String name, String about, LocalDateTime dob, String coverImageKey,
+    public Artist(String id, String name, LocalDateTime dob, String coverImageKey,
                   StatusEnum status, ArtistMetadata artistMetadata, LocalDateTime createdAt) {
         super();
         this.id = id;
         this.name = name;
-        this.about = about;
         this.dob = dob;
         this.coverImageKey = coverImageKey;
         this.status = status;

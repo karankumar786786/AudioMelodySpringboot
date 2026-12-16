@@ -73,10 +73,7 @@ export function PlaylistHero({
 
             {editing ? (
               <PlaylistMetadataForm
-                initial={{
-                  name: playlist.name,
-                  description: playlist.description ?? "",
-                }}
+                initial={{ name: playlist.name }}
                 saving={update.isPending}
                 onCancel={() => setEditing(false)}
                 onSave={(values) => {
@@ -103,16 +100,13 @@ export function PlaylistHero({
                       type="button"
                       onClick={() => setEditing(true)}
                       className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
-                      title="Edit playlist title and description"
+                      title="Edit playlist name"
                       aria-label="Edit playlist details"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                   )}
                 </div>
-                <p className="text-xs md:text-sm text-zinc-400 mt-2 max-w-2xl leading-relaxed">
-                  {playlist.description || "No description provided."}
-                </p>
               </div>
             )}
 

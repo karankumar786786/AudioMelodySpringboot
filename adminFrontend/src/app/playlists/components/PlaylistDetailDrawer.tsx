@@ -62,9 +62,6 @@ export function PlaylistDetailDrawer({
             <h2 className="text-xl sm:text-2xl font-bold text-white mt-1">
               {playlist.name}
             </h2>
-            <p className="text-xs text-zinc-400 mt-1 line-clamp-2 max-w-md">
-              {playlist.description || "No description provided."}
-            </p>
           </div>
         </div>
 
