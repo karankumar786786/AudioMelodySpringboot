@@ -106,8 +106,11 @@ class AdminEndpointRoutingTests(SimpleTestCase):
              patch.object(SongMetadata, "objects") as mock_metadata, \
              patch.object(SongSerializer, "data", []), \
              patch.object(JobSerializer, "data", []), \
-             patch.object(RedisService, "get_queue_backpressure_summary") as mock_redis:
-            
+             patch.object(RedisService, "get_queue_backpressure_summary") as mock_redis, \
+             patch("dashboard.views.catalog_health.filter_by_issues") as mock_issues:
+
+            # Mock queryset ka .count() bhi mock hota hai, jo JSON me kabhi khatam nahi hota; asli number do
+            mock_issues.return_value.count.return_value = 3
             mock_song.count.return_value = 50
             mock_song.filter.return_value.count.return_value = 40
             mock_song.filter.return_value.select_related.return_value.order_by.return_value = []
@@ -138,7 +141,9 @@ class AdminEndpointRoutingTests(SimpleTestCase):
             self.assertIn("topSongs", data)
             self.assertIn("mostPlayedSong", data)
             self.assertIn("signupsByMonth", data)
-            self.assertIn("catalogIssueCount", data)
+            self.assertEqual(data["catalogIssueCount"], 3)
+            self.assertEqual(data["topSongs"], [])
+            self.assertIsNone(data["mostPlayedSong"])
 
     def test_queue_metrics(self):
         with patch.object(RedisService, "get_queue_backpressure_summary") as mock_queue:
