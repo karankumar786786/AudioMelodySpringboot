@@ -31,3 +31,8 @@ recombee:
   database-id: test_db
   secret-token: test_token
   region: EU_WEST
+
+# Outbox relay Postgres-only SQL chalata hai; H2 tests me band (OutboxRelayIT asli Postgres pe test karta hai)
+melody:
+  outbox-relay:
+    enabled: false

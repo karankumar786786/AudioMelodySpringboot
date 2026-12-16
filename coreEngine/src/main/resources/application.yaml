@@ -109,6 +109,10 @@ spring:
         enabled: false
 ---
 melody:
+  # Outbox relay (outbox_events -> Kafka). Dev aur prod ek hi Aiven share karein to sirf ek jagah on rakho.
+  outbox-relay:
+    enabled: ${OUTBOX_RELAY_ENABLED:true}
+    safety-sweep: ${OUTBOX_SAFETY_SWEEP:PT6H}
   shorts:
     temp-bucket: ${S3_TEMP_BUCKET:audiomelodyspringboottemp}
     region: ${AWS_REGION:ap-south-1}
