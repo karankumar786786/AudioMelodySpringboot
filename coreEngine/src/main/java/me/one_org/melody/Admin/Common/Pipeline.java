@@ -89,7 +89,8 @@ public class Pipeline {
         return jobId;
     }
 
-    private boolean send(String name, Map<String, Object> data, String eventId) {
+    /** Koi bhi Inngest event (shorts/process, shorts/delete ...). */
+    public boolean send(String name, Map<String, Object> data, String eventId) {
         try {
             inngest.send(name, data, eventId);
             log.info("Sent Inngest event {} ({})", name, eventId);

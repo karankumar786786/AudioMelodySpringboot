@@ -24,8 +24,15 @@ public class EngineSync {
     private final Recombee recombee;
     private final ObjectProvider<CacheManager> caches;
 
-    public EngineSync(SongsRepository songs, AlgoliaSearch algolia, Recombee recombee, ObjectProvider<CacheManager> caches) {
+    private final me.one_org.melody.Repository.ArtistsRepository artists;
+    private final me.one_org.melody.Repository.PlaylistsRepository playlists;
+
+    public EngineSync(SongsRepository songs, me.one_org.melody.Repository.ArtistsRepository artists,
+                      me.one_org.melody.Repository.PlaylistsRepository playlists, AlgoliaSearch algolia, Recombee recombee,
+                      ObjectProvider<CacheManager> caches) {
         this.songs = songs;
+        this.artists = artists;
+        this.playlists = playlists;
         this.algolia = algolia;
         this.recombee = recombee;
         this.caches = caches;
@@ -45,6 +52,24 @@ public class EngineSync {
             } catch (Exception e) {
                 log.warn("Recombee update failed for song {}: {}", songId, e.getMessage());
             }
+        });
+    }
+
+    /** Artist badla: Algolia + app API cache. */
+    public void artist(String id) {
+        evict("artists", id);
+        clear("artist_lists");
+        artists.findById(id).ifPresent(a -> {
+            try { algolia.save(a); } catch (Exception e) { log.warn("Algolia update failed for artist {}: {}", id, e.getMessage()); }
+        });
+    }
+
+    /** Playlist badli: Algolia + app API cache. */
+    public void playlist(String id) {
+        evict("playlists", id);
+        clear("playlist_lists");
+        playlists.findById(id).ifPresent(p -> {
+            try { algolia.save(p); } catch (Exception e) { log.warn("Algolia update failed for playlist {}: {}", id, e.getMessage()); }
         });
     }
 
