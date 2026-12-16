@@ -316,6 +316,8 @@ export interface DashboardStats {
   completedJobs: number;
   recentSongs: Song[];
   recentJobs: Job[];
+  /** Recent jobs, har stage ke status + time ke saath (redesign "Recent uploads"). */
+  recentUploads?: JobProgress[];
   queueStats?: QueueBackpressureSummary;
   systemHealth?: SystemHealthTelemetry;
   /** Sabse zyada stream hua gaana (redesign dashboard). */
@@ -326,6 +328,12 @@ export interface DashboardStats {
   signupsByMonth?: { month: string; count: number }[];
   /** Kitne active gaano me health issue hai. */
   catalogIssueCount?: number;
+  /** admin_users me kitne admin, kitne super admin. */
+  adminCount?: number;
+  superAdminCount?: number;
+  /** Kitne users ne playlist banayi, aur kul user playlists. */
+  usersWithPlaylists?: number;
+  userPlaylistsTotal?: number;
 }
 
 /** Dashboard ka top-streamed gaana. */

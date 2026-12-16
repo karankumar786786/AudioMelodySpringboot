@@ -29,6 +29,8 @@ export interface SongListParams {
   search: string;
   genre: string;
   preset: SongPreset;
+  /** "streams" = sabse zyada bajne wale pehle (redesign default). */
+  sort?: "streams" | "newest";
 }
 
 /** UI filters ko `SongListView` ke query params me badlo. */
@@ -38,12 +40,16 @@ export function songListQuery({
   search,
   genre,
   preset,
+  sort,
 }: SongListParams) {
   return {
     page,
     size,
     search,
     genre,
+    // Chip ka genre exact match ho, taaki ginti aur list ek jaisi rahe
+    genreExact: genre && genre !== "ALL" ? "true" : undefined,
+    sort: sort === "streams" ? "streams" : undefined,
     featured: preset === "FEATURED" ? "true" : undefined,
     hasVideo: preset === "CANVAS" ? "true" : undefined,
     hasFullVideo: preset === "FULL_VIDEO" ? "true" : undefined,
@@ -213,5 +219,18 @@ export function useSyncMetadata() {
         errorMessage: "Failed to sync metadata",
       }),
     onSettled: () => qc.invalidateQueries(),
+  });
+}
+
+/** Genre chips ke liye: top genres aur unki ginti. */
+export function useSongGenres(limit = 6) {
+  return useQuery({
+    queryKey: ["songs", "genres", limit],
+    queryFn: ({ signal }) =>
+      apiGet<{ genre: string; count: number }[]>(
+        `/admin/song/genres?limit=${limit}`,
+        signal,
+      ),
+    staleTime: 60_000,
   });
 }

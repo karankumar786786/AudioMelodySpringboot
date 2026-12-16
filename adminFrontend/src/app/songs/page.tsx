@@ -1,6 +1,7 @@
-/** Songs page: list, filters, upload, edit. */
+/** Songs (design/admin/02-songs): header, genre chips, table; upload / edit modals. */
 "use client";
 
+import { Upload } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AddToPlaylistModal } from "@/components/AddToPlaylistModal";
@@ -10,21 +11,29 @@ import { EditSongModal } from "@/components/edit-song/EditSongModal";
 import type { SongData } from "@/components/edit-song/types";
 import { useConfirm } from "@/components/feedback/ConfirmProvider";
 import { useToast } from "@/components/feedback/ToastProvider";
+import {
+  Chip,
+  num,
+  PageHeader,
+  PageShell,
+  PrimaryButton,
+  SelectPill,
+} from "@/components/studio/kit";
 import { usePermissions } from "@/lib/permissions";
+import { useDashboardStats } from "@/lib/queries/dashboard";
 import {
   type SongPreset,
   useBulkDeleteSongs,
   useDeleteSong,
   useMergeSong,
   useSong,
+  useSongGenres,
   useSongs,
   useSyncMetadata,
   useToggleFeatured,
 } from "@/lib/queries/songs";
 import { BulkActionsBar } from "./components/BulkActionsBar";
 import { CreateSongModal } from "./components/CreateSongModal";
-import { SongsFilterBar } from "./components/SongsFilterBar";
-import { SongsGrid } from "./components/SongsGrid";
 import { SONG_DEFAULT_HIDDEN, songColumns } from "./components/songColumns";
 import type { Song } from "./types";
 
@@ -41,6 +50,8 @@ function SongsContent() {
 
   const table = useServerTable({
     initialFilters: { genre: "ALL", preset: "ALL" as SongPreset },
+    initialSearch: searchParams.get("q") ?? "",
+    initialPageSize: 10,
   });
   const { pagination, filters, rowSelection, setRowSelection } = table;
   const songsQuery = useSongs({
@@ -49,11 +60,21 @@ function SongsContent() {
     search: table.debouncedSearch,
     genre: filters.genre,
     preset: filters.preset,
+    sort: "streams",
   });
+  // "All genres · 324" ke liye bina filter wali ginti, aur chips ke genres
+  const allQuery = useSongs({
+    page: 0,
+    size: 1,
+    search: "",
+    genre: "ALL",
+    preset: "ALL",
+  });
+  const genres = useSongGenres(4).data ?? [];
+  const { data: stats } = useDashboardStats();
   const rows = songsQuery.data?.rows ?? [];
   const total = songsQuery.data?.total ?? 0;
 
-  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [isCreateOpen, setIsCreateOpen] = useState(isNewQuery);
   const [editingSong, setEditingSong] = useState<SongData | null>(null);
   const [playlistTarget, setPlaylistTarget] = useState<Song | null>(null);
@@ -153,23 +174,24 @@ function SongsContent() {
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-400 mx-auto space-y-6 text-white font-sans">
-      <SongsFilterBar
-        search={table.search}
-        onSearchChange={table.setSearch}
-        genreFilter={filters.genre}
-        onGenreFilterChange={(genre) => table.setFilter("genre", genre)}
-        presetFilter={filters.preset}
-        onPresetFilterChange={(preset) => table.setFilter("preset", preset)}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        totalSongs={total}
-        pageSize={pagination.pageSize}
-        onPageSizeChange={(pageSize) =>
-          table.setPagination({ pageIndex: 0, pageSize })
-        }
-        onOpenCreateModal={
-          can("song.create") ? () => setIsCreateOpen(true) : undefined
+    <PageShell>
+      <PageHeader
+        title="Songs"
+        subtitle={`${num(allQuery.data?.total)} songs · ${num(stats?.totalStreams ?? 0)} total streams · sorted by plays`}
+        search={{
+          placeholder: "Search title, artist, album…",
+          value: table.search,
+          onChange: table.setSearch,
+        }}
+        action={
+          can("song.create") ? (
+            <PrimaryButton
+              onClick={() => setIsCreateOpen(true)}
+              icon={<Upload className="w-[18px] h-[18px]" />}
+            >
+              Upload song
+            </PrimaryButton>
+          ) : null
         }
       />
 
@@ -187,41 +209,72 @@ function SongsContent() {
         enableRowSelection={selectable}
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}
+        toolbar={
+          <>
+            <Chip
+              active={filters.genre === "ALL" && filters.preset === "ALL"}
+              onClick={() => {
+                table.setFilter("genre", "ALL");
+                table.setFilter("preset", "ALL");
+              }}
+            >
+              All genres · {num(allQuery.data?.total)}
+            </Chip>
+            {genres.map((g) => (
+              <Chip
+                key={g.genre}
+                active={filters.genre === g.genre}
+                onClick={() =>
+                  table.setFilter(
+                    "genre",
+                    filters.genre === g.genre ? "ALL" : g.genre,
+                  )
+                }
+              >
+                {g.genre} · {num(g.count)}
+              </Chip>
+            ))}
+            <Chip
+              active={filters.preset === "CANVAS"}
+              onClick={() =>
+                table.setFilter(
+                  "preset",
+                  filters.preset === "CANVAS" ? "ALL" : "CANVAS",
+                )
+              }
+            >
+              Has canvas
+            </Chip>
+            <Chip
+              active={filters.preset === "FEATURED"}
+              onClick={() =>
+                table.setFilter(
+                  "preset",
+                  filters.preset === "FEATURED" ? "ALL" : "FEATURED",
+                )
+              }
+            >
+              Featured
+            </Chip>
+          </>
+        }
+        actions={
+          <SelectPill<SongPreset>
+            value={filters.preset}
+            onChange={(p) => table.setFilter("preset", p)}
+            options={[
+              { value: "ALL", label: "More filters" },
+              { value: "FULL_VIDEO", label: "Has full video" },
+              { value: "LYRICS", label: "Has lyrics" },
+              { value: "CANVAS", label: "Has canvas" },
+              { value: "FEATURED", label: "Featured" },
+            ]}
+          />
+        }
         exportFileName="songs"
-        storageKey="songs"
+        storageKey="songs-v2"
         defaultHiddenColumns={SONG_DEFAULT_HIDDEN}
         itemLabel="tracks"
-        renderRows={
-          viewMode === "grid"
-            ? (tableRows, loading) => (
-                <SongsGrid
-                  songs={tableRows.map((r) => r.original)}
-                  loading={loading}
-                  togglingSongId={
-                    toggleFeatured.isPending
-                      ? (toggleFeatured.variables?.song.id ?? null)
-                      : null
-                  }
-                  deletingSongId={
-                    deleteSong.isPending
-                      ? (deleteSong.variables?.id ?? null)
-                      : null
-                  }
-                  onToggleFeatured={actions.onToggleFeatured}
-                  onEditSong={actions.onEdit}
-                  onDeleteSong={
-                    actions.onDelete
-                      ? (id) => {
-                          const song = rows.find((s) => s.id === id);
-                          if (song) handleDelete(song);
-                        }
-                      : undefined
-                  }
-                  onAddToPlaylist={actions.onAddToPlaylist}
-                />
-              )
-            : undefined
-        }
       />
 
       <BulkActionsBar
@@ -266,7 +319,7 @@ function SongsContent() {
           closeEdit();
         }}
       />
-    </div>
+    </PageShell>
   );
 }
 

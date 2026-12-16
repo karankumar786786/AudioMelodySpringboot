@@ -1,18 +1,14 @@
-/** Songs table ke columns. */
+/** Songs table ke columns (design/admin/02-songs). */
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { BarChart3, Edit2, ListPlus, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
-import {
-  AssetIndicators,
-  formatDuration,
-  GenreBadges,
-  iconButton,
-  SongTitleCell,
-  StatusBadge,
-} from "@/components/catalog/SongCells";
+import { formatDuration } from "@/components/catalog/SongCells";
 import { selectionColumn } from "@/components/data-table/columns";
+import { SongCell, Tag } from "@/components/studio/kit";
+import { RowMenu } from "@/components/studio/RowMenu";
+import { getImageUrl } from "@/lib/image-utils";
 import type { Song } from "../types";
 
 /** SongRowActions ka shape. */
@@ -34,15 +30,19 @@ export function songColumns(
     {
       id: "title",
       accessorFn: (s) => s.title,
-      header: "Track / Artist",
-      meta: { label: "Title" },
+      header: "Song",
+      meta: { label: "Song", csv: (s) => `${s.title} — ${s.artistName}` },
       cell: ({ row }) => (
-        <Link
-          href={`/songs/${row.original.id}`}
-          className="block rounded-md hover:bg-white/4"
-          title="Open analytics"
-        >
-          <SongTitleCell song={row.original} />
+        <Link href={`/songs/${row.original.id}`} title="Open analytics">
+          <SongCell
+            size={56}
+            cover={getImageUrl(row.original.imageKey, {
+              width: 112,
+              height: 112,
+            })}
+            title={row.original.title}
+            subtitle={row.original.artistName}
+          />
         </Link>
       ),
     },
@@ -50,49 +50,43 @@ export function songColumns(
       id: "artistName",
       accessorFn: (s) => s.artistName,
       header: "Artist",
-      cell: ({ getValue }) => (
-        <span className="text-zinc-300">{getValue<string>()}</span>
-      ),
     },
     {
       id: "album",
       accessorFn: (s) => s.album ?? "",
       header: "Album",
-      meta: { cellClassName: "font-medium text-zinc-300 truncate max-w-40" },
+      meta: { cellClassName: "text-[15px] text-zinc-300 truncate max-w-56" },
       cell: ({ getValue }) =>
         getValue<string>() || <span className="text-zinc-600">—</span>,
     },
     {
       id: "genre",
       accessorFn: (s) => s.genre ?? "",
-      header: "Genres",
+      header: "Genre",
       enableSorting: false,
-      cell: ({ row }) => <GenreBadges genre={row.original.genre} />,
+      cell: ({ getValue }) =>
+        getValue<string>() ? (
+          <Tag>{getValue<string>()}</Tag>
+        ) : (
+          <span className="text-zinc-600">—</span>
+        ),
     },
     {
       id: "language",
       accessorFn: (s) => s.language ?? "",
       header: "Language",
-      cell: ({ getValue }) => (
-        <span className="text-zinc-300">{getValue<string>() || "—"}</span>
-      ),
     },
     {
       id: "country",
       accessorFn: (s) => s.country || "India",
       header: "Country",
-      cell: ({ getValue }) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/6 text-zinc-300 border border-white/8 text-[11px] font-medium whitespace-nowrap">
-          {getValue<string>()}
-        </span>
-      ),
     },
     {
       id: "duration",
       accessorFn: (s) => s.duration ?? 0,
-      header: "Duration",
+      header: "Time",
       meta: {
-        cellClassName: "font-mono text-zinc-400 tabular-nums",
+        cellClassName: "font-mono text-xs text-zinc-300 tabular-nums",
         csv: (s) => formatDuration(s.duration),
       },
       cell: ({ row }) => formatDuration(row.original.duration),
@@ -101,30 +95,45 @@ export function songColumns(
       id: "totalStreams",
       accessorFn: (s) => s.totalStreams ?? 0,
       header: "Streams",
-      meta: { cellClassName: "font-mono text-white tabular-nums" },
-      cell: ({ getValue }) => getValue<number>().toLocaleString(),
+      meta: {
+        cellClassName:
+          "font-mono text-sm font-semibold text-white tabular-nums",
+      },
+      cell: ({ getValue }) => getValue<number>().toLocaleString("en-IN"),
     },
     {
-      id: "assets",
-      header: "Assets",
+      id: "canvas",
+      accessorFn: (s) => (s.videoKey ? "Ready" : "None"),
+      header: "Canvas",
       enableSorting: false,
-      meta: {
-        csv: (s) =>
-          [
-            s.videoKey && "canvas",
-            s.fullVideoKey && "full video",
-            s.lrclibId && s.lrclibId !== "0" && "lyrics",
-          ]
-            .filter(Boolean)
-            .join(" "),
+      cell: ({ getValue }) => {
+        const ready = getValue<string>() === "Ready";
+        return (
+          <span className="inline-flex items-center gap-2 text-sm text-zinc-300">
+            <span
+              className={`w-2 h-2 rounded-full ${ready ? "bg-success" : "bg-zinc-500"}`}
+            />
+            {getValue<string>()}
+          </span>
+        );
       },
-      cell: ({ row }) => <AssetIndicators song={row.original} />,
     },
     {
       id: "status",
       accessorFn: (s) => s.status || "ACTIVE",
       header: "Status",
-      cell: ({ row }) => <StatusBadge status={row.original.status} />,
+      cell: ({ getValue }) => {
+        const st = getValue<string>();
+        return st === "ACTIVE" ? (
+          <Tag tone="live" dot>
+            Live
+          </Tag>
+        ) : (
+          <Tag tone={st === "BLOCKED" ? "bad" : "default"} dot>
+            {st.charAt(0) + st.slice(1).toLowerCase()}
+          </Tag>
+        );
+      },
     },
     {
       id: "createdAt",
@@ -133,8 +142,8 @@ export function songColumns(
       cell: ({ getValue }) => {
         const v = getValue<string>();
         return (
-          <span className="text-zinc-500 text-[11px]">
-            {v ? new Date(v).toLocaleDateString() : "—"}
+          <span className="font-mono text-xs text-zinc-500">
+            {v ? new Date(v).toLocaleDateString("en-GB") : "—"}
           </span>
         );
       },
@@ -153,78 +162,41 @@ export function songColumns(
       cell: ({ row }) => {
         const song = row.original;
         const busy = actions.busyId === song.id;
+        const icon = "w-4 h-4";
         return (
-          <div className="flex items-center justify-end gap-1">
-            <Link
-              href={`/songs/${song.id}`}
-              className={`${iconButton} text-zinc-400 hover:text-white hover:bg-white/10`}
-              title="Analytics and chunk inspector"
-              aria-label={`Analytics for ${song.title}`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-            </Link>
-            {actions.onAddToPlaylist && (
-              <button
-                type="button"
-                onClick={() => actions.onAddToPlaylist?.(song)}
-                className={`${iconButton} text-zinc-400 hover:text-white hover:bg-white/10`}
-                title="Add to playlist"
-                aria-label={`Add ${song.title} to playlist`}
-              >
-                <ListPlus className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {actions.onToggleFeatured && (
-              <button
-                type="button"
-                onClick={() => actions.onToggleFeatured?.(song)}
-                disabled={busy}
-                aria-pressed={Boolean(song.isFeatured)}
-                className={`${iconButton} ${
-                  song.isFeatured
-                    ? "text-amber-400 hover:text-amber-300 hover:bg-amber-400/10"
-                    : "text-zinc-500 hover:text-zinc-300 hover:bg-white/6"
-                }`}
-                title={
-                  song.isFeatured
-                    ? "Remove from Featured Hero"
-                    : "Promote to Featured Hero"
-                }
-                aria-label={
-                  song.isFeatured
-                    ? `Unfeature ${song.title}`
-                    : `Feature ${song.title}`
-                }
-              >
-                <Star
-                  className={`w-3.5 h-3.5 ${song.isFeatured ? "fill-amber-400" : ""}`}
-                />
-              </button>
-            )}
-            {actions.onEdit && (
-              <button
-                type="button"
-                onClick={() => actions.onEdit?.(song)}
-                className={`${iconButton} text-zinc-400 hover:text-white hover:bg-white/6`}
-                title="Edit track metadata"
-                aria-label={`Edit ${song.title}`}
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {actions.onDelete && (
-              <button
-                type="button"
-                onClick={() => actions.onDelete?.(song)}
-                disabled={busy}
-                className={`${iconButton} text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10`}
-                title="Delete track"
-                aria-label={`Delete ${song.title}`}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+          <RowMenu
+            label={`Actions for ${song.title}`}
+            items={[
+              {
+                label: "Analytics",
+                href: `/songs/${song.id}`,
+                icon: <BarChart3 className={icon} />,
+              },
+              actions.onEdit && {
+                label: "Edit details",
+                icon: <Edit2 className={icon} />,
+                onClick: () => actions.onEdit?.(song),
+              },
+              actions.onAddToPlaylist && {
+                label: "Add to playlist",
+                icon: <ListPlus className={icon} />,
+                onClick: () => actions.onAddToPlaylist?.(song),
+              },
+              actions.onToggleFeatured && {
+                label: song.isFeatured ? "Remove from featured" : "Feature",
+                icon: <Star className={icon} />,
+                disabled: busy,
+                onClick: () => actions.onToggleFeatured?.(song),
+              },
+              actions.onDelete && {
+                label: "Delete",
+                icon: <Trash2 className={icon} />,
+                danger: true,
+                disabled: busy,
+                onClick: () => actions.onDelete?.(song),
+              },
+            ]}
+          />
         );
       },
     },
@@ -233,4 +205,9 @@ export function songColumns(
 }
 
 /** Column menu se on karne tak chhupa; title cell me artist pehle se hai. */
-export const SONG_DEFAULT_HIDDEN = ["artistName", "language", "createdAt"];
+export const SONG_DEFAULT_HIDDEN = [
+  "artistName",
+  "language",
+  "country",
+  "createdAt",
+];

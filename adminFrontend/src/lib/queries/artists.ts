@@ -20,6 +20,8 @@ export interface ArtistListParams {
   size: number;
   search: string;
   status: string;
+  /** "followers" = sabse zyada followers pehle. */
+  sort?: "followers";
 }
 
 /** useArtists hook. */

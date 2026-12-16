@@ -1,30 +1,38 @@
-/** Artists page: list, search, banao, delete. */
+/** Artists (design/admin/04-artists): bio warning, artist cards, followers chart. */
 "use client";
 
-import { UserPlus } from "lucide-react";
+import { AlertTriangle, ArrowRight, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
-import {
-  type CatalogStatus,
-  CatalogStatusFilter,
-} from "@/components/catalog/StatusFilter";
-import { DataTable } from "@/components/data-table/DataTable";
-import { SearchInput } from "@/components/data-table/Toolbar";
 import { useServerTable } from "@/components/data-table/useServerTable";
-import { type ViewMode, ViewToggle } from "@/components/data-table/ViewToggle";
 import { useConfirm } from "@/components/feedback/ConfirmProvider";
+import {
+  num,
+  PageHeader,
+  Pager,
+  PageShell,
+  Panel,
+  PrimaryButton,
+  Tag,
+} from "@/components/studio/kit";
+import { RowMenu } from "@/components/studio/RowMenu";
+import { getImageUrl } from "@/lib/image-utils";
 import { usePermissions } from "@/lib/permissions";
 import { useArtists, useDeleteArtist } from "@/lib/queries/artists";
-import { ArtistsGrid } from "./components/ArtistsGrid";
-import { artistColumns } from "./components/artistColumns";
 import { CreateArtistModal } from "./components/CreateArtistModal";
 import type { Artist } from "./types";
 
-/** ArtistsPage component (kaam upar file header me). */
+/** Bio 3 shabd se kam ho to chhota maana. */
+const bioTooShort = (about?: string) =>
+  (about ?? "").trim().split(/\s+/).filter(Boolean).length < 3;
+
+/** ArtistsPage component. */
 export default function ArtistsPage() {
   const { can } = usePermissions();
   const confirm = useConfirm();
   const table = useServerTable({
-    initialFilters: { status: "ACTIVE" as CatalogStatus },
+    initialFilters: { status: "ACTIVE" },
+    initialPageSize: 20,
   });
   const { pagination } = table;
   const artistsQuery = useArtists({
@@ -32,15 +40,24 @@ export default function ArtistsPage() {
     size: pagination.pageSize,
     search: table.debouncedSearch,
     status: table.filters.status,
+    sort: "followers",
   });
-  const rows = artistsQuery.data?.rows ?? [];
+  const artists = artistsQuery.data?.rows ?? [];
   const total = artistsQuery.data?.total ?? 0;
-
-  const [view, setView] = useState<ViewMode>("grid");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const deleteArtist = useDeleteArtist();
 
-  /** Hatao. */
+  const totalFollowers = artists.reduce(
+    (sum, a) => sum + (a.followersCount ?? 0),
+    0,
+  );
+  const maxFollowers = Math.max(
+    1,
+    ...artists.map((a) => a.followersCount ?? 0),
+  );
+  const shortBios = artists.filter((a) => bioTooShort(a.about));
+
+  /** Delete (confirm ke baad). */
   const handleDelete = async (artist: Artist) => {
     const ok = await confirm({
       title: `Delete artist "${artist.name}"?`,
@@ -51,94 +68,184 @@ export default function ArtistsPage() {
     });
     if (ok) deleteArtist.mutate(artist);
   };
-  /** Hatao. */
-  const onDelete = can("artist.delete") ? handleDelete : undefined;
-
-  const columns = artistColumns({ onDelete });
 
   return (
-    <div className="p-6 md:p-8 max-w-400 mx-auto space-y-6 text-white font-sans">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-card p-5 rounded-2xl border border-white/8">
-        <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
-            Artist Management
-          </h1>
-          <p className="text-zinc-400 mt-1 text-xs leading-relaxed">
-            Manage artist profiles, discographies, cover artwork, and bios.
-          </p>
-        </div>
-        {can("artist.create") && (
-          <button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            className="bg-white hover:bg-zinc-200 text-black px-4 py-2 rounded-xl font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-sm text-xs shrink-0 cursor-pointer self-start md:self-auto"
-          >
-            <UserPlus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Add Artist</span>
-          </button>
-        )}
-      </div>
-
-      <DataTable<Artist>
-        columns={columns}
-        data={rows}
-        getRowId={(a) => a.id}
-        rowCount={total}
-        pagination={pagination}
-        onPaginationChange={table.setPagination}
-        loading={artistsQuery.isPending}
-        fetching={artistsQuery.isFetching}
-        error={artistsQuery.error}
-        onRetry={() => artistsQuery.refetch()}
-        enableRowSelection={view === "table"}
-        rowSelection={table.rowSelection}
-        onRowSelectionChange={table.setRowSelection}
-        renderBulkActions={() => (
-          <span className="text-zinc-400">
-            Export the selection with Export CSV.
-          </span>
-        )}
-        toolbar={
-          <>
-            <SearchInput
-              value={table.search}
-              onChange={table.setSearch}
-              placeholder="Search artists..."
-            />
-            <CatalogStatusFilter
-              value={table.filters.status}
-              onChange={(v) => table.setFilter("status", v)}
-            />
-          </>
-        }
-        actions={<ViewToggle value={view} onChange={setView} />}
-        exportFileName="artists"
-        storageKey="artists"
-        itemLabel="artists"
-        renderRows={
-          view === "grid"
-            ? (tableRows, loading) => (
-                <ArtistsGrid
-                  artists={tableRows.map((r) => r.original)}
-                  loading={loading}
-                  onDelete={
-                    onDelete
-                      ? (id) => {
-                          const a = rows.find((x) => x.id === id);
-                          if (a) onDelete(a);
-                        }
-                      : undefined
-                  }
-                />
-              )
-            : undefined
+    <PageShell>
+      <PageHeader
+        title="Artists"
+        subtitle={`${num(total)} artists · ${num(totalFollowers)} total followers · sorted by followers`}
+        search={{
+          placeholder: "Search artists…",
+          value: table.search,
+          onChange: table.setSearch,
+        }}
+        action={
+          can("artist.create") ? (
+            <PrimaryButton
+              onClick={() => setIsModalOpen(true)}
+              icon={<Plus className="w-[18px] h-[18px]" />}
+            >
+              Add artist
+            </PrimaryButton>
+          ) : null
         }
       />
+
+      {shortBios.length > 0 ? (
+        <div className="flex items-center gap-3 px-6 py-5 rounded-[14px] border border-warning/40 bg-warning/8">
+          <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
+          <span className="flex-1 text-[15px] text-foreground">
+            {shortBios.length} artist{shortBios.length > 1 ? "s have" : " has"}{" "}
+            a bio of one or two words.
+          </span>
+          <Link
+            href={`/artists/${shortBios[0].id}/songs`}
+            className="text-[15px] text-foreground underline underline-offset-4"
+          >
+            Review
+          </Link>
+        </div>
+      ) : null}
+
+      {artistsQuery.error ? (
+        <div className="px-4 py-3 rounded-xl bg-danger/10 border border-danger/30 text-danger text-sm">
+          Could not load artists.
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        {artistsQuery.isPending
+          ? ["a", "b", "c", "d"].map((k) => (
+              <div
+                key={k}
+                className="h-[300px] rounded-[14px] bg-card border border-white/8 animate-pulse"
+              />
+            ))
+          : artists.map((artist) => {
+              const short = bioTooShort(artist.about);
+              return (
+                <div
+                  key={artist.id}
+                  className="bg-card border border-white/8 rounded-[14px] p-5 flex flex-col gap-4"
+                >
+                  <div className="flex items-center gap-4">
+                    {/* biome-ignore lint/performance/noImgElement: CDN avatar */}
+                    <img
+                      src={getImageUrl(artist.coverImageKey, {
+                        width: 192,
+                        height: 192,
+                      })}
+                      alt=""
+                      className="w-20 h-20 rounded-full object-cover bg-surface-2 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xl font-semibold text-foreground truncate">
+                        {artist.name}
+                      </p>
+                      <p className="font-mono text-xs text-zinc-400">
+                        {num(artist.followersCount ?? 0)} followers
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[15px] text-zinc-300 line-clamp-2 min-h-[22px]">
+                    {artist.about ? `“${artist.about.trim()}”` : "—"}
+                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <Tag
+                      tone={artist.status === "BLOCKED" ? "bad" : "live"}
+                      dot
+                    >
+                      {artist.status === "BLOCKED" ? "Blocked" : "Active"}
+                    </Tag>
+                    <Tag>{num(artist.songCount ?? 0)} songs</Tag>
+                    <div className="flex-1" />
+                    {short ? (
+                      <span className="font-mono text-xs text-warning text-right leading-4">
+                        ⚠ bio too
+                        <br />
+                        short
+                      </span>
+                    ) : (
+                      <span className="font-mono text-xs text-zinc-500">
+                        bio ok
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center pt-3 border-t border-white/8 mt-auto">
+                    <Link
+                      href={`/artists/${artist.id}/songs`}
+                      className="flex-1 inline-flex items-center gap-1.5 text-[15px] text-zinc-300 hover:text-white"
+                    >
+                      Discography <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    <RowMenu
+                      label={`Actions for ${artist.name}`}
+                      items={[
+                        {
+                          label: "Open discography",
+                          href: `/artists/${artist.id}/songs`,
+                        },
+                        can("artist.delete") && {
+                          label: "Delete artist",
+                          icon: <Trash2 className="w-4 h-4" />,
+                          danger: true,
+                          onClick: () => handleDelete(artist),
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+      </div>
+
+      {total > pagination.pageSize ? (
+        <Pager
+          page={pagination.pageIndex + 1}
+          totalPages={Math.ceil(total / pagination.pageSize)}
+          total={total}
+          pageSize={pagination.pageSize}
+          onPage={(p) =>
+            table.setPagination({ ...pagination, pageIndex: p - 1 })
+          }
+        />
+      ) : null}
+
+      {artists.length > 0 ? (
+        <Panel className="flex flex-col gap-4">
+          <div className="flex items-center">
+            <h2 className="flex-1 text-base font-semibold">
+              Followers by artist
+            </h2>
+            <span className="font-mono text-xs text-zinc-500">
+              artist_metadata.followers_count
+            </span>
+          </div>
+          {artists.map((a, i) => (
+            <div key={a.id} className="flex items-center gap-4">
+              <span className="w-56 text-[15px] text-zinc-300 truncate">
+                {a.name}
+              </span>
+              <div className="flex-1 h-2.5 rounded-full bg-surface-2 overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${i === 0 ? "bg-white" : "bg-lavender"}`}
+                  style={{
+                    width: `${((a.followersCount ?? 0) / maxFollowers) * 100}%`,
+                  }}
+                />
+              </div>
+              <span className="w-28 text-right font-mono text-sm text-zinc-300">
+                {num(a.followersCount ?? 0)}
+              </span>
+            </div>
+          ))}
+        </Panel>
+      ) : null}
 
       <CreateArtistModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
       />
-    </div>
+    </PageShell>
   );
 }

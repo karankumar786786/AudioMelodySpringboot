@@ -2,17 +2,16 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { DataTable } from "@/components/data-table/DataTable";
-import { SearchInput, SegmentedFilter } from "@/components/data-table/Toolbar";
 import type { useServerTable } from "@/components/data-table/useServerTable";
 import { useConfirm } from "@/components/feedback/ConfirmProvider";
 import { useToast } from "@/components/feedback/ToastProvider";
-import type { DeleteJobProgress, DeleteJobSummaryMetrics } from "@/lib/api";
+import { SelectPill } from "@/components/studio/kit";
+import type { DeleteJobProgress } from "@/lib/api";
 import type { Page } from "@/lib/http";
 import { useDeleteJob, useRetryJob } from "@/lib/queries/jobs";
 import { DeleteJobDetailModal } from "./DeleteJobDetailModal";
-import { JobMetricsCards } from "./JobMetricsCards";
 import { deletionColumns } from "./jobColumns";
 
 /** DeletionTable ka shape. */
@@ -33,14 +32,13 @@ const TYPES = ["ALL", "SONG", "ARTIST", "PLAYLIST"] as const;
 /** DeletionPanel component (kaam upar file header me). */
 export function DeletionPanel({
   table,
-  summary,
   list,
-  onRefresh,
+  tabs,
 }: {
   table: DeletionTable;
-  summary: UseQueryResult<DeleteJobSummaryMetrics>;
   list: UseQueryResult<Page<DeleteJobProgress>>;
-  onRefresh: () => void;
+  /** Ingestion / Cascade delete tabs. */
+  tabs: ReactNode;
 }) {
   const toast = useToast();
   const confirm = useConfirm();
@@ -89,14 +87,6 @@ export function DeletionPanel({
 
   return (
     <>
-      <JobMetricsCards
-        type="DELETION"
-        metrics={summary.data ?? null}
-        loading={summary.isPending}
-        onRefresh={onRefresh}
-        isRefreshing={summary.isFetching}
-      />
-
       <DataTable<DeleteJobProgress>
         columns={columns}
         data={rows}
@@ -109,30 +99,33 @@ export function DeletionPanel({
         error={list.error}
         onRetry={() => list.refetch()}
         onRowClick={(job) => setSelectedId(job.id)}
-        toolbar={
+        toolbar={tabs}
+        actions={
           <>
-            <SegmentedFilter
-              label="Delete job status"
-              value={table.filters.status}
-              onChange={(s) => table.setFilter("status", s)}
-              options={STATUSES.map((s) => ({
-                value: s,
-                label: s === "ALL" ? "All Status" : s.replace("_", " "),
-              }))}
-            />
-            <SegmentedFilter
-              label="Entity type"
+            <SelectPill
               value={table.filters.entityType}
               onChange={(t) => table.setFilter("entityType", t)}
               options={TYPES.map((t) => ({
                 value: t,
-                label: t === "ALL" ? "All Types" : t,
+                label:
+                  t === "ALL"
+                    ? "All types"
+                    : t.charAt(0) + t.slice(1).toLowerCase(),
               }))}
             />
-            <SearchInput
-              value={table.search}
-              onChange={table.setSearch}
-              placeholder="Search entity ID, title, job ID..."
+            <SelectPill
+              value={table.filters.status}
+              onChange={(st) => table.setFilter("status", st)}
+              options={STATUSES.map((st) => ({
+                value: st,
+                label:
+                  st === "ALL"
+                    ? "All statuses"
+                    : (st.charAt(0) + st.slice(1).toLowerCase()).replace(
+                        "_",
+                        " ",
+                      ),
+              }))}
             />
           </>
         }
@@ -144,7 +137,6 @@ export function DeletionPanel({
         exportFileName="delete-jobs"
         storageKey="delete-jobs"
         itemLabel="delete records"
-        pageSizeOptions={[5, 10, 20, 50, 100]}
       />
 
       <DeleteJobDetailModal

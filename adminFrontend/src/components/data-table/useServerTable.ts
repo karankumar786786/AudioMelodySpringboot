@@ -11,18 +11,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export function useServerTable<F extends Record<string, string>>({
   initialFilters,
   initialPageSize = 20,
+  initialSearch = "",
   debounceMs = 300,
 }: {
   initialFilters: F;
   initialPageSize?: number;
+  /** URL (?q=) se aaya search, pehli baar me hi laga do. */
+  initialSearch?: string;
   debounceMs?: number;
 }) {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: initialPageSize,
   });
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch.trim());
   const initial = useRef(initialFilters);
   const [filters, setFilters] = useState<F>(initialFilters);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});

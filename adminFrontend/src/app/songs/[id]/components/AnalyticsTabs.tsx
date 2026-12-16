@@ -66,11 +66,7 @@ function Change({
   return (
     <span
       className={
-        value === 0
-          ? "text-zinc-500"
-          : good
-            ? "text-success"
-            : "text-red-400"
+        value === 0 ? "text-zinc-500" : good ? "text-success" : "text-red-400"
       }
     >
       {up ? "▲" : value < 0 ? "▼" : "•"} {fmtPct(Math.abs(value))} vs previous

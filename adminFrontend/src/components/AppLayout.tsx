@@ -1,8 +1,7 @@
-/** Admin UI ka layout (sidebar, header, audio dock) + role check. */
+/** Admin UI ka layout (sidebar, audio dock) + role check. */
 "use client";
 
-import { LogOut, Plus, WifiOff } from "lucide-react";
-import Link from "next/link";
+import { LogOut, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAudio } from "@/lib/audio-context";
 import { useAuth } from "@/lib/auth-context";
@@ -10,7 +9,6 @@ import { AuthScreen } from "./AuthScreen";
 import { CanvasPreviewModal } from "./audio/CanvasPreviewModal";
 import { MiniAudioDock } from "./audio/MiniAudioDock";
 import { Sidebar } from "./Sidebar";
-import { StatusPill } from "./ui/StatusPill";
 
 /** AppLayout component (kaam upar file header me). */
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -115,42 +113,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-background text-white">
       <Sidebar />
-      <div className="flex-1 ml-64 flex flex-col min-w-0">
-        <header className="h-16 border-b border-white/8 bg-[#0a0a0c]/85 backdrop-blur-xl sticky top-0 z-40 px-8 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="text-xs font-medium text-zinc-400">
-              Welcome back,{" "}
-              <span className="text-white font-bold">{user.name}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            {/* Live system ka nishaan */}
-            <StatusPill status="online" label="Cluster Active" size="xs" />
-
-            {/* Jaldi upload */}
-            <Link
-              href="/songs"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs transition-all shadow-sm active:scale-95"
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>Catalog</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={logout}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#141417] hover:bg-[#1c1c21] border border-white/8 hover:border-white/14 transition-all text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer group"
-              title="Sign Out"
-            >
-              <span className="text-[11px] font-bold text-zinc-400 group-hover:text-white">
-                Sign Out
-              </span>
-              <LogOut className="w-3.5 h-3.5 text-zinc-400 group-hover:text-rose-400 transition-colors" />
-            </button>
-          </div>
-        </header>
-
+      <div className="flex-1 ml-60 flex flex-col min-w-0">
         {isOffline && (
           <div className="bg-rose-500/15 border-b border-rose-500/30 text-rose-300 px-8 py-2.5 text-xs font-semibold flex items-center justify-between animate-in fade-in duration-200 shrink-0">
             <div className="flex items-center gap-2.5">

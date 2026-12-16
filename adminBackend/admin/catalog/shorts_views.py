@@ -1,6 +1,6 @@
 """Shorts ke admin endpoints: upload, list, edit, moderation aur reports resolve karna."""
 
-from django.db.models import Q
+from django.db.models import Count, Q, Sum
 from rest_framework import status
 from rest_framework.response import Response
 
@@ -214,3 +214,23 @@ class ShortBanView(BaseAdminView):
         except ShortError as e:
             return _error(e)
         return Response({"userId": user_id, "bannedUntil": None}, status=status.HTTP_200_OK)
+
+
+class ShortSummaryView(BaseAdminView):
+    """GET /admin/shorts/summary - Shorts page ke stat cards: published, views, khule reports."""
+    def get(self, request):
+        live = Short.objects.exclude(status="DELETED")
+        agg = live.aggregate(
+            published=Count("id", filter=Q(status="READY")),
+            views=Sum("views_count"),
+            listeners=Count("id", filter=Q(owner_type="LISTENER")),
+            official=Count("id", filter=Q(owner_type="ADMIN")),
+        )
+        open_reports = ShortReport.objects.filter(resolved=False).count()
+        return Response({
+            "published": agg["published"] or 0,
+            "views": int(agg["views"] or 0),
+            "openReports": open_reports,
+            "listenerShorts": agg["listeners"] or 0,
+            "officialShorts": agg["official"] or 0,
+        })

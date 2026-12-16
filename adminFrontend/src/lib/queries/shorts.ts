@@ -197,3 +197,22 @@ export function useSongSearch(search: string) {
     staleTime: 30_000,
   });
 }
+
+/** Shorts page ke stat cards ka data. */
+export interface ShortSummary {
+  published: number;
+  views: number;
+  openReports: number;
+  listenerShorts: number;
+  officialShorts: number;
+}
+
+/** useShortSummary hook. */
+export function useShortSummary() {
+  return useQuery({
+    queryKey: ["shorts", "summary"],
+    queryFn: ({ signal }) =>
+      apiRequest<ShortSummary>("/admin/shorts/summary", { signal }),
+    staleTime: 30_000,
+  });
+}

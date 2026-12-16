@@ -107,10 +107,16 @@ class AdminEndpointRoutingTests(SimpleTestCase):
              patch.object(SongSerializer, "data", []), \
              patch.object(JobSerializer, "data", []), \
              patch.object(RedisService, "get_queue_backpressure_summary") as mock_redis, \
-             patch("dashboard.views.catalog_health.filter_by_issues") as mock_issues:
+             patch("dashboard.views.catalog_health.filter_by_issues") as mock_issues, \
+             patch("dashboard.views.Admin.objects") as mock_admins, \
+             patch("dashboard.views.UserPlaylist.objects") as mock_user_pl:
 
             # Mock queryset ka .count() bhi mock hota hai, jo JSON me kabhi khatam nahi hota; asli number do
             mock_issues.return_value.count.return_value = 3
+            mock_admins.count.return_value = 3
+            mock_admins.filter.return_value.count.return_value = 1
+            mock_user_pl.count.return_value = 21
+            mock_user_pl.values.return_value.distinct.return_value.count.return_value = 11
             mock_song.count.return_value = 50
             mock_song.filter.return_value.count.return_value = 40
             mock_song.filter.return_value.select_related.return_value.order_by.return_value = []
@@ -144,6 +150,11 @@ class AdminEndpointRoutingTests(SimpleTestCase):
             self.assertEqual(data["catalogIssueCount"], 3)
             self.assertEqual(data["topSongs"], [])
             self.assertIsNone(data["mostPlayedSong"])
+            self.assertEqual(data["recentUploads"], [])
+            self.assertEqual(data["adminCount"], 3)
+            self.assertEqual(data["superAdminCount"], 1)
+            self.assertEqual(data["usersWithPlaylists"], 11)
+            self.assertEqual(data["userPlaylistsTotal"], 21)
 
     def test_queue_metrics(self):
         with patch.object(RedisService, "get_queue_backpressure_summary") as mock_queue:
@@ -732,3 +743,57 @@ class RedesignCountsTests(SimpleTestCase):
         bare = Artist(id="a2", name="New", about="", cover_image_key="", status="ACTIVE")
         self.assertEqual(ArtistSerializer(bare).data["followersCount"], 0)
 
+
+    def test_playlist_serializer_exposes_streams(self):
+        from catalog.serializers import PlaylistSerializer
+
+        pl = Playlist(id="p1", name="Road Trip", description="trip songs", cover_image_key="/c.jpg", status="ACTIVE")
+        pl.streams_total = 85022
+        self.assertEqual(PlaylistSerializer(pl).data["streams"], 85022)
+        bare = Playlist(id="p2", name="Empty", description="", cover_image_key="", status="ACTIVE")
+        self.assertEqual(PlaylistSerializer(bare).data["streams"], 0)
+
+
+class RedesignEndpointTests(SimpleTestCase):
+    """Redesign ke naye endpoints: genre chips ki ginti aur shorts summary."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.client.credentials(HTTP_X_SESSION_ID=make_test_session("user_admin_123", "admin@example.com", "ADMIN"))
+
+    def test_song_genre_counts(self):
+        with patch.object(Song, "objects") as mock_song:
+            chain = mock_song.filter.return_value.exclude.return_value.exclude.return_value
+            chain.values.return_value.annotate.return_value.order_by.return_value.__getitem__.return_value = [
+                {"genre": "Bollywood, Romantic", "count": 118},
+                {"genre": "Bollywood", "count": 101},
+            ]
+            resp = self.client.get("/admin/song/genres?limit=2")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()[0], {"genre": "Bollywood, Romantic", "count": 118})
+        mock_song.filter.assert_called_with(status="ACTIVE")
+
+    def test_shorts_summary(self):
+        from catalog.models import Short, ShortReport
+
+        with patch.object(Short, "objects") as mock_short, patch.object(ShortReport, "objects") as mock_rep:
+            mock_short.exclude.return_value.aggregate.return_value = {
+                "published": 4, "views": 1200, "listeners": 3, "official": 1,
+            }
+            mock_rep.filter.return_value.count.return_value = 2
+            resp = self.client.get("/admin/shorts/summary")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {
+            "published": 4, "views": 1200, "openReports": 2, "listenerShorts": 3, "officialShorts": 1,
+        })
+
+    def test_shorts_summary_empty(self):
+        from catalog.models import Short, ShortReport
+
+        with patch.object(Short, "objects") as mock_short, patch.object(ShortReport, "objects") as mock_rep:
+            mock_short.exclude.return_value.aggregate.return_value = {
+                "published": 0, "views": None, "listeners": 0, "official": 0,
+            }
+            mock_rep.filter.return_value.count.return_value = 0
+            resp = self.client.get("/admin/shorts/summary")
+        self.assertEqual(resp.json()["views"], 0)

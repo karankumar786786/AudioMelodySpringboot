@@ -10,13 +10,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 # pyrefly: ignore[missing-import]
-from accounts.models import User
+from accounts.models import Admin, User
 # pyrefly: ignore[missing-import]
 from catalog import health as catalog_health
-from catalog.models import Artist, Playlist, Song, SongMetadata
+from catalog.models import Artist, Playlist, Song, SongMetadata, UserPlaylist
 # pyrefly: ignore[missing-import]
 from catalog.serializers import SongSerializer
 # pyrefly: ignore[missing-import]
+from core.helpers import to_job_progress_dto
 from core.services import PaginationMetadataService, RedisService, SystemHealthService
 # pyrefly: ignore[missing-import]
 from core.views import BaseAdminView
@@ -213,6 +214,13 @@ class DashboardStatsView(BaseAdminView):
             "completedJobs": completed_jobs,
             "recentSongs": SongSerializer(recent_songs, many=True).data,
             "recentJobs": JobSerializer(recent_jobs, many=True).data,
+            # Redesign "Recent uploads": har job ke stages + kitna time laga
+            "recentUploads": [to_job_progress_dto(j) for j in recent_jobs],
+            # Users page ke stat cards
+            "adminCount": Admin.objects.count(),
+            "superAdminCount": Admin.objects.filter(role="SUPER_ADMIN").count(),
+            "usersWithPlaylists": UserPlaylist.objects.values("user_id").distinct().count(),
+            "userPlaylistsTotal": UserPlaylist.objects.count(),
             "queueStats": queue_summary,
             "mostPlayedSong": top_songs[0] if top_songs else None,
             "topSongs": top_songs,

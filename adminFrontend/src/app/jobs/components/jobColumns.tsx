@@ -3,18 +3,12 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { RotateCcw, Trash2, UploadCloud } from "lucide-react";
-import Image from "next/image";
 import { iconButton } from "@/components/catalog/SongCells";
-import { PipelineSteps } from "@/components/dashboard/PipelineSteps";
+import { JobStatusTag, JobSteps } from "@/components/studio/JobSteps";
+import { SongCell, shortDate } from "@/components/studio/kit";
 import type { DeleteJobProgress, JobProgress } from "@/lib/api";
 import { getImageUrl } from "@/lib/image-utils";
-import {
-  formatMs,
-  formatTime,
-  getDeleteStageBadge,
-  getStageBadge,
-  getStatusBadge,
-} from "./jobHelpers";
+import { formatMs, formatTime, getDeleteStageBadge } from "./jobHelpers";
 
 /** JobRowActions ka shape. */
 export interface JobRowActions {
@@ -23,19 +17,6 @@ export interface JobRowActions {
   onRecover?: (job: JobProgress) => void;
   retryingId: string | null;
   deletingId: string | null;
-}
-
-/** StatusCell component (kaam upar file header me). */
-function StatusCell({ status }: { status: string }) {
-  const badge = getStatusBadge(status);
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badge.bg}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
-      {badge.label}
-    </span>
-  );
 }
 
 /** StageCell component (kaam upar file header me). */
@@ -59,8 +40,12 @@ const created: ColumnDef<{ createdAt?: string | null }> = {
   id: "createdAt",
   accessorFn: (j) => j.createdAt ?? "",
   header: "Created At",
-  meta: { cellClassName: "text-zinc-500 text-[11px] tabular-nums font-mono" },
-  cell: ({ row }) => formatTime(row.original.createdAt),
+  meta: {
+    cellClassName:
+      "text-zinc-500 text-xs tabular-nums font-mono whitespace-nowrap",
+    csv: (j) => formatTime(j.createdAt),
+  },
+  cell: ({ row }) => shortDate(row.original.createdAt, true),
 };
 
 /** Upload jobs table ke columns. */
@@ -71,69 +56,37 @@ export function ingestionColumns(a: JobRowActions): ColumnDef<JobProgress>[] {
       accessorFn: (j) => j.title,
       header: "Song / Target",
       meta: { label: "Song", csv: (j) => `${j.title} — ${j.artistName}` },
-      cell: ({ row }) => {
-        const job = row.original;
-        return (
-          <div className="flex items-center gap-3">
-            <div className="relative w-8 h-8 rounded-lg overflow-hidden bg-background border border-white/10 shrink-0">
-              {job.imageKey ? (
-                <Image
-                  src={getImageUrl(job.imageKey, { width: 64, height: 64 })}
-                  alt={job.title || "Song cover"}
-                  fill
-                  sizes="32px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-zinc-600 text-xs">
-                  🎵
-                </div>
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-white group-hover:text-lavender transition-colors truncate max-w-[200px]">
-                {job.title}
-              </p>
-              <p className="text-[11px] text-zinc-400 truncate max-w-[200px]">
-                {job.artistName}
-              </p>
-            </div>
-          </div>
-        );
-      },
+      cell: ({ row }) => (
+        <SongCell
+          cover={getImageUrl(row.original.imageKey, { width: 80, height: 80 })}
+          title={row.original.title}
+          subtitle={row.original.artistName}
+        />
+      ),
     },
     {
       id: "status",
       accessorFn: (j) => j.status,
       header: "Status",
-      cell: ({ row }) => <StatusCell status={row.original.status} />,
+      cell: ({ row }) => (
+        <JobStatusTag status={row.original.status} completedLabel="Completed" />
+      ),
     },
     {
       id: "currentStage",
       accessorFn: (j) => j.currentStage,
       header: "Current Stage",
       cell: ({ row }) => (
-        <div className="flex flex-col gap-1.5">
-          <StageCell badge={getStageBadge(row.original.currentStage)} />
-          <PipelineSteps
-            status={row.original.status}
-            currentStage={row.original.currentStage}
-          />
-        </div>
+        <JobSteps job={row.original} caption="stage" width={200} />
       ),
-    },
-    {
-      id: "transcodingAttempt",
-      accessorFn: (j) => j.transcodingAttempt ?? 1,
-      header: "Attempt",
-      meta: { cellClassName: "text-zinc-400 tabular-nums font-mono" },
     },
     {
       id: "transcodingDurationMs",
       accessorFn: (j) => j.transcodingDurationMs ?? 0,
       header: "Transcoding",
       meta: {
-        cellClassName: "text-zinc-400 tabular-nums font-mono",
+        cellClassName:
+          "text-zinc-300 tabular-nums font-mono text-xs whitespace-nowrap",
         csv: (j) => formatMs(j.transcodingDurationMs),
       },
       cell: ({ row }) => formatMs(row.original.transcodingDurationMs),
@@ -143,10 +96,17 @@ export function ingestionColumns(a: JobRowActions): ColumnDef<JobProgress>[] {
       accessorFn: (j) => j.totalDurationMs ?? 0,
       header: "Total Time",
       meta: {
-        cellClassName: "font-bold text-white tabular-nums font-mono",
+        cellClassName:
+          "text-white tabular-nums font-mono text-xs whitespace-nowrap",
         csv: (j) => formatMs(j.totalDurationMs),
       },
       cell: ({ row }) => formatMs(row.original.totalDurationMs),
+    },
+    {
+      id: "transcodingAttempt",
+      accessorFn: (j) => j.transcodingAttempt ?? 1,
+      header: "Attempts",
+      meta: { cellClassName: "text-zinc-300 tabular-nums font-mono text-xs" },
     },
     {
       id: "failureReason",
@@ -233,10 +193,10 @@ export function deletionColumns(
       header: "Entity",
       cell: ({ row }) => (
         <div className="min-w-0">
-          <p className="font-bold text-white truncate max-w-[180px]">
+          <p className="text-[15px] text-foreground truncate max-w-[260px]">
             {row.original.entityTitle || "Untitled Entity"}
           </p>
-          <p className="text-[11px] text-zinc-500 font-mono truncate max-w-[180px]">
+          <p className="text-xs text-zinc-500 font-mono truncate max-w-[260px]">
             ID: {row.original.entityId}
           </p>
         </div>
@@ -247,7 +207,7 @@ export function deletionColumns(
       accessorFn: (j) => j.entityType,
       header: "Type",
       cell: ({ getValue }) => (
-        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-zinc-300 border border-white/10">
+        <span className="px-2.5 py-1 rounded-lg text-[13px] bg-surface-2 text-zinc-400">
           {getValue<string>()}
         </span>
       ),
@@ -256,7 +216,9 @@ export function deletionColumns(
       id: "status",
       accessorFn: (j) => j.status,
       header: "Status",
-      cell: ({ row }) => <StatusCell status={row.original.status} />,
+      cell: ({ row }) => (
+        <JobStatusTag status={row.original.status} completedLabel="Completed" />
+      ),
     },
     {
       id: "currentStage",
