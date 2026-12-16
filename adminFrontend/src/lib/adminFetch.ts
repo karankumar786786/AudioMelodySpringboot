@@ -30,7 +30,7 @@ export function clearAdminSession(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(ADMIN_USER_KEY);
 
-  fetch(`${apiBase}/auth/logout`, {
+  fetch(`${apiBase}/admin/auth/logout`, {
     method: "POST",
     headers: withAdminHeaders(),
     credentials: "include",
@@ -50,7 +50,7 @@ export function refreshAdminSession(): Promise<boolean> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
-        const res = await fetch(`${apiBase}/auth/refresh-token`, {
+        const res = await fetch(`${apiBase}/admin/auth/refresh-token`, {
           method: "POST",
           headers: withAdminHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({}),

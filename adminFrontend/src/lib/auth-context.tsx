@@ -107,7 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
     /** Profile lao. */
     const fetchProfile = () =>
-      fetch(`${apiBase}/api/user/profile`, {
+      fetch(`${apiBase}/admin/auth/profile`, {
         headers: withAdminHeaders(),
         credentials: "include",
       });
@@ -227,7 +227,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
     // Session band aur server se HttpOnly cookies saaf
-    fetch(`${apiBase}/auth/logout`, {
+    fetch(`${apiBase}/admin/auth/logout`, {
       method: "POST",
       headers: withAdminHeaders(),
       credentials: "include",

@@ -362,7 +362,7 @@ export interface PaginatedResponse<T> {
 export const adminClient = {
   auth: {
     login: async (email: string) => {
-      const res = await fetch(`${API_BASE_URL}/auth/login`, {
+      const res = await fetch(`${API_BASE_URL}/admin/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password: "password" }),
@@ -380,7 +380,7 @@ export const adminClient = {
       return { data: { token: data.tempToken } };
     },
     register: async (name: string, email: string) => {
-      const res = await fetch(`${API_BASE_URL}/auth/register`, {
+      const res = await fetch(`${API_BASE_URL}/admin/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userName: name, email, password: "password" }),
@@ -400,7 +400,7 @@ export const adminClient = {
     verifyOtp: async (token: string, otp: string, email: string) => {
       // 1. Backend se OTP verify. Wo HttpOnly session cookies lagata hai aur,
       //    X-Admin-Client: web ki wajah se body me session IDs nahi bhejta.
-      const verifyRes = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
+      const verifyRes = await fetch(`${API_BASE_URL}/admin/auth/verify-otp`, {
         method: "POST",
         headers: withAdminHeaders({
           "Content-Type": "application/json",
@@ -419,7 +419,7 @@ export const adminClient = {
       }
 
       // 2. Session cookie se profile lao
-      const profileRes = await fetch(`${API_BASE_URL}/api/user/profile`, {
+      const profileRes = await fetch(`${API_BASE_URL}/admin/auth/profile`, {
         headers: withAdminHeaders(),
         credentials: "include",
       });
@@ -443,7 +443,7 @@ export const adminClient = {
       return { data: { user } };
     },
     resendOtp: async (token: string, _email: string) => {
-      const res = await fetch(`${API_BASE_URL}/auth/resend-otp`, {
+      const res = await fetch(`${API_BASE_URL}/admin/auth/resend-otp`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

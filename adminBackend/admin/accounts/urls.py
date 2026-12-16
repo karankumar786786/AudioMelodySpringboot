@@ -39,6 +39,7 @@ urlpatterns = [
     path("admin/auth/verify-otp", AdminVerifyOtpView.as_view(), name="admin-auth-verify-otp"),
     path("admin/auth/resend-otp", AdminResendOtpView.as_view(), name="admin-auth-resend-otp"),
     path("admin/auth/refresh-token", AdminRefreshTokenView.as_view(), name="admin-auth-refresh-token"),
+    path("admin/auth/logout", AdminLogoutView.as_view(), name="admin-auth-logout"),
     path("admin/auth/profile", AdminProfileView.as_view(), name="admin-auth-profile"),
     path("admin/auth/me", AdminProfileView.as_view(), name="admin-auth-me"),
 
