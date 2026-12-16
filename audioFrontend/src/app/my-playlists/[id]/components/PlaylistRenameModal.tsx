@@ -26,7 +26,7 @@ export function PlaylistRenameModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#282828] bg-[#121212] p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <h3 className="text-lg font-bold text-white mb-1.5">Rename Playlist</h3>
         <p className="text-xs text-zinc-400 mb-4">Choose a new title for this playlist.</p>
         <input
@@ -34,7 +34,7 @@ export function PlaylistRenameModal({
           value={renameText}
           onChange={(e) => setRenameText(e.target.value)}
           placeholder="Playlist name"
-          className="w-full rounded-xl border border-[#282828] bg-black/60 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white focus:outline-none"
+          className="w-full rounded-xl border border-border bg-black/60 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white focus:outline-none"
           autoFocus
           onKeyDown={(e) => {
             if (e.key === "Enter" && renameText.trim()) {

@@ -1,4 +1,4 @@
-/** Playback ke actions: play, seek, volume, quality, shuffle, telemetry, lyrics, sleep timer, zen mode. */
+/** Playback ke actions: play, seek, volume, quality, shuffle, telemetry, lyrics, sleep timer. */
 import type { ListenDetail } from "@/lib/listenTracker";
 import { markWebSkip } from "@/lib/web-listen";
 import { toast } from "sonner";
@@ -522,35 +522,6 @@ export const playbackActions = {
 
   /** Lyrics hain ya nahi. */
   setHasLyrics: (hasLyrics: boolean) => {
-    playerStore.setState((s) => {
-      if (s.hasLyrics === hasLyrics) return s;
-      const nextState = { ...s, hasLyrics };
-      if (!hasLyrics && s.isZenMode) {
-        nextState.isZenMode = false;
-        toast.info("Zen Focus Mode disabled", {
-          description: "Lyrics are not available for this track.",
-        });
-      }
-      return nextState;
-    });
-  },
-
-  /** Zen mode (sirf artwork / lyrics) toggle. */
-  toggleZenMode: () => {
-    playerStore.setState((s) => {
-      if (!s.isZenMode && !s.hasLyrics) {
-        toast.info("Zen Focus Mode unavailable", {
-          description: "Lyrics are not available for this track.",
-        });
-        return s;
-      }
-      const nextZen = !s.isZenMode;
-      return { ...s, isZenMode: nextZen };
-    });
-  },
-
-  /** Zen mode band. */
-  closeZenMode: () => {
-    playerStore.setState((s) => (s.isZenMode ? { ...s, isZenMode: false } : s));
+    playerStore.setState((s) => (s.hasLyrics === hasLyrics ? s : { ...s, hasLyrics }));
   },
 };

@@ -481,7 +481,7 @@ export function QuickPicksGrid({
                               repeatType: "reverse",
                               ease: "easeInOut",
                             }}
-                            className="w-0.5 bg-black rounded-full"
+                            className="w-0.5 bg-background rounded-full"
                           />
                           <motion.span
                             animate={{ height: ["80%", "30%", "100%"] }}
@@ -492,7 +492,7 @@ export function QuickPicksGrid({
                               ease: "easeInOut",
                               delay: 0.1,
                             }}
-                            className="w-0.5 bg-black rounded-full"
+                            className="w-0.5 bg-background rounded-full"
                           />
                           <motion.span
                             animate={{ height: ["40%", "90%", "20%"] }}
@@ -503,7 +503,7 @@ export function QuickPicksGrid({
                               ease: "easeInOut",
                               delay: 0.2,
                             }}
-                            className="w-0.5 bg-black rounded-full"
+                            className="w-0.5 bg-background rounded-full"
                           />
                         </div>
                       ) : (
@@ -518,7 +518,7 @@ export function QuickPicksGrid({
               </motion.div>
             </ContextMenuTrigger>
 
-            <ContextMenuContent className="w-52 bg-[#181818]/95 border-white/10 backdrop-blur-xl">
+            <ContextMenuContent className="w-52 bg-muted/95 border-white/10 backdrop-blur-xl">
               <ContextMenuItem
                 onClick={handlePlayClick}
                 className="gap-2.5 text-xs text-zinc-200 focus:bg-white/10 cursor-pointer"

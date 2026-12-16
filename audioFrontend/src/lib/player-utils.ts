@@ -6,6 +6,12 @@ const S3_BASE_URL =
   process.env.NEXT_PUBLIC_S3_BASE_URL ||
   "https://audiomelodyspringboot.s3.ap-south-1.amazonaws.com";
 
+/** S3 key se poora media URL (Shorts ka HLS / thumbnail). Key na ho to undefined. */
+export function getMediaUrl(key?: string | null): string | undefined {
+  if (!key) return undefined;
+  return `${S3_BASE_URL}/${key.replace(/^\/+/, "")}`;
+}
+
 /** HLS ki ek quality. */
 export interface QualityTrack {
   index: number;

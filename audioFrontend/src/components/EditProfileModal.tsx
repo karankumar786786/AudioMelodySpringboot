@@ -80,11 +80,11 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ type: "spring", duration: 0.3, bounce: 0 }}
-          className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#282828] bg-[#121212] shadow-2xl z-10 flex flex-col"
+          className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-2xl z-10 flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#282828] px-6 py-4">
+          <div className="flex items-center justify-between border-b border-border px-6 py-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-sm">
                 <User size={20} />
@@ -118,7 +118,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
                 placeholder="Enter your name"
-                className="w-full rounded-xl border border-[#282828] bg-black/60 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white focus:outline-none transition-all"
+                className="w-full rounded-xl border border-border bg-black/60 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white focus:outline-none transition-all"
                 autoFocus
               />
             </div>
@@ -132,7 +132,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
                   type="text"
                   value={systemUser.email}
                   disabled
-                  className="w-full rounded-xl border border-[#222222] bg-zinc-950/60 px-4 py-3 text-sm text-zinc-500 cursor-not-allowed"
+                  className="w-full rounded-xl border border-border bg-zinc-950/60 px-4 py-3 text-sm text-zinc-500 cursor-not-allowed"
                 />
               </div>
             )}

@@ -34,7 +34,7 @@ export function PlaylistCard({ playlist }: PlaylistCardProps) {
         transition={{ duration: 0.2 }}
         className="h-full"
       >
-        <div className="bg-black/90 p-2.5 rounded-xl hover:bg-[#222222] border border-white/5 hover:border-white/15 transition-all duration-300 space-y-2.5 h-full">
+        <div className="bg-black/90 p-2.5 rounded-xl hover:bg-secondary border border-white/5 hover:border-white/15 transition-all duration-300 space-y-2.5 h-full">
           <div className="relative aspect-square overflow-hidden rounded-lg bg-zinc-900 shadow-md">
             {imageUrl ? (
               <Image

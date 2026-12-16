@@ -568,7 +568,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-200 w-screen h-screen flex items-center justify-center bg-black overflow-hidden"
+      className="fixed inset-0 z-200 w-screen h-screen flex items-center justify-center bg-background overflow-hidden"
       style={{ animation: "fullVideoFadeIn 0.2s ease" }}
       onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
     >
@@ -576,7 +576,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
 
       <div
         ref={containerRef}
-        className="relative w-full h-full flex items-center justify-center bg-black overflow-hidden select-none"
+        className="relative w-full h-full flex items-center justify-center bg-background overflow-hidden select-none"
         onMouseMove={resetControlsTimer}
         onMouseEnter={resetControlsTimer}
         onClick={togglePlay}

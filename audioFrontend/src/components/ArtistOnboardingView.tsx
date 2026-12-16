@@ -359,7 +359,7 @@ export function ArtistOnboardingView({ onComplete, userName }: ArtistOnboardingV
                       className={`group relative flex flex-col items-center p-3 rounded-2xl cursor-pointer transition-all duration-200 select-none border text-center ${
                         isSelected
                           ? "bg-primary/10 border-primary ring-2 ring-primary/40 shadow-lg shadow-primary/10"
-                          : "bg-[#161616] hover:bg-[#202020] border-white/5 hover:border-white/20"
+                          : "bg-card hover:bg-[#202020] border-white/5 hover:border-white/20"
                       }`}
                     >
                       {/* Chuna hua - tick badge */}

@@ -104,7 +104,7 @@ export const PlayerTrackCard: React.FC<PlayerTrackCardProps> = ({
         </div>
       </ContextMenuTrigger>
 
-      <ContextMenuContent className="w-52 bg-[#181818]/95 border-white/10 backdrop-blur-xl">
+      <ContextMenuContent className="w-52 bg-muted/95 border-white/10 backdrop-blur-xl">
         <ContextMenuItem
           onClick={handleStartRadio}
           className="gap-2.5 text-xs text-zinc-200 focus:bg-white/10 cursor-pointer"

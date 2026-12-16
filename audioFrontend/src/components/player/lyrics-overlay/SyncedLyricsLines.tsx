@@ -32,8 +32,8 @@ export const SyncedLyricsLines: React.FC<SyncedLyricsLinesProps> = ({
           const isActive = idx === activeIndex;
           const distance = activeIndex === -1 ? 0 : Math.abs(idx - activeIndex);
 
-          // Abhi wali line se doori ke hisaab se blur aur opacity
-          let focusStyle = "blur-0 opacity-100 scale-[1.03] origin-left drop-shadow-[0_4px_20px_rgba(255,255,255,0.2)]";
+          // Abhi wali line saaf (bina glow / scale); baaki lines doori ke hisaab se halki aur blur
+          let focusStyle = "blur-0 opacity-100";
           if (!isActive && activeIndex !== -1) {
             if (distance === 1) {
               focusStyle = "blur-[0.5px] opacity-55 scale-100 group-hover:blur-0 group-hover:opacity-90";
@@ -66,7 +66,7 @@ export const SyncedLyricsLines: React.FC<SyncedLyricsLinesProps> = ({
                           key={wIdx}
                           className={`text-2xl sm:text-3xl md:text-4xl lg:text-[36px] font-extrabold tracking-tight transition-all duration-150 inline-block transform-gpu ${
                             isWordActive
-                              ? "text-white opacity-100 scale-[1.03] drop-shadow-[0_2px_14px_rgba(255,255,255,0.4)]"
+                              ? "text-white opacity-100"
                               : isActive
                                 ? "text-white/85"
                                 : "text-white/60"
@@ -81,7 +81,7 @@ export const SyncedLyricsLines: React.FC<SyncedLyricsLinesProps> = ({
                   <p
                     className={`text-2xl sm:text-3xl md:text-4xl lg:text-[36px] font-extrabold tracking-tight transition-all duration-300 leading-snug transform-gpu ${
                       isActive
-                        ? "text-white opacity-100 drop-shadow-[0_2px_14px_rgba(255,255,255,0.3)]"
+                        ? "text-white opacity-100"
                         : "text-white/70"
                     }`}
                   >

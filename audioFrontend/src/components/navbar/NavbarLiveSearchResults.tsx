@@ -35,7 +35,7 @@ export function NavbarLiveSearchResults({
 
   return (
     <div className="flex-1 overflow-y-auto no-scrollbar">
-      <div className="p-3 border-b border-[#282828] flex items-center justify-between sticky top-0 bg-[#181818] z-10">
+      <div className="p-3 border-b border-border flex items-center justify-between sticky top-0 bg-muted z-10">
         <span className="text-xs font-semibold text-zinc-400">
           Search Results
         </span>
@@ -58,7 +58,7 @@ export function NavbarLiveSearchResults({
               <div
                 key={song.id}
                 onClick={() => onPlaySong(song)}
-                className="w-full flex items-center gap-3 p-2 hover:bg-[#282828] rounded-lg transition-all text-left group cursor-pointer"
+                className="w-full flex items-center gap-3 p-2 hover:bg-secondary rounded-lg transition-all text-left group cursor-pointer"
               >
                 <SongThumbnail
                   song={song}
@@ -104,7 +104,7 @@ export function NavbarLiveSearchResults({
               <button
                 key={artist.id}
                 onClick={() => onArtistClick(artist)}
-                className="w-full flex items-center gap-3 p-2 hover:bg-[#282828] rounded-lg transition-all text-left group cursor-pointer"
+                className="w-full flex items-center gap-3 p-2 hover:bg-secondary rounded-lg transition-all text-left group cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-full bg-zinc-900 overflow-hidden shrink-0 flex items-center justify-center">
                   {artist.coverImageKey ? (
@@ -147,7 +147,7 @@ export function NavbarLiveSearchResults({
               <button
                 key={playlist.id}
                 onClick={() => onPlaylistClick(playlist)}
-                className="w-full flex items-center gap-3 p-2 hover:bg-[#282828] rounded-lg transition-all text-left group cursor-pointer"
+                className="w-full flex items-center gap-3 p-2 hover:bg-secondary rounded-lg transition-all text-left group cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-md bg-zinc-900 overflow-hidden shrink-0 flex items-center justify-center">
                   {playlist.coverImageKey ? (
@@ -191,7 +191,7 @@ export function NavbarLiveSearchResults({
               <button
                 key={playlist.id}
                 onClick={() => onUserPlaylistClick(playlist)}
-                className="w-full flex items-center gap-3 p-2 hover:bg-[#282828] rounded-lg transition-all text-left group cursor-pointer"
+                className="w-full flex items-center gap-3 p-2 hover:bg-secondary rounded-lg transition-all text-left group cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-md bg-zinc-900 overflow-hidden shrink-0 flex items-center justify-center">
                   {playlist.coverImageKey ? (
@@ -242,7 +242,7 @@ export function NavbarLiveSearchResults({
         )}
 
         {hasNoResults && (
-          <div className="p-6 text-center bg-[#282828]/50 rounded-lg m-2">
+          <div className="p-6 text-center bg-secondary/50 rounded-lg m-2">
             <Search
               size={20}
               className="mx-auto mb-2 text-zinc-500"

@@ -25,7 +25,7 @@ export const QueuePanelHeader: React.FC<QueuePanelHeaderProps> = ({
   onClose,
 }) => {
   return (
-    <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-[#161616]/95 backdrop-blur-md shrink-0">
+    <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-card/95 backdrop-blur-md shrink-0">
       <Tabs
         value={activeTab}
         onValueChange={(val) => onTabChange(val as "queue" | "history")}

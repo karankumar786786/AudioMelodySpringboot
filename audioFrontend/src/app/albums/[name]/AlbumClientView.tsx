@@ -594,7 +594,7 @@ export function AlbumClientView({
       {/*                            TRACKLIST TABLE                           */}
       {/* -------------------------------------------------------------------- */}
       <section className="px-1 md:px-4 pt-6">
-        <div className="rounded-2xl border border-white/5 bg-[#121212]/60 backdrop-blur-md overflow-hidden shadow-xl">
+        <div className="rounded-2xl border border-white/5 bg-card/60 backdrop-blur-md overflow-hidden shadow-xl">
           {/* Table header (CSS grid, kuch overlap nahi) */}
           <div className="grid items-center gap-4 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-400 select-none border-b border-white/5 grid-cols-[36px_1fr_auto] sm:grid-cols-[36px_minmax(0,2fr)_minmax(110px,1fr)_90px_130px] md:grid-cols-[36px_minmax(0,3fr)_minmax(120px,2fr)_minmax(90px,1fr)_100px_130px] lg:grid-cols-[36px_minmax(0,3fr)_minmax(130px,2fr)_minmax(130px,1.5fr)_minmax(90px,1fr)_110px_140px]">
             <span className="text-center">#</span>
@@ -768,7 +768,7 @@ export function AlbumClientView({
                       <DropdownMenuContent
                         align="end"
                         sideOffset={6}
-                        className="w-48 bg-[#181818]/95 border border-white/10 backdrop-blur-xl shadow-2xl"
+                        className="w-48 bg-muted/95 border border-white/10 backdrop-blur-xl shadow-2xl"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <DropdownMenuItem

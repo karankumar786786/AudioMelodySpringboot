@@ -133,12 +133,6 @@ export function usePlayerShortcuts({
         playerActions.openFullVideo();
       }
 
-      // Z: zen mode
-      if (e.key === "z" || e.key === "Z") {
-        e.preventDefault();
-        playerActions.toggleZenMode();
-      }
-
       // ArrowRight (Ctrl / Cmd ke saath): agla gaana
       if (e.key === "ArrowRight" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();

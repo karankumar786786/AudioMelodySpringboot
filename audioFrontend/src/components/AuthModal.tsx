@@ -67,7 +67,7 @@ export function AuthModal() {
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className={`relative w-full overflow-hidden rounded-2xl border border-[#282828] bg-[#121212] shadow-2xl transition-all duration-300 ${
+          className={`relative w-full overflow-hidden rounded-2xl border border-border bg-card shadow-2xl transition-all duration-300 ${
             view === "onboarding" ? "max-w-3xl p-0" : "max-w-md p-8"
           }`}
         >

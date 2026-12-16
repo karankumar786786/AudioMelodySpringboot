@@ -94,7 +94,7 @@ export const SleepTimerModal: React.FC<SleepTimerModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-sm bg-[#161616]/95 border-white/10 backdrop-blur-2xl p-5 shadow-2xl">
+      <DialogContent className="max-w-sm bg-card/95 border-white/10 backdrop-blur-2xl p-5 shadow-2xl">
         <BorderBeam size={160} duration={8} colorFrom="#ffffff" colorTo="#a1a1aa" />
 
         {/* Header */}

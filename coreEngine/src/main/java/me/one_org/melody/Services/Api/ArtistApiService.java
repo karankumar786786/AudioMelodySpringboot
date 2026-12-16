@@ -256,6 +256,30 @@ public class ArtistApiService {
         return new ArtistFollowStatusDto(artistId, artistName, followersCount, isFollowing);
     }
 
+    /** User jin artists ko follow karta hai (Library page ke liye), sabse naya follow pehle. */
+    public List<ArtistDto> getFollowedArtists(String userId) {
+        if (userId == null) {
+            return List.of();
+        }
+        List<String> ids = artistFollowEventRepository.findFollowedArtistIds(userId);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        // findAllByIds order nahi rakhta, isliye ids ke order me wapas lagao
+        Map<String, Artist> byId = new HashMap<>();
+        for (Artist artist : artistsRepository.findAllByIds(ids)) {
+            byId.put(artist.getId(), artist);
+        }
+        List<ArtistDto> result = new ArrayList<>();
+        for (String id : ids) {
+            Artist artist = byId.get(id);
+            if (artist != null) {
+                result.add(ArtistDto.fromEntity(artist));
+            }
+        }
+        return result;
+    }
+
     // ── Naye user ki onboarding (artists chunna) ──
 
     /** Onboarding screen ke artists (default page). */

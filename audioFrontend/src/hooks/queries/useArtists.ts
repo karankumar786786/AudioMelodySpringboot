@@ -45,6 +45,19 @@ export function useArtistSongs(id?: string, page = 1, size = 50) {
   });
 }
 
+/** User jin artists ko follow karta hai. */
+export function useFollowedArtists(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.artists.following(),
+    queryFn: async () => {
+      const res = await musicApi.artists.getFollowing();
+      return (res.data as Artist[]) || [];
+    },
+    enabled,
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
 /** Follow status. */
 export function useArtistFollowStatus(id?: string) {
   return useQuery({
@@ -71,6 +84,7 @@ export function useFollowArtistMutation() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.artists.followStatus(artistId),
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.artists.following() });
       toast.success("Following artist");
     },
     onError: (err: any) => {
@@ -91,6 +105,7 @@ export function useUnfollowArtistMutation() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.artists.followStatus(artistId),
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys.artists.following() });
       toast.success("Unfollowed artist");
     },
     onError: (err: any) => {

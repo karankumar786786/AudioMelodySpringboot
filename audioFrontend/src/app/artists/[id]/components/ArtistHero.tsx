@@ -42,7 +42,7 @@ export const ArtistHero: React.FC<ArtistHeroProps> = ({
             to bottom,
             ${backgroundColor} 0%,
             ${backgroundColor} 35%,
-            rgba(0,0,0,0.92) 100%
+            rgba(21,19,28,0.96) 100%
           )
         `,
       }}
@@ -80,7 +80,7 @@ export const ArtistHero: React.FC<ArtistHeroProps> = ({
           className="min-w-0 flex-1 pb-1"
         >
           <div className="mb-2 flex items-center gap-1.5">
-            <div className="flex h-4 w-4 items-center justify-center rounded-full bg-blue-500 text-[9px] font-black text-white">
+            <div className="flex h-4 w-4 items-center justify-center rounded-full bg-info text-[9px] font-black text-white">
               ✓
             </div>
             <p className="text-xs font-semibold uppercase tracking-wider text-white/80">
@@ -177,7 +177,7 @@ export const ArtistHero: React.FC<ArtistHeroProps> = ({
                 </>
               ) : isFollowing ? (
                 <>
-                  <Check size={16} className="stroke-3 shrink-0 text-emerald-400" />
+                  <Check size={16} className="stroke-3 shrink-0 text-success" />
                   <span>Following</span>
                 </>
               ) : (

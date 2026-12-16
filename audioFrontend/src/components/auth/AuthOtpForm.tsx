@@ -77,7 +77,7 @@ export function AuthOtpForm({
             onChange={(e) => onOtpChange(index, e.target.value)}
             onKeyDown={(e) => onKeyDown(index, e)}
             onPaste={index === 0 ? onPaste : undefined}
-            className="w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold bg-[#181818] border border-[#282828] focus:border-primary focus:bg-black rounded-xl text-white outline-none transition-all"
+            className="w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold bg-muted border border-border focus:border-primary focus:bg-background rounded-xl text-white outline-none transition-all"
             autoFocus={index === 0}
           />
         ))}

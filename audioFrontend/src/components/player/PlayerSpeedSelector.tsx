@@ -29,7 +29,7 @@ export const PlayerSpeedSelector: React.FC = () => {
             type="button"
             className={`flex items-center gap-1 px-1.5 py-1 rounded-md transition-all cursor-pointer text-xs font-semibold focus:outline-none ${
               playbackRate !== 1
-                ? "text-primary bg-[#282828]"
+                ? "text-primary bg-secondary"
                 : "text-zinc-400 hover:text-white"
             }`}
             aria-label="Playback speed"
@@ -44,7 +44,7 @@ export const PlayerSpeedSelector: React.FC = () => {
         align="end"
         side="top"
         sideOffset={8}
-        className="w-36 p-1.5 bg-[#181818]/95 border-white/10 backdrop-blur-xl shadow-2xl"
+        className="w-36 p-1.5 bg-muted/95 border-white/10 backdrop-blur-xl shadow-2xl"
       >
         <DropdownMenuLabel className="px-2 py-1 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
           Playback Speed

@@ -11,7 +11,6 @@ import { progressApi } from "@/lib/api/progress";
 
 // Overlays
 import { PlayerLyricsView } from "../PlayerLyricsView";
-import { ZenFocusOverlay } from "../ZenFocusOverlay";
 
 // Player ke hisse
 import { PlayerAmbientGlow } from "./PlayerAmbientGlow";
@@ -124,7 +123,7 @@ export function HlsMusicPlayer() {
     currentSong?.id
   );
 
-  // Lyrics hain ya nahi - store me (Zen mode on / off ke liye)
+  // Lyrics hain ya nahi - store me (lyrics button ke liye)
   useEffect(() => {
     if (!currentSong) {
       playerActions.setHasLyrics(false);
@@ -327,26 +326,6 @@ export function HlsMusicPlayer() {
           localTime={localTime}
           analyser={webAudio.analyser}
           isLyricsLoading={isLyricsLoading}
-          onSeek={(time) => {
-            if (audioRef.current) {
-              audioRef.current.currentTime = time;
-              setLocalTime(time);
-            }
-          }}
-        />
-      )}
-
-      {/* Poori screen Zen mode */}
-      {state.isZenMode && (
-        <ZenFocusOverlay
-          analyser={webAudio.analyser}
-          currentTime={localTime}
-          duration={duration}
-          solidBgColor={solidBgColor}
-          transcriptions={transcriptions}
-          plainLyrics={plainLyrics}
-          isLoading={isLyricsLoading}
-          buffered={buffered}
           onSeek={(time) => {
             if (audioRef.current) {
               audioRef.current.currentTime = time;

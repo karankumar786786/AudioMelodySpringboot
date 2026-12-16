@@ -71,8 +71,8 @@ export const PlayerMoreMenu: React.FC<PlayerMoreMenuProps> = ({
               isOpen
                 ? "text-white bg-white/15"
                 : isEnhancementActive
-                  ? "text-primary bg-[#282828]"
-                  : "text-zinc-400 hover:text-white hover:bg-[#282828]"
+                  ? "text-primary bg-secondary"
+                  : "text-zinc-400 hover:text-white hover:bg-secondary"
             }`}
             aria-label="More player options"
           >
@@ -183,7 +183,7 @@ export const PlayerMoreMenu: React.FC<PlayerMoreMenuProps> = ({
                   size={12}
                   className={
                     bufferedAhead >= 5
-                      ? "text-emerald-400"
+                      ? "text-success"
                       : bufferedAhead >= 1.5
                         ? "text-amber-400"
                         : "text-rose-400"

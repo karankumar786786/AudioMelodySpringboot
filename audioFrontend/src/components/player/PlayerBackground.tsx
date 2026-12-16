@@ -9,6 +9,6 @@ interface PlayerBackgroundProps {
 /** Player background component. */
 export const PlayerBackground: React.FC<PlayerBackgroundProps> = () => {
   return (
-    <div className="absolute inset-0 pointer-events-none bg-black" />
+    <div className="absolute inset-0 pointer-events-none bg-background" />
   );
 };

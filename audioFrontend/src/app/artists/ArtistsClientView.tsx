@@ -19,7 +19,7 @@ export function ArtistsClientView({ initialArtists = [] }: ArtistsClientViewProp
   const artists = (artistsData && artistsData.length > 0) ? artistsData : initialArtists;
 
   return (
-    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-black pt-(--app-content-pt,5rem) space-y-8">
+    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-background pt-(--app-content-pt,5rem) space-y-8">
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -81,7 +81,7 @@ export function ArtistsClientView({ initialArtists = [] }: ArtistsClientViewProp
           ))}
         </motion.div>
       ) : (
-        <div className="py-20 text-center text-zinc-500 border border-dashed border-[#282828] rounded-xl font-medium">
+        <div className="py-20 text-center text-zinc-500 border border-dashed border-border rounded-xl font-medium">
           No artists found
         </div>
       )}

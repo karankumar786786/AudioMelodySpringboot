@@ -119,4 +119,24 @@ class ArtistApiServiceTest {
         verify(artistMetadataRepository).decrementFollowers("art-3");
         verify(eventPublisher).publishEvent(any(Object.class));
     }
+
+    @Test
+    @DisplayName("getFollowedArtists keeps follow order, skips missing artists and is empty without a user")
+    void getFollowedArtistsKeepsOrder() {
+        Artist a1 = Artist.builder().id("art-1").name("Alka Yagnik").build();
+        Artist a2 = Artist.builder().id("art-2").name("Kumar Sanu").build();
+        when(artistFollowEventRepository.findFollowedArtistIds("u-1"))
+                .thenReturn(java.util.List.of("art-2", "art-gone", "art-1"));
+        when(artistsRepository.findAllByIds(java.util.List.of("art-2", "art-gone", "art-1")))
+                .thenReturn(java.util.List.of(a1, a2));
+
+        assertThat(artistApiService.getFollowedArtists("u-1"))
+                .extracting(me.one_org.melody.Dto.Controllers.Api.ArtistDto::id)
+                .containsExactly("art-2", "art-1");
+        assertThat(artistApiService.getFollowedArtists(null)).isEmpty();
+
+        when(artistFollowEventRepository.findFollowedArtistIds("u-2")).thenReturn(java.util.List.of());
+        assertThat(artistApiService.getFollowedArtists("u-2")).isEmpty();
+        verify(artistsRepository, never()).findAllByIds(java.util.List.of());
+    }
 }

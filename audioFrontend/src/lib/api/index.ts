@@ -11,6 +11,7 @@ import { lyricsApi } from "./lyrics";
 import { progressApi } from "./progress";
 import { usersApi } from "./users";
 import { recombeeApi } from "./recombee";
+import { shortsApi } from "./shorts";
 
 export * from "./types";
 export * from "./client";
@@ -27,6 +28,7 @@ export * from "./search";
 export * from "./auth";
 export * from "./recombee";
 export * from "./home-stream";
+export * from "./shorts";
 
 export const musicApi = {
   songs: songsApi,
@@ -41,6 +43,7 @@ export const musicApi = {
   search: searchApi,
   auth: authApi,
   recombee: recombeeApi,
+  shorts: shortsApi,
 };
 
 export default musicApi;

@@ -68,7 +68,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://api.one-org.me" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://api.one-org.me" />
       </head>
-      <body className="min-h-full flex h-screen bg-black text-white selection:bg-primary/30 overflow-hidden font-sans">
+      <body className="min-h-full flex h-screen bg-background text-white selection:bg-primary/30 overflow-hidden font-sans">
         <Provider>
           <ClientLayout>{children}</ClientLayout>
         </Provider>

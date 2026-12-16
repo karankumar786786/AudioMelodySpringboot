@@ -4,7 +4,7 @@ import React from "react";
 /** LoadingPlaylistsPage component (kaam upar file header me). */
 export default function LoadingPlaylistsPage() {
   return (
-    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-black pt-(--app-content-pt,5rem) space-y-8 animate-pulse select-none">
+    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-background pt-(--app-content-pt,5rem) space-y-8 animate-pulse select-none">
       <div className="space-y-2">
         <div className="h-8 w-40 rounded-lg bg-zinc-800" />
         <div className="h-4 w-72 rounded bg-zinc-850" />

@@ -97,7 +97,7 @@ export function NavbarProfileMenu({
             <DropdownMenuContent
               align="end"
               sideOffset={8}
-              className="w-56 p-2 bg-[#161616]/95 border-white/10 backdrop-blur-2xl shadow-2xl"
+              className="w-56 p-2 bg-card/95 border-white/10 backdrop-blur-2xl shadow-2xl"
             >
               <DropdownMenuLabel className="px-2 py-1.5 flex flex-col gap-0.5">
                 <p className="text-xs font-bold text-white truncate">
@@ -174,7 +174,7 @@ export function NavbarProfileMenu({
       ) : (
         <button
           onClick={() => playerActions.openAuthModal()}
-          className="w-9 h-9 rounded-full bg-[#181818] hover:bg-[#222222] border border-white/10 hover:border-white/25 flex items-center justify-center text-zinc-300 hover:text-white transition-all shadow-md cursor-pointer"
+          className="w-9 h-9 rounded-full bg-muted hover:bg-secondary border border-white/10 hover:border-white/25 flex items-center justify-center text-zinc-300 hover:text-white transition-all shadow-md cursor-pointer"
           title="Sign In"
         >
           <User size={18} />
