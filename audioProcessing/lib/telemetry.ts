@@ -181,7 +181,7 @@ export function startHeartbeatWorker(intervalMs: number = 10000) {
         latencyMs: Date.now() - startTime,
       };
       console.warn(
-        `[TELEMETRY WARN] Heartbeat to adminBackend failed (${targetUrl}): ${err.message || err}`
+        `[TELEMETRY WARN] Heartbeat to coreEngine failed (${targetUrl}): ${err.message || err}`
       );
     }
   };

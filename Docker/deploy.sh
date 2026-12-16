@@ -66,7 +66,7 @@ case "$TARGET" in
     "${SCRIPT_DIR}/core/deploy.sh" "$CORE_IP" "$KEY"
     echo ""
 
-    echo -e "${BLUE}==> Step 2/2: Deploying Admin & Processing Stack to ${ADMIN_IP}...${NC}"
+    echo -e "${BLUE}==> Step 2/2: Deploying Processing Stack to ${ADMIN_IP}...${NC}"
     "${SCRIPT_DIR}/admin/deploy.sh" "$ADMIN_IP" "$KEY"
     echo ""
 
@@ -74,7 +74,6 @@ case "$TARGET" in
     echo -e "${GREEN}Full deployment complete across both EC2 production instances!${NC}"
     echo -e "${BLUE}Required DNS Records in Cloudflare/Route53:${NC}"
     echo -e "  A  api-one-melody.one-org.me      -> ${CORE_IP}"
-    echo -e "  A  api-admin-one-melody.one-org.me  -> ${ADMIN_IP}"
     echo -e "  A  audio-processing.one-org.me      -> ${ADMIN_IP}"
     echo -e "${GREEN}======================================================================${NC}"
     ;;

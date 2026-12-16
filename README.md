@@ -10,8 +10,7 @@ event pipeline, running in production on AWS.
 
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-brightgreen?logo=springboot)
-![Kafka](https://img.shields.io/badge/Kafka%20Streams-Redpanda-E2231A?logo=apachekafka)
-![Django](https://img.shields.io/badge/Django-6-092E20?logo=django)
+![Kafka](https://img.shields.io/badge/Kafka-Aiven-E2231A?logo=apachekafka)
 ![Bun](https://img.shields.io/badge/Bun-1.3-black?logo=bun)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![React Native](https://img.shields.io/badge/React%20Native-Expo%2058-000020?logo=expo)
@@ -37,11 +36,11 @@ That meant answering questions like these:
 | | |
 |---|---|
 | **Built by** | One developer: design, backend, frontend, mobile, DevOps and infrastructure |
-| **Codebase** | ~115k lines across Java, Python and TypeScript; 930+ commits |
-| **Services** | 6 backend services and 3 client apps, in one monorepo |
+| **Codebase** | Java and TypeScript in one monorepo; 950+ commits |
+| **Services** | 2 backend services (core API, media pipeline) and 3 client apps |
 | **APIs** | ~95 listener endpoints and 100+ admin routes |
-| **Tests** | 500+ automated tests: unit, integration, Kafka topology, Playwright and container tests |
-| **Runs on** | 2 AWS EC2 servers (Terraform), Neon Postgres, Upstash Redis, S3 + ImageKit, Vercel |
+| **Tests** | 400+ automated tests: unit, integration, Postgres and Kafka container tests, Playwright |
+| **Runs on** | 2 AWS EC2 servers (Terraform), Aiven Postgres + Kafka, Upstash Redis (cache), S3 + ImageKit, Vercel |
 
 ---
 
@@ -51,15 +50,15 @@ That meant answering questions like these:
 - **Adaptive streaming pipeline:** every upload becomes HLS + DASH audio at 128/240/320 kbps,
   a music video ladder (360p to 1080p), and a silent vertical canvas loop. Encoding uses the
   GPU or hardware encoder when one is available.
-- **Event-driven architecture:** Kafka-only side effects with a transactional outbox, Avro
-  contracts with CI-enforced compatibility, and Kafka Streams with duplicate-safe processing.
+- **Event-driven, but simple:** side effects go through Kafka with a transactional outbox and
+  Avro contracts with CI-enforced compatibility; the consumers live inside the one backend and
+  are duplicate-safe.
 - **Recommendations that actually personalise:**
   - Recombee supplies candidates; my own ranking engine re-ranks them using audio features
     (tempo, energy, valence, danceability) and the genres the user picked.
   - Mood radio and cold-start ranking for new users are built on the same features.
-- **Cost-aware engineering:** cut background Redis traffic by about 90% (~50k to ~4k
-  commands a day). The design lets the serverless Postgres actually sleep, which is what
-  decides whether the free tiers last.
+- **Cost-aware, solo-friendly engineering:** cut background Redis traffic by about 90%, then
+  made Redis cache-only and folded eight services into two, so one person can run it.
 - **Production-grade operations:**
   - images promoted to a `:stable` tag, with one-step rollback;
   - OpenTelemetry tracing and alerting;
@@ -124,59 +123,51 @@ flowchart LR
 
   subgraph core_server [Core server · EC2]
     caddy1[Caddy · auto TLS]
-    core[Core API<br/>Spring Boot]
-    mail[Mail worker<br/>Bun]
+    core[Core API<br/>Spring Boot<br/>app + admin API · Kafka consumers]
   end
 
   subgraph processing_server [Processing server · EC2]
     caddy2[Caddy · auto TLS]
-    admin[Admin API<br/>Django]
     proc[Media pipeline<br/>Bun + FFmpeg]
-    rp[(Redpanda<br/>Kafka + Schema Registry)]
-    streams[Stream services<br/>Kafka Streams]
   end
 
-  pg[(Postgres · Neon)]
-  redis[(Redis · Upstash)]
+  pg[(Postgres · Aiven)]
+  kafka[(Kafka · Aiven<br/>3 topics · Avro)]
+  redis[(Redis · Upstash<br/>cache only)]
   s3[(S3 + ImageKit CDN)]
   inngest[Inngest<br/>workflow engine]
-  ext[Algolia search<br/>Recombee recs]
+  ext[Algolia search<br/>Recombee recs<br/>email provider]
 
-  app & web --> caddy1 --> core
-  adminui --> caddy2 --> admin
+  app & web & adminui --> caddy1 --> core
   core --> pg & redis & ext
-  core -- telemetry · Avro --> rp
-  core & admin -- outbox rows --> pg
-  admin -- job events --> inngest -- step calls --> proc
+  core -- telemetry · outbox --> kafka -- consumers --> core
+  core -- job events --> inngest -- step calls --> caddy2 --> proc
   proc --> s3 & ext
-  proc -- progress webhooks --> admin
-  rp <--> streams
-  streams --> pg & ext
-  redis -. OTP queue .-> mail
+  proc -- progress webhooks --> caddy1
   app & web -- HLS segments --> s3
 ```
 
 **Why two servers?** Listener traffic is latency-sensitive; transcoding is CPU-heavy. The
-core server only serves listeners. The processing server holds the admin API, the media
-pipeline, Kafka and the stream services, so a big upload can never slow down someone's
-playback. Both sit in one VPC, and Kafka is reachable only over the private network.
+core server runs the one API (listeners and admins) and its Kafka consumers. The processing
+server only runs the media pipeline, so a big upload can never slow down someone's playback.
+Postgres and Kafka are managed (Aiven), and dev uses the same cluster.
 
 **A request, end to end:**
 1. Caddy terminates TLS and proxies to the core API.
 2. Spring Security validates the JWT: a bearer token for the app, an HttpOnly cookie for the web.
 3. The core API answers from the Redis cache where it can, otherwise from Postgres.
 4. Media never passes through the API: clients stream HLS straight from the CDN.
-5. Listening activity is published to Kafka and processed asynchronously.
+5. Listening activity is published to Kafka and processed asynchronously by the API's own consumers.
 
 | Service | Stack | Role |
 |---|---|---|
 | **Core API** (`coreEngine/`) | Spring Boot 4.1, Java 21 virtual threads, JPA, Spring Security, Spring Kafka | The only backend: listener API, admin API (`/admin/**`), pipeline webhooks (`/webhook/**`), outbox relay, mail and activity consumers |
 | **Media pipeline** (`audioProcessing/`) | Bun, Inngest, FFmpeg | Validate, transcode, analyse, index and publish uploads |
-| **Event contracts** (`communication/`) | Avro | 16 schemas shared by every JVM service |
+| **Event contracts** (`communication/`) | Avro | Event schemas and topic names, shared by producer and consumers |
 | **Web player** (`audioFrontend/`) | Next.js 16, React 19, Tailwind 4 | Browser listening experience |
 | **Admin dashboard** (`adminFrontend/`) | Next.js 16, TanStack Query/Table, React Hook Form, Zod | Operations UI |
 | **Mobile app** (`audioApp/`) | Expo SDK 58, React Native, expo-audio | iOS and Android app |
-| **Schema** (`migration/`) | Flyway | 20 versioned migrations; the single source of truth for the schema |
+| **Schema** (`migration/`) | Flyway | 23 versioned migrations; the single source of truth for the schema |
 
 ---
 
@@ -186,13 +177,13 @@ The diagram above shows how the services talk to each other. This section zooms 
 one: what is inside it, and why it is built that way.
 
 Three shared pieces sit underneath all of them:
-- **`communication/`**: the Avro schemas and topic names. Every JVM service builds against
-  this one module, so producers and consumers can't drift apart.
+- **`communication/`**: the Avro schemas and topic names. The producers and consumers build
+  against this one module, so they can't drift apart.
 - **`migration/`**: the only place the schema changes. The core API runs Hibernate in
-  *validate* mode and the Django models are unmanaged, so neither can alter tables, and a
-  missing migration stops the core API at boot instead of corrupting data.
-- **`infra/`**: Terraform for the VPC, both EC2 servers, S3, the Kafka volume and IAM; plus
-  the Kafka topic list, alert rules and the secrets guide.
+  *validate* mode and its JDBC code never creates tables, so a missing migration stops the
+  core API at boot instead of corrupting data.
+- **`infra/`**: Terraform for the VPC, both EC2 servers, S3 and IAM; plus the Kafka topic
+  list, alert rules and the secrets guide.
 
 ### Core API · `coreEngine/`
 
@@ -203,18 +194,20 @@ flowchart TB
   sec --> rl["Rate limiters<br/>auth · telemetry · shorts"]
   rl --> ctrl["Controllers<br/>songs · home · search · recs · playlists · auth · telemetry · shorts"]
   ctrl --> svc["Services"]
-  svc --> cache[("Redis<br/>cache · OTP · token blacklist")]
-  svc --> jpa["JPA repositories"] --> pg[("Postgres · Neon")]
+  svc --> cache[("Redis<br/>cache only")]
+  svc --> jpa["JPA + JDBC"] --> pg[("Postgres · Aiven<br/>data · OTPs · sessions · outbox")]
   svc --> rank["Ranking engine"] --> recombee["Recombee"]
   svc --> algolia["Algolia"]
   svc -- "favourite, follow, signup..." --> outbox["Outbox bridge<br/>same transaction"] --> pg
-  outbox -. "after commit: wake-up" .-> kafka[("Kafka")]
+  outbox -. "after commit: in-process wake-up" .-> relay["Outbox relay"] --> kafka[("Kafka")]
+  kafka --> consumers["Mail + activity consumers"] --> pg
   ctrl -- "plays, skips, searches" --> tel["Telemetry producer · Avro"] --> kafka
   ctrl -- "home sections" --> sse["Server-Sent Events"] --> client
 ```
 
-**What it does:** everything a listener touches: sign-in, catalog, home, search,
-recommendations, playlists, history, playback progress, shorts and telemetry.
+**What it does:** everything a listener touches (sign-in, catalog, home, search,
+recommendations, playlists, history, playback progress, shorts and telemetry), plus the admin
+API and the Kafka consumers described below.
 
 **Why it's built this way:**
 - **Latency first.** Java 21 virtual threads let blocking JPA calls scale without a reactive
@@ -279,56 +272,36 @@ shorts and runs the delete chain (Algolia → Recombee → ImageKit → S3).
 
 The full flow is explained in [deep dive 1](#1-turning-one-upload-into-adaptive-streams).
 
-### Stream services · `streams/`
+### Kafka consumers · `coreEngine/…/Activity`, `…/Mail`, `…/Events/Kafka`
 
 ```mermaid
 flowchart LR
-  pg[("Postgres<br/>outbox_events")] --> relay["outbox-relay<br/>always on"]
-  wake["outbox.wakeup.v1"] --> relay
-  relay --> topics[("Kafka topics<br/>Avro")]
-  core["Core API telemetry"] --> topics
-  topics --> act["activity"] --> h[("user_history<br/>total_streams")]
-  topics --> ana["analytics<br/>Kafka Streams · EOS v2"] --> t[("song_timeline<br/>song_listen_daily<br/>song_quality_daily")]
-  topics --> sync["sync"] --> ext["Recombee · Algolia"]
-  topics --> noti["notification"] --> mail["SMTP · SES · Resend"]
-  relay & act & ana & sync & noti -. "poison messages" .-> dlq[("pipeline.dlq.v1")]
-  topics --> lake["lake-writer<br/>Redpanda Connect"] --> s3[("S3 Parquet lake")]
+  pg[("Postgres<br/>outbox_events")] --> relay["OutboxRelay"]
+  wake["after-commit signal<br/>(in-process)"] --> relay
+  relay --> email[("notification.email.v1")]
+  relay --> act[("activity.v1")]
+  tel["Telemetry producer"] --> act
+  email --> mail["EmailConsumer"] --> prov["SMTP · SES · Resend"]
+  act --> ac["ActivityConsumer<br/>5 s batches"] --> h[("user_history · stream counts<br/>song_timeline · song_listen_daily · song_quality_daily")]
+  ac --> ext["Recombee · Algolia"]
+  relay & mail & ac -. "after retries" .-> dlq[("pipeline.dlq.v1")]
 ```
 
-**What it does:** every side effect of listening and engagement: history, stream counts,
-per-second skip analytics, search and recommendation sync, and email.
+**What it does:** every side effect of listening and engagement (history, stream counts,
+per-second skip analytics, search and recommendation sync) and all email.
 
 **Why it's built this way:**
-- **One deployable, five roles.** Each role is a Spring profile, so the same image runs one
-  role or all of them. On a small server it is one JVM; under load each role can scale on its own.
-- **The relay is woken, not polling.** It sleeps until the API sends a wake-up message after a
-  commit, plus a safety sweep every 6 hours. That is what lets the serverless Postgres sleep.
-  Rows are claimed with `FOR UPDATE SKIP LOCKED`, so two relays never publish the same row.
-- **Replays are always safe.** Every event has a UUID v7 id. History inserts skip duplicates
-  by that id, and stream counts only go up for rows that were actually new.
-- **Batching where the far side is slow.** The sync role groups updates into batches for
-  Recombee and Algolia instead of one HTTP call per event.
-- **Nothing is silently dropped.** Failed emails go to a retry topic; anything that still fails
-  lands in the dead-letter topic for inspection. Raw events are also archived as Parquet in S3.
-
-### Mail worker · `workers/mailEvents/`
-
-```mermaid
-flowchart LR
-  api["Core API · Admin API"] -- "OTP not sent by Kafka in 30 s" --> q[("Redis mail_queue")]
-  q -- "BLPOP, 55 s wait" --> w["Mail worker"]
-  w --> p["Provider<br/>SMTP · SES · Resend"]
-  w -- "failure" --> d[("mail_queue_delayed<br/>backoff")] --> w
-  w -- "out of retries" --> dlq[("mail_queue_dlq")]
-```
-
-**What it does:** the safety net for sign-in codes.
-
-**Why it's built this way:** emails normally go through Kafka. But a sign-in code that arrives
-two minutes late is a broken login, so if Kafka hasn't delivered within 30 seconds the API puts
-the email on a Redis list and this worker sends it. It waits with one long blocking read
-instead of polling, which is a big part of the 90% Redis-cost cut. The provider is chosen by
-config, so switching from SMTP to SES or Resend needs no code change.
+- **Inside the API, not beside it.** These used to be a separate Kafka Streams service and a
+  Bun mail worker. For one developer, three Kafka topics and in-process consumers do the same
+  job with one thing to deploy. `KAFKA_CONSUMERS_ENABLED` / `OUTBOX_RELAY_ENABLED` switch them off.
+- **The relay is woken, not polling.** It runs right after a commit (an in-process event), at
+  start-up, and in a 6-hour safety sweep, so Postgres isn't polled.
+- **Replays are always safe.** Every event has an id. A play is counted only when its history
+  row is new, and the analytics upserts are additive per batch.
+- **Batching where the far side is slow.** Recombee and Algolia get one batch per poll instead
+  of one HTTP call per event.
+- **Nothing is silently dropped.** Email retries three times with backoff, then lands in the
+  dead-letter topic (without the body), which the admin dashboard counts.
 
 ### Web player · `audioFrontend/`
 
@@ -361,7 +334,7 @@ Open Graph previews.
 flowchart TB
   pages["Pages<br/>songs · artists · playlists · users · shorts · jobs · catalog health"] --> table["TanStack Table<br/>server-side filters · CSV"]
   pages --> forms["React Hook Form + Zod"]
-  table & forms --> rq["TanStack Query"] --> api["adminFetch<br/>session cookie"] --> admin["Admin API"]
+  table & forms --> rq["TanStack Query"] --> api["adminFetch<br/>session cookie"] --> admin["Core API · /admin"]
   forms -- "presigned PUT" --> s3[("S3 temp bucket")]
   pages -- "jobs page, visible tab only" --> poll["live job progress"] --> api
 ```
@@ -371,7 +344,7 @@ flowchart TB
 **Why it's built this way:** most screens are big, filterable tables, so TanStack Table with
 server-side filtering keeps them fast at catalog scale. Forms are validated by Zod schemas
 before they hit the API, and destructive actions need typed confirmation. Uploads go
-directly to S3 with presigned URLs, so large files never pass through Django. Job progress
+directly to S3 with presigned URLs, so large files never pass through the API. Job progress
 polls only while the tab is visible, which matters on pay-per-request infrastructure.
 
 ### Mobile app · `audioApp/`
@@ -413,13 +386,13 @@ both need smooth playback, and a corrupt upload must never reach the catalog.
 
 **Approach:** an [Inngest](https://www.inngest.com/) workflow where each stage is a durable,
 retryable step. The media pipeline (`audioProcessing/`, Bun + FFmpeg) only does the heavy
-work; the admin API owns the job record and decides when a song goes live.
+work; the core API owns the job record and decides when a song goes live.
 
 ```mermaid
 sequenceDiagram
   autonumber
   participant UI as Admin dashboard
-  participant A as Admin API (Django)
+  participant A as Core API (/admin, /webhook)
   participant T as S3 temp bucket
   participant I as Inngest
   participant P as Media pipeline (Bun)
@@ -467,7 +440,7 @@ every song still gets an audio stream.
 - **The canvas is on ImageKit, the streams are on S3:** the canvas is one small MP4 that loops,
   so an image CDN with on-the-fly transforms suits it. HLS segments are many small files
   read in sequence, which S3 behind a CDN serves cheaply.
-- **Durable progress:** each step reports to the admin API through webhooks
+- **Durable progress:** each step reports to the core API through webhooks
   (`transcoding-started`, `transcoded`, `audio-features`, `finalize`, `failed`), authenticated
   with a shared API key. The dashboard shows live progress, and a crash resumes from the last
   completed step instead of starting over.
@@ -485,36 +458,32 @@ recommendations and search ranking. Doing all of that inside the request made th
 slow. It also lost work whenever the server restarted, because the in-memory async
 listeners died with it.
 
-**Approach:** move side effects onto Kafka (Redpanda), designed so nothing is lost or counted twice.
+**Approach:** move side effects onto Kafka, designed so nothing is lost or counted twice.
 
 - **Transactional outbox:** a state change (say, a favourite) and its event are written to
   Postgres in the *same transaction*. A relay publishes them to Kafka. If one happens, so
   does the other.
 - **Idempotency everywhere:**
   - every event carries a UUID v7 id;
-  - the analytics topology runs `exactly_once_v2` and drops duplicates by event id;
-  - history rows are keyed on the event id (`ON CONFLICT DO NOTHING`), and a stream is only
-    counted when its history row is actually new;
-  - analytics rows are upserts, so re-processing a batch rewrites the same totals.
+  - history rows are keyed on the event id (`ON CONFLICT DO NOTHING`), and a play only counts
+    towards streams and analytics when its history row is actually new;
+  - the outbox relay marks rows only after Kafka acknowledges them.
 
   Result: retries and replays are always safe.
-- **Contracts as code:** 16 Avro schemas live in one shared module. A CI test enforces the
+- **Contracts as code:** the Avro schemas live in one shared module. A CI test enforces the
   same BACKWARD-compatibility rule as Schema Registry, so a breaking change fails before merge.
-- **Five stream services in one deployable**, chosen by Spring profile:
-  - outbox relay: publishes committed outbox rows to their topics (always on);
-  - activity: listening history and per-song stream totals;
-  - analytics: a per-second "where do people skip" timeline, daily listens and daily quality;
-  - sync: batched Recombee and Algolia updates;
-  - notification: email with a retry topic and a dead-letter queue, plus new-release emails
-    to an artist's followers.
+- **Two consumers in the API**, one per topic:
+  - mail: email with backoff retries and a dead-letter topic, plus optional new-release emails
+    to an artist's followers;
+  - activity: listening history, per-song stream totals, a per-second "where do people skip"
+    timeline, daily listens and quality, and batched Recombee / Algolia updates.
 - **Resilient by design:**
   - If Kafka goes down, the app keeps telemetry and retries.
   - Favourites still save, and their events publish seconds after Kafka returns (9 s in testing).
-  - Login codes fall back to the Redis mail queue after 30 s, so sign-in never waits on Kafka.
-- **Migrated, then simplified:** the pipeline first ran next to the old in-process listeners
-  behind a feature flag, so both could be compared before cutover. Once it was proven, the
-  flag, the old listeners, the Redis job queues and five tables nothing read any more were
-  deleted. Every side effect now goes through Kafka.
+- **Migrated, then simplified twice:** the pipeline first ran next to the old in-process
+  listeners behind a feature flag. Once proven, the flag and old listeners were deleted. Later
+  the 17 Redpanda topics, the Kafka Streams service and the mail worker were folded into three
+  Aiven topics consumed by the API itself, which kept the guarantees with far fewer moving parts.
 
 ### 3. Engineering for cost: a 90% cut in Redis traffic
 
@@ -523,7 +492,7 @@ limit. Almost none of it was real traffic.
 
 **What I found:** pay-per-command Redis bills even a blocking read that waits and finds
 nothing. Background loops were burning ~50k commands a day:
-- the mail worker and a cancel worker each polled every 4 s, around the clock;
+- a mail worker and a cancel worker each polled every 4 s, around the clock;
 - a heartbeat ran every 10 s;
 - the admin jobs page refreshed every 4 s.
 
@@ -536,13 +505,14 @@ nothing. Background loops were burning ~50k commands a day:
   every 10 minutes.
 - **Listening progress:** saved every 60 s instead of 20 s.
 
-**Result:** about **50k → 4k commands a day**.
+**Result:** about **50k → 4k commands a day**. Later Redis became cache-only: OTPs, the
+token blacklist and playback progress moved to Postgres, rate limits moved into memory, and
+the mail worker disappeared, so no background loop touches Redis at all.
 
-The same thinking applies to **Neon**, the serverless Postgres, which bills compute time
-and sleeps after 5 idle minutes:
-- the connection pool keeps no idle connections;
+The same thinking applies to Postgres:
 - health checks never touch the database;
-- the outbox relay is woken by Kafka instead of polling.
+- the outbox relay is woken in-process after a commit instead of polling;
+- expired auth rows are cleaned up once an hour.
 
 ### 4. Authentication that's secure and pleasant
 
@@ -553,12 +523,12 @@ and sleeps after 5 idle minutes:
 - **Two client types, one API:** the mobile app uses bearer tokens; the web apps use
   **HttpOnly cookies**, so no token is ever readable by page scripts.
 - **Sessions you can see:** each device is a session you can list and revoke. Refresh
-  tokens rotate, and logout blacklists the token in Redis.
-- **A real bug, found and fixed:** the admin API runs several Gunicorn workers, each with
-  its own in-memory cache.
-  - A session revoked in one worker stayed valid in the others, and a used OTP could be replayed.
-  - Fix: Redis became the single source of truth. A missing key now means revoked, and
-    memory is only a fallback when Redis is down.
+  tokens rotate, and logout blacklists the token in Postgres.
+- **Nothing secret is stored in plain text:** codes, admin tokens and rotated refresh tokens
+  are kept as SHA-256 hashes and compared in constant time.
+- **One login system per audience:** admins sign in with their own email codes and
+  Postgres-backed sessions on a separate security chain, so revoking an admin session is
+  instant everywhere and listener tokens can never reach `/admin`.
 
 ### 5. A player that feels native
 
@@ -578,8 +548,8 @@ and sleeps after 5 idle minutes:
 - **Promoted releases:** images are built per commit, and production runs only a
   **promoted `:stable`** tag. Watchtower deploys it within 30 seconds, and
   `:stable-previous` allows a one-step rollback.
-- **Infrastructure as code:** Terraform defines the VPC, EC2, S3, the Kafka storage
-  volume, private network rules and Secrets Manager with per-server IAM roles.
+- **Infrastructure as code:** Terraform defines the VPC, EC2, S3, private network rules
+  and Secrets Manager with per-server IAM roles.
 - **Observability:** OpenTelemetry traces, metrics and logs from every service, with
   alerts on 5xx rate, p95 latency, failed jobs, the pipeline heartbeat and mail failures.
 
@@ -589,14 +559,14 @@ and sleeps after 5 idle minutes:
 
 | Layer | Technologies |
 |---|---|
-| **Backend** | Java 21, Spring Boot 4.1 (Web, Security, Data JPA, Kafka), Python 3.12, Django 6, DRF, Bun, TypeScript, Express |
-| **Streaming and events** | Apache Kafka API (Redpanda), Kafka Streams, Avro, Schema Registry, transactional outbox |
+| **Backend** | Java 21, Spring Boot 4.1 (Web, Security, Data JPA, JDBC, Kafka), Bun, TypeScript, Express |
+| **Streaming and events** | Apache Kafka (Aiven), Spring Kafka, Avro, Schema Registry, transactional outbox |
 | **Media** | FFmpeg, HLS, hardware encoding (VideoToolbox, NVENC, QSV, VA-API), Inngest workflows |
-| **Data** | PostgreSQL (Neon), Flyway, Redis (Upstash), Algolia, Recombee |
+| **Data** | PostgreSQL (Aiven), Flyway, Redis (Upstash, cache), Algolia, Recombee |
 | **Frontend** | Next.js 16, React 19, Tailwind CSS 4, TanStack Query and Table, React Hook Form, Zod |
 | **Mobile** | React Native, Expo SDK 58, expo-audio, AsyncStorage |
-| **Infrastructure** | AWS (EC2, S3, VPC, IAM, Secrets Manager, EBS), Terraform, Docker Compose, Caddy, Watchtower, Vercel |
-| **Quality and ops** | JUnit 5, Testcontainers, Kafka TopologyTestDriver, Django tests, Bun test, Jest, Playwright, GitHub Actions, OpenTelemetry |
+| **Infrastructure** | AWS (EC2, S3, VPC, IAM, Secrets Manager), Aiven, Terraform, Docker Compose, Caddy, Watchtower, Vercel |
+| **Quality and ops** | JUnit 5, Testcontainers (Postgres, Redpanda), Bun test, Jest, Playwright, GitHub Actions, OpenTelemetry |
 
 ---
 
@@ -604,16 +574,13 @@ and sleeps after 5 idle minutes:
 
 | Area | Tests |
 |---|---|
-| Core API | ~220 tests: controllers, services, security, caching, event producers, plus a real Kafka container test |
-| Stream services | Kafka Streams topology tests, sync mapping, email retries, plus a Postgres + Kafka container test that runs all 20 migrations |
+| Core API | ~275 tests: controllers, services, security, caching, the admin API against real Postgres (songs, jobs, pipeline webhooks, delete chain, analytics, accounts), Kafka producer / relay / consumers against a real broker |
 | Event contracts | Schema compatibility against committed snapshots, outbox conversion, UUID v7 ids |
-| Admin API | 105 tests: auth and sessions, catalog, jobs, webhooks, outbox |
 | Media pipeline | Transcoding, validation, hardware-encoder detection, audio features, the concurrency limiter |
-| Mail worker | Queue handling, retries, dead-letter queue, providers |
 | Mobile app | 118 tests: queue logic, player math, the offline telemetry queue |
 | Admin dashboard | Playwright end-to-end smoke tests |
 
-Before this event pipeline shipped, I also ran it end to end against real Postgres, Redis
+Before the event pipeline shipped, I also ran it end to end against real Postgres, Redis
 and Kafka:
 - sign-up with an emailed code;
 - batched plays, with a deliberate duplicate dropped;
@@ -624,8 +591,7 @@ and Kafka:
 
 ## 🚀 Run it locally
 
-**You'll need:** Java 21, Bun 1.3+, Node 20+, Python 3.12 with [uv](https://docs.astral.sh/uv/),
-Docker, FFmpeg, plus cloud services that dev uses directly: Postgres (Aiven), Kafka (Aiven) and
+**You'll need:** Java 21, Bun 1.3+, Node 20+, Docker, FFmpeg, plus cloud services that dev uses directly: Postgres (Aiven), Kafka (Aiven) and
 Redis (Upstash, cache only).
 
 ```bash
@@ -671,19 +637,20 @@ audioApp/            Mobile app (Expo / React Native)
 migration/           Flyway migrations
 Docker/              Production compose files, deploy scripts, release guide
 infra/               Terraform, Kafka topics and runbook, alerts, secrets guide
-assets/              Architecture diagram
+docs/architecture/    Generator for the interactive architecture map
+assets/              Older hand-drawn architecture diagram (before the simplification)
 ```
 
 ### Deeper documentation
 
 | Topic | Document |
 |---|---|
-| Event pipeline: topics, outbox, sinks, fresh setup | [`infra/kafka/README.md`](infra/kafka/README.md) |
+| Event pipeline: topics, outbox, consumers, fresh setup | [`infra/kafka/README.md`](infra/kafka/README.md) |
 | Secrets Manager setup and key rotation | [`infra/SECRETS.md`](infra/SECRETS.md) |
 | Terraform environments and modules | [`infra/README.md`](infra/README.md) |
 | Alerts and the signals behind them | [`infra/observability/README.md`](infra/observability/README.md) |
 | Image tags, promotion and rollback | [`Docker/RELEASES.md`](Docker/RELEASES.md) |
-| Architecture diagram | [`assets/architecture_diagram.svg`](assets/architecture_diagram.svg) |
+| Interactive architecture map (every function, endpoint, table and topic) | [`docs/architecture/README.md`](docs/architecture/README.md) |
 
 ---
 

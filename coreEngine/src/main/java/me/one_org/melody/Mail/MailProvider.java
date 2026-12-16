@@ -1,6 +1,6 @@
 package me.one_org.melody.Mail;
 
-/** Email bhejne ka ek tareeka (transport). workers/mailEvents/providers jaisa hi: smtp | ses | resend. */
+/** Email bhejne ka ek tareeka (transport). (pehle Bun mail worker ke providers jaisa): smtp | ses | resend. */
 public interface MailProvider {
 
     String name();

@@ -5,7 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/http";
 import { queryKeys } from "@/lib/query/keys";
 
-/** Listening analytics (adminBackend catalog/analytics_views.py). */
+/** Listening analytics (coreEngine Admin/Analytics). */
 export type AnalyticsRange = "7d" | "30d" | "90d" | "all";
 
 /** PeriodKpis ka shape. */

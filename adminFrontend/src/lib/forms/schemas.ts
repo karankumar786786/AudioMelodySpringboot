@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Admin forms ke Zod niyam. Ye wahi hain jo adminBackend views maante hain:
+ * Admin forms ke Zod niyam. Ye wahi hain jo coreEngine admin API maanta hai:
  * zaroori fields wo jinhe view khaali hone pe mana / ignore karta hai, aur number fields
  * minute / second ke jode hain jinhe view seconds me jodta hai.
  */
