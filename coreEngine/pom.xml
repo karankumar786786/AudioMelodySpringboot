@@ -239,6 +239,11 @@
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>s3</artifactId>
 		</dependency>
+		<!-- Mail consumer: SES provider (MAIL_PROVIDER=ses); version Spring Cloud AWS BOM se -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>sesv2</artifactId>
+		</dependency>
 
 		<!-- Rate Limiting -->
 		<dependency>

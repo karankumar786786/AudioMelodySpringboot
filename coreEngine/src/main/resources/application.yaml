@@ -73,6 +73,9 @@ spring:
         delivery.timeout.ms: 10000
     properties:
       schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:18081}
+      # Aiven registry login: SCHEMA_REGISTRY_AUTH_SOURCE=USER_INFO aur SCHEMA_REGISTRY_USER_INFO=user:password
+      basic.auth.credentials.source: ${SCHEMA_REGISTRY_AUTH_SOURCE:URL}
+      basic.auth.user.info: ${SCHEMA_REGISTRY_USER_INFO:}
       auto.register.schemas: ${SCHEMA_AUTO_REGISTER:true}
       security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
       sasl.mechanism: ${KAFKA_SASL_MECHANISM:SCRAM-SHA-256}
@@ -110,6 +113,9 @@ spring:
 ---
 melody:
   # Outbox relay (outbox_events -> Kafka). Dev aur prod ek hi Aiven share karein to sirf ek jagah on rakho.
+  # Kafka consumers (mail, activity). Dev aur prod ek hi Aiven share karein to sirf ek jagah on rakho.
+  kafka-consumers:
+    enabled: ${KAFKA_CONSUMERS_ENABLED:true}
   outbox-relay:
     enabled: ${OUTBOX_RELAY_ENABLED:true}
     safety-sweep: ${OUTBOX_SAFETY_SWEEP:PT6H}

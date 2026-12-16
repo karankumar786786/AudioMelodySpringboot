@@ -36,3 +36,5 @@ recombee:
 melody:
   outbox-relay:
     enabled: false
+  kafka-consumers:
+    enabled: false
