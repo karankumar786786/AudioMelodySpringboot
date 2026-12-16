@@ -1,1 +1,0 @@
-# jobs ke management commands

@@ -122,7 +122,7 @@ export function getAdminTelemetryUrl(): string {
     return process.env.ADMIN_TELEMETRY_URL;
   }
 
-  const appUrl = process.env.APPLICATION_URL || "http://localhost:8000/webhook/job";
+  const appUrl = process.env.APPLICATION_URL || "http://localhost:9090/webhook/job";
   try {
     const parsed = new URL(appUrl);
     return `${parsed.origin}/webhook/telemetry/heartbeat`;

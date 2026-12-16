@@ -1,7 +1,7 @@
 /** Admin API ke saare calls (songs, artists, playlists, jobs, users, auth...). */
 import { withAdminHeaders } from "./adminFetch";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:9090";
 
 /** Song ka shape. */
 export interface Song {
