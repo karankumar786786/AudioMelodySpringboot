@@ -209,8 +209,10 @@ export default function PlaylistsPage() {
             <thead className="border-b border-white/8 text-zinc-500 uppercase text-xs tracking-[0.02em]">
               <tr>
                 <th className="pt-5 pb-3 font-medium">Playlist</th>
-                <th className="pt-5 pb-3 px-3 font-medium w-28">Status</th>
-                <th className="pt-5 pb-3 px-3 font-medium w-20">Songs</th>
+                <th className="pt-5 pb-3 px-3 font-medium w-28 hidden 2xl:table-cell">
+                  Status
+                </th>
+                <th className="pt-5 pb-3 px-3 font-medium w-16">Songs</th>
                 <th className="pt-5 pb-3 px-3 font-medium w-40">Assets</th>
                 <th className="pt-5 pb-3 px-3 font-medium w-24">Streams</th>
                 <th className="pt-5 pb-3 px-3 font-medium w-24 hidden 2xl:table-cell">
@@ -239,7 +241,7 @@ export default function PlaylistsPage() {
                     onClick={() => setSelectedId(p.id)}
                     className={`cursor-pointer transition-colors ${selected?.id === p.id ? "bg-white/4" : "hover:bg-white/2"}`}
                   >
-                    <td className="py-3">
+                    <td className="py-3 pr-4">
                       <div className="flex items-center gap-3.5 min-w-0">
                         <Cover
                           src={getImageUrl(p.coverImageKey, {
@@ -259,10 +261,18 @@ export default function PlaylistsPage() {
                           <span className="block font-mono text-xs text-zinc-500 truncate">
                             {p.description || "—"}
                           </span>
+                          {/* Status column sirf 2xl pe; usse chhoti screen pe Blocked yahin dikhao */}
+                          {p.status === "BLOCKED" ? (
+                            <span className="2xl:hidden mt-1 inline-block">
+                              <Tag tone="bad" dot>
+                                Blocked
+                              </Tag>
+                            </span>
+                          ) : null}
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-3">
+                    <td className="py-3 px-3 hidden 2xl:table-cell">
                       <Tag tone={p.status === "BLOCKED" ? "bad" : "live"} dot>
                         {p.status === "BLOCKED" ? "Blocked" : "Active"}
                       </Tag>
