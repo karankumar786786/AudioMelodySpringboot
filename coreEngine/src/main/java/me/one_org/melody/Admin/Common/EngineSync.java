@@ -48,6 +48,26 @@ public class EngineSync {
         });
     }
 
+    /** Kai songs ek batch me bhejo (catalog health resync). Har engine ki ginti ya error. */
+    public record PushResult(Integer algolia, Integer recombee, java.util.Map<String, String> errors) {}
+
+    public PushResult pushSongs(java.util.List<String> ids, boolean toAlgolia, boolean toRecombee) {
+        var list = songs.findAllByIds(ids);
+        Integer a = null;
+        Integer r = null;
+        var errors = new java.util.LinkedHashMap<String, String>();
+        if (toAlgolia) {
+            try { algolia.reindexAllSongs(list); a = list.size(); }
+            catch (Exception e) { errors.put("algolia", String.valueOf(e.getMessage())); }
+        }
+        if (toRecombee) {
+            try { recombee.reindexAll(list); r = list.size(); }
+            catch (Exception e) { errors.put("recombee", String.valueOf(e.getMessage())); }
+        }
+        list.forEach(s -> evict("songs", s.getId()));
+        return new PushResult(a, r, errors);
+    }
+
     public void evict(String cacheName, Object key) {
         Cache c = cache(cacheName);
         if (c != null) {

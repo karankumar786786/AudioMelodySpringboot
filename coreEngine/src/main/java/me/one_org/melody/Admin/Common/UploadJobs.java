@@ -69,4 +69,32 @@ public class UploadJobs {
                 country == null || String.valueOf(country).isEmpty() ? "India" : String.valueOf(country),
                 (String) song.get("id"), audio, video);
     }
+
+    /**
+     * Job ko shuru wali state me laao (PENDING / QUEUED, purane timestamps / flags saaf, attempt +1) aur dobara bhejo.
+     * Bhejna fail ho to job phir FAILED. true = bhej diya.
+     */
+    public boolean requeue(String jobId) {
+        String old = jdbc.sql("SELECT status FROM jobs WHERE id = :id").param("id", jobId).query(String.class).single();
+        jdbc.sql("""
+                UPDATE jobs SET status = 'PENDING', current_stage = 'QUEUED', failure_reason = NULL, failed_at = NULL,
+                       completed_at = NULL, transcoding_started_at = NULL, transcoded_at = NULL,
+                       recommendation_saved_at = NULL, search_saved_at = NULL, transcoding_duration_ms = NULL,
+                       recommendation_duration_ms = NULL, search_duration_ms = NULL, finalize_duration_ms = NULL,
+                       total_duration_ms = NULL, transcoded = false, saved_in_search = false,
+                       saved_in_recommendation = false, transcoding_attempt = coalesce(transcoding_attempt, 0) + 1
+                 WHERE id = :id
+                """).param("id", jobId).update();
+        counters.transitionJob(old, "PENDING");
+        Integer attempt = jdbc.sql("SELECT transcoding_attempt FROM jobs WHERE id = :id").param("id", jobId)
+                .query(Integer.class).single();
+        if (pipeline.startAudioJob(jobId, attempt)) return true;
+        jdbc.sql("""
+                UPDATE jobs SET status = 'FAILED', current_stage = 'FAILED',
+                       failure_reason = 'Failed to dispatch retry event to Inngest orchestrator', failed_at = CURRENT_TIMESTAMP
+                 WHERE id = :id
+                """).param("id", jobId).update();
+        counters.transitionJob("PENDING", "FAILED");
+        return false;
+    }
 }
