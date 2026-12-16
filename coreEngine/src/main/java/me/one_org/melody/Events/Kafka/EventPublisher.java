@@ -1,5 +1,8 @@
 package me.one_org.melody.Events.Kafka;
 
+import java.nio.charset.StandardCharsets;
+import me.oneorg.melody.events.Topics;
+
 import me.one_org.melody.Aspects.NoLogging;
 
 import java.time.Instant;
@@ -51,8 +54,10 @@ public class EventPublisher {
 
         CompletableFuture<?> future;
         try {
+            // topic yahan logical event naam hai; asli topic Topics.physical() se, naam header me
             ProducerRecord<String, SpecificRecord> record =
-                    new ProducerRecord<>(topic, null, occurredAt.toEpochMilli(), key, value);
+                    new ProducerRecord<>(Topics.physical(topic), null, occurredAt.toEpochMilli(), key, value);
+            record.headers().add(Topics.EVENT_TYPE_HEADER, topic.getBytes(StandardCharsets.UTF_8));
             // Send khatam (success ya fail) hote hi bulkhead ki jagah khaali karo
             future = kafkaTemplate.send(record).whenComplete((r, e) -> bulkhead.onComplete());
         } catch (Exception e) {

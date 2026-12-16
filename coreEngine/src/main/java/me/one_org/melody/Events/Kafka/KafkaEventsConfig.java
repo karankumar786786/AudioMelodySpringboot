@@ -30,6 +30,9 @@ public class KafkaEventsConfig {
         Map<String, Object> props = kafkaProperties.buildProducerProperties();
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaAvroSerializer.class);
+        // Ek topic (activity.v1) pe kai schemas: subject = "<topic>-<record ka poora naam>"
+        props.put("value.subject.name.strategy",
+                "io.confluent.kafka.serializers.subject.TopicRecordNameStrategy");
         return new DefaultKafkaProducerFactory<>(props);
     }
 
@@ -37,14 +40,5 @@ public class KafkaEventsConfig {
     @Bean
     public KafkaTemplate<String, SpecificRecord> avroKafkaTemplate(ProducerFactory<String, SpecificRecord> avroProducerFactory) {
         return new KafkaTemplate<>(avroProducerFactory);
-    }
-
-    /** Simple string messages - outbox wake-up signal ke liye. */
-    @Bean
-    public KafkaTemplate<String, String> stringKafkaTemplate(KafkaProperties kafkaProperties) {
-        Map<String, Object> props = kafkaProperties.buildProducerProperties();
-        props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(props));
     }
 }

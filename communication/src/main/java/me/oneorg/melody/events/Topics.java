@@ -34,4 +34,20 @@ public final class Topics {
 
     /** Commit ke baad outboxRelay ko simple string wala "jaago" signal; Avro nahi, aur koi aur isko nahi padhta. */
     public static final String OUTBOX_WAKEUP = "outbox.wakeup.v1";
+
+    // --- Simplified layout (Aiven, 3 topics) ---
+    // Saare user activity events ek hi topic pe; kaunsa event hai wo header (EVENT_TYPE_HEADER) aur
+    // Avro record type batata hai (TopicRecordNameStrategy). Upar wale naam ab "event type" hain.
+    public static final String ACTIVITY = "activity.v1";
+    /** Record header jisme logical event naam (jaise listening.play.v1) jaata hai. */
+    public static final String EVENT_TYPE_HEADER = "event-type";
+
+    /** Logical event naam -> asli Kafka topic. Activity wale sab ACTIVITY pe, baaki jaise ke taise. */
+    public static String physical(String eventType) {
+        return switch (eventType) {
+            case PLAY, SKIP, SEARCH_INTERACTION, QUEUE_CHANGE, FEEDBACK,
+                 FAVOURITE, PLAYLIST_SONG, ARTIST_FOLLOW -> ACTIVITY;
+            default -> eventType;
+        };
+    }
 }

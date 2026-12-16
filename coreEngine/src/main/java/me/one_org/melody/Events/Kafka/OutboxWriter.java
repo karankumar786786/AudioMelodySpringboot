@@ -15,11 +15,11 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * outbox_events table me ek row likhta hai - caller ke transaction ke andar.
  * Isliye event tabhi exist karega jab uska data change sach me commit hua ho.
- * Row ko streams/ ka outboxRelay Kafka pe publish karta hai.
+ * Row ko outbox relay Kafka pe publish karta hai. topic column me logical event naam jaata hai
+ * (jaise engagement.favourite.v1); relay usse schema aur asli topic (Topics.physical) chunta hai.
  *
- * Commit ke baad relay ko Kafka se "jaago" signal (OutboxWakeup) bhejte hain, taaki wo turant
- * publish kare. Relay ko baar baar DB check (polling) nahi karna padta - polling se Neon
- * database kabhi "so" nahi paata aur bill badhta hai.
+ * Commit ke baad relay ko in-process "jaago" signal (OutboxWakeup) bhejte hain, taaki wo turant
+ * publish kare aur DB ko baar baar check (polling) na karna pade.
  */
 @Component
 @Slf4j
