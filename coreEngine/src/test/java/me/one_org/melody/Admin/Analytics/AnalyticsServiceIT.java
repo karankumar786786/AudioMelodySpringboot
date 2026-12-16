@@ -2,7 +2,10 @@ package me.one_org.melody.Admin.Analytics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -17,12 +20,19 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** Asli Postgres: song analytics (events wali tables + history fallback) aur overview; timeline hooks ka hisaab. */
+/**
+ * Asli Postgres: song analytics (events wali tables + history fallback) aur overview; timeline hooks ka hisaab.
+ * "Aaj" fixed hai (TODAY, UTC) aur seed me din / time seedhe Java se jaate hain - Postgres ka current_date / now()
+ * JDBC session ke timezone (machine ka, jaise IST) pe chalta hai, jisse raat 00:00-05:30 IST me test fail hota tha.
+ */
 @Testcontainers(disabledWithoutDocker = true)
 class AnalyticsServiceIT {
 
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
+
+    static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
+    static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneOffset.UTC);
 
     static JdbcTemplate jdbc;
     static AnalyticsService analytics;
@@ -33,22 +43,22 @@ class AnalyticsServiceIT {
                 .username(POSTGRES.getUsername()).password(POSTGRES.getPassword()).build();
         Flyway.configure().dataSource(ds).locations("filesystem:../migration/src/main/resources/db/migration").load().migrate();
         jdbc = new JdbcTemplate(ds);
-        analytics = new AnalyticsService(JdbcClient.create(ds));
+        analytics = new AnalyticsService(JdbcClient.create(ds), CLOCK);
         jdbc.update("""
                 INSERT INTO songs (id, title, artist_name, duration, song_key, image_key, language, lrclib_id, status, job_id)
                 VALUES ('s1','One','A',30,'k','i','hi','0','ACTIVE','j1'), ('s2','Two','B',30,'k','i','hi','0','ACTIVE','j2')""");
         jdbc.update("INSERT INTO users (id, user_name, email) VALUES ('u1','a','a@x.com'),('u2','b','b@x.com')");
         jdbc.update("""
                 INSERT INTO song_listen_daily (song_id, day, plays, qualified_streams, completions, skips, listened_ms)
-                VALUES ('s1', current_date, 30, 25, 20, 5, 7200000), ('s1', current_date - 10, 10, 8, 5, 1, 0)""");
+                VALUES ('s1', ?, 30, 25, 20, 5, 7200000), ('s1', ?, 10, 8, 5, 1, 0)""", TODAY, TODAY.minusDays(10));
         jdbc.update("""
                 INSERT INTO song_quality_daily (song_id, day, quality, platform, plays, listened_ms, startup_ms_sum, startup_samples,
                                                 rebuffer_count, rebuffer_ms)
-                VALUES ('s1', current_date, 'HIGH', 'ios', 30, 900000, 6000, 30, 3, 100000)""");
+                VALUES ('s1', ?, 'HIGH', 'ios', 30, 900000, 6000, 30, 3, 100000)""", TODAY);
         // s2: sirf history (events nahi) -> fallback
         jdbc.update("""
                 INSERT INTO user_history (id, user_id, song_id, part, listened_at)
-                VALUES ('h1','u1','s2',95, now()), ('h2','u2','s2',40, now())""");
+                VALUES ('h1','u1','s2',95, ?), ('h2','u2','s2',40, ?)""", TODAY.atTime(10, 0), TODAY.atTime(11, 0));
         jdbc.update("INSERT INTO song_timeline (song_id, sec, listens, exits, skips, seeks_away, seeks_into) VALUES ('s1',0,10,1,0,0,0),('s1',5,6,2,1,1,0)");
     }
 

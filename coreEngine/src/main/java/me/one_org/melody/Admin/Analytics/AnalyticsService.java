@@ -2,6 +2,7 @@ package me.one_org.melody.Admin.Analytics;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -34,9 +36,17 @@ public class AnalyticsService {
     static final String LAKE_GONE = "The data lake was removed; this view uses Postgres only";
 
     private final JdbcClient jdbc;
+    /** "Aaj" kaunsa din hai - UTC (daily tables bhi UTC din se likhi jaati hain, SongAnalytics.utcDay). Test fixed clock deta hai. */
+    private final Clock clock;
 
+    @Autowired
     public AnalyticsService(JdbcClient jdbc) {
+        this(jdbc, Clock.systemUTC());
+    }
+
+    AnalyticsService(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     /** label, start (null = all), end, prevStart, prevEnd. */
@@ -62,7 +72,7 @@ public class AnalyticsService {
     public Map<String, Object> song(String songId, String rangeRaw) {
         Map<String, Object> s = jdbc.sql("SELECT s.*, m.total_streams FROM songs s LEFT JOIN song_metadata m ON m.song_id = s.id WHERE s.id = :id")
                 .param("id", songId).query().listOfRows().stream().findFirst().orElseThrow(AdminApiException::notFound);
-        Range r = Range.parse(rangeRaw, LocalDate.now(ZoneOffset.UTC));
+        Range r = Range.parse(rangeRaw, LocalDate.now(clock.withZone(ZoneOffset.UTC)));
         int duration = s.get("duration") == null ? 0 : ((Number) s.get("duration")).intValue();
 
         Map<String, Object> song = new LinkedHashMap<>();
@@ -96,7 +106,7 @@ public class AnalyticsService {
     }
 
     public Map<String, Object> overview(String rangeRaw) {
-        Range r = Range.parse(rangeRaw, LocalDate.now(ZoneOffset.UTC));
+        Range r = Range.parse(rangeRaw, LocalDate.now(clock.withZone(ZoneOffset.UTC)));
         Filter f = filter("day", r.start(), r.end(), null);
         List<Map<String, Object>> top = jdbc.sql("""
                 SELECT song_id, sum(plays) AS p, sum(completions) AS c, sum(skips) AS s, sum(listened_ms) AS ms
