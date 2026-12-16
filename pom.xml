@@ -21,6 +21,5 @@
 	<modules>
 		<module>communication</module>
 		<module>coreEngine</module>
-		<module>streams</module>
 	</modules>
 </project>

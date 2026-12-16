@@ -27,11 +27,9 @@ jobs:
       core: ${{ steps.filter.outputs.core }}
       admin: ${{ steps.filter.outputs.admin }}
       audioprocessing: ${{ steps.filter.outputs.audioprocessing }}
-      mail: ${{ steps.filter.outputs.mail }}
       adminfrontend: ${{ steps.filter.outputs.adminfrontend }}
       audiofrontend: ${{ steps.filter.outputs.audiofrontend }}
       mobileapp: ${{ steps.filter.outputs.mobileapp }}
-      streams: ${{ steps.filter.outputs.streams }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -44,11 +42,6 @@ jobs:
             core:
               - 'coreEngine/**'
               - 'communication/**'
-              - 'pom.xml'
-              - '.github/workflows/work.yml'
-            streams:
-              - 'streams/**'
-              - 'communication/**'
               - 'migration/src/main/resources/db/migration/**'
               - 'pom.xml'
               - '.github/workflows/work.yml'
@@ -58,9 +51,6 @@ jobs:
               - '.github/workflows/work.yml'
             audioprocessing:
               - 'audioProcessing/**'
-              - '.github/workflows/work.yml'
-            mail:
-              - 'workers/mailEvents/**'
               - '.github/workflows/work.yml'
             adminfrontend:
               - 'adminFrontend/**'
@@ -107,40 +97,6 @@ jobs:
         with:
           name: core-engine-test-reports
           path: coreEngine/target/surefire-reports/
-          retention-days: 7
-
-  # =========================================================================
-  # 1b. Stream services Tests (Spring Boot + Kafka Streams / Java 21)
-  #     Topology tests, plus Postgres (all Flyway migrations) and Redpanda containers.
-  # =========================================================================
-  test-streams:
-    name: Test Stream Services
-    needs: changes
-    if: needs.changes.outputs.streams == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21 (Temurin)
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: 'maven'
-
-      - name: Run Stream Services Tests
-        run: |
-          chmod +x mvnw
-          ./mvnw --version >/dev/null || (sleep 10 && ./mvnw --version >/dev/null)
-          ./mvnw -pl streams -am test --batch-mode --no-transfer-progress
-
-      - name: Upload Stream Services Test Reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: streams-test-reports
-          path: streams/target/surefire-reports/
           retention-days: 7
 
   # =========================================================================
@@ -250,30 +206,6 @@ jobs:
       - name: Run Bun Unit Tests
         working-directory: ./audioProcessing
         run: bun run test
-
-  # =========================================================================
-  # 4. Mail Worker Validation (Bun)
-  # =========================================================================
-  test-mail:
-    name: Validate Mail Worker
-    needs: changes
-    if: needs.changes.outputs.mail == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Bun Runtime
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install Dependencies & Verify Build
-        working-directory: ./workers/mailEvents
-        run: |
-          bun install --frozen-lockfile
-          bun test
-          bun run build
 
   # =========================================================================
   # 4b. Frontend Checks (type check + production build; lint is report-only)
@@ -433,46 +365,6 @@ jobs:
           cache-from: type=gha,scope=core
           cache-to: type=gha,mode=max,scope=core
 
-  build-streams:
-    name: Docker Build & Push (streams)
-    needs: [changes, test-streams]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.streams == 'true' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_TOKEN }}
-
-      - name: Extract Docker Metadata & Tags
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ secrets.DOCKER_USERNAME }}/streams
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,prefix=sha-,format=short
-            type=ref,event=branch
-
-      - name: Build and Push Streams Docker Image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ./streams/Dockerfile
-          platforms: linux/amd64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=streams
-          cache-to: type=gha,mode=max,scope=streams
-
   build-admin:
     name: Docker Build & Push (admin)
     needs: [changes, test-admin]
@@ -550,42 +442,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=audioprocessing
           cache-to: type=gha,mode=max,scope=audioprocessing
-
-  build-mail:
-    name: Docker Build & Push (mail)
-    needs: [changes, test-mail]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (needs.changes.outputs.mail == 'true' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_TOKEN }}
-
-      - name: Extract Docker Metadata & Tags
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ secrets.DOCKER_USERNAME }}/mail
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,prefix=sha-,format=short
-            type=ref,event=branch
-
-      - name: Build and Push Mail Docker Image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./workers/mailEvents
-          platforms: linux/amd64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=mail
-          cache-to: type=gha,mode=max,scope=mail
