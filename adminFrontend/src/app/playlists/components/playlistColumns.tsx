@@ -39,9 +39,6 @@ export function playlistColumns({
             </div>
             <div className="min-w-0">
               <p className="font-bold text-white truncate max-w-60">{p.name}</p>
-              <p className="text-[11px] text-zinc-500 truncate max-w-60">
-                {p.description || "No description"}
-              </p>
             </div>
           </div>
         );

@@ -11,7 +11,6 @@ import { requiredText } from "@/lib/forms/schemas";
 /** `PlaylistDetailView.put` koi bhi naam le leta hai; form create jaisa khaali nahi hone deta. */
 const schema = z.object({
   name: requiredText("Playlist name"),
-  description: z.string().trim(),
 });
 /** PlaylistMetadata ka shape. */
 export type PlaylistMetadata = z.infer<typeof schema>;
@@ -52,13 +51,6 @@ export function PlaylistMetadataForm({
         {...register("name")}
       />
       <FieldErrorText error={errors.name} />
-      <textarea
-        rows={2}
-        aria-label="Playlist description"
-        placeholder="Playlist description..."
-        className="w-full px-3 py-1.5 bg-black/60 border border-white/20 rounded-xl text-xs text-zinc-300 focus:outline-none focus:border-white resize-none"
-        {...register("description")}
-      />
       <div className="flex items-center gap-2 pt-1">
         <button
           type="submit"

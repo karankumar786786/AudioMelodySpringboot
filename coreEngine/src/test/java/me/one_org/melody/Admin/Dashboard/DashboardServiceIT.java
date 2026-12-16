@@ -59,7 +59,7 @@ class DashboardServiceIT {
                   ('u3','c','c@x.com', TIMESTAMP '2026-09-01')
                 """);
         jdbc.update("INSERT INTO admin_users (id, email, role) VALUES ('ad1','boss@x.com','SUPER_ADMIN'),('ad2','two@x.com','ADMIN')");
-        jdbc.update("INSERT INTO artists (id, name, about, cover_image_key, status) VALUES ('a1','Arijit Singh','x','c','ACTIVE')");
+        jdbc.update("INSERT INTO artists (id, name, cover_image_key, status) VALUES ('a1','Arijit Singh','c','ACTIVE')");
     }
 
     private DashboardService service() {

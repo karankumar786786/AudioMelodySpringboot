@@ -47,7 +47,7 @@ public class PlaylistAdminService {
             where.add("p.status = 'ACTIVE'");
         }
         if (!search.isEmpty()) {
-            where.add("(p.name ILIKE :q OR p.description ILIKE :q)");
+            where.add("p.name ILIKE :q");
             params.put("q", Body.like(search));
         }
         String w = where.isEmpty() ? "" : " WHERE " + String.join(" AND ", where);
@@ -78,9 +78,9 @@ public class PlaylistAdminService {
         String id = UUID.randomUUID().toString();
         String cover = Body.str(data, "coverImageKey");
         jdbc.sql("""
-                INSERT INTO playlists (id, name, description, cover_image_key, video_key, total_songs, status, created_at, updated_at)
-                VALUES (:id, :name, :desc, :cover, :video, 0, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                """).param("id", id).param("name", name).param("desc", Body.str(data, "description"))
+                INSERT INTO playlists (id, name, cover_image_key, video_key, total_songs, status, created_at, updated_at)
+                VALUES (:id, :name, :cover, :video, 0, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """).param("id", id).param("name", name)
                 .param("cover", cover == null ? "" : cover).param("video", Body.str(data, "videoKey")).update();
         counters.increment("PlaylistsEntity", "ACTIVE");
         counters.set("PlaylistSongs_" + id, 0, 0, 0, 0);
@@ -97,7 +97,6 @@ public class PlaylistAdminService {
         Map<String, Object> p = row(id);
         Map<String, Object> set = new LinkedHashMap<>();
         if (data.containsKey("name")) set.put("name", data.get("name"));
-        if (data.containsKey("description")) set.put("description", data.get("description"));
         String oldCover = (String) p.get("cover_image_key");
         String newCover = Body.str(data, "coverImageKey");
         if (data.containsKey("coverImageKey") && Body.truthy(newCover) && !newCover.equals(oldCover)) {
@@ -206,7 +205,6 @@ public class PlaylistAdminService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", r.get("id"));
         m.put("name", r.get("name"));
-        m.put("description", r.get("description"));
         m.put("coverImageKey", r.get("cover_image_key"));
         m.put("videoKey", r.get("video_key"));
         m.put("totalSongs", r.get("total_songs"));

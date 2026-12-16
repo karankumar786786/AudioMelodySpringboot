@@ -64,7 +64,6 @@ export function usePlaylistSongs(id: string) {
 /** PlaylistInput ka shape. */
 export interface PlaylistInput {
   name: string;
-  description?: string;
   coverImageKey?: string;
   videoKey?: string | null;
 }

@@ -1,8 +1,7 @@
-/** Artists (design/admin/04-artists): bio warning, artist cards, followers chart. */
+/** Artists (design/admin/04-artists): artist cards, followers chart. */
 "use client";
 
 import {
-  AlertTriangle,
   ArrowRight,
   Plus,
   Star,
@@ -32,10 +31,6 @@ import {
 } from "@/lib/queries/artists";
 import { CreateArtistModal } from "./components/CreateArtistModal";
 import type { Artist } from "./types";
-
-/** Bio 3 shabd se kam ho to chhota maana. */
-const bioTooShort = (about?: string) =>
-  (about ?? "").trim().split(/\s+/).filter(Boolean).length < 3;
 
 /** ArtistsPage component. */
 export default function ArtistsPage() {
@@ -67,7 +62,6 @@ export default function ArtistsPage() {
     1,
     ...artists.map((a) => a.followersCount ?? 0),
   );
-  const shortBios = artists.filter((a) => bioTooShort(a.about));
 
   /** Delete (confirm ke baad). */
   const handleDelete = async (artist: Artist) => {
@@ -103,22 +97,6 @@ export default function ArtistsPage() {
         }
       />
 
-      {shortBios.length > 0 ? (
-        <div className="flex items-center gap-3 px-6 py-5 rounded-[14px] border border-warning/40 bg-warning/8">
-          <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
-          <span className="flex-1 text-[15px] text-foreground">
-            {shortBios.length} artist{shortBios.length > 1 ? "s have" : " has"}{" "}
-            a bio of one or two words.
-          </span>
-          <Link
-            href={`/artists/${shortBios[0].id}/songs`}
-            className="text-[15px] text-foreground underline underline-offset-4"
-          >
-            Review
-          </Link>
-        </div>
-      ) : null}
-
       {artistsQuery.error ? (
         <div className="px-4 py-3 rounded-xl bg-danger/10 border border-danger/30 text-danger text-sm">
           Could not load artists.
@@ -134,7 +112,6 @@ export default function ArtistsPage() {
               />
             ))
           : artists.map((artist) => {
-              const short = bioTooShort(artist.about);
               return (
                 <div
                   key={artist.id}
@@ -159,9 +136,6 @@ export default function ArtistsPage() {
                       </p>
                     </div>
                   </div>
-                  <p className="text-[15px] text-zinc-300 line-clamp-2 min-h-[22px]">
-                    {artist.about ? `“${artist.about.trim()}”` : "—"}
-                  </p>
                   <div className="flex items-center gap-2.5">
                     <Tag
                       tone={artist.status === "BLOCKED" ? "bad" : "live"}
@@ -171,18 +145,6 @@ export default function ArtistsPage() {
                     </Tag>
                     <Tag>{num(artist.songCount ?? 0)} songs</Tag>
                     {artist.featured ? <Tag tone="brand">Home hero</Tag> : null}
-                    <div className="flex-1" />
-                    {short ? (
-                      <span className="font-mono text-xs text-warning text-right leading-4">
-                        ⚠ bio too
-                        <br />
-                        short
-                      </span>
-                    ) : (
-                      <span className="font-mono text-xs text-zinc-500">
-                        bio ok
-                      </span>
-                    )}
                   </div>
                   <div className="flex items-center pt-3 border-t border-white/8 mt-auto">
                     <Link

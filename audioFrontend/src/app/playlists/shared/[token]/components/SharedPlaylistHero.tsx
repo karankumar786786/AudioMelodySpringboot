@@ -144,10 +144,6 @@ export const SharedPlaylistHero: React.FC<SharedPlaylistHeroProps> = ({
             {playlist.name}
           </h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75">
-            {playlist.description || "A playlist curated and shared on AudioMelody."}
-          </p>
-
           <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-white/80">
             <span className="font-semibold text-white">
               Curated by {playlist.ownerName || "AudioMelody User"}

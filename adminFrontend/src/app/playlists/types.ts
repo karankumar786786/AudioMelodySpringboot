@@ -2,7 +2,6 @@
 export interface Playlist {
   id: string;
   name: string;
-  description: string;
   coverImageKey: string;
   videoKey?: string;
   totalSongs: number;
@@ -35,7 +34,6 @@ export interface PlaylistSong {
 /** CreatePlaylistFormData ka shape. */
 export interface CreatePlaylistFormData {
   name: string;
-  description: string;
   coverImage: File | null;
   videoFile: File | null;
 }

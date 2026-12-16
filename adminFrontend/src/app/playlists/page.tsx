@@ -258,9 +258,6 @@ export default function PlaylistsPage() {
                           >
                             {p.name}
                           </Link>
-                          <span className="block font-mono text-xs text-zinc-500 truncate">
-                            {p.description || "—"}
-                          </span>
                           {/* Status column sirf 2xl pe; usse chhoti screen pe Blocked yahin dikhao */}
                           {p.status === "BLOCKED" ? (
                             <span className="2xl:hidden mt-1 inline-block">

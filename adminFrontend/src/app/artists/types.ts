@@ -2,7 +2,6 @@
 export interface Artist {
   id: string;
   name: string;
-  about: string;
   dob?: string;
   coverImageKey: string;
   status?: string;
@@ -17,7 +16,6 @@ export interface Artist {
 /** CreateArtistFormData ka shape. */
 export interface CreateArtistFormData {
   name: string;
-  about: string;
   dob: string;
   coverImage: File | null;
 }

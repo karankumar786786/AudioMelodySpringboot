@@ -78,7 +78,7 @@ class PipelineWebhooksIT {
             jdbc.update("DELETE FROM " + t);
         }
         jdbc.update("UPDATE pagination_metadata SET total_count = 0, active_count = 0, blocked_count = 0, deleted_count = 0");
-        jdbc.update("INSERT INTO artists (id, name, about, cover_image_key, status) VALUES ('a1','Arijit','x','c','ACTIVE')");
+        jdbc.update("INSERT INTO artists (id, name, cover_image_key, status) VALUES ('a1','Arijit','c','ACTIVE')");
         jdbc.update("INSERT INTO users (id, user_name, email, status) VALUES ('u1','fan','fan@x.com','ACTIVE')");
         jdbc.update("INSERT INTO artist_follow_events (id, user_id, artist_id, event_type, created_at) VALUES ('f1','u1','a1','FOLLOW', now())");
 

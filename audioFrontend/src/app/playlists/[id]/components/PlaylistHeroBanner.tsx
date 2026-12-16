@@ -88,15 +88,6 @@ export const PlaylistHeroBanner: React.FC<PlaylistHeroBannerProps> = ({
             {playlist?.title || playlist?.name}
           </motion.h1>
 
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.1 }}
-            className="mt-2 max-w-xl text-sm leading-relaxed text-white/80"
-          >
-            {playlist?.description || "A curated playlist of songs."}
-          </motion.p>
-
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}

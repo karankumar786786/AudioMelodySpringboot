@@ -59,9 +59,9 @@ class ArtistPlaylistAdminIT {
             jdbc.update("DELETE FROM " + t);
         }
         jdbc.update("""
-                INSERT INTO artists (id, name, about, cover_image_key, status, created_at)
-                VALUES ('a1','Arijit Singh','Singer','c1','ACTIVE', now() - interval '2 day'),
-                       ('a2','Badshah','Rapper','c2','ACTIVE', now() - interval '1 day')
+                INSERT INTO artists (id, name, cover_image_key, status, created_at)
+                VALUES ('a1','Arijit Singh','c1','ACTIVE', now() - interval '2 day'),
+                       ('a2','Badshah','c2','ACTIVE', now() - interval '1 day')
                 """);
         jdbc.update("INSERT INTO artist_metadata (artist_id, artist_name, followers_count) VALUES ('a1','Arijit Singh',50),('a2','Badshah',5)");
         jdbc.update("""
@@ -93,8 +93,8 @@ class ArtistPlaylistAdminIT {
         assertThat(made).containsEntry("name", "New One").containsEntry("dob", "1990-05-01T00:00");
         verify(engines).artist((String) made.get("id"));
 
-        Map<String, Object> updated = artists.update("a1", Map.of("about", "Legend", "coverImageKey", "c-new"));
-        assertThat(updated).containsEntry("about", "Legend").containsEntry("coverImageKey", "c-new");
+        Map<String, Object> updated = artists.update("a1", Map.of("name", "Arijit", "coverImageKey", "c-new"));
+        assertThat(updated).containsEntry("name", "Arijit").doesNotContainKey("about").containsEntry("coverImageKey", "c-new");
         verify(imageKit).delete("c1");
 
         Map<String, Object> songs = artists.songs("a2", 0, 20, null);

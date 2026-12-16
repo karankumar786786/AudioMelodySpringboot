@@ -67,11 +67,6 @@ export function ArtistHeroBanner({ artist }: ArtistHeroBannerProps) {
             <h1 className="text-4xl md:text-6xl font-black text-white mb-3 tracking-tight">
               {artist.name}
             </h1>
-            {artist.about && (
-              <p className="max-w-2xl text-zinc-400 font-medium leading-relaxed text-sm line-clamp-2">
-                {artist.about}
-              </p>
-            )}
           </div>
 
           <div className="pb-2">

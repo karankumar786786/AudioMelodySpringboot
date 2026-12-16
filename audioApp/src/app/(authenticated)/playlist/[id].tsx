@@ -204,12 +204,6 @@ export default function PlaylistDetailScreen() {
           ) : null}
         </View>
 
-        {playlist?.description ? (
-          <Text style={styles.description} numberOfLines={2}>
-            {playlist.description}
-          </Text>
-        ) : null}
-
         <Text style={styles.meta} numberOfLines={1}>
           {metaParts.join("  ·  ")}
         </Text>

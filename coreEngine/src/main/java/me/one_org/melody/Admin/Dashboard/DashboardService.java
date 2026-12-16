@@ -137,25 +137,23 @@ public class DashboardService {
                     return m;
                 }).list();
         var artists = jdbc.sql("""
-                SELECT id, name, cover_image_key, about FROM artists
+                SELECT id, name, cover_image_key FROM artists
                  WHERE status = 'ACTIVE' AND name ILIKE :q ORDER BY created_at DESC LIMIT 15
                 """).param("q", like).query((rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", rs.getString(1));
                     m.put("name", rs.getString(2));
                     m.put("coverImageKey", rs.getString(3));
-                    m.put("about", rs.getString(4));
                     return m;
                 }).list();
         var playlists = jdbc.sql("""
-                SELECT id, name, cover_image_key, description FROM playlists
+                SELECT id, name, cover_image_key FROM playlists
                  WHERE status = 'ACTIVE' AND name ILIKE :q ORDER BY created_at DESC LIMIT 15
                 """).param("q", like).query((rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", rs.getString(1));
                     m.put("name", rs.getString(2));
                     m.put("coverImageKey", rs.getString(3));
-                    m.put("description", rs.getString(4));
                     return m;
                 }).list();
         return Map.of("songs", songs, "artists", artists, "playlists", playlists);

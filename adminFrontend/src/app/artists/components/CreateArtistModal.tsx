@@ -23,7 +23,6 @@ import type { UploadErrorState } from "../types";
 /** `ArtistListView.post` ko naam chahiye; app me dikhne ke liye cover bhi. */
 const schema = z.object({
   name: requiredText("Artist name"),
-  about: z.string().trim(),
   coverImage: fileOrNull.refine(
     (f) => Boolean(f),
     "Please select a cover image",
@@ -31,7 +30,7 @@ const schema = z.object({
 });
 /** Values ka shape. */
 type Values = z.infer<typeof schema>;
-const DEFAULTS: Values = { name: "", about: "", coverImage: null };
+const DEFAULTS: Values = { name: "", coverImage: null };
 
 const inputCls =
   "w-full bg-black/60 border border-border rounded-xl p-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-400 transition-all aria-[invalid=true]:border-rose-500/60";
@@ -64,7 +63,7 @@ export function CreateArtistModal({
 
   if (!isOpen) return null;
 
-  const submit = form.handleSubmit(async ({ name, about, coverImage }) => {
+  const submit = form.handleSubmit(async ({ name, coverImage }) => {
     if (!coverImage) return;
     if (!isDeviceOnline()) {
       const offline = getFriendlyUploadErrorMessage(
@@ -90,7 +89,7 @@ export function CreateArtistModal({
         },
       );
       progress.settle();
-      await createArtist.mutateAsync({ name, about, coverImageKey });
+      await createArtist.mutateAsync({ name, coverImageKey });
       toast("Artist created successfully!");
       form.reset(DEFAULTS);
       onClose();
@@ -143,19 +142,6 @@ export function CreateArtistModal({
               {...register("name")}
             />
             <FieldErrorText error={errors.name} />
-          </div>
-
-          <div>
-            <label htmlFor="artist-about" className={labelCls}>
-              Biography / About
-            </label>
-            <textarea
-              id="artist-about"
-              rows={3}
-              placeholder="Brief artist overview..."
-              className={inputCls}
-              {...register("about")}
-            />
           </div>
 
           <div>

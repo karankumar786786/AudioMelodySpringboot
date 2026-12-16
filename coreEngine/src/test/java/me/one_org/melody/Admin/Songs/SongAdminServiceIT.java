@@ -76,8 +76,8 @@ class SongAdminServiceIT {
                        ('s3','Gone','X',100,'k3','img3','English','0','BLOCKED','Pop','C','USA',false,'j3', now())
                 """);
         jdbc.update("INSERT INTO song_metadata (id, song_id, total_streams) VALUES ('m1','s1',500),('m2','s2',90)");
-        jdbc.update("INSERT INTO artists (id, name, about, cover_image_key, status) VALUES "
-                + "('a1','Arijit','x','c','ACTIVE'),('a2','Badshah','x','c','ACTIVE')");
+        jdbc.update("INSERT INTO artists (id, name, cover_image_key, status) VALUES "
+                + "('a1','Arijit','c','ACTIVE'),('a2','Badshah','c','ACTIVE')");
 
         events.clear();
         Counters counters = new Counters(client, mock(ObjectProvider.class));

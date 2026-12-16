@@ -80,9 +80,6 @@ export function ArtistsGrid({ artists, loading, onDelete }: ArtistsGridProps) {
               <h3 className="text-base font-bold text-white truncate group-hover:text-lavender transition-colors">
                 {artist.name}
               </h3>
-              <p className="text-xs text-zinc-400 mt-1 line-clamp-2 leading-relaxed">
-                {artist.about || "No biography recorded."}
-              </p>
             </div>
           </div>
 

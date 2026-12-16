@@ -47,13 +47,6 @@ export const playlistDetailStyles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 8,
   },
-  description: {
-    fontSize: 14,
-    fontFamily: fonts.regular,
-    color: "rgba(255, 255, 255, 0.78)",
-    lineHeight: 20,
-    marginBottom: 8,
-  },
   meta: {
     fontSize: 13,
     fontFamily: fonts.regular,

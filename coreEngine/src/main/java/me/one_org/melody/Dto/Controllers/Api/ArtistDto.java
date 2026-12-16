@@ -10,7 +10,6 @@ import me.one_org.melody.Enums.StatusEnum;
 public record ArtistDto(
     String id,
     String name,
-    String about,
     LocalDateTime dob,
     String coverImageKey,
     StatusEnum status,
@@ -23,7 +22,6 @@ public record ArtistDto(
         return new ArtistDto(
             artist.getId(),
             artist.getName(),
-            artist.getAbout(),
             artist.getDob(),
             artist.getCoverImageKey(),
             artist.getStatus(),

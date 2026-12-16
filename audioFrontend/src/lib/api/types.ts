@@ -24,7 +24,6 @@ export interface Song {
 export interface Artist {
   id: string;
   name: string;
-  about?: string;
   dob?: string;
   coverImageKey?: string;
   status?: string;
@@ -52,7 +51,6 @@ export interface UserPlaylist {
   userId?: string;
   totalSongs: number;
   status?: string;
-  description?: string;
   coverImageKey?: string;
   videoKey?: string;
   createdAt?: string;
@@ -71,7 +69,6 @@ export interface Playlist {
   id: string;
   name: string;
   title?: string;
-  description?: string;
   coverImageKey?: string;
   videoKey?: string;
   totalSongs: number;
