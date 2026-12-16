@@ -1,41 +1,56 @@
-/** Left sidebar: library, liked songs, playlists. */
+/** Left sidebar: main nav (Home, Search, Library, Shorts, Liked) + user ki playlists. */
 "use client";
 
 import {
-  Home,
-  Heart,
-  ListMusic,
-  Users2,
+  Clapperboard,
   Globe,
+  Heart,
+  Home,
+  Library,
   Link2,
+  Lock,
+  Plus,
+  Search,
   Sparkles,
-  History,
 } from "lucide-react";
-import { PlaylistThumbnail } from "@/components/PlaylistThumbnail";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useUserPlaylists } from "@/hooks/queries";
+import { PlaylistThumbnail } from "@/components/PlaylistThumbnail";
+import { useCreatePlaylistMutation, useUserPlaylists } from "@/hooks/queries";
 import { useAppSelector } from "@/store/hooks";
 import { playerActions } from "@/store/player.store";
 
 const menuItems = [
   { icon: Home, label: "Home", href: "/home" },
-  { icon: ListMusic, label: "Playlists", href: "/playlists" },
-  { icon: Users2, label: "Artists", href: "/artists" },
-  { icon: History, label: "History", href: "/history" },
+  { icon: Search, label: "Search", href: "/search" },
+  { icon: Library, label: "Your library", href: "/library" },
+  { icon: Clapperboard, label: "Shorts", href: "/shorts" },
+  { icon: Heart, label: "Liked songs", href: "/my-playlists/favourites" },
 ];
+
+/** Playlist ke neeche wali chhoti line: privacy + gaano ki ginti. */
+function playlistSubtitle(playlist: any): string {
+  const count = Number(playlist.totalSongs ?? 0);
+  const songs = `${count} ${count === 1 ? "song" : "songs"}`;
+  if (playlist.privacy === "PUBLIC") return `Public · ${songs}`;
+  if (playlist.privacy === "SHARE_BY_LINK") return `Shared by link · ${songs}`;
+  return `Private · ${songs}`;
+}
 
 /** LeftSidebar component (kaam upar file header me). */
 export function LeftSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const systemUser = useAppSelector((s) => s.auth.systemUser);
   const [hasMounted, setHasMounted] = useState(false);
+  const createPlaylist = useCreatePlaylistMutation();
 
   useEffect(() => {
     setHasMounted(true);
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname badle (naya page) to lyrics view band karna hai
   useEffect(() => {
     playerActions.closeLyrics();
   }, [pathname]);
@@ -47,75 +62,86 @@ export function LeftSidebar() {
 
   const { data: userPlaylists = [], isLoading } = useUserPlaylists();
 
+  /** Nayi private playlist banao aur seedha uske page pe jao. */
+  const handleCreatePlaylist = () => {
+    if (!systemUser || createPlaylist.isPending) return;
+    const name = `My playlist #${userPlaylists.length + 1}`;
+    createPlaylist.mutate(
+      { name, privacy: "PRIVATE" },
+      {
+        onSuccess: (created: any) => {
+          if (created?.id) router.push(`/my-playlists/${created.id}`);
+        },
+      },
+    );
+  };
+
+  /** Nav item active hai? (Home exact, baaki prefix se) */
+  const isActive = (href: string) =>
+    href === "/home"
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`);
+
   return (
-    <aside className="w-16 xl:w-48 bg-black flex flex-col h-[calc(100vh-64px)] fixed left-0 top-16 z-40 overflow-hidden transition-[width] duration-200">
-      <div className="pt-4 px-1.5 xl:px-3 pb-5 flex flex-col h-full bg-black">
-        <div className="space-y-7 flex-1 overflow-y-auto no-scrollbar pb-24">
-          {/* Main Menu */}
-          <section>
-            <h3 className="hidden xl:block px-2 text-[12.5px] font-bold text-zinc-300 mb-2.5 uppercase tracking-wider">
-              Menu
-            </h3>
-            <nav className="space-y-1">
-              {menuItems.map((item) => (
+    <aside className="w-16 xl:w-56 bg-background flex flex-col h-[calc(100vh-64px)] fixed left-0 top-16 z-40 overflow-hidden transition-[width] duration-200">
+      <div className="pt-4 px-1.5 xl:px-3 pb-5 flex flex-col h-full bg-background">
+        <div className="space-y-6 flex-1 overflow-y-auto no-scrollbar pb-24">
+          {/* Main nav */}
+          <nav className="space-y-1">
+            {menuItems.map((item) => {
+              const active = isActive(item.href);
+              return (
                 <Link
                   key={item.label}
                   href={item.href}
                   onClick={handleSidebarClick}
                   title={item.label}
-                  className={`flex items-center justify-center xl:justify-start gap-3.5 px-2 xl:px-3 py-2.5 rounded-lg text-[15.5px] font-bold transition-all duration-200 ${
-                    pathname === item.href
-                      ? "bg-[#282828] text-white"
-                      : "text-zinc-200 hover:text-white hover:bg-[#1a1a1a]"
+                  className={`flex items-center justify-center xl:justify-start gap-3.5 px-2 xl:px-3 py-2.5 rounded-xl text-[15px] font-semibold transition-all duration-200 ${
+                    active
+                      ? "bg-muted text-white"
+                      : "text-zinc-400 hover:text-white hover:bg-muted/60"
                   }`}
                 >
                   <item.icon
                     size={20}
-                    className={`shrink-0 ${
-                      pathname === item.href ? "text-primary" : "text-zinc-300"
-                    }`}
+                    className={`shrink-0 ${active ? "text-white" : "text-zinc-400"}`}
+                    fill={
+                      active && item.icon === Heart ? "currentColor" : "none"
+                    }
                   />
                   <span className="hidden xl:inline">{item.label}</span>
                 </Link>
-              ))}
-            </nav>
-          </section>
+              );
+            })}
+          </nav>
 
-          {/* User Playlists */}
+          {/* User ki playlists */}
           <section suppressHydrationWarning>
-            <div className="hidden xl:block px-2 mb-2.5">
-              <h3 className="text-[12.5px] font-bold text-zinc-300 uppercase tracking-wider">
-                Playlists
-              </h3>
-            </div>
+            <h3 className="hidden xl:block px-3 mb-2 text-[11px] font-bold text-zinc-500 uppercase tracking-[0.08em]">
+              Your playlists
+            </h3>
 
-            <nav className="space-y-1">
-              {/* Upar chipki Liked playlist */}
-              <Link
-                href="/my-playlists/favourites"
-                onClick={handleSidebarClick}
-                title="Favourites"
-                className={`flex items-center justify-center xl:justify-start gap-3 px-1.5 xl:px-3 py-2 rounded-md text-[14px] font-bold transition-all group ${
-                  pathname === "/my-playlists/favourites"
-                    ? "text-white bg-[#282828]"
-                    : "text-zinc-300 hover:text-white hover:bg-[#1a1a1a]"
-                }`}
+            <nav className="space-y-0.5">
+              {/* Nayi playlist */}
+              <button
+                type="button"
+                onClick={handleCreatePlaylist}
+                disabled={!systemUser || createPlaylist.isPending}
+                title="Create playlist"
+                className="w-full flex items-center justify-center xl:justify-start gap-3 px-1.5 xl:px-2.5 py-2 rounded-lg text-[14px] font-semibold text-zinc-400 hover:text-white hover:bg-muted/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <div className="w-8.5 h-8.5 rounded-md bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shrink-0 shadow-md">
-                  <Heart size={16} fill="white" className="text-white" />
-                </div>
-                <div className="hidden xl:flex flex-col min-w-0 flex-1">
-                  <span className="truncate">Favourites</span>
-                  <span className="text-[10px] font-medium text-purple-300/80 truncate">
-                    Liked Songs
-                  </span>
-                </div>
-              </Link>
+                <span className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                  <Plus size={18} />
+                </span>
+                <span className="hidden xl:inline">
+                  {createPlaylist.isPending ? "Creating…" : "Create playlist"}
+                </span>
+              </button>
 
               {!hasMounted || isLoading ? (
                 <div className="space-y-2 px-2 opacity-20 pt-1">
-                  <div className="h-8 bg-zinc-800 rounded-md animate-pulse" />
-                  <div className="h-8 bg-zinc-800 rounded-md animate-pulse" />
+                  <div className="h-9 bg-zinc-800 rounded-lg animate-pulse" />
+                  <div className="h-9 bg-zinc-800 rounded-lg animate-pulse" />
                 </div>
               ) : userPlaylists.length > 0 ? (
                 userPlaylists.map((playlist: any) => {
@@ -123,8 +149,15 @@ export function LeftSidebar() {
                   const isDynamicSaved = Boolean(
                     effectiveOwnerId &&
                       systemUser?.id &&
-                      effectiveOwnerId !== systemUser.id
+                      effectiveOwnerId !== systemUser.id,
                   );
+                  const active = pathname === `/my-playlists/${playlist.id}`;
+                  const PrivacyIcon =
+                    playlist.privacy === "PUBLIC"
+                      ? Globe
+                      : playlist.privacy === "SHARE_BY_LINK"
+                        ? Link2
+                        : Lock;
 
                   return (
                     <Link
@@ -136,54 +169,37 @@ export function LeftSidebar() {
                           ? `${playlist.name} (Curated by ${playlist.ownerName || "Creator"})`
                           : playlist.name
                       }
-                      className={`flex items-center justify-center xl:justify-start gap-3 px-1.5 xl:px-3 py-2 rounded-md text-[14px] font-bold transition-all group ${
-                        pathname === `/my-playlists/${playlist.id}`
-                          ? "text-white bg-[#282828]"
-                          : "text-zinc-300 hover:text-white hover:bg-[#1a1a1a]"
+                      className={`flex items-center justify-center xl:justify-start gap-3 px-1.5 xl:px-2.5 py-2 rounded-lg transition-all group ${
+                        active ? "bg-muted" : "hover:bg-muted/60"
                       }`}
                     >
-                      <PlaylistThumbnail playlist={playlist} size={34} />
+                      <PlaylistThumbnail playlist={playlist} size={36} />
                       <div className="hidden xl:flex flex-col min-w-0 flex-1">
-                        <span className="truncate">{playlist.name}</span>
-                        {isDynamicSaved && (
-                          <span className="text-[10px] font-medium text-emerald-400/80 truncate">
-                            {playlist.ownerName || "Dynamic"}
+                        <span
+                          className={`truncate text-[14px] font-semibold ${active ? "text-white" : "text-zinc-200"}`}
+                        >
+                          {playlist.name}
+                        </span>
+                        {isDynamicSaved ? (
+                          <span className="flex items-center gap-1 text-[12px] text-zinc-500 truncate">
+                            <Sparkles size={11} className="shrink-0" />
+                            {playlist.ownerName || "Saved"}
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 text-[12px] text-zinc-500 truncate">
+                            <PrivacyIcon size={11} className="shrink-0" />
+                            {playlistSubtitle(playlist)}
                           </span>
                         )}
                       </div>
-                      {isDynamicSaved ? (
-                        <span
-                          className="hidden xl:inline-flex shrink-0 text-emerald-400/70"
-                          title="Dynamic Saved Playlist"
-                        >
-                          <Sparkles size={11} />
-                        </span>
-                      ) : (
-                        <>
-                          {playlist.privacy === "PUBLIC" && (
-                            <span
-                              className="hidden xl:inline-flex shrink-0 text-white"
-                              title="Public Playlist"
-                            >
-                              <Globe size={11} />
-                            </span>
-                          )}
-                          {playlist.privacy === "SHARE_BY_LINK" && (
-                            <span
-                              className="hidden xl:inline-flex shrink-0 text-blue-400/70"
-                              title="Shared by Link"
-                            >
-                              <Link2 size={11} />
-                            </span>
-                          )}
-                        </>
-                      )}
                     </Link>
                   );
                 })
               ) : (
-                <div className="hidden xl:block px-2 py-2 text-xs text-zinc-400 font-medium">
-                  {systemUser ? "No playlists created" : "Sign in required"}
+                <div className="hidden xl:block px-3 py-2 text-xs text-zinc-500 font-medium">
+                  {systemUser
+                    ? "No playlists yet"
+                    : "Sign in to see your playlists"}
                 </div>
               )}
             </nav>

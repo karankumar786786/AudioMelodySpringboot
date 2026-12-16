@@ -3,7 +3,6 @@
 
 import type React from "react";
 import { QuickPicksGrid } from "@/components/QuickPicksGrid";
-import { AuroraText } from "@/components/ui/aurora-text";
 import { Badge } from "@/components/ui/badge";
 import type { Song } from "@/lib/api/types";
 
@@ -43,10 +42,10 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-1.5">
-            <span>{greeting}</span>
-            {userName && (
-              <AuroraText className="font-extrabold">, {userName}</AuroraText>
-            )}
+            <span>
+              {greeting}
+              {userName ? `, ${userName}` : ""}
+            </span>
           </h1>
         </div>
 

@@ -56,7 +56,7 @@ export const PlayerLyricsView: React.FC<PlayerLyricsViewProps> = ({
     : currentSong?.posterUrl || currentSong?.coverUrl;
 
   const content = (
-    <div className="absolute inset-x-2 top-16 bottom-20 z-40 flex flex-col px-2 sm:px-4 md:px-6 py-2 sm:py-4 md:py-6 overflow-hidden rounded-2xl backdrop-blur-2xl border border-white/10 shadow-2xl animate-in fade-in zoom-in-[0.99] duration-300 select-none bg-black">
+    <div className="absolute inset-x-2 top-16 bottom-20 z-40 flex flex-col px-2 sm:px-4 md:px-6 py-2 sm:py-4 md:py-6 overflow-hidden rounded-2xl backdrop-blur-2xl border border-white/10 shadow-2xl animate-in fade-in zoom-in-[0.99] duration-300 select-none bg-background">
       {/* ─── Gaane ki blur image background ─── */}
       {songImageUrl ? (
         <div className="absolute inset-0 overflow-hidden pointer-events-none -z-0">

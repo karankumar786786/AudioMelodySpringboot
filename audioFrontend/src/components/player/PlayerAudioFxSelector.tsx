@@ -70,7 +70,7 @@ export const PlayerAudioFxSelector: React.FC<PlayerAudioFxSelectorProps> = ({
             type="button"
             className={`relative p-1.5 rounded-md transition-colors cursor-pointer focus:outline-none ${
               isAnyActive
-                ? "text-primary bg-[#282828] shadow-sm"
+                ? "text-primary bg-secondary shadow-sm"
                 : "text-zinc-400 hover:text-white hover:bg-white/5"
             }`}
             aria-label="Audio Enhancements"
@@ -87,7 +87,7 @@ export const PlayerAudioFxSelector: React.FC<PlayerAudioFxSelectorProps> = ({
         align="end"
         side="top"
         sideOffset={8}
-        className="w-56 p-1.5 bg-[#1c1c1c]/95 border-white/15 backdrop-blur-2xl shadow-2xl"
+        className="w-56 p-1.5 bg-muted/95 border-white/15 backdrop-blur-2xl shadow-2xl"
       >
         <DropdownMenuLabel className="px-2 py-1 text-xs font-bold text-white flex flex-col gap-0.5">
           <div className="flex items-center gap-1.5">

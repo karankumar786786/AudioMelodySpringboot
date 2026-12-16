@@ -43,7 +43,7 @@ export function VideoPipPlayer({
   return (
     <div
       ref={containerRef}
-      className="fixed bottom-24 right-4 sm:right-6 z-200 w-72 sm:w-80 md:w-96 aspect-video rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.95),inset_0_1px_1px_rgba(255,255,255,0.2)] ring-1 ring-white/20 bg-black animate-in fade-in slide-in-from-bottom-4 duration-300 select-none group"
+      className="fixed bottom-24 right-4 sm:right-6 z-200 w-72 sm:w-80 md:w-96 aspect-video rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.95),inset_0_1px_1px_rgba(255,255,255,0.2)] ring-1 ring-white/20 bg-background animate-in fade-in slide-in-from-bottom-4 duration-300 select-none group"
       onMouseMove={resetControlsTimer}
       onMouseEnter={resetControlsTimer}
     >

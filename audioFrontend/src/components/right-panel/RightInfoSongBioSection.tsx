@@ -18,7 +18,7 @@ export function RightInfoSongBioSection({
   if (!description) return null;
 
   return (
-    <section className="bg-[#121212] border border-[#222] rounded-2xl overflow-hidden p-4 shadow-xl">
+    <section className="bg-card border border-border rounded-2xl overflow-hidden p-4 shadow-xl">
       <div className="flex items-center gap-2 mb-2">
         <Music size={15} className="text-primary" />
         <h3 className="text-sm font-bold text-white">

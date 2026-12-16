@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** Skeleton component. */
 export const HomeSkeleton: React.FC = () => {
   return (
-    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-black pt-(--app-content-pt,1.5rem) space-y-7 sm:space-y-8 select-none">
+    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-background pt-(--app-content-pt,1.5rem) space-y-7 sm:space-y-8 select-none">
       {/* Header Skeleton */}
       <div className="space-y-2">
         <Skeleton className="h-8 sm:h-9 w-56 rounded-lg" />

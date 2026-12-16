@@ -98,6 +98,13 @@ public class ArtistApiController {
         return ResponseEntity.ok(artistAppService.getFollowStatus(userId, id));
     }
 
+    /** GET /api/artists/following - current user jin artists ko follow karta hai (Library page). */
+    @GetMapping("/following")
+    public ResponseEntity<List<ArtistDto>> getFollowedArtists(@CurrentUser CustomUserDetails currentUser) {
+        String userId = currentUser != null ? currentUser.getId() : null;
+        return ResponseEntity.ok(artistAppService.getFollowedArtists(userId));
+    }
+
     /** GET /api/artists/onboarding-list - onboarding screen pe dikhane ke liye artists. */
     @GetMapping("/onboarding-list")
     public ResponseEntity<List<ArtistDto>> getOnboardingList(

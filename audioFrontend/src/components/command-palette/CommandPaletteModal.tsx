@@ -302,7 +302,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
-        className="max-w-2xl p-0 gap-0 overflow-hidden border-white/15 bg-[#121212]/95 backdrop-blur-2xl shadow-2xl [&>button]:hidden"
+        className="max-w-2xl p-0 gap-0 overflow-hidden border-white/15 bg-card/95 backdrop-blur-2xl shadow-2xl [&>button]:hidden"
         onKeyDown={handleKeyDown}
       >
         <BorderBeam size={80} duration={8} colorFrom="#ffffff" colorTo="#a1a1aa" />

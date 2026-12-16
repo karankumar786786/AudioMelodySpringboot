@@ -31,7 +31,7 @@ export const PlayerAlbumArt: React.FC<PlayerAlbumArtProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.3 }}
-          className={`overflow-hidden border border-[#282828] relative z-10 shrink-0 shadow-md transition-all duration-300 ${
+          className={`overflow-hidden border border-border relative z-10 shrink-0 shadow-md transition-all duration-300 ${
             isCollapsed
               ? "w-10 h-10 rounded-md"
               : "aspect-square w-full rounded-md"

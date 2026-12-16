@@ -201,9 +201,9 @@ export function SongCard({
             transition={{ duration: 0.3 }}
             onClick={handlePlayToggle}
             className={cn(
-              "h-full p-2 sm:p-2.5 rounded-xl group cursor-pointer relative transition-all duration-300 hover:bg-[#222222] border",
+              "h-full p-2 sm:p-2.5 rounded-xl group cursor-pointer relative transition-all duration-300 hover:bg-secondary border",
               isActiveSong
-                ? "bg-[#222222] border-primary/40 shadow-sm shadow-primary/10"
+                ? "bg-secondary border-primary/40 shadow-sm shadow-primary/10"
                 : "bg-black/90 border-white/10 hover:border-white/20",
               className
             )}
@@ -249,7 +249,7 @@ export function SongCard({
         </ContextMenuTrigger>
 
         {/* Right click menu */}
-        <ContextMenuContent className="w-52 bg-[#181818]/95 border-white/10 backdrop-blur-xl">
+        <ContextMenuContent className="w-52 bg-muted/95 border-white/10 backdrop-blur-xl">
           <ContextMenuItem
             onClick={handlePlayToggle}
             className="gap-2.5 text-xs text-zinc-200 focus:bg-white/10 cursor-pointer"

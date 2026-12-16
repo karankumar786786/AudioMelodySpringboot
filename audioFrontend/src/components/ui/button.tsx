@@ -22,7 +22,7 @@ const buttonVariants = cva(
         link:
           "text-primary underline-offset-4 hover:underline",
         glass:
-          "bg-[#181818]/80 backdrop-blur-md border border-white/10 hover:bg-[#282828] text-white",
+          "bg-muted/80 backdrop-blur-md border border-white/10 hover:bg-secondary text-white",
       },
       size: {
         default: "h-10 px-5 py-2",

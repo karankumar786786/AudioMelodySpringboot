@@ -32,7 +32,7 @@ export function HeroSection({
 
   if (isLoading || !currentSong) {
     return (
-      <div className="w-full h-83.75 md:h-93.75 rounded-2xl bg-zinc-900/60 border border-[#282828] overflow-hidden relative flex flex-col justify-end p-7 md:p-9 animate-pulse select-none">
+      <div className="w-full h-83.75 md:h-93.75 rounded-2xl bg-zinc-900/60 border border-border overflow-hidden relative flex flex-col justify-end p-7 md:p-9 animate-pulse select-none">
         <div className="space-y-3 max-w-lg mb-2">
           <div className="h-4 w-28 bg-zinc-800/80 rounded-full" />
           <div className="h-10 w-3/4 bg-zinc-800/80 rounded-xl" />

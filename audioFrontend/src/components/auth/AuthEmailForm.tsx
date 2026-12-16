@@ -43,7 +43,7 @@ export function AuthEmailForm({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
-              className="w-full bg-[#181818] border border-[#282828] rounded-xl px-4 py-3 pl-10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white transition-colors"
+              className="w-full bg-muted border border-border rounded-xl px-4 py-3 pl-10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white transition-colors"
             />
             <User
               size={16}
@@ -64,7 +64,7 @@ export function AuthEmailForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full bg-[#181818] border border-[#282828] rounded-xl px-4 py-3 pl-10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white transition-colors"
+            className="w-full bg-muted border border-border rounded-xl px-4 py-3 pl-10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white transition-colors"
           />
           <Mail
             size={16}

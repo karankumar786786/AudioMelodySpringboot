@@ -31,7 +31,6 @@ import {
   setIsFullVideoOpen,
   setIsLyricsOpen,
   setIsVideoActive,
-  setIsZenMode,
   setSleepTimer,
 } from "@/store/slices/uiSlice";
 
@@ -78,7 +77,6 @@ export interface PlayerState {
   sleepTimer: SleepTimerState;
   playbackRate: number;
   radioSession: RadioSession;
-  isZenMode: boolean;
   hasLyrics: boolean;
   dominantColor: string;
   pendingSearchConfirmation: { songId: string } | null;
@@ -117,7 +115,6 @@ const getMergedState = (): PlayerState => {
     isLyricsOpen: s.ui.isLyricsOpen,
     isVideoActive: s.ui.isVideoActive,
     isFullVideoOpen: s.ui.isFullVideoOpen,
-    isZenMode: s.ui.isZenMode,
     sleepTimer: s.ui.sleepTimer,
   };
 };
@@ -272,9 +269,6 @@ playerStore.setState = (
       next.isFullVideoOpen !== current.isFullVideoOpen
     ) {
       store.dispatch(setIsFullVideoOpen(next.isFullVideoOpen));
-    }
-    if (next.isZenMode !== undefined && next.isZenMode !== current.isZenMode) {
-      store.dispatch(setIsZenMode(next.isZenMode));
     }
     if (
       next.sleepTimer !== undefined &&

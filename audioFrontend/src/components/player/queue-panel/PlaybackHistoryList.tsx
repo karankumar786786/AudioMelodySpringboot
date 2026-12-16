@@ -46,7 +46,7 @@ export const PlaybackHistoryList: React.FC<PlaybackHistoryListProps> = ({
           ))}
         </div>
       ) : historySongs.length === 0 ? (
-        <div className="py-12 text-center text-zinc-500 text-xs font-medium border border-dashed border-[#282828] rounded-lg space-y-1">
+        <div className="py-12 text-center text-zinc-500 text-xs font-medium border border-dashed border-border rounded-lg space-y-1">
           <History size={20} className="mx-auto text-zinc-600" />
           <p>No recently played tracks found</p>
         </div>

@@ -86,13 +86,13 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
   };
 
   return (
-    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-28 bg-black pt-(--app-content-pt,5rem) space-y-8 min-h-screen">
+    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-28 bg-background pt-(--app-content-pt,5rem) space-y-8 min-h-screen">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#282828] pb-6"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6"
       >
         <div className="flex items-center gap-4">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-500/10 text-purple-400 border border-purple-500/20 shadow-md">
@@ -117,7 +117,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
 
       {/* Content */}
       {!systemUser ? (
-        <div className="p-12 text-center bg-zinc-900/30 rounded-2xl border border-dashed border-[#282828]">
+        <div className="p-12 text-center bg-zinc-900/30 rounded-2xl border border-dashed border-border">
           <History size={36} className="mx-auto text-zinc-600 mb-3" />
           <h3 className="text-base font-bold text-white">Sign In to View History</h3>
           <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-1 mb-4">
@@ -136,12 +136,12 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
-              className="h-16 rounded-xl bg-zinc-900/40 border border-[#282828] animate-pulse"
+              className="h-16 rounded-xl bg-zinc-900/40 border border-border animate-pulse"
             />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="p-12 text-center bg-zinc-900/30 rounded-2xl border border-dashed border-[#282828]">
+        <div className="p-12 text-center bg-zinc-900/30 rounded-2xl border border-dashed border-border">
           <Music2 size={36} className="mx-auto text-zinc-600 mb-3" />
           <h3 className="text-base font-bold text-white">No Listening History Yet</h3>
           <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-1">
@@ -150,9 +150,9 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-[#282828] bg-[#121212]/80 backdrop-blur-md overflow-hidden shadow-xl">
+          <div className="rounded-2xl border border-border bg-card/80 backdrop-blur-md overflow-hidden shadow-xl">
             {/* Table Header */}
-            <div className="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[auto_1fr_auto_auto] md:grid-cols-[auto_1fr_120px_100px_80px] items-center gap-4 px-4 py-3 border-b border-[#222222] text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+            <div className="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[auto_1fr_auto_auto] md:grid-cols-[auto_1fr_120px_100px_80px] items-center gap-4 px-4 py-3 border-b border-border text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
               <span className="w-8 text-center">#</span>
               <span>Title</span>
               <span className="hidden md:block text-right">Played</span>
@@ -259,7 +259,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#282828] bg-zinc-900/60 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-zinc-900/60 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
                 >
                   <ChevronLeft size={14} />
                   <span>Previous</span>
@@ -269,7 +269,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
                   type="button"
                   disabled={page >= totalPages || isLoading}
                   onClick={() => setPage((p) => p + 1)}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#282828] bg-zinc-900/60 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-zinc-900/60 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
                 >
                   <span>Next</span>
                   <ChevronRight size={14} />

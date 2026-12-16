@@ -19,6 +19,7 @@ import { mapListToPlayerSongs } from "../../lib/player-utils";
 import { playerActions } from "../../store/player.store";
 import {
   HomeHeader,
+  HomeHeroBanner,
   HomeSkeleton,
   RecentlyPlayedSection,
   RecommendationsSection,
@@ -381,16 +382,19 @@ export function HomeClientView() {
   }
 
   return (
-    <div className="relative px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-black pt-2 sm:pt-3 space-y-7 sm:space-y-8 select-none overflow-hidden min-h-full">
+    <div className="relative px-4 sm:px-6 md:px-8 xl:px-10 pb-20 bg-background pt-2 sm:pt-3 space-y-7 sm:space-y-8 select-none overflow-hidden min-h-full">
       {/* Upar ke peeche rangeen chamak */}
       <div
         className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-full max-w-6xl h-105 transition-all duration-1000 ease-out opacity-20 blur-3xl z-0"
         style={{
           background: `radial-gradient(ellipse 80% 60% at 50% 15%, ${
-            dominantColor || "#2563eb"
+            dominantColor || "#9b8cff"
           } 0%, transparent 75%)`,
         }}
       />
+
+      {/* 0. Hero: sabse zyada follow hone wala artist */}
+      <HomeHeroBanner />
 
       {/* 1. Header: greeting + 6 tiles grid */}
       <HomeHeader

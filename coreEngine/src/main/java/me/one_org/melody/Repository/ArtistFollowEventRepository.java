@@ -36,4 +36,17 @@ public interface ArtistFollowEventRepository extends JpaRepository<ArtistFollowE
         List<FollowEvent> events = findLatestFollowEvent(userId, artistId, org.springframework.data.domain.PageRequest.of(0, 1));
         return !events.isEmpty() && events.get(0) == FollowEvent.FOLLOW;
     }
+
+    /**
+     * User abhi jin artists ko follow karta hai unki IDs (sabse naya follow pehle).
+     * Har artist ka sirf sabse naya event dekhte hain: wo FOLLOW ho tabhi artist list me aata hai.
+     * Portable JPQL (DISTINCT ON nahi) taaki H2 tests me bhi chale.
+     */
+    @Query("SELECT e.artist.id FROM ArtistFollowEvent e " +
+           "WHERE e.user.id = :userId " +
+           "AND e.followEvent = me.one_org.melody.Enums.FollowEvent.FOLLOW " +
+           "AND e.createdAt = (SELECT MAX(e2.createdAt) FROM ArtistFollowEvent e2 " +
+           "                   WHERE e2.user.id = :userId AND e2.artist.id = e.artist.id) " +
+           "ORDER BY e.createdAt DESC")
+    List<String> findFollowedArtistIds(@Param("userId") String userId);
 }

@@ -81,11 +81,11 @@ export const PlayerProgressBar: React.FC<PlayerProgressBarProps> = ({
             style={{ left: `${hoverX}px` }}
           >
             {/* Timestamp Pill */}
-            <div className="px-2 py-0.5 rounded-md bg-[#181818]/95 border border-white/20 text-[11px] font-mono font-bold text-white shadow-2xl backdrop-blur-xl flex items-center gap-1.5">
+            <div className="px-2 py-0.5 rounded-md bg-muted/95 border border-white/20 text-[11px] font-mono font-bold text-white shadow-2xl backdrop-blur-xl flex items-center gap-1.5">
               <span>{formatTime(hoverTime)}</span>
             </div>
             {/* Tooltip ka nishaan */}
-            <div className="w-1.5 h-1.5 bg-[#181818] border-r border-b border-white/20 rotate-45 -mt-1" />
+            <div className="w-1.5 h-1.5 bg-muted border-r border-b border-white/20 rotate-45 -mt-1" />
           </div>
         )}
 

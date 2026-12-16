@@ -86,4 +86,18 @@ class ArtistApiControllerIntegrationTest {
                 .andExpect(jsonPath("$.followersCount").value(5000))
                 .andExpect(jsonPath("$.isFollowing").value(true));
     }
+
+    @Test
+    @DisplayName("GET /api/artists/following should return the current user's followed artists")
+    void shouldReturnFollowedArtists() throws Exception {
+        Artist artist = Artist.builder().id("art-4").name("Udit Narayan").build();
+        when(artistApiService.getFollowedArtists("u-1")).thenReturn(List.of(ArtistDto.fromEntity(artist)));
+
+        mockMvc.perform(get("/api/artists/following")
+                        .requestAttr("userId", "u-1")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("art-4"))
+                .andExpect(jsonPath("$[0].name").value("Udit Narayan"));
+    }
 }

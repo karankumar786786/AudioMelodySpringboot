@@ -72,7 +72,7 @@ export function PlaylistHero({
     <section
       className="relative overflow-hidden px-8 pb-8 pt-24 md:px-10 md:pt-28 rounded-2xl mx-2"
       style={{
-        background: `linear-gradient(to bottom, ${backgroundColor} 0%, ${backgroundColor} 35%, rgba(0,0,0,0.92) 100%)`,
+        background: `linear-gradient(to bottom, ${isFavourites ? "#4b3f86" : backgroundColor} 0%, ${isFavourites ? "#2a2440" : backgroundColor} 35%, rgba(21,19,28,0.96) 100%)`,
       }}
     >
       <div className="relative z-10 flex flex-col items-center gap-7 md:flex-row md:items-end">
@@ -84,7 +84,7 @@ export function PlaylistHero({
           className="h-52 w-52 shrink-0 overflow-hidden rounded-md bg-zinc-900 shadow-2xl md:h-56 md:w-56"
         >
           {isFavourites ? (
-            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-indigo-600 via-purple-600 to-pink-500 shadow-2xl shadow-purple-500/20">
+            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-[#3b3552] to-[#9b8cff] shadow-2xl shadow-black/40">
               <Heart size={72} fill="white" className="text-white drop-shadow-md" />
             </div>
           ) : hasCustomCover ? (
@@ -135,7 +135,7 @@ export function PlaylistHero({
         >
           <div className="mb-2 flex items-center gap-2.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-white/80">
-              {isFavourites ? "Personal Collection" : isOwner ? "Your Playlist" : "Dynamic Playlist"}
+              {isFavourites ? "Playlist" : isOwner ? "Your Playlist" : "Dynamic Playlist"}
             </span>
             {!isFavourites && (
               <>
@@ -146,7 +146,7 @@ export function PlaylistHero({
                     onClick={onOpenShareModal}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide border transition-all cursor-pointer hover:scale-105 ${
                       privacy === "PUBLIC"
-                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30"
+                        ? "bg-success/20 text-success border-success/40 hover:bg-success/30"
                         : privacy === "SHARE_BY_LINK"
                         ? "bg-blue-500/20 text-blue-300 border-blue-500/40 hover:bg-blue-500/30"
                         : "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
@@ -165,7 +165,7 @@ export function PlaylistHero({
                     </span>
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide border bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide border bg-success/20 text-success border-success/40">
                     <Sparkles size={11} />
                     <span>Dynamic Live Sync</span>
                   </span>
@@ -239,14 +239,14 @@ export function PlaylistHero({
                 disabled={toggleSavePending}
                 className={`ml-1 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                   isSaved
-                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40"
+                    ? "bg-success/20 text-success border border-success/40 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40"
                     : "bg-white/10 hover:bg-white/20 border border-white/20 text-white"
                 }`}
                 title={isSaved ? "Click to remove from your library" : "Save to library (Live updates by creator)"}
               >
                 {isSaved ? (
                   <>
-                    <BookmarkCheck size={13} className="text-emerald-400" />
+                    <BookmarkCheck size={13} className="text-success" />
                     <span>{toggleSavePending ? "Updating..." : "Saved in Library"}</span>
                   </>
                 ) : (

@@ -149,9 +149,9 @@ export function PlaylistShareModal({
       label: "Public",
       description: "Anyone can discover, search, and listen to this playlist.",
       icon: Globe,
-      color: "text-emerald-400",
-      activeBg: "bg-emerald-500/10 border-emerald-500/30 text-emerald-300",
-      badgeBg: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+      color: "text-success",
+      activeBg: "bg-success/10 border-success/30 text-success",
+      badgeBg: "bg-success/20 text-success border-success/30",
     },
     {
       key: "SHARE_BY_LINK",
@@ -196,7 +196,7 @@ export function PlaylistShareModal({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.94, opacity: 0, y: 15 }}
             transition={{ type: "spring", damping: 26, stiffness: 320 }}
-            className="relative w-full max-w-lg bg-[#141414] border border-[#282828] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            className="relative w-full max-w-lg bg-card border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -283,7 +283,7 @@ export function PlaylistShareModal({
                           className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                             isSelected
                               ? `${opt.activeBg} ring-1 ring-white/10 shadow-md`
-                              : "bg-[#1c1c1c] border-[#2b2b2b] text-zinc-400 hover:bg-[#242424] hover:border-[#383838]"
+                              : "bg-muted border-border text-zinc-400 hover:bg-[#242424] hover:border-[#383838]"
                           }`}
                         >
                           <div
@@ -336,7 +336,7 @@ export function PlaylistShareModal({
                       <Link2 size={11} /> Unlisted Link Active
                     </span>
                   ) : (
-                    <span className="text-[11px] font-medium text-emerald-400 flex items-center gap-1">
+                    <span className="text-[11px] font-medium text-success flex items-center gap-1">
                       <Globe size={11} /> Public Link Active
                     </span>
                   )}
@@ -345,8 +345,8 @@ export function PlaylistShareModal({
                 <div
                   className={`flex items-center gap-2 p-1.5 pl-3.5 border rounded-xl transition-colors ${
                     isCurrentlyPrivate
-                      ? "bg-[#161616] border-[#252525] opacity-80"
-                      : "bg-[#1a1a1a] border-[#2e2e2e] focus-within:border-primary"
+                      ? "bg-card border-[#252525] opacity-80"
+                      : "bg-muted border-[#2e2e2e] focus-within:border-primary"
                   }`}
                 >
                   <Link2 size={16} className={isCurrentlyPrivate ? "text-zinc-600 shrink-0" : "text-zinc-500 shrink-0"} />
@@ -366,7 +366,7 @@ export function PlaylistShareModal({
                       isCurrentlyPrivate
                         ? "bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-60"
                         : copied
-                        ? "bg-emerald-500 text-black scale-105 cursor-pointer shadow-sm"
+                        ? "bg-success text-black scale-105 cursor-pointer shadow-sm"
                         : "bg-primary text-black hover:bg-primary/90 hover:scale-[1.02] cursor-pointer shadow-sm"
                     }`}
                   >
@@ -404,9 +404,9 @@ export function PlaylistShareModal({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl bg-[#1c1c1c] border border-[#2b2b2b] text-zinc-300 hover:text-emerald-400 hover:border-emerald-500/40 hover:bg-[#222222] transition-all cursor-pointer"
+                    className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl bg-muted border border-border text-zinc-300 hover:text-success hover:border-success/40 hover:bg-secondary transition-all cursor-pointer"
                   >
-                    <MessageCircle size={18} className="text-emerald-400" />
+                    <MessageCircle size={18} className="text-success" />
                     <span className="text-[11px] font-semibold">WhatsApp</span>
                   </a>
 
@@ -416,7 +416,7 @@ export function PlaylistShareModal({
                     )}&url=${encodeURIComponent(shareUrl)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl bg-[#1c1c1c] border border-[#2b2b2b] text-zinc-300 hover:text-sky-400 hover:border-sky-500/40 hover:bg-[#222222] transition-all cursor-pointer"
+                    className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl bg-muted border border-border text-zinc-300 hover:text-sky-400 hover:border-sky-500/40 hover:bg-secondary transition-all cursor-pointer"
                   >
                     <svg className="w-[18px] h-[18px] fill-current text-sky-400" viewBox="0 0 24 24">
                       <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
@@ -431,7 +431,7 @@ export function PlaylistShareModal({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl bg-[#1c1c1c] border border-[#2b2b2b] text-zinc-300 hover:text-blue-400 hover:border-blue-500/40 hover:bg-[#222222] transition-all cursor-pointer"
+                    className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl bg-muted border border-border text-zinc-300 hover:text-blue-400 hover:border-blue-500/40 hover:bg-secondary transition-all cursor-pointer"
                   >
                     <Send size={18} className="text-blue-400" />
                     <span className="text-[11px] font-semibold">Telegram</span>
@@ -441,7 +441,7 @@ export function PlaylistShareModal({
             </div>
 
             {/* Footer */}
-            <div className="p-4 bg-[#101010] border-t border-[#222222] flex items-center justify-between text-xs text-zinc-500">
+            <div className="p-4 bg-[#101010] border-t border-border flex items-center justify-between text-xs text-zinc-500">
               <span className="truncate">
                 {isOwner ? (
                   <>

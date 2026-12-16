@@ -25,13 +25,13 @@ const ErrorShell: React.FC<ErrorShellProps> = ({
   return (
     <div className="flex flex-col items-center justify-center min-h-[65vh] w-full text-center px-6 select-none animate-[fadeSlideIn_0.4s_ease-out]">
       {/* Gehre dabbe me icon */}
-      <div className="w-20 h-20 rounded-full bg-[#181818] border border-[#282828] flex items-center justify-center mb-6 shadow-xl text-white">
+      <div className="w-20 h-20 rounded-full bg-muted border border-border flex items-center justify-center mb-6 shadow-xl text-white">
         {icon}
       </div>
 
       {/* Error code ka badge (ho to) */}
       {badge && (
-        <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#181818] border border-[#282828] text-xs font-mono text-zinc-400 mb-3">
+        <span className="inline-flex items-center px-3 py-1 rounded-full bg-muted border border-border text-xs font-mono text-zinc-400 mb-3">
           {badge}
         </span>
       )}

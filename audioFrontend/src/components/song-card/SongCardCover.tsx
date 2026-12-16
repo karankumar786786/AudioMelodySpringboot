@@ -206,7 +206,7 @@ export function SongCardCover({
                     repeatType: "reverse",
                     ease: "easeInOut",
                   }}
-                  className="w-0.5 bg-black rounded-full"
+                  className="w-0.5 bg-background rounded-full"
                 />
                 <motion.span
                   animate={{ height: ["80%", "30%", "90%"] }}
@@ -217,7 +217,7 @@ export function SongCardCover({
                     ease: "easeInOut",
                     delay: 0.1,
                   }}
-                  className="w-0.5 bg-black rounded-full"
+                  className="w-0.5 bg-background rounded-full"
                 />
                 <motion.span
                   animate={{ height: ["40%", "90%", "30%"] }}
@@ -228,7 +228,7 @@ export function SongCardCover({
                     ease: "easeInOut",
                     delay: 0.2,
                   }}
-                  className="w-0.5 bg-black rounded-full"
+                  className="w-0.5 bg-background rounded-full"
                 />
               </div>
             ) : (

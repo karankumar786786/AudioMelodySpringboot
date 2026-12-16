@@ -232,8 +232,8 @@ export function RightInfoPanel() {
 
   if (!isMounted || !currentSong) {
     return (
-      <aside className="hidden lg:flex w-72.5 xl:w-[320px] 2xl:w-85 bg-black h-[calc(100vh-64px)] fixed right-0 top-16 z-40 p-6 flex-col items-center justify-center text-center pb-24">
-        <div className="w-14 h-14 rounded-full bg-[#181818] border border-[#282828] flex items-center justify-center text-zinc-600 mb-3">
+      <aside className="hidden lg:flex w-72.5 xl:w-[320px] 2xl:w-85 bg-background h-[calc(100vh-64px)] fixed right-0 top-16 z-40 p-6 flex-col items-center justify-center text-center pb-24">
+        <div className="w-14 h-14 rounded-full bg-muted border border-border flex items-center justify-center text-zinc-600 mb-3">
           <Info size={24} />
         </div>
 
@@ -317,7 +317,7 @@ export function RightInfoPanel() {
 
   return (
     <>
-      <aside className="hidden lg:block w-72.5 xl:w-[320px] 2xl:w-85 bg-black h-[calc(100vh-64px)] fixed right-0 top-16 z-40 overflow-y-auto no-scrollbar pb-36">
+      <aside className="hidden lg:block w-72.5 xl:w-[320px] 2xl:w-85 bg-background h-[calc(100vh-64px)] fixed right-0 top-16 z-40 overflow-y-auto no-scrollbar pb-36">
         <div>
           {/* 1. MEDIA */}
           <RightInfoMediaHeader

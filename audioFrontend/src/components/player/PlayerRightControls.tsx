@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { Mic2, ListMusic, TvMinimalPlay, Sparkles } from "lucide-react";
+import { Mic2, ListMusic, TvMinimalPlay } from "lucide-react";
 import { useStore } from "@tanstack/react-store";
 import { playerStore, playerActions } from "@/store/player.store";
 import { type PlayerSong } from "@/lib/player-utils";
@@ -85,35 +85,12 @@ export const PlayerRightControls: React.FC<PlayerRightControlsProps> = ({
           }}
           className={`p-1.5 rounded-md transition-colors ${
             hasFullVideo
-              ? "text-zinc-400 hover:text-white hover:bg-[#282828] cursor-pointer"
+              ? "text-zinc-400 hover:text-white hover:bg-secondary cursor-pointer"
               : "text-zinc-600 opacity-40 cursor-not-allowed hover:text-zinc-600"
           }`}
           aria-label={hasFullVideo ? "Watch Full Video" : "Watch Full Video (Not available)"}
         >
           <TvMinimalPlay size={16} />
-        </button>
-      </PlayerTooltip>
-
-      {/* Zen mode button (lyrics na hon to band) */}
-      <PlayerTooltip
-        content={hasLyrics ? "Zen Focus Mode" : "Zen Focus Mode (Lyrics not available)"}
-        shortcut={hasLyrics ? "Z" : undefined}
-      >
-        <button
-          type="button"
-          disabled={!hasLyrics}
-          onClick={() => {
-            if (!hasLyrics) return;
-            playerActions.toggleZenMode();
-          }}
-          className={`p-1.5 rounded-md transition-colors ${
-            hasLyrics
-              ? "text-zinc-400 hover:text-yellow-400 cursor-pointer"
-              : "text-zinc-600 opacity-40 cursor-not-allowed hover:text-zinc-600"
-          }`}
-          aria-label={hasLyrics ? "Zen Focus Mode" : "Zen Focus Mode (Lyrics not available)"}
-        >
-          <Sparkles size={16} />
         </button>
       </PlayerTooltip>
 
@@ -124,7 +101,7 @@ export const PlayerRightControls: React.FC<PlayerRightControlsProps> = ({
           onClick={() => playerActions.toggleLyrics()}
           className={`p-1.5 rounded-md transition-colors cursor-pointer ${
             isLyricsOpen
-              ? "text-primary bg-[#282828]"
+              ? "text-primary bg-secondary"
               : "text-zinc-400 hover:text-white"
           }`}
           aria-label="Lyrics"
@@ -144,7 +121,7 @@ export const PlayerRightControls: React.FC<PlayerRightControlsProps> = ({
           }}
           className={`p-1.5 rounded-md transition-colors cursor-pointer ${
             isQueueOpen
-              ? "text-primary bg-[#282828]"
+              ? "text-primary bg-secondary"
               : "text-zinc-400 hover:text-white"
           }`}
           aria-label="Queue"

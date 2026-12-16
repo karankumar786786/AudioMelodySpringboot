@@ -40,7 +40,7 @@ export const ExploreFeedSection: React.FC<ExploreFeedSectionProps> = ({
           ))}
         </div>
       ) : status === "error" ? (
-        <div className="p-16 text-center text-zinc-500 border border-dashed border-[#282828] rounded-xl font-medium">
+        <div className="p-16 text-center text-zinc-500 border border-dashed border-border rounded-xl font-medium">
           Failed to load tracks
         </div>
       ) : (

@@ -63,7 +63,7 @@ export function SongCardMenu({
             e.stopPropagation();
             onRemove();
           }}
-          className="w-7 h-7 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center transition-all shadow-md cursor-pointer"
+          className="w-7 h-7 rounded-full bg-black/60 hover:bg-background text-white flex items-center justify-center transition-all shadow-md cursor-pointer"
           title="Remove"
         >
           <X size={13} />
@@ -76,7 +76,7 @@ export function SongCardMenu({
           <button
             type="button"
             onClick={(e) => e.stopPropagation()}
-            className="w-7 h-7 rounded-full bg-black/60 hover:bg-black flex items-center justify-center text-zinc-300 hover:text-white transition-all shadow-md cursor-pointer focus:outline-none"
+            className="w-7 h-7 rounded-full bg-black/60 hover:bg-background flex items-center justify-center text-zinc-300 hover:text-white transition-all shadow-md cursor-pointer focus:outline-none"
             title="More options"
           >
             <MoreVertical size={13} />
@@ -86,7 +86,7 @@ export function SongCardMenu({
         <DropdownMenuContent
           align="end"
           sideOffset={6}
-          className="w-48 bg-[#181818]/95 border-white/10 backdrop-blur-xl"
+          className="w-48 bg-muted/95 border-white/10 backdrop-blur-xl"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Like / unlike option */}

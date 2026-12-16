@@ -26,7 +26,7 @@ export function RightInfoArtistSection({
   artistId,
 }: RightInfoArtistSectionProps) {
   return (
-    <section className="bg-[#121212] border border-[#222] rounded-2xl overflow-hidden p-4 shadow-xl">
+    <section className="bg-card border border-border rounded-2xl overflow-hidden p-4 shadow-xl">
       <div className="flex items-center justify-between gap-2 mb-3">
         <h3 className="text-sm font-bold text-white">
           About the artist
@@ -34,7 +34,7 @@ export function RightInfoArtistSection({
       </div>
 
       {/* Artist image */}
-      <div className="relative w-full h-40 rounded-xl overflow-hidden bg-zinc-900 border border-[#282828] shadow-md">
+      <div className="relative w-full h-40 rounded-xl overflow-hidden bg-zinc-900 border border-border shadow-md">
         {info?.artist?.image ? (
           <img
             src={info.artist.image}

@@ -72,7 +72,7 @@ export function MagicCard({
   return (
     <motion.div
       className={cn(
-        "group relative isolate overflow-hidden rounded-2xl border border-white/10 bg-[#121212]/90 backdrop-blur-md transition-shadow duration-300",
+        "group relative isolate overflow-hidden rounded-2xl border border-white/10 bg-card/90 backdrop-blur-md transition-shadow duration-300",
         className
       )}
       onPointerMove={handlePointerMove}

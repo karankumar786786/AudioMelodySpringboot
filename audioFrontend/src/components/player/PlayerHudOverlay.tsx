@@ -70,7 +70,7 @@ export const PlayerHudOverlay: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -14, scale: 0.96 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
-            className="flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#181818]/95 border border-white/20 shadow-2xl backdrop-blur-xl text-white min-w-[200px] max-w-xs justify-center"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-full bg-muted/95 border border-white/20 shadow-2xl backdrop-blur-xl text-white min-w-[200px] max-w-xs justify-center"
           >
             {/* Volume HUD */}
             {hudData.type === "volume" && (

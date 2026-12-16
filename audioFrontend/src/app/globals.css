@@ -1,27 +1,35 @@
 @import "tailwindcss";
 
+/* One Melody redesign tokens: violet-black surfaces + safed accent (design/web/* dekho) */
 :root {
-  --background: #000;
-  --foreground: #ffffff;
-  --primary: #fff;
-  --primary-foreground: #000000;
-  --accent: rgba(255, 255, 255, 0.12);
-  --border: rgba(255, 255, 255, 0.1);
-  --sidebar: #000000;
-  --radius: 0.5rem;
+  --background: #0b0a10;
+  --foreground: #f5f3fa;
+  --primary: #ffffff;
+  --primary-foreground: #0b0a10;
+  --accent: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --sidebar: #0b0a10;
+  --radius: 0.75rem;
 
-  --card: #121212;
-  --card-foreground: #ffffff;
-  --popover: #18181b;
-  --popover-foreground: #ffffff;
-  --muted: #18181b;
-  --muted-foreground: #a1a1aa;
-  --secondary: #27272a;
-  --secondary-foreground: #ffffff;
-  --destructive: #ef4444;
+  --card: #15131c;
+  --card-foreground: #f5f3fa;
+  --popover: #1e1b28;
+  --popover-foreground: #f5f3fa;
+  --muted: #1e1b28;
+  --muted-foreground: #b4aec4;
+  --secondary: #2a2638;
+  --secondary-foreground: #f5f3fa;
+  --destructive: #ff5470;
   --destructive-foreground: #ffffff;
   --input: rgba(255, 255, 255, 0.12);
   --ring: #ffffff;
+
+  /* Doosre rang: lavender (secondary highlight) aur status */
+  --lavender: #9b8cff;
+  --success: #3dd68c;
+  --warning: #f5b544;
+  --info: #5aa9ff;
 
   /* Default spacing for standard web browser */
   --app-navbar-pt: 0rem;
@@ -65,12 +73,31 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-border-strong: var(--border-strong);
+  --color-lavender: var(--lavender);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  /* zinc ko violet-black me badla: purani bg-zinc-* classes apne aap naya rang le lein */
+  --color-zinc-50: #faf9fd;
+  --color-zinc-100: #f5f3fa;
+  --color-zinc-200: #e6e2ee;
+  --color-zinc-300: #d2cddd;
+  --color-zinc-400: #b4aec4;
+  --color-zinc-500: #7d7790;
+  --color-zinc-600: #4f4961;
+  --color-zinc-700: #2a2638;
+  --color-zinc-800: #1e1b28;
+  --color-zinc-850: #1a1823;
+  --color-zinc-900: #15131c;
+  --color-zinc-950: #0b0a10;
 }
 
 body {
-  background-color: #000000;
-  color: #ffffff;
-  font-family: var(--font-spotify), "CircularSp", "CircularSp-UI", "Circular", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-spotify), "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow: hidden;
   min-height: 100vh;
   letter-spacing: -0.015em;
@@ -79,29 +106,29 @@ body {
 /* ─── Landing Page Theme ─── */
 
 .landing-bg {
-  background-color: #000000;
+  background-color: var(--background);
 }
 
 /* ─── Modern Utilities ─── */
 
 @utility glass-effect {
-  @apply bg-[#181818] border border-[#282828];
+  @apply bg-muted border border-border;
 }
 
 @utility glass-effect-strong {
-  @apply bg-black border border-[#282828];
+  @apply bg-background border border-border;
 }
 
 /* Premium card */
 @utility glass-light {
-  background: #181818;
-  border: 1px solid #282828;
+  background: var(--muted);
+  border: 1px solid var(--border);
 }
 
 /* Dark card */
 @utility glass-dark {
-  background: #181818;
-  border: 1px solid #282828;
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 
 @utility hover-scale {
@@ -132,7 +159,7 @@ body {
 }
 
 @utility glass-border-glow {
-  border: 1px solid #282828;
+  border: 1px solid var(--border-strong);
 }
 
 /* ─── Scrollbar Polish ─── */
@@ -367,9 +394,9 @@ body {
 .shimmer-loader {
   background: linear-gradient(
     90deg,
-    oklch(0.12 0 0) 25%,
-    oklch(0.2 0 0) 50%,
-    oklch(0.12 0 0) 75%
+    #15131c 25%,
+    #2a2638 50%,
+    #15131c 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.8s infinite linear;
@@ -390,7 +417,7 @@ body {
 }
 
 .premium-gradient-text {
-  background: linear-gradient(135deg, #ffffff 0%, oklch(0.8 0.15 142) 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #9b8cff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

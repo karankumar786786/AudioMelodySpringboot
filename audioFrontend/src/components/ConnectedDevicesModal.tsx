@@ -121,11 +121,11 @@ export function ConnectedDevicesModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ type: "spring", duration: 0.3, bounce: 0 }}
-          className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-[#282828] bg-[#121212] shadow-2xl z-10 flex flex-col max-h-[85vh]"
+          className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl z-10 flex flex-col max-h-[85vh]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#282828] px-6 py-4">
+          <div className="flex items-center justify-between border-b border-border px-6 py-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 shadow-sm">
                 <Laptop size={20} />
@@ -149,9 +149,9 @@ export function ConnectedDevicesModal({
           </div>
 
           {/* Sub-header / sab pe action */}
-          <div className="flex items-center justify-between px-6 py-3 bg-zinc-950/60 border-b border-[#222222]">
+          <div className="flex items-center justify-between px-6 py-3 bg-zinc-950/60 border-b border-border">
             <div className="flex items-center gap-2 text-xs text-zinc-400">
-              <Radio size={14} className="text-emerald-400 animate-pulse" />
+              <Radio size={14} className="text-success animate-pulse" />
               <span>
                 {sessions.length}{" "}
                 {sessions.length === 1 ? "active device" : "active devices"}
@@ -182,7 +182,7 @@ export function ConnectedDevicesModal({
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="p-4 rounded-xl border border-[#282828] bg-zinc-900/40 animate-pulse flex items-center justify-between"
+                    className="p-4 rounded-xl border border-border bg-zinc-900/40 animate-pulse flex items-center justify-between"
                   >
                     <div className="space-y-2">
                       <div className="h-4 w-40 bg-zinc-800 rounded" />
@@ -193,7 +193,7 @@ export function ConnectedDevicesModal({
                 ))}
               </div>
             ) : sessions.length === 0 ? (
-              <div className="p-8 text-center bg-zinc-900/30 rounded-xl border border-dashed border-[#282828]">
+              <div className="p-8 text-center bg-zinc-900/30 rounded-xl border border-dashed border-border">
                 <Shield size={28} className="mx-auto text-zinc-500 mb-2" />
                 <p className="text-sm font-medium text-white">
                   No active sessions found
@@ -213,7 +213,7 @@ export function ConnectedDevicesModal({
                     className={`p-4 rounded-xl border transition-all flex items-center justify-between gap-4 ${
                       isThisDevice
                         ? "bg-purple-950/15 border-purple-500/30 ring-1 ring-purple-500/10"
-                        : "bg-zinc-900/40 border-[#282828] hover:border-zinc-700"
+                        : "bg-zinc-900/40 border-border hover:border-zinc-700"
                     }`}
                   >
                     <div className="flex items-start gap-3.5 min-w-0">
@@ -243,8 +243,8 @@ export function ConnectedDevicesModal({
                           </span>
 
                           {isThisDevice && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/15 text-success border border-success/30">
+                              <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
                               This device
                             </span>
                           )}
@@ -296,7 +296,7 @@ export function ConnectedDevicesModal({
                       </button>
                     ) : (
                       <div
-                        className="shrink-0 text-emerald-400/80 p-1"
+                        className="shrink-0 text-success/80 p-1"
                         title="Currently authenticated"
                       >
                         <CheckCircle2 size={18} />
@@ -309,7 +309,7 @@ export function ConnectedDevicesModal({
           </div>
 
           {/* Footer */}
-          <div className="border-t border-[#282828] px-6 py-3.5 bg-black/40 flex justify-between items-center text-xs text-zinc-500">
+          <div className="border-t border-border px-6 py-3.5 bg-black/40 flex justify-between items-center text-xs text-zinc-500">
             <span>Sessions automatically refresh every 7 days</span>
             <button
               type="button"

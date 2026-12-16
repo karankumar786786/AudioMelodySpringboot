@@ -634,6 +634,10 @@ export function AlgoliaAutocomplete({
         });
         setRecentSearches(getStoredRecentSearches());
         executeSearch(trimmed);
+        // Enter = poora results page (Search page)
+        setIsOpen(false);
+        inputRef.current?.blur();
+        router.push(`/search?q=${encodeURIComponent(trimmed)}`);
       }
     }
 
@@ -692,7 +696,7 @@ export function AlgoliaAutocomplete({
         }}
         className={`relative flex items-center h-10.5 px-3.5 rounded-full transition-all duration-200 border cursor-text shadow-inner ${
           isFocused || isOpen
-            ? "bg-[#121214] border-white/35 shadow-[0_0_0_1px_rgba(255,255,255,0.25),0_8px_30px_rgba(0,0,0,0.6)]"
+            ? "bg-card border-white/35 shadow-[0_0_0_1px_rgba(255,255,255,0.25),0_8px_30px_rgba(0,0,0,0.6)]"
             : "bg-white/6 hover:bg-white/10 border-white/10 hover:border-white/20"
         }`}
       >
@@ -796,13 +800,13 @@ export function AlgoliaAutocomplete({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.99 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
-            className="absolute top-full left-0 right-0 mt-2 bg-[#121214]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50 max-h-[70vh] flex flex-col"
+            className="absolute top-full left-0 right-0 mt-2 bg-card/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50 max-h-[70vh] flex flex-col"
           >
             {/* VIEW A: khaali query -> turant recent searches */}
             {!query.trim() && (
               <div className="flex-1 overflow-y-auto no-scrollbar">
                 {/* Header */}
-                <div className="p-3 border-b border-white/8 flex items-center justify-between sticky top-0 bg-[#121214]/95 backdrop-blur-md z-10">
+                <div className="p-3 border-b border-white/8 flex items-center justify-between sticky top-0 bg-card/95 backdrop-blur-md z-10">
                   <div className="flex items-center gap-2 text-xs font-semibold text-zinc-400">
                     <Clock size={13} className="text-zinc-500" />
                     <span>

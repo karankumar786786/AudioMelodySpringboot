@@ -131,10 +131,10 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     (currentUser && isAuthFormRoute)
   ) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center min-h-screen bg-black select-none">
+      <div className="flex-1 flex flex-col items-center justify-center min-h-screen bg-background select-none">
         <NetworkStatusBanner />
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center overflow-hidden animate-pulse">
+          <div className="w-12 h-12 rounded-xl bg-background flex items-center justify-center overflow-hidden animate-pulse">
             <img
               src="/image.png"
               alt="One Melody"
@@ -154,7 +154,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
   // Bina login wala view (login / signup)
   if (!currentUser) {
     return (
-      <div className="flex-1 flex flex-col min-h-screen bg-black overflow-y-auto">
+      <div className="flex-1 flex flex-col min-h-screen bg-background overflow-y-auto">
         <NetworkStatusBanner />
         <AuthModal />
         {isPublicRoute ? children : null}
@@ -167,7 +167,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     <>
       <NetworkStatusBanner />
       <AuthModal />
-      <div className="fixed inset-0 pointer-events-none z-0 bg-black" />
+      <div className="fixed inset-0 pointer-events-none z-0 bg-background" />
 
       {/* Upar poori chaudai ka navbar */}
       <AppNavbar />
@@ -175,7 +175,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
       <LeftSidebar />
       <section
         id="main-section"
-        className="flex-1 flex flex-col min-w-0 ml-0 md:ml-16 xl:ml-48 mr-0 lg:mr-72.5 xl:mr-80 2xl:mr-85 overflow-hidden relative z-10 bg-black transition-[margin] duration-200"
+        className="flex-1 flex flex-col min-w-0 ml-0 md:ml-16 xl:ml-56 mr-0 lg:mr-72.5 xl:mr-80 2xl:mr-85 overflow-hidden relative z-10 bg-background transition-[margin] duration-200"
       >
         <main
           className={`flex-1 ${

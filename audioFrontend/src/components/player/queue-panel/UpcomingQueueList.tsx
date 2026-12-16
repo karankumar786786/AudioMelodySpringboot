@@ -100,7 +100,7 @@ export const UpcomingQueueList: React.FC<UpcomingQueueListProps> = ({
             ))}
           </div>
         ) : (
-          <div className="py-12 text-center text-zinc-500 text-xs font-medium border border-dashed border-[#282828] rounded-lg space-y-1">
+          <div className="py-12 text-center text-zinc-500 text-xs font-medium border border-dashed border-border rounded-lg space-y-1">
             <Music size={20} className="mx-auto text-zinc-600" />
             <p>No upcoming tracks in queue</p>
           </div>

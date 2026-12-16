@@ -77,7 +77,7 @@ export function EqualizerModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-xl bg-[#121212]/95 border-white/10 backdrop-blur-2xl p-6 shadow-2xl overflow-hidden">
+      <DialogContent className="max-w-xl bg-card/95 border-white/10 backdrop-blur-2xl p-6 shadow-2xl overflow-hidden">
         <BorderBeam size={180} duration={8} colorFrom="#ffffff" colorTo="#a1a1aa" />
 
         {/* Header */}
@@ -129,7 +129,7 @@ export function EqualizerModal({
                   title={isNormalizationEnabled ? "Disable normalization" : "Enable normalization"}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-black shadow ring-0 transition duration-200 ease-in-out ${
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-background shadow ring-0 transition duration-200 ease-in-out ${
                       isNormalizationEnabled ? "translate-x-4" : "translate-x-0"
                     }`}
                   />

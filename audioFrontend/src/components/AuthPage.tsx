@@ -65,10 +65,10 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between items-center bg-black text-white p-4 sm:p-6 relative">
+    <div className="min-h-screen w-full flex flex-col justify-between items-center bg-background text-white p-4 sm:p-6 relative">
       {/* Upar-left logo (LeftSidebar jaisa) */}
       <div className="absolute top-6 left-6 sm:top-8 sm:left-8 flex items-center gap-3 z-20">
-        <div className="w-8 h-8 rounded-lg bg-black flex items-center justify-center overflow-hidden shrink-0 border border-white/10">
+        <div className="w-8 h-8 rounded-lg bg-background flex items-center justify-center overflow-hidden shrink-0 border border-white/10">
           <img
             src="/image.png"
             alt="One Melody Logo"
@@ -89,7 +89,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
         <motion.div
           layout
           transition={{ duration: 0.25, ease: "easeInOut" }}
-          className={`rounded-2xl border border-[#282828] bg-[#121212] shadow-2xl ${
+          className={`rounded-2xl border border-border bg-card shadow-2xl ${
             view === "onboarding" ? "p-0 overflow-hidden" : "p-7 sm:p-8"
           }`}
         >
@@ -97,7 +97,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
           {view !== "otp" && view !== "onboarding" && (
             <motion.div
               layout
-              className="relative flex items-center bg-[#121212] p-1 rounded-lg mb-6 border border-[#282828]"
+              className="relative flex items-center bg-card p-1 rounded-lg mb-6 border border-border"
             >
               <button
                 type="button"
@@ -109,7 +109,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
                 {view === "login" && (
                   <motion.div
                     layoutId="activeTabIndicator"
-                    className="absolute inset-0 bg-[#282828] rounded-md shadow-sm"
+                    className="absolute inset-0 bg-secondary rounded-md shadow-sm"
                     transition={{ type: "spring", stiffness: 400, damping: 32 }}
                   />
                 )}
@@ -126,7 +126,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
                 {view === "register" && (
                   <motion.div
                     layoutId="activeTabIndicator"
-                    className="absolute inset-0 bg-[#282828] rounded-md shadow-sm"
+                    className="absolute inset-0 bg-secondary rounded-md shadow-sm"
                     transition={{ type: "spring", stiffness: 400, damping: 32 }}
                   />
                 )}

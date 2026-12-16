@@ -27,7 +27,7 @@ export function RightInfoRelatedSongs({
   const songs = similarSongs || artistMoreSongs || [];
 
   return (
-    <section className="bg-black rounded-2xl px-1.5 shadow-xl">
+    <section className="bg-background rounded-2xl px-1.5 shadow-xl">
       <div className="flex items-center justify-between pb-2 px-1 gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <h3 className="text-sm font-bold text-white tracking-tight shrink-0">

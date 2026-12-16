@@ -4,9 +4,9 @@ import React from "react";
 /** LoadingHistoryPage component (kaam upar file header me). */
 export default function LoadingHistoryPage() {
   return (
-    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-28 bg-black pt-[var(--app-content-pt,5rem)] space-y-8 min-h-screen animate-pulse select-none">
+    <div className="px-4 sm:px-6 md:px-8 xl:px-10 pb-28 bg-background pt-[var(--app-content-pt,5rem)] space-y-8 min-h-screen animate-pulse select-none">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#282828] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div className="flex items-center gap-4">
           <div className="h-12 w-12 rounded-2xl bg-zinc-800" />
           <div className="space-y-2">

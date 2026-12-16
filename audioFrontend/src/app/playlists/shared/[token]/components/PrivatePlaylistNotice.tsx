@@ -13,7 +13,7 @@ export const PrivatePlaylistNotice: React.FC = () => {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="max-w-md w-full rounded-2xl bg-[#141414] border border-[#282828] p-8 shadow-2xl space-y-5"
+        className="max-w-md w-full rounded-2xl bg-card border border-border p-8 shadow-2xl space-y-5"
       >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/25">
           <Lock size={32} />

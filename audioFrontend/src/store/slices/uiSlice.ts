@@ -1,4 +1,4 @@
-/** UI state: lyrics, video, zen mode, sleep timer, modals. */
+/** UI state: lyrics, video, sleep timer, modals. */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 /** Sleep timer state. */
@@ -24,7 +24,6 @@ export interface UIState {
   isLyricsOpen: boolean;
   isVideoActive: boolean;
   isFullVideoOpen: boolean;
-  isZenMode: boolean;
   sleepTimer: SleepTimerState;
   activeModal: ActiveModal;
   modalPayload: any | null;
@@ -34,7 +33,6 @@ const initialState: UIState = {
   isLyricsOpen: false,
   isVideoActive: false,
   isFullVideoOpen: false,
-  isZenMode: false,
   sleepTimer: {
     targetTimestamp: null,
     mode: null,
@@ -59,12 +57,6 @@ export const uiSlice = createSlice({
     },
     setIsFullVideoOpen: (state, action: PayloadAction<boolean>) => {
       state.isFullVideoOpen = action.payload;
-    },
-    setIsZenMode: (state, action: PayloadAction<boolean>) => {
-      state.isZenMode = action.payload;
-    },
-    toggleZenMode: (state) => {
-      state.isZenMode = !state.isZenMode;
     },
     setSleepTimer: (state, action: PayloadAction<SleepTimerState>) => {
       state.sleepTimer = action.payload;
@@ -105,8 +97,6 @@ export const {
   toggleLyrics,
   setIsVideoActive,
   setIsFullVideoOpen,
-  setIsZenMode,
-  toggleZenMode,
   setSleepTimer,
   clearSleepTimer,
   openModal,

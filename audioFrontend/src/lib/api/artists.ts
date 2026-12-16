@@ -143,6 +143,11 @@ export const artistsApi = {
     );
     return { data };
   },
+  /** Current user jin artists ko follow karta hai (Library page). */
+  getFollowing: async () => {
+    const res = await request<Artist[]>("/api/artists/following");
+    return { data: res || [] };
+  },
   getOnboardingList: async () => {
     const res = await request<Artist[]>("/api/artists/onboarding-list");
     return { data: res || [] };

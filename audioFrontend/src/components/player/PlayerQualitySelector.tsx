@@ -61,7 +61,7 @@ export const PlayerQualitySelector: React.FC<PlayerQualitySelectorProps> = ({
         fullName: `${Math.round(num / 1000)} kbps Standard`,
         badge: "🎧 128k HQ",
         icon: "🎧",
-        color: "text-emerald-400",
+        color: "text-success",
       };
     }
     return {
@@ -95,7 +95,7 @@ export const PlayerQualitySelector: React.FC<PlayerQualitySelectorProps> = ({
         align="end"
         side="top"
         sideOffset={8}
-        className="w-56 p-1.5 bg-[#181818]/95 backdrop-blur-xl border-white/15 shadow-2xl"
+        className="w-56 p-1.5 bg-muted/95 backdrop-blur-xl border-white/15 shadow-2xl"
       >
         <DropdownMenuLabel className="px-2 py-1 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
           Audio Stream Quality

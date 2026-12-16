@@ -18,7 +18,7 @@ export function NavbarRecentSearches({
 }: NavbarRecentSearchesProps) {
   return (
     <div className="flex-1 overflow-y-auto no-scrollbar">
-      <div className="p-3 border-b border-[#282828] flex items-center justify-between sticky top-0 bg-[#181818] z-10">
+      <div className="p-3 border-b border-border flex items-center justify-between sticky top-0 bg-muted z-10">
         <span className="text-xs font-semibold text-zinc-400">
           Recent Searches
         </span>
@@ -58,7 +58,7 @@ export function NavbarRecentSearches({
               <div
                 key={item.id}
                 onClick={() => onRecentClick(item)}
-                className="w-full flex items-center gap-3 p-2 hover:bg-[#282828] rounded-lg transition-all text-left group cursor-pointer"
+                className="w-full flex items-center gap-3 p-2 hover:bg-secondary rounded-lg transition-all text-left group cursor-pointer"
               >
                 {/* Gaano ke liye thumbnail + hover preview */}
                 {isSong && item.song ? (
