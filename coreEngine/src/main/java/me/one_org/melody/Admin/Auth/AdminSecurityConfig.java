@@ -28,6 +28,7 @@ public class AdminSecurityConfig {
     public SecurityFilterChain adminSecurityFilterChain(
             HttpSecurity http,
             AdminAuthService auth,
+            AdminCookies cookies,
             CorsConfigurationSource corsConfigurationSource,
             @Value("${admin.service-api-keys.audio-processing:${AUDIO_PROCESSING_API_KEY:}}") String audioKey,
             @Value("${admin.service-api-keys.application:${APPLICATION_API_KEY:}}") String appKey) throws Exception {
@@ -36,15 +37,14 @@ public class AdminSecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .addFilterBefore(new AdminAuthFilter(auth, List.of(audioKey, appKey)), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new AdminAuthFilter(auth, List.of(audioKey, appKey), cookies), UsernamePasswordAuthenticationFilter.class)
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> json(res, HttpStatus.UNAUTHORIZED,
                         "Authentication credentials were not provided."))
                 .accessDeniedHandler((req, res, ex) -> json(res, HttpStatus.FORBIDDEN,
                         "You do not have permission to perform this action.")))
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/admin/auth/login", "/admin/auth/register", "/admin/auth/verify-otp",
-                        "/admin/auth/resend-otp", "/admin/auth/refresh-token", "/admin/auth/logout").permitAll()
+                .requestMatchers(AdminAuthFilter.PUBLIC_AUTH_PATHS.toArray(String[]::new)).permitAll()
                 .anyRequest().hasAnyRole("ADMIN", "SUPER_ADMIN"));
         return http.build();
     }
