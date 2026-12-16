@@ -654,12 +654,17 @@ Docker, FFmpeg, plus a Postgres and a Redis (local or free-tier cloud).
 cd migration && ../mvnw spring-boot:run && cd ..
 
 # 3. Start local infrastructure
-docker compose up -d inngest                    # workflow engine,  http://localhost:8288
-docker compose up -d redpanda redpanda-init     # Kafka (optional), localhost:19092
+docker compose up -d                            # Redis :6379, Kafka :19092, Inngest http://localhost:8288
+# Optional: --profile console (Kafka UI :8089), --profile lake (S3 mock :9091 + lake writer).
+# For local Redis set REDIS_HOST=localhost, REDIS_PASSWORD=, REDIS_SSL_ENABLED=false in every
+# service's .env (core, admin, audioProcessing, mail worker): they share one Redis.
 
 # 4. Start the services (one terminal each)
-./mvnw -pl coreEngine -am spring-boot:run                    # core API        :8080
-./mvnw -pl streams -am spring-boot:run                       # stream services
+./mvnw -q -am -pl coreEngine,streams install -DskipTests     # once: builds the shared contracts module
+./mvnw -pl coreEngine spring-boot:run                        # core API        :9090
+PORT=8095 ./mvnw -pl streams spring-boot:run \
+  -Dspring-boot.run.arguments="--spring.config.additional-location=optional:file:../coreEngine/.env[.properties]"
+                                                             # stream services :8095 (outbox relay, sync, mail, analytics)
 cd adminBackend/admin && uv run python manage.py runserver   # admin API       :8000
 cd audioProcessing && bun install && bun run dev             # media pipeline  :5010
 cd audioFrontend && bun install && bun run dev               # web player      :3000
