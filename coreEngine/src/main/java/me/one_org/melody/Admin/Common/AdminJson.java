@@ -99,6 +99,18 @@ public final class AdminJson {
         return t == null ? null : t.toString();
     }
 
+    /** timestamptz -> Python isoformat jaisa UTC ("2026-11-20T10:00:00.123+00:00"). */
+    public static String isoTz(Object ts) {
+        if (ts == null) return null;
+        java.time.OffsetDateTime t;
+        if (ts instanceof Timestamp x) t = x.toInstant().atOffset(java.time.ZoneOffset.UTC);
+        else if (ts instanceof OffsetDateTime x) t = x.withOffsetSameInstant(java.time.ZoneOffset.UTC);
+        else if (ts instanceof java.time.Instant x) t = x.atOffset(java.time.ZoneOffset.UTC);
+        else if (ts instanceof LocalDateTime x) t = x.atOffset(java.time.ZoneOffset.UTC);
+        else return String.valueOf(ts);
+        return t.toLocalDateTime() + "+00:00";
+    }
+
     public static LocalDateTime local(Object ts) {
         if (ts == null) return null;
         if (ts instanceof Timestamp t) return t.toLocalDateTime();
