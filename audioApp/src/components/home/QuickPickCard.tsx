@@ -7,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Song } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { hapticFeedback } from "@/utils/haptics";
-import { colors, radius, shadows, spacing } from "@/theme";
+import { colors, radius, shadows, spacing, fonts } from "@/theme";
 
 /** Props. */
 export interface QuickPickCardProps {
@@ -78,7 +78,7 @@ export function QuickPickCard({
               <Ionicons
                 name={isPlaying ? "pause" : "play"}
                 size={11}
-                color="#000000"
+                color="#0B0A10"
                 style={isPlaying ? undefined : { marginLeft: 1 }}
               />
             </View>
@@ -136,7 +136,7 @@ export function QuickPickCard({
             <Ionicons
               name={isPlaying ? "pause" : "play"}
               size={11}
-              color="#000000"
+              color="#0B0A10"
               style={isPlaying ? undefined : { marginLeft: 1 }}
             />
           </View>
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   image: {
     width: 56,
     height: 56,
-    backgroundColor: "#1E1E1E",
+    backgroundColor: "#1E1B28",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   title: {
     color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
     marginBottom: 2,
   },
@@ -189,9 +189,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   artist: {
-    color: "#8E8E93",
+    color: "#B4AEC4",
     fontSize: 11,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     flexShrink: 1,
   },
   actionCol: {

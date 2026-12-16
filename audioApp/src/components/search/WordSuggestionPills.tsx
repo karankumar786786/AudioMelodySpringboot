@@ -10,6 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { WordSuggestion } from "@/types";
 import { hapticFeedback } from "@/utils/haptics";
+import { fonts } from "@/theme";
 
 /** Props. */
 interface WordSuggestionPillsProps {
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
   pillText: {
     color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
     marginRight: 4,
     maxWidth: 180,
   },

@@ -7,6 +7,7 @@ import { Song, Artist, Playlist, UserPlaylist, WordSuggestion } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { formatFollowerCount, formatStreams } from "@/utils/formatUtils";
 import { hapticFeedback } from "@/utils/haptics";
+import { fonts } from "@/theme";
 
 /** Suggestion kis cheez ki hai. */
 export type AutocompleteItemData =
@@ -115,7 +116,7 @@ export function AutocompleteSuggestionItem({
             />
           ) : (
             <View style={styles.fallback}>
-              <Ionicons name="musical-note" size={18} color="#666666" />
+              <Ionicons name="musical-note" size={18} color="#7D7790" />
             </View>
           )}
         </View>
@@ -185,7 +186,7 @@ export function AutocompleteSuggestionItem({
             />
           ) : (
             <View style={styles.fallback}>
-              <Ionicons name="person" size={18} color="#666666" />
+              <Ionicons name="person" size={18} color="#7D7790" />
             </View>
           )}
         </View>
@@ -241,7 +242,7 @@ export function AutocompleteSuggestionItem({
           />
         ) : (
           <View style={styles.fallback}>
-            <Ionicons name="musical-notes" size={18} color="#666666" />
+            <Ionicons name="musical-notes" size={18} color="#7D7790" />
           </View>
         )}
       </View>
@@ -315,13 +316,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14.5,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "#FFFFFF",
     marginBottom: 2,
   },
   subtitle: {
     fontSize: 12,
-    color: "#8E8E93",
+    fontFamily: fonts.regular,
+    color: "#B4AEC4",
   },
   rightAction: {
     flexDirection: "row",
@@ -338,8 +340,8 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 10,
-    fontWeight: "600",
-    color: "#8E8E93",
+    fontFamily: fonts.semibold,
+    color: "#B4AEC4",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },

@@ -7,6 +7,7 @@ import { Song } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { formatDuration, formatSongSubtitle } from "@/utils/formatUtils";
 import { ShareSongButton } from "@/components/common/ShareSongButton";
+import { fonts } from "@/theme";
 
 /** Props. */
 interface PlaylistTrackItemProps {
@@ -38,7 +39,7 @@ export function PlaylistTrackItem({ song, onPress, onRemove }: PlaylistTrackItem
           />
         ) : (
           <View style={styles.fallback}>
-            <Ionicons name="musical-note" size={20} color="#5A5A5A" />
+            <Ionicons name="musical-note" size={20} color="#7D7790" />
           </View>
         )}
       </View>
@@ -54,7 +55,7 @@ export function PlaylistTrackItem({ song, onPress, onRemove }: PlaylistTrackItem
 
       <Text style={styles.duration}>{formatDuration(song.duration)}</Text>
 
-      <ShareSongButton song={song} size={18} color="#8A8A8A" style={styles.shareButton} />
+      <ShareSongButton song={song} size={18} color="#B4AEC4" style={styles.shareButton} />
 
       {onRemove ? (
         <TouchableOpacity
@@ -67,7 +68,7 @@ export function PlaylistTrackItem({ song, onPress, onRemove }: PlaylistTrackItem
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           accessibilityLabel="Remove from playlist"
         >
-          <Ionicons name="close" size={20} color="#8A8A8A" />
+          <Ionicons name="close" size={20} color="#B4AEC4" />
         </TouchableOpacity>
       ) : null}
     </TouchableOpacity>
@@ -90,7 +91,7 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 10,
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     marginRight: 12,
   },
   thumbnail: { width: "100%", height: "100%" },
@@ -101,8 +102,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   info: { flex: 1, paddingRight: 10 },
-  title: { fontSize: 15, fontWeight: "600", color: "#FFFFFF", marginBottom: 3 },
-  subtitle: { fontSize: 12.5, color: "#8A8A8A" },
-  duration: { fontSize: 12, color: "#8A8A8A", marginRight: 8 },
+  title: { fontSize: 15, fontFamily: fonts.semibold, color: "#FFFFFF", marginBottom: 3 },
+  subtitle: { fontSize: 12.5, color: "#B4AEC4" },
+  duration: { fontSize: 12, color: "#B4AEC4", marginRight: 8 },
   removeButton: { padding: 6 },
 });

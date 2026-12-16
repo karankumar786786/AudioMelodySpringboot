@@ -23,6 +23,7 @@ import { searchService } from "@/service";
 import { putFile, shortsService } from "@/service/shortsService";
 import { PickedVideo, runUpload, UploadState, validatePick } from "@/service/shortUploadMachine";
 import { Song } from "@/types";
+import { fonts } from "@/theme";
 
 const GUIDELINES_KEY = "shorts_guidelines_accepted_v1";
 
@@ -251,7 +252,7 @@ export default function ShortUploadScreen() {
           accessibilityRole="button"
           accessibilityLabel="Post short"
         >
-          {busy ? <ActivityIndicator color="#000" /> : null}
+          {busy ? <ActivityIndicator color="#0B0A10" /> : null}
           <Text style={styles.postText}>
             {state.step === "uploading"
               ? `Uploading ${Math.round(state.progress * 100)}%`
@@ -270,26 +271,26 @@ export default function ShortUploadScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#0b0b0d" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10 },
-  title: { color: "#fff", fontSize: 17, fontWeight: "700" },
+  title: { color: "#fff", fontSize: 17, fontFamily: fonts.bold },
   body: { padding: 16, gap: 8 },
   previewBox: { alignSelf: "center", width: 180, aspectRatio: 9 / 16, borderRadius: 16, overflow: "hidden", backgroundColor: "#111" },
   change: { position: "absolute", bottom: 8, alignSelf: "center", backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  changeText: { color: "#fff", fontWeight: "600", fontSize: 12 },
+  changeText: { color: "#fff", fontFamily: fonts.semibold, fontSize: 12 },
   pickRow: { flexDirection: "row", gap: 12 },
   pickButton: { flex: 1, height: 140, borderRadius: 16, borderWidth: 1, borderColor: "#2a2a2e", backgroundColor: "#151518", alignItems: "center", justifyContent: "center", gap: 8 },
-  pickText: { color: "#fff", fontWeight: "600" },
+  pickText: { color: "#fff", fontFamily: fonts.semibold },
   hint: { color: "#888", fontSize: 12, marginTop: 4 },
-  label: { color: "#bbb", fontSize: 13, fontWeight: "600", marginTop: 16 },
+  label: { color: "#bbb", fontSize: 13, fontFamily: fonts.semibold, marginTop: 16 },
   input: { color: "#fff", backgroundColor: "#151518", borderRadius: 12, borderWidth: 1, borderColor: "#2a2a2e", padding: 12, minHeight: 44 },
-  counter: { color: "#666", fontSize: 11, alignSelf: "flex-end" },
+  counter: { color: "#7D7790", fontSize: 11, alignSelf: "flex-end" },
   songRow: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#151518", borderRadius: 12, padding: 12 },
   songText: { color: "#fff", flex: 1 },
-  remove: { color: "#aaa", fontWeight: "600" },
+  remove: { color: "#aaa", fontFamily: fonts.semibold },
   result: { paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#2a2a2e" },
   error: { color: "#ff8a80", marginTop: 12 },
   progressTrack: { height: 4, borderRadius: 2, backgroundColor: "#2a2a2e", marginTop: 16, overflow: "hidden" },
   progressFill: { height: 4, backgroundColor: "#fff" },
   post: { flexDirection: "row", gap: 8, marginTop: 24, height: 50, borderRadius: 999, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
   postDisabled: { opacity: 0.4 },
-  postText: { color: "#000", fontWeight: "800", fontSize: 16 },
+  postText: { color: "#0B0A10", fontFamily: fonts.extrabold, fontSize: 16 },
 });

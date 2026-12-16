@@ -7,6 +7,7 @@ import { Song } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { formatDuration, formatSongSubtitle } from "@/utils/formatUtils";
 import { ShareSongButton } from "@/components/common/ShareSongButton";
+import { fonts } from "@/theme";
 
 /** Props. */
 interface FavouriteSongItemProps {
@@ -50,7 +51,7 @@ export function FavouriteSongItem({
           />
         ) : (
           <View style={styles.fallback}>
-            <Ionicons name="musical-note" size={20} color="#5A5A5A" />
+            <Ionicons name="musical-note" size={20} color="#7D7790" />
           </View>
         )}
         {isActive ? (
@@ -71,7 +72,7 @@ export function FavouriteSongItem({
 
       <Text style={styles.duration}>{formatDuration(song.duration)}</Text>
 
-      <ShareSongButton song={song} size={18} color="#8A8A8A" style={styles.shareButton} />
+      <ShareSongButton song={song} size={18} color="#B4AEC4" style={styles.shareButton} />
 
       {/* Unlike */}
       <TouchableOpacity
@@ -84,7 +85,7 @@ export function FavouriteSongItem({
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         accessibilityLabel="Remove from liked songs"
       >
-        <Ionicons name="heart" size={22} color="#FF3B30" />
+        <Ionicons name="heart" size={22} color="#FFFFFF" />
       </TouchableOpacity>
     </TouchableOpacity>
   );
@@ -101,13 +102,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 8,
   },
-  containerActive: { backgroundColor: "#121212" },
+  containerActive: { backgroundColor: "#15131C" },
   thumbnailContainer: {
     width: 52,
     height: 52,
     borderRadius: 10,
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     marginRight: 12,
   },
   thumbnail: { width: "100%", height: "100%" },
@@ -124,8 +125,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   info: { flex: 1, paddingRight: 10 },
-  title: { fontSize: 15, fontWeight: "600", color: "#FFFFFF", marginBottom: 3 },
-  subtitle: { fontSize: 12.5, color: "#8A8A8A" },
-  duration: { fontSize: 12, color: "#8A8A8A", marginRight: 10 },
+  title: { fontSize: 15, fontFamily: fonts.semibold, color: "#FFFFFF", marginBottom: 3 },
+  subtitle: { fontSize: 12.5, color: "#B4AEC4" },
+  duration: { fontSize: 12, color: "#B4AEC4", marginRight: 10 },
   heartButton: { padding: 6 },
 });

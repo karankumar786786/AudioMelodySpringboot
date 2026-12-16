@@ -136,7 +136,7 @@ export function UserPlaylistThumbnail({
             <Ionicons
               name="musical-notes"
               size={Math.max(size * 0.16, 10)}
-              color="#5A5A5A"
+              color="#7D7790"
             />
           </View>
         )}
@@ -179,7 +179,7 @@ export function UserPlaylistThumbnail({
       <Ionicons
         name="musical-notes"
         size={Math.max(size * 0.38, 16)}
-        color="#5A5A5A"
+        color="#7D7790"
       />
     </View>
   );
@@ -188,7 +188,7 @@ export function UserPlaylistThumbnail({
 const styles = StyleSheet.create({
   container: {
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
   },
   imageFull: {
     width: "100%",
@@ -214,11 +214,11 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
   },
   emptyFallback: {
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
   },
 });

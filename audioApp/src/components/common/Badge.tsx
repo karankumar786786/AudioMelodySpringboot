@@ -1,7 +1,7 @@
 /** Chhota label (badge) - jaise "Explicit", "New", genre tag. */
 import React from "react";
 import { View, Text, StyleSheet, ViewStyle, TextStyle } from "react-native";
-import { colors, radii, spacing, typography } from "@/theme";
+import { colors, radii, spacing, typography, fonts } from "@/theme";
 
 /** Badge ke props: text, icon, rang ka style (variant). */
 interface BadgeProps {
@@ -82,9 +82,9 @@ const styles = StyleSheet.create({
     borderColor: colors.glassBorder,
   },
   primaryContainer: {
-    backgroundColor: "rgba(29, 185, 84, 0.15)",
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
     borderWidth: 1,
-    borderColor: "rgba(29, 185, 84, 0.35)",
+    borderColor: "rgba(255, 255, 255, 0.28)",
   },
   outlineContainer: {
     backgroundColor: "transparent",
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     color: colors.primary,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
   },
   outlineText: {
     color: colors.textPrimary,

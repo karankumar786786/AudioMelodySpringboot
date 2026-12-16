@@ -1,5 +1,6 @@
 /** Song (player) screen ke StyleSheet styles. */
 import { Dimensions, StyleSheet } from "react-native";
+import { fonts } from "@/theme";
 
 const SIDE = 18;
 
@@ -10,7 +11,7 @@ const CARD_BORDER = "rgba(255, 255, 255, 0.14)";
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 export const songStyles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000000" },
+  root: { flex: 1, backgroundColor: "#0B0A10" },
   ambientBlurImage: {
     ...StyleSheet.absoluteFill,
     opacity: 0.6,
@@ -28,28 +29,28 @@ export const songStyles = StyleSheet.create({
   // Loading / error
   centerContainer: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
   },
-  loadingText: { marginTop: 12, color: "#8A8A8A", fontSize: 14, fontWeight: "500" },
+  loadingText: { marginTop: 12, color: "#B4AEC4", fontSize: 14, fontFamily: fonts.medium },
   errorTitle: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.4,
     color: "#FFFFFF",
     marginTop: 14,
     marginBottom: 6,
   },
-  errorText: { color: "#8A8A8A", fontSize: 14, textAlign: "center", marginBottom: 20 },
+  errorText: { color: "#B4AEC4", fontSize: 14, textAlign: "center", marginBottom: 20 },
   backButton: {
     backgroundColor: "#FFFFFF",
     paddingVertical: 10,
     paddingHorizontal: 22,
     borderRadius: 999,
   },
-  backButtonText: { color: "#000000", fontSize: 14, fontWeight: "700" },
+  backButtonText: { color: "#0B0A10", fontSize: 14, fontFamily: fonts.bold },
 
   // Top bar
   topBar: {
@@ -63,12 +64,12 @@ export const songStyles = StyleSheet.create({
   topBarTitleContainer: { alignItems: "center", flex: 1, marginHorizontal: 14 },
   topBarSubtitle: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "rgba(255, 255, 255, 0.55)",
   },
   topBarTitle: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.2,
     color: "#FFFFFF",
     marginTop: 2,
@@ -98,9 +99,9 @@ export const songStyles = StyleSheet.create({
     alignItems: "center",
   },
   queueCounterText: {
-    color: "#000000",
+    color: "#0B0A10",
     fontSize: 9,
-    fontWeight: "900",
+    fontFamily: fonts.extrabold,
     fontVariant: ["tabular-nums"],
   },
 
@@ -129,8 +130,8 @@ export const songStyles = StyleSheet.create({
   },
   modeOptionBtnActive: { backgroundColor: "#FFFFFF" },
   modeOptionContent: { flexDirection: "row", alignItems: "center" },
-  modeOptionText: { fontSize: 12, fontWeight: "600", color: "#FFFFFF" },
-  modeOptionTextActive: { color: "#000000", fontWeight: "700" },
+  modeOptionText: { fontSize: 12, fontFamily: fonts.semibold, color: "#FFFFFF" },
+  modeOptionTextActive: { color: "#0B0A10", fontFamily: fonts.bold },
   artworkImage: { width: "100%", height: "100%" },
   artworkStageBox: {
     width: "100%",
@@ -143,7 +144,7 @@ export const songStyles = StyleSheet.create({
     maxWidth: 340,
     aspectRatio: 1,
     borderRadius: 24,
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     alignItems: "center",
     justifyContent: "center",
     elevation: 16,
@@ -153,7 +154,7 @@ export const songStyles = StyleSheet.create({
     height: "100%",
     borderRadius: 24,
     overflow: "hidden",
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
     borderColor: CARD_BORDER,
   },
@@ -169,12 +170,12 @@ export const songStyles = StyleSheet.create({
   titleContainer: { flex: 1, paddingRight: 16, minWidth: 0, overflow: "hidden" },
   songTitle: {
     fontSize: 26,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.6,
     marginBottom: 3,
   },
-  artistName: { fontSize: 16, color: "rgba(255, 255, 255, 0.65)", fontWeight: "600" },
+  artistName: { fontSize: 16, color: "rgba(255, 255, 255, 0.65)", fontFamily: fonts.semibold },
   tagsRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -188,11 +189,11 @@ export const songStyles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
   },
-  tagText: { color: "#FFFFFF", fontSize: 11, fontWeight: "600" },
+  tagText: { color: "#FFFFFF", fontSize: 11, fontFamily: fonts.semibold },
   likeButton: {
     width: 44,
     height: 44,
@@ -245,13 +246,13 @@ export const songStyles = StyleSheet.create({
   timeRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
   timeText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "rgba(255, 255, 255, 0.55)",
     fontVariant: ["tabular-nums"],
   },
   timeTextScrubbing: {
     color: "#FFFFFF",
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
   },
 
   // Controls
@@ -290,9 +291,9 @@ export const songStyles = StyleSheet.create({
     alignItems: "center",
   },
   repeatBadgeText: {
-    color: "#000000",
+    color: "#0B0A10",
     fontSize: 8.5,
-    fontWeight: "900",
+    fontFamily: fonts.extrabold,
     lineHeight: 10,
   },
   // Ulta hero button: safed, kaala icon, halki parchhai
@@ -331,7 +332,7 @@ export const songStyles = StyleSheet.create({
   },
   lyricsCardTitle: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.3,
   },
@@ -348,7 +349,7 @@ export const songStyles = StyleSheet.create({
   },
   lyricsCardMoreText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     color: "#FFFFFF",
     letterSpacing: 0.4,
   },
@@ -366,7 +367,7 @@ export const songStyles = StyleSheet.create({
   },
   lyricsLinePrimary: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     lineHeight: 30,
     letterSpacing: -0.5,
@@ -374,7 +375,7 @@ export const songStyles = StyleSheet.create({
   },
   lyricsLineSecondary: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "rgba(255, 255, 255, 0.45)",
     lineHeight: 22,
     paddingLeft: 16,
@@ -398,37 +399,37 @@ export const songStyles = StyleSheet.create({
   aboutTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   aboutCardTitle: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.3,
   },
   streamsBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     paddingVertical: 5,
     paddingHorizontal: 11,
     borderRadius: 999,
   },
   streamsBadgeText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "#FFFFFF",
     fontVariant: ["tabular-nums"],
   },
   aboutIdentityContainer: { marginBottom: 14 },
   aboutSongTitle: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.4,
     marginBottom: 4,
   },
   aboutArtistName: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     color: "rgba(255, 255, 255, 0.65)",
     marginBottom: 12,
   },
@@ -436,24 +437,24 @@ export const songStyles = StyleSheet.create({
   aboutPill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     paddingVertical: 5,
     paddingHorizontal: 11,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
   },
-  aboutPillText: { fontSize: 11, fontWeight: "600", color: "#FFFFFF" },
+  aboutPillText: { fontSize: 11, fontFamily: fonts.semibold, color: "#FFFFFF" },
   aboutBioContainer: {
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: "#262626",
+    borderTopColor: "#2A2638",
   },
   aboutBioText: {
     fontSize: 14,
     lineHeight: 21,
     color: "rgba(255, 255, 255, 0.78)",
-    fontWeight: "400",
+    fontFamily: fonts.regular,
   },
   aboutLoadingRow: {
     flexDirection: "row",
@@ -461,7 +462,7 @@ export const songStyles = StyleSheet.create({
     gap: 8,
     paddingVertical: 8,
   },
-  aboutLoadingText: { fontSize: 13, color: "#8A8A8A", fontWeight: "500" },
+  aboutLoadingText: { fontSize: 13, color: "#B4AEC4", fontFamily: fonts.medium },
   wikiLinkRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -471,7 +472,7 @@ export const songStyles = StyleSheet.create({
   },
   wikiLinkText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     color: "#FFFFFF",
     textDecorationLine: "underline",
   },
@@ -493,7 +494,7 @@ export const songStyles = StyleSheet.create({
   },
   artistCardHeaderTitle: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.3,
   },
@@ -502,22 +503,22 @@ export const songStyles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     position: "relative",
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
   },
   artistHeroImage: { width: "100%", height: "100%" },
   artistHeroFallback: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     justifyContent: "center",
     alignItems: "center",
   },
   artistHeroFallbackInitial: {
     fontSize: 54,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -1,
-    color: "#5A5A5A",
+    color: "#7D7790",
   },
   artistHeroBottomBar: {
     position: "absolute",
@@ -541,7 +542,7 @@ export const songStyles = StyleSheet.create({
   },
   artistHeroName: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.4,
   },
@@ -551,17 +552,17 @@ export const songStyles = StyleSheet.create({
     gap: 5,
     marginTop: 3,
   },
-  artistHeroRole: { fontSize: 12, fontWeight: "600", color: "rgba(255, 255, 255, 0.7)" },
+  artistHeroRole: { fontSize: 12, fontFamily: fonts.semibold, color: "rgba(255, 255, 255, 0.7)" },
   artistBioContainer: { marginTop: 14 },
   artistBioText: {
     fontSize: 14,
     lineHeight: 21,
     color: "rgba(255, 255, 255, 0.78)",
-    fontWeight: "400",
+    fontFamily: fonts.regular,
   },
 
   // Artist ki poori photo ka modal
-  fullImageModalRoot: { flex: 1, backgroundColor: "#000000" },
+  fullImageModalRoot: { flex: 1, backgroundColor: "#0B0A10" },
   fullImageModalHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -569,22 +570,22 @@ export const songStyles = StyleSheet.create({
     paddingHorizontal: SIDE,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#262626",
+    borderBottomColor: "#2A2638",
   },
   fullImageModalTitle: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.4,
     color: "#FFFFFF",
   },
-  fullImageModalSubtitle: { fontSize: 12, color: "#8A8A8A", marginTop: 2 },
+  fullImageModalSubtitle: { fontSize: 12, color: "#B4AEC4", marginTop: 2 },
   fullImageModalCloseBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     alignItems: "center",
     justifyContent: "center",
   },

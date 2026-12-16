@@ -1,11 +1,12 @@
 /** Profile screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
+import { fonts } from "@/theme";
 const C = {
-  black: "#000000",
+  black: "#0B0A10",
   white: "#FFFFFF",
   line: "#1F1F1F",
-  muted: "#8A8A8A",
-  dim: "#5A5A5A",
+  muted: "#B4AEC4",
+  dim: "#7D7790",
   field: "#141414",
 };
 
@@ -31,8 +32,8 @@ export const profileStyles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
-  avatarText: { fontSize: 40, fontWeight: "700", color: C.black },
-  name: { fontSize: 24, fontWeight: "700", color: C.white, marginBottom: 4 },
+  avatarText: { fontSize: 40, fontFamily: fonts.bold, color: C.black },
+  name: { fontSize: 24, fontFamily: fonts.bold, color: C.white, marginBottom: 4 },
   email: { fontSize: 14, color: C.muted, marginBottom: 18 },
 
   /* Buttons */
@@ -43,7 +44,7 @@ export const profileStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.white,
   },
-  outlineButtonText: { color: C.white, fontSize: 14, fontWeight: "600" },
+  outlineButtonText: { color: C.white, fontSize: 14, fontFamily: fonts.semibold },
   solidButton: {
     height: 52,
     borderRadius: 26,
@@ -52,7 +53,7 @@ export const profileStyles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 32,
   },
-  solidButtonText: { color: C.black, fontSize: 16, fontWeight: "700" },
+  solidButtonText: { color: C.black, fontSize: 16, fontFamily: fonts.bold },
   disabled: { opacity: 0.4 },
 
   /* Stats */
@@ -66,14 +67,14 @@ export const profileStyles = StyleSheet.create({
     borderColor: C.line,
   },
   stat: { flex: 1, alignItems: "center" },
-  statNumber: { fontSize: 22, fontWeight: "700", color: C.white, marginBottom: 2 },
+  statNumber: { fontSize: 22, fontFamily: fonts.bold, color: C.white, marginBottom: 2 },
   statLabel: { fontSize: 13, color: C.muted },
   statDivider: { width: 1, height: 32, backgroundColor: C.line },
 
   /* Sections */
   sectionTitle: {
     fontSize: 20,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     color: C.white,
     marginTop: 24,
     marginBottom: 6,
@@ -83,7 +84,7 @@ export const profileStyles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "flex-end",
   },
-  link: { color: C.white, fontSize: 13, fontWeight: "600", marginBottom: 6 },
+  link: { color: C.white, fontSize: 13, fontFamily: fonts.semibold, marginBottom: 6 },
 
   /* Rows */
   row: {
@@ -97,7 +98,7 @@ export const profileStyles = StyleSheet.create({
   },
   noBorder: { borderBottomWidth: 0 },
   rowLabel: { fontSize: 15, color: C.muted },
-  rowValue: { flex: 1, textAlign: "right", fontSize: 15, color: C.white, fontWeight: "500" },
+  rowValue: { flex: 1, textAlign: "right", fontSize: 15, color: C.white, fontFamily: fonts.medium },
 
   /* Devices */
   deviceRow: {
@@ -109,14 +110,14 @@ export const profileStyles = StyleSheet.create({
     gap: 14,
   },
   deviceInfo: { flex: 1 },
-  deviceName: { fontSize: 15, color: C.white, fontWeight: "600", marginBottom: 2 },
+  deviceName: { fontSize: 15, color: C.white, fontFamily: fonts.semibold, marginBottom: 2 },
   deviceMeta: { fontSize: 12, color: C.muted },
   empty: { color: C.dim, fontSize: 14, paddingVertical: 16 },
 
   logout: { marginTop: 36 },
 
   /* Error */
-  errorTitle: { fontSize: 18, fontWeight: "700", color: C.white, marginTop: 14, marginBottom: 6 },
+  errorTitle: { fontSize: 18, fontFamily: fonts.bold, color: C.white, marginTop: 14, marginBottom: 6 },
   errorText: { fontSize: 14, color: C.muted, textAlign: "center", marginBottom: 24 },
 
   /* Bottom sheet */
@@ -128,7 +129,7 @@ export const profileStyles = StyleSheet.create({
     borderTopRightRadius: 24,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 32,
@@ -138,10 +139,10 @@ export const profileStyles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#333333",
+    backgroundColor: "#3A3548",
     marginBottom: 18,
   },
-  sheetTitle: { fontSize: 20, fontWeight: "700", color: C.white, marginBottom: 16 },
+  sheetTitle: { fontSize: 20, fontFamily: fonts.bold, color: C.white, marginBottom: 16 },
   input: {
     height: 52,
     borderRadius: 14,
@@ -149,6 +150,7 @@ export const profileStyles = StyleSheet.create({
     paddingHorizontal: 16,
     color: C.white,
     fontSize: 16,
+    fontFamily: fonts.regular,
     marginBottom: 16,
   },
 });

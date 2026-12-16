@@ -27,7 +27,7 @@ import { hapticFeedback } from "@/utils/haptics";
 import { useDominantColor } from "@/utils/colorUtils";
 import { MarqueeText } from "../common/MarqueeText";
 import { getImageUrl } from "@/utils/imageUtils";
-import { colors, radii, shadows, spacing, typography } from "@/theme";
+import { colors, radii, shadows, spacing, typography, fonts } from "@/theme";
 
 const SWIPE_THRESHOLD = 50;
 
@@ -73,7 +73,7 @@ export function MiniPlayer() {
     }
   }, [extractedColor, currentSong?.id, dispatch]);
 
-  const dominantColor = extractedColor || reduxDominantColor || "#1A1A1A";
+  const dominantColor = extractedColor || reduxDominantColor || "#1E1B28";
 
   const progressPercent =
     duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
@@ -211,7 +211,7 @@ export function MiniPlayer() {
                 <Ionicons
                   name={isLiked ? "heart" : "heart-outline"}
                   size={20}
-                  color={isLiked ? "#FF3B30" : "rgba(255, 255, 255, 0.85)"}
+                  color={isLiked ? "#FFFFFF" : "rgba(255, 255, 255, 0.85)"}
                 />
               </TouchableOpacity>
 
@@ -237,12 +237,12 @@ export function MiniPlayer() {
                 activeOpacity={0.85}
               >
                 {isLoading ? (
-                  <ActivityIndicator size="small" color="#000000" />
+                  <ActivityIndicator size="small" color="#0B0A10" />
                 ) : (
                   <Ionicons
                     name={isPlaying ? "pause" : "play"}
                     size={19}
-                    color="#000000"
+                    color="#0B0A10"
                     style={isPlaying ? undefined : { marginLeft: 2 }}
                   />
                 )}
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   title: {
     ...typography.body1,
     color: "#FFFFFF",
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     marginBottom: 2,
   },
   artist: {

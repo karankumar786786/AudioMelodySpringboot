@@ -31,7 +31,7 @@ export function PlayerModeSwitcher({ modes, activeMode, onSelect }: PlayerModeSw
                   <Ionicons
                     name="play"
                     size={10}
-                    color={isActive ? "#000000" : "rgba(255, 255, 255, 0.75)"}
+                    color={isActive ? "#0B0A10" : "rgba(255, 255, 255, 0.75)"}
                     style={{ marginRight: 4 }}
                   />
                 ) : null}

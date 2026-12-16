@@ -262,7 +262,7 @@ export default function LyricsScreen() {
             </View>
           ) : !hasLyrics ? (
             <View style={styles.centerState}>
-              <Ionicons name="musical-notes-outline" size={44} color="#5A5A5A" />
+              <Ionicons name="musical-notes-outline" size={44} color="#7D7790" />
               <Text style={styles.emptyTitle}>No lyrics found</Text>
               <Text style={styles.emptySubtitle}>
                 Synced lyrics aren’t available for this song yet.
@@ -321,7 +321,7 @@ export default function LyricsScreen() {
               activeOpacity={0.85}
               onPress={handleResyncPress}
             >
-              <Ionicons name="refresh" size={15} color="#000000" />
+              <Ionicons name="refresh" size={15} color="#0B0A10" />
               <Text style={styles.floatingSyncText}>Sync with audio</Text>
             </TouchableOpacity>
           ) : null}
@@ -379,12 +379,12 @@ export default function LyricsScreen() {
               onPress={handleTogglePlay}
             >
               {isLoading ? (
-                <ActivityIndicator size="small" color="#000000" />
+                <ActivityIndicator size="small" color="#0B0A10" />
               ) : (
                 <Ionicons
                   name={isPlaying ? "pause" : "play"}
                   size={28}
-                  color="#000000"
+                  color="#0B0A10"
                   style={isPlaying ? undefined : { marginLeft: 2 }}
                 />
               )}

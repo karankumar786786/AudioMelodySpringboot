@@ -4,6 +4,14 @@ import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+  useFonts,
+} from "@expo-google-fonts/plus-jakarta-sans";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { useIsRestoring } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -47,7 +55,15 @@ function RootNavigator() {
   // Disk ka query cache wapas aane tak splash rakho, taaki home
   // pehle hi frame me cache wala data dikhaye, skeleton nahi.
   const isRestoringCache = useIsRestoring();
-  const isAppReady = isReady && !isRestoringCache;
+  // Plus Jakarta Sans (redesign font); fail ho to bhi app chale (system font)
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+  const isAppReady = isReady && !isRestoringCache && (fontsLoaded || Boolean(fontError));
 
   useEffect(() => {
     let isMounted = true;
@@ -115,7 +131,7 @@ function RootNavigator() {
 
   return (
     <>
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#000000" } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#0B0A10" } }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="register" />
       <Stack.Screen name="login" />
@@ -133,7 +149,7 @@ function RootNavigator() {
 /** Sabse bahar ka component - saare providers. */
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#0B0A10" }}>
       <ErrorBoundary>
         <Provider store={store}>
           <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>

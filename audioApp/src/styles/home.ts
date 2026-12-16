@@ -1,6 +1,6 @@
 /** Home screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
-import { colors, radius, spacing } from "@/theme";
+import { colors, radius, spacing, fonts } from "@/theme";
 
 export const homeStyles = StyleSheet.create({
   safeArea: {
@@ -22,15 +22,15 @@ export const homeStyles = StyleSheet.create({
   },
   greetingSubtitle: {
     fontSize: 11,
-    fontWeight: "700",
-    color: "#8E8E93",
+    fontFamily: fonts.bold,
+    color: "#B4AEC4",
     textTransform: "uppercase",
     letterSpacing: 1.2,
     marginBottom: 4,
   },
   greeting: {
     fontSize: 26,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.5,
   },
@@ -43,7 +43,7 @@ export const homeStyles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#1E1E1E",
+    backgroundColor: "#1E1B28",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.12)",
     alignItems: "center",
@@ -52,7 +52,7 @@ export const homeStyles = StyleSheet.create({
   avatarText: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
   },
 
   quickAccessGrid: {
@@ -83,8 +83,8 @@ export const homeStyles = StyleSheet.create({
     paddingVertical: 24,
   },
   endText: {
-    color: "#666666",
+    color: "#7D7790",
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
   },
 });

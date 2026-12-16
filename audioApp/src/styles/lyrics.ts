@@ -1,11 +1,12 @@
 /** Lyrics screen ke StyleSheet styles. */
 import { StyleSheet, Dimensions } from "react-native";
+import { fonts } from "@/theme";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SIDE = 18;
 
 export const lyricsStyles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000000" },
+  root: { flex: 1, backgroundColor: "#0B0A10" },
   ambientImage: {
     ...StyleSheet.absoluteFill,
     opacity: 0.65,
@@ -35,7 +36,7 @@ export const lyricsStyles = StyleSheet.create({
   headerSubtitleLabel: {
     color: "rgba(255, 255, 255, 0.45)",
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: 1,
     textTransform: "uppercase",
     marginBottom: 2,
@@ -43,7 +44,7 @@ export const lyricsStyles = StyleSheet.create({
   headerTrackTitle: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.3,
   },
   headerArtist: { color: "rgba(255, 255, 255, 0.65)", fontSize: 13, marginTop: 2 },
@@ -58,7 +59,7 @@ export const lyricsStyles = StyleSheet.create({
   lyricLineText: {
     color: "rgba(255, 255, 255, 0.32)",
     fontSize: 27,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.5,
     lineHeight: 38,
   },
@@ -68,13 +69,14 @@ export const lyricsStyles = StyleSheet.create({
   lyricLineTextActive: {
     color: "#FFFFFF",
     fontSize: 29,
+    fontFamily: fonts.regular,
     lineHeight: 40,
   },
   plainLyricsText: {
     color: "rgba(255, 255, 255, 0.88)",
     fontSize: 21,
     lineHeight: 34,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     letterSpacing: -0.2,
     textAlign: "left",
   },
@@ -85,17 +87,18 @@ export const lyricsStyles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 32,
   },
-  loadingText: { color: "#8A8A8A", fontSize: 15, marginTop: 16, fontWeight: "500" },
+  loadingText: { color: "#B4AEC4", fontSize: 15, marginTop: 16, fontFamily: fonts.medium },
   emptyTitle: {
     color: "#FFFFFF",
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.4,
     marginTop: 16,
   },
   emptySubtitle: {
-    color: "#8A8A8A",
+    color: "#B4AEC4",
     fontSize: 14,
+    fontFamily: fonts.regular,
     marginTop: 6,
     textAlign: "center",
   },
@@ -114,7 +117,7 @@ export const lyricsStyles = StyleSheet.create({
     borderRadius: 999,
     elevation: 8,
   },
-  floatingSyncText: { color: "#000000", fontSize: 13, fontWeight: "800" },
+  floatingSyncText: { color: "#0B0A10", fontSize: 13, fontFamily: fonts.extrabold },
 
   // Neeche poori chaudai ka playback dock
   playbackDock: {
@@ -134,6 +137,7 @@ export const lyricsStyles = StyleSheet.create({
   dockTimeText: {
     color: "rgba(255, 255, 255, 0.6)",
     fontSize: 11,
+    fontFamily: fonts.regular,
     fontVariant: ["tabular-nums"],
     width: 38,
     textAlign: "center",

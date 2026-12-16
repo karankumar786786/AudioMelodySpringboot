@@ -9,6 +9,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { fonts } from "@/theme";
 
 /** Genre card ka data (naam, rang, image). */
 export interface GenreCategory {
@@ -18,17 +19,16 @@ export interface GenreCategory {
   icon: keyof typeof Ionicons.glyphMap;
 }
 
+// Catalog ke asli genres, saade dabe hue rang (redesign: genre tiles bina images)
 export const POPULAR_GENRES: GenreCategory[] = [
-  { id: "pop", name: "Pop", color: "#E91E63", icon: "sparkles" },
-  { id: "hip-hop", name: "Hip-Hop", color: "#FF6F00", icon: "mic" },
-  { id: "rock", name: "Rock", color: "#D32F2F", icon: "flash" },
-  { id: "electronic", name: "Electronic", color: "#7B1FA2", icon: "pulse" },
-  { id: "r-and-b", name: "R&B", color: "#303F9F", icon: "heart" },
-  { id: "lo-fi", name: "Lo-Fi", color: "#512DA8", icon: "headset" },
-  { id: "acoustic", name: "Acoustic", color: "#388E3C", icon: "musical-note" },
-  { id: "indie", name: "Indie", color: "#00796B", icon: "planet" },
-  { id: "jazz", name: "Jazz", color: "#5D4037", icon: "wine" },
-  { id: "classical", name: "Classical", color: "#455A64", icon: "library" },
+  { id: "bollywood", name: "Bollywood", color: "#3D5A8A", icon: "film" },
+  { id: "romantic", name: "Romantic", color: "#7A3552", icon: "heart" },
+  { id: "indian-pop", name: "Indian Pop", color: "#6B5530", icon: "sparkles" },
+  { id: "hip-hop", name: "Hip-Hop", color: "#2E6E57", icon: "mic" },
+  { id: "punjabi", name: "Punjabi", color: "#8A4B2E", icon: "musical-notes" },
+  { id: "indian-classical", name: "Indian Classical", color: "#4B3F86", icon: "library" },
+  { id: "indie", name: "Indie", color: "#2F5F73", icon: "planet" },
+  { id: "electronic", name: "Electronic", color: "#5B3A6E", icon: "pulse" },
 ];
 
 /** Props. */
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     color: "#FFFFFF",
     maxWidth: "75%",
   },

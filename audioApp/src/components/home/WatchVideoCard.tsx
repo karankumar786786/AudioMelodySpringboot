@@ -7,7 +7,7 @@ import { Song } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { formatDuration } from "@/utils/formatUtils";
 import { hapticFeedback } from "@/utils/haptics";
-import { colors, radius, shadows, spacing } from "@/theme";
+import { colors, radius, shadows, spacing, fonts } from "@/theme";
 
 /** Props. */
 interface WatchVideoCardProps {
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     height: 132,
     borderRadius: 16,
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     marginBottom: 8,
     position: "relative",
     borderWidth: 1,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   fallback: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#202020",
+    backgroundColor: "#1E1B28",
   },
   playButton: {
     position: "absolute",
@@ -132,20 +132,20 @@ const styles = StyleSheet.create({
   durationText: {
     color: "#FFFFFF",
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
     fontVariant: ["tabular-nums"],
   },
   title: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
     marginBottom: 2,
   },
   artist: {
-    color: "#8E8E93",
+    color: "#B4AEC4",
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
   },
 });
 

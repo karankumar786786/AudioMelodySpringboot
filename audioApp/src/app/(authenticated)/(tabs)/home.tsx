@@ -239,7 +239,7 @@ export default function HomeScreen() {
             onRefresh={onRefresh}
             tintColor="#FFFFFF"
             colors={["#FFFFFF"]}
-            progressBackgroundColor="#1A1A1A"
+            progressBackgroundColor="#1E1B28"
           />
         }
       >

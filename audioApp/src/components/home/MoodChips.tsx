@@ -7,7 +7,7 @@ import { playAll } from "@/store/queueActions";
 import { recombeeService, Mood } from "@/service/recombeeService";
 import { hapticFeedback } from "@/utils/haptics";
 import { configureAudioPriority } from "@/utils/audioConfig";
-import { colors, spacing, radii } from "@/theme";
+import { colors, spacing, radii, fonts } from "@/theme";
 
 const MOODS: { mood: Mood; label: string }[] = [
   { mood: "chill", label: "Chill" },
@@ -62,7 +62,7 @@ export function MoodChips() {
               accessibilityLabel={`Play ${label} mood radio`}
             >
               {loading ? (
-                <ActivityIndicator size="small" color={colors.textPrimary} />
+                <ActivityIndicator size="small" color={colors.onPrimary} />
               ) : (
                 <Text style={styles.chipText}>{label}</Text>
               )}
@@ -100,11 +100,12 @@ const styles = StyleSheet.create({
   chipText: {
     color: colors.textPrimary,
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
   },
   emptyText: {
     color: colors.textSecondary,
     fontSize: 13,
+    fontFamily: fonts.regular,
     paddingHorizontal: spacing.side,
     marginTop: spacing.sm,
   },

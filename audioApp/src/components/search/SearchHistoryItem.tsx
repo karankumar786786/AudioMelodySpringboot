@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { UserSearchHistoryItem, RecentSearchItem } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
+import { fonts } from "@/theme";
 
 /** Props. */
 interface SearchHistoryItemProps {
@@ -76,7 +77,7 @@ export function SearchHistoryItem({
           />
         ) : (
           <View style={styles.fallback}>
-            <Ionicons name={fallbackIcon} size={20} color="#5A5A5A" />
+            <Ionicons name={fallbackIcon} size={20} color="#7D7790" />
           </View>
         )}
       </View>
@@ -100,7 +101,7 @@ export function SearchHistoryItem({
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         accessibilityLabel="Remove from recent searches"
       >
-        <Ionicons name="close" size={20} color="#8A8A8A" />
+        <Ionicons name="close" size={20} color="#B4AEC4" />
       </TouchableOpacity>
     </TouchableOpacity>
   );
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 10,
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     marginRight: 12,
   },
   circleAvatar: { borderRadius: 26 },
@@ -130,7 +131,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   textContainer: { flex: 1, paddingRight: 10 },
-  title: { fontSize: 15, fontWeight: "600", color: "#FFFFFF", marginBottom: 3 },
-  subtitle: { fontSize: 12.5, color: "#8A8A8A" },
+  title: { fontSize: 15, fontFamily: fonts.semibold, color: "#FFFFFF", marginBottom: 3 },
+  subtitle: { fontSize: 12.5, color: "#B4AEC4" },
   deleteButton: { padding: 6 },
 });

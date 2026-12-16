@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   fallbackContainer: {
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
   },
   loaderContainer: {
     ...StyleSheet.absoluteFill,

@@ -1,8 +1,9 @@
 /** Library (user playlists) screen ke StyleSheet styles. */
 import { StyleSheet } from "react-native";
+import { fonts } from "@/theme";
 
 export const userPlaylistStyles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#000000" },
+  safeArea: { flex: 1, backgroundColor: "#0B0A10" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
   header: {
@@ -17,12 +18,12 @@ export const userPlaylistStyles = StyleSheet.create({
   headerText: { flex: 1 },
   title: {
     fontSize: 32,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     letterSpacing: -0.8,
     marginBottom: 4,
   },
-  subtitle: { fontSize: 14, color: "#8A8A8A" },
+  subtitle: { fontSize: 14, color: "#B4AEC4" },
   addButton: {
     width: 48,
     height: 48,
@@ -40,21 +41,22 @@ export const userPlaylistStyles = StyleSheet.create({
   },
   thumbnail: { marginRight: 14 },
   rowInfo: { flex: 1 },
-  rowName: { fontSize: 16, fontWeight: "600", color: "#FFFFFF", marginBottom: 3 },
+  rowName: { fontSize: 16, fontFamily: fonts.semibold, color: "#FFFFFF", marginBottom: 3 },
   rowMeta: { flexDirection: "row", alignItems: "center" },
-  rowSubtitle: { fontSize: 13, color: "#8A8A8A", flexShrink: 1 },
+  rowSubtitle: { fontSize: 13, color: "#B4AEC4", flexShrink: 1 },
 
   empty: { alignItems: "center", paddingTop: 72, paddingHorizontal: 32 },
   emptyTitle: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     color: "#FFFFFF",
     marginTop: 16,
     marginBottom: 6,
   },
   emptyText: {
     fontSize: 14,
-    color: "#8A8A8A",
+    fontFamily: fonts.regular,
+    color: "#B4AEC4",
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 24,
@@ -68,7 +70,7 @@ export const userPlaylistStyles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 32,
   },
-  solidButtonText: { color: "#000000", fontSize: 16, fontWeight: "700" },
+  solidButtonText: { color: "#0B0A10", fontSize: 16, fontFamily: fonts.bold },
   disabled: { opacity: 0.4 },
 
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.7)" },
@@ -79,7 +81,7 @@ export const userPlaylistStyles = StyleSheet.create({
     borderTopRightRadius: 24,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 32,
@@ -89,10 +91,10 @@ export const userPlaylistStyles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#333333",
+    backgroundColor: "#3A3548",
     marginBottom: 18,
   },
-  sheetTitle: { fontSize: 20, fontWeight: "700", color: "#FFFFFF", marginBottom: 16 },
+  sheetTitle: { fontSize: 20, fontFamily: fonts.bold, color: "#FFFFFF", marginBottom: 16 },
   input: {
     height: 52,
     borderRadius: 14,
@@ -100,6 +102,7 @@ export const userPlaylistStyles = StyleSheet.create({
     paddingHorizontal: 16,
     color: "#FFFFFF",
     fontSize: 16,
+    fontFamily: fonts.regular,
     marginBottom: 14,
   },
   privacyRow: { flexDirection: "row", gap: 10, marginBottom: 18 },
@@ -111,9 +114,9 @@ export const userPlaylistStyles = StyleSheet.create({
     height: 46,
     borderRadius: 23,
     borderWidth: 1,
-    borderColor: "#333333",
+    borderColor: "#3A3548",
   },
   privacyPillActive: { backgroundColor: "#FFFFFF", borderColor: "#FFFFFF" },
-  privacyText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
-  privacyTextActive: { color: "#000000", fontWeight: "700" },
+  privacyText: { color: "#FFFFFF", fontSize: 14, fontFamily: fonts.semibold },
+  privacyTextActive: { color: "#0B0A10", fontFamily: fonts.bold },
 });

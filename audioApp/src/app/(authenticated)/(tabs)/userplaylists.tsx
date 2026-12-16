@@ -34,7 +34,7 @@ import { playlistService } from "@/service";
 import { UserPlaylist } from "@/types";
 import { UserPlaylistThumbnail } from "@/components";
 import { hapticFeedback } from "@/utils/haptics";
-import { colors, radii, spacing, typography, shadows } from "@/theme";
+import { colors, radii, spacing, typography, shadows, fonts } from "@/theme";
 import { userPlaylistStyles as styles } from "@/styles";
 
 /** Privacy filter ke options. */
@@ -159,7 +159,7 @@ export default function UserPlaylistsScreen() {
           activeOpacity={0.85}
           accessibilityLabel="New playlist"
         >
-          <Ionicons name="add" size={26} color="#000000" />
+          <Ionicons name="add" size={26} color="#0B0A10" />
         </TouchableOpacity>
       </View>
 
@@ -189,7 +189,7 @@ export default function UserPlaylistsScreen() {
               <Ionicons
                 name={filter.icon}
                 size={12}
-                color={isActive ? "#000000" : colors.textSecondary}
+                color={isActive ? "#0B0A10" : colors.textSecondary}
                 style={{ marginRight: 5 }}
               />
               <Text
@@ -281,21 +281,21 @@ export default function UserPlaylistsScreen() {
                     <Ionicons
                       name="globe-outline"
                       size={11}
-                      color="#8A8A8A"
+                      color="#B4AEC4"
                       style={{ marginRight: 4 }}
                     />
                   ) : item.privacy === "SHARE_BY_LINK" ? (
                     <Ionicons
                       name="link-outline"
                       size={12}
-                      color="#8A8A8A"
+                      color="#B4AEC4"
                       style={{ marginRight: 4 }}
                     />
                   ) : (
                     <Ionicons
                       name="lock-closed"
                       size={11}
-                      color="#8A8A8A"
+                      color="#B4AEC4"
                       style={{ marginRight: 4 }}
                     />
                   )}
@@ -361,7 +361,7 @@ export default function UserPlaylistsScreen() {
               }}
               tintColor="#FFFFFF"
               colors={["#FFFFFF"]}
-              progressBackgroundColor="#1A1A1A"
+              progressBackgroundColor="#1E1B28"
             />
           }
           contentContainerStyle={{ paddingBottom: bottomSpace }}
@@ -394,7 +394,7 @@ export default function UserPlaylistsScreen() {
             <TextInput
               style={styles.input}
               placeholder="Playlist name"
-              placeholderTextColor="#5A5A5A"
+              placeholderTextColor="#7D7790"
               value={newPlaylistName}
               onChangeText={setNewPlaylistName}
               autoFocus
@@ -421,7 +421,7 @@ export default function UserPlaylistsScreen() {
                           : "lock-closed-outline"
                       }
                       size={15}
-                      color={active ? "#000000" : "#FFFFFF"}
+                      color={active ? "#0B0A10" : "#FFFFFF"}
                       style={{ marginRight: 5 }}
                     />
                     <Text
@@ -451,7 +451,7 @@ export default function UserPlaylistsScreen() {
               activeOpacity={0.85}
             >
               {isSubmitting ? (
-                <ActivityIndicator size="small" color="#000000" />
+                <ActivityIndicator size="small" color="#0B0A10" />
               ) : (
                 <Text style={styles.solidButtonText}>Create</Text>
               )}
@@ -490,11 +490,11 @@ const localStyles = StyleSheet.create({
   filterChipText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
   },
   filterChipTextActive: {
-    color: "#000000",
-    fontWeight: "700",
+    color: "#0B0A10",
+    fontFamily: fonts.bold,
   },
   likedSongsCard: {
     flexDirection: "row",
@@ -529,12 +529,13 @@ const localStyles = StyleSheet.create({
   likedSongsTitle: {
     ...typography.body1,
     color: colors.textPrimary,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     marginBottom: 2,
   },
   likedSongsSubtitle: {
     ...typography.body2,
     color: colors.textSecondary,
     fontSize: 12,
+    fontFamily: fonts.regular,
   },
 });

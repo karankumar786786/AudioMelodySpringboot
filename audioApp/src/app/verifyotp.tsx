@@ -111,7 +111,7 @@ export default function VerifyOtpScreen() {
           <View style={styles.header}>
             {/* Ulta rang: safed gola, kaala icon */}
             <View style={styles.iconCircle}>
-              <Ionicons name="key" size={30} color="#000000" />
+              <Ionicons name="key" size={30} color="#0B0A10" />
             </View>
             <Text style={styles.title}>Enter your code</Text>
             <Text style={styles.subtitle}>
@@ -129,7 +129,7 @@ export default function VerifyOtpScreen() {
                 <Ionicons
                   name="shield-checkmark-outline"
                   size={20}
-                  color={isFocused ? "#FFFFFF" : "#5A5A5A"}
+                  color={isFocused ? "#FFFFFF" : "#7D7790"}
                   style={styles.inputIcon}
                 />
                 <TextInput
@@ -139,7 +139,7 @@ export default function VerifyOtpScreen() {
                   onFocus={() => setIsFocused(true)}
                   onBlur={() => setIsFocused(false)}
                   placeholder="••••••"
-                  placeholderTextColor="#5A5A5A"
+                  placeholderTextColor="#7D7790"
                   keyboardType="number-pad"
                   maxLength={6}
                   selectionColor="#FFFFFF"
@@ -158,7 +158,7 @@ export default function VerifyOtpScreen() {
               activeOpacity={0.85}
             >
               {verifyOtpMutation.isPending ? (
-                <ActivityIndicator color="#000000" />
+                <ActivityIndicator color="#0B0A10" />
               ) : (
                 <Text style={styles.primaryButtonText}>Verify & sign in</Text>
               )}
@@ -186,7 +186,7 @@ export default function VerifyOtpScreen() {
               onPress={() => router.replace("/login")}
               hitSlop={10}
             >
-              <Ionicons name="chevron-back" size={16} color="#8A8A8A" />
+              <Ionicons name="chevron-back" size={16} color="#B4AEC4" />
               <Text style={styles.backLinkText}>Back to login</Text>
             </TouchableOpacity>
           </View>

@@ -24,6 +24,7 @@ import {
   MIN_CROSSFADE_SECONDS,
 } from "@/service/player/transitionMath";
 import { VideoQuality, AudioQuality } from "@/types";
+import { fonts } from "@/theme";
 
 /** Ek quality ka option. */
 export interface QualityChoice<T extends string> {
@@ -348,7 +349,7 @@ export function PlayerSettingsModal({
                     </View>
                     <View style={styles.menuRowRight}>
                       <Text style={styles.menuRowValue}>{row.value}</Text>
-                      <Ionicons name="chevron-forward" size={15} color="#5A5A5A" />
+                      <Ionicons name="chevron-forward" size={15} color="#7D7790" />
                     </View>
                   </TouchableOpacity>
                 ))}
@@ -370,7 +371,7 @@ export function PlayerSettingsModal({
                     <Ionicons name="share-outline" size={20} color="#FFFFFF" style={styles.menuIcon} />
                     <Text style={styles.menuRowTitle}>Share Track</Text>
                   </View>
-                  <Ionicons name="open-outline" size={15} color="#5A5A5A" />
+                  <Ionicons name="open-outline" size={15} color="#7D7790" />
                 </TouchableOpacity>
               ) : null}
 
@@ -387,13 +388,13 @@ export function PlayerSettingsModal({
                     <Ionicons
                       name={isDisliked ? "thumbs-down" : "thumbs-down-outline"}
                       size={20}
-                      color={isDisliked ? "#FF3B30" : "#FFFFFF"}
+                      color={isDisliked ? "#FF5470" : "#FFFFFF"}
                       style={styles.menuIcon}
                     />
                     <Text
                       style={[
                         styles.menuRowTitle,
-                        isDisliked ? { color: "#FF3B30" } : undefined,
+                        isDisliked ? { color: "#FF5470" } : undefined,
                       ]}
                     >
                       {isDisliked ? "Remove Dislike" : "Don't Recommend This"}
@@ -402,7 +403,7 @@ export function PlayerSettingsModal({
                   <Text
                     style={[
                       styles.menuRowValue,
-                      isDisliked ? { color: "#FF3B30", fontWeight: "600" } : undefined,
+                      isDisliked ? { color: "#FF5470", fontFamily: fonts.semibold } : undefined,
                     ]}
                   >
                     {isDisliked ? "Disliked" : ""}
@@ -579,10 +580,10 @@ const styles = StyleSheet.create({
   backdropDismiss: { ...StyleSheet.absoluteFill },
   popupCard: {
     alignSelf: "center",
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     overflow: "hidden",
     paddingTop: 16,
     paddingBottom: 10,
@@ -597,7 +598,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: "#FFFFFF",
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.4,
   },
   backButtonRow: { flexDirection: "row", alignItems: "center", gap: 2, marginLeft: -4 },
@@ -605,9 +606,9 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -615,7 +616,7 @@ const styles = StyleSheet.create({
   menuList: { paddingVertical: 2 },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: "#262626",
+    backgroundColor: "#2A2638",
     marginVertical: 4,
   },
   menuRow: {
@@ -630,11 +631,11 @@ const styles = StyleSheet.create({
   menuRowTitle: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
   },
   menuRowRight: { flexDirection: "row", alignItems: "center", gap: 6 },
-  menuRowValue: { color: "#8A8A8A", fontSize: 13.5 },
+  menuRowValue: { color: "#B4AEC4", fontSize: 13.5 },
   optionsList: { paddingVertical: 2 },
   optionRow: {
     flexDirection: "row",
@@ -643,19 +644,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 12,
   },
-  optionRowActive: { backgroundColor: "#151515" },
+  optionRowActive: { backgroundColor: "#15131C" },
   checkSlot: { width: 26, alignItems: "flex-start" },
-  optionText: { color: "#8A8A8A", fontSize: 15, fontWeight: "500", flex: 1 },
-  optionTextActive: { color: "#FFFFFF", fontWeight: "800", letterSpacing: -0.2 },
+  optionText: { color: "#B4AEC4", fontSize: 15, fontFamily: fonts.medium, flex: 1 },
+  optionTextActive: { color: "#FFFFFF", fontFamily: fonts.extrabold, letterSpacing: -0.2 },
   defaultBadge: {
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
   },
-  defaultBadgeText: { color: "#8A8A8A", fontSize: 11, fontWeight: "600" },
+  defaultBadgeText: { color: "#B4AEC4", fontSize: 11, fontFamily: fonts.semibold },
   stepperRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -667,9 +668,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -677,7 +678,7 @@ const styles = StyleSheet.create({
   stepperValue: {
     color: "#FFFFFF",
     fontSize: 26,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.4,
     minWidth: 80,
     textAlign: "center",
@@ -694,16 +695,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: "#151515",
+    backgroundColor: "#15131C",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: "#2A2638",
   },
   presetChipActive: { backgroundColor: "#FFFFFF", borderColor: "#FFFFFF" },
-  presetChipText: { color: "#8A8A8A", fontSize: 13, fontWeight: "600" },
-  presetChipTextActive: { color: "#000000", fontWeight: "800" },
+  presetChipText: { color: "#B4AEC4", fontSize: 13, fontFamily: fonts.semibold },
+  presetChipTextActive: { color: "#0B0A10", fontFamily: fonts.extrabold },
   subHintText: {
-    color: "#5A5A5A",
+    color: "#7D7790",
     fontSize: 12,
+    fontFamily: fonts.regular,
     textAlign: "center",
     marginTop: 10,
     marginBottom: 4,

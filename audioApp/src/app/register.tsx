@@ -91,7 +91,7 @@ export default function RegisterScreen() {
                 <Ionicons
                   name="person-outline"
                   size={20}
-                  color={focused === "userName" ? "#FFFFFF" : "#5A5A5A"}
+                  color={focused === "userName" ? "#FFFFFF" : "#7D7790"}
                   style={styles.inputIcon}
                 />
                 <TextInput
@@ -102,7 +102,7 @@ export default function RegisterScreen() {
                   onFocus={() => setFocused("userName")}
                   onBlur={() => setFocused(null)}
                   autoCorrect={false}
-                  placeholderTextColor="#5A5A5A"
+                  placeholderTextColor="#7D7790"
                   autoCapitalize="none"
                   selectionColor="#FFFFFF"
                 />
@@ -120,7 +120,7 @@ export default function RegisterScreen() {
                 <Ionicons
                   name="mail-outline"
                   size={20}
-                  color={focused === "email" ? "#FFFFFF" : "#5A5A5A"}
+                  color={focused === "email" ? "#FFFFFF" : "#7D7790"}
                   style={styles.inputIcon}
                 />
                 <TextInput
@@ -132,7 +132,7 @@ export default function RegisterScreen() {
                   onBlur={() => setFocused(null)}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  placeholderTextColor="#5A5A5A"
+                  placeholderTextColor="#7D7790"
                   keyboardType="email-address"
                   selectionColor="#FFFFFF"
                 />
@@ -149,7 +149,7 @@ export default function RegisterScreen() {
               activeOpacity={0.85}
             >
               {registerMutation.isPending ? (
-                <ActivityIndicator color="#000000" />
+                <ActivityIndicator color="#0B0A10" />
               ) : (
                 <Text style={styles.primaryButtonText}>Create account</Text>
               )}

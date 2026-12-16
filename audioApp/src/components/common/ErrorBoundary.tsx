@@ -2,6 +2,7 @@
 import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { crashReporter } from "@/service/crashReporter";
+import { fonts } from "@/theme";
 
 /** Props: andar ke components. */
 interface Props {
@@ -92,21 +93,23 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#000000",
+    backgroundColor: "#0B0A10",
     paddingHorizontal: 32,
   },
   emoji: {
     fontSize: 48,
+    fontFamily: fonts.regular,
     marginBottom: 16,
   },
   title: {
     fontSize: 22,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     color: "#FFFFFF",
     marginBottom: 8,
   },
   message: {
     fontSize: 15,
+    fontFamily: fonts.regular,
     color: "#999999",
     textAlign: "center",
     lineHeight: 22,
@@ -128,7 +131,7 @@ const styles = StyleSheet.create({
   },
   retryText: {
     fontSize: 16,
-    fontWeight: "600",
-    color: "#000000",
+    fontFamily: fonts.semibold,
+    color: "#0B0A10",
   },
 });

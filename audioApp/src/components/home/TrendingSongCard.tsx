@@ -7,7 +7,7 @@ import { Song } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { formatStreams, formatSongSubtitle } from "@/utils/formatUtils";
 import { hapticFeedback } from "@/utils/haptics";
-import { colors, radius, shadows, spacing } from "@/theme";
+import { colors, radius, shadows, spacing, fonts } from "@/theme";
 
 /** Props. */
 interface TrendingSongCardProps {
@@ -62,7 +62,7 @@ export function TrendingSongCard({ song, rank, onPress }: TrendingSongCardProps)
 
         {/* Tairta hua safed play button */}
         <View style={styles.playButtonOverlay}>
-          <Ionicons name="play" size={15} color="#000000" style={{ marginLeft: 2 }} />
+          <Ionicons name="play" size={15} color="#0B0A10" style={{ marginLeft: 2 }} />
         </View>
       </View>
 
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   rankText: {
     color: "#FFFFFF",
     fontSize: 10,
-    fontWeight: "800",
+    fontFamily: fonts.extrabold,
     letterSpacing: -0.2,
   },
   playButtonOverlay: {
@@ -139,14 +139,14 @@ const styles = StyleSheet.create({
   title: {
     color: colors.textPrimary,
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
     letterSpacing: -0.2,
     marginBottom: 2,
   },
   artist: {
     color: colors.textSecondary,
     fontSize: 12,
-    fontWeight: "400",
+    fontFamily: fonts.regular,
   },
   streamsRow: {
     flexDirection: "row",
@@ -157,6 +157,6 @@ const styles = StyleSheet.create({
   streams: {
     color: colors.textMuted,
     fontSize: 11,
-    fontWeight: "500",
+    fontFamily: fonts.medium,
   },
 });

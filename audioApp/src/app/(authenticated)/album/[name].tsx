@@ -26,7 +26,7 @@ import { audioPlayerService } from "@/service/audioPlayerService";
 import { Song } from "@/types";
 import { getImageUrl, formatDuration, useDominantColor } from "@/utils";
 import { hapticFeedback } from "@/utils/haptics";
-import { colors, radii, spacing, typography, shadows } from "@/theme";
+import { colors, radii, spacing, typography, shadows, fonts } from "@/theme";
 import { Badge, IconButton } from "@/components";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -79,7 +79,7 @@ export default function AlbumDetailScreen() {
 
   // Background ke liye main rang
   const { dominantColor } = useDominantColor(coverUrl);
-  const headerBgColor = dominantColor || "#1A1A1A";
+  const headerBgColor = dominantColor || "#1E1B28";
 
   // Album metadata
   const totalDuration = useMemo(() => {
@@ -248,7 +248,7 @@ export default function AlbumDetailScreen() {
             label="ALBUM"
             variant="surface"
             icon={<Ionicons name="disc" size={11} color="#FFFFFF" />}
-            textStyle={{ color: "#FFFFFF", fontWeight: "700" }}
+            textStyle={{ color: "#FFFFFF", fontFamily: fonts.bold }}
           />
           {releaseYear && (
             <Badge
@@ -324,7 +324,7 @@ export default function AlbumDetailScreen() {
             <Ionicons
               name={isAlbumPlaying ? "pause" : "play"}
               size={24}
-              color="#000000"
+              color="#0B0A10"
               style={isAlbumPlaying ? undefined : { marginLeft: 2 }}
             />
           </TouchableOpacity>
@@ -466,7 +466,7 @@ export default function AlbumDetailScreen() {
                   <Ionicons
                     name={isFavourited ? "heart" : "heart-outline"}
                     size={18}
-                    color={isFavourited ? "#FF3B30" : colors.textMuted}
+                    color={isFavourited ? "#FFFFFF" : colors.textMuted}
                   />
                 </TouchableOpacity>
 
@@ -597,7 +597,7 @@ const styles = StyleSheet.create({
   artistLink: {
     ...typography.body1,
     color: colors.textPrimary,
-    fontWeight: "700",
+    fontFamily: fonts.bold,
   },
   metaStats: {
     ...typography.caption,
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
   },
   trackTitleActive: {
     color: "#FFFFFF",
-    fontWeight: "700",
+    fontFamily: fonts.bold,
   },
   trackArtist: {
     ...typography.body2,

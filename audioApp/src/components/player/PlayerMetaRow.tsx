@@ -73,7 +73,7 @@ export const PlayerMetaRow = memo(function PlayerMetaRow({
             <Ionicons
               name={isLiked ? "heart" : "heart-outline"}
               size={28}
-              color={isLiked ? "#FF3B30" : "rgba(255, 255, 255, 0.75)"}
+              color={isLiked ? "#FFFFFF" : "rgba(255, 255, 255, 0.75)"}
             />
           </Animated.View>
         </TouchableOpacity>

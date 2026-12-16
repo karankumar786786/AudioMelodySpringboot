@@ -85,7 +85,7 @@ export default function LoginScreen() {
                 <Ionicons
                   name="mail-outline"
                   size={20}
-                  color={isFocused ? "#FFFFFF" : "#5A5A5A"}
+                  color={isFocused ? "#FFFFFF" : "#7D7790"}
                   style={styles.inputIcon}
                 />
                 <TextInput
@@ -96,7 +96,7 @@ export default function LoginScreen() {
                   onBlur={() => setIsFocused(false)}
                   autoCorrect={false}
                   placeholder="name@example.com"
-                  placeholderTextColor="#5A5A5A"
+                  placeholderTextColor="#7D7790"
                   autoCapitalize="none"
                   keyboardType="email-address"
                   selectionColor="#FFFFFF"
@@ -114,7 +114,7 @@ export default function LoginScreen() {
               activeOpacity={0.85}
             >
               {loginMutation.isPending ? (
-                <ActivityIndicator color="#000000" />
+                <ActivityIndicator color="#0B0A10" />
               ) : (
                 <Text style={styles.primaryButtonText}>Continue with email</Text>
               )}

@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Song, Artist, Playlist, UserPlaylist } from "@/types";
 import { getImageUrl } from "@/utils/imageUtils";
 import { formatSongSubtitle } from "@/utils/formatUtils";
+import { fonts } from "@/theme";
 
 /** Top result song, artist ya playlist ho sakta hai. */
 type TopResultItem =
@@ -77,7 +78,7 @@ export function SearchTopResultCard({
           />
         ) : (
           <View style={styles.fallback}>
-            <Ionicons name={fallbackIcon} size={32} color="#5A5A5A" />
+            <Ionicons name={fallbackIcon} size={32} color="#7D7790" />
           </View>
         )}
       </View>
@@ -95,7 +96,7 @@ export function SearchTopResultCard({
         <Ionicons
           name={topResult.kind === "ARTIST" ? "chevron-forward" : "play"}
           size={topResult.kind === "ARTIST" ? 20 : 18}
-          color="#000000"
+          color="#0B0A10"
           style={topResult.kind === "ARTIST" ? undefined : { marginLeft: 2 }}
         />
       </View>
@@ -107,7 +108,7 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#121212",
+    backgroundColor: "#15131C",
     borderRadius: 18,
     padding: 12,
     marginHorizontal: 18,
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
     height: 76,
     borderRadius: 12,
     overflow: "hidden",
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#1E1B28",
     marginRight: 14,
   },
   circleImage: { borderRadius: 38 },
@@ -129,8 +130,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   details: { flex: 1, paddingRight: 10 },
-  title: { fontSize: 17, fontWeight: "700", color: "#FFFFFF", marginBottom: 4 },
-  subtitle: { fontSize: 13, color: "#8A8A8A" },
+  title: { fontSize: 17, fontFamily: fonts.bold, color: "#FFFFFF", marginBottom: 4 },
+  subtitle: { fontSize: 13, color: "#B4AEC4" },
   actionButton: {
     width: 42,
     height: 42,

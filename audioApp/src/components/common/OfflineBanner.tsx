@@ -9,6 +9,7 @@ import {
   subscribeToRequestSuccess,
   RequestFailureKind,
 } from "@/service/network";
+import { fonts } from "@/theme";
 
 // Fail wala message kisi request ke safal hone tak, ya zyada se zyada itni der rehta hai.
 const FAILURE_MESSAGE_MAX_MS = 8000;
@@ -103,6 +104,6 @@ const styles = StyleSheet.create({
   text: {
     color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.semibold,
   },
 });
