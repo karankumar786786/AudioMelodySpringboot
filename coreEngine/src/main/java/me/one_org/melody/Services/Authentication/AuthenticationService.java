@@ -1,23 +1,19 @@
 package me.one_org.melody.Services.Authentication;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
-import me.one_org.melody.Cache.Redis;
 import me.one_org.melody.Dto.Controllers.Authentication.LoginRequestDto;
 import me.one_org.melody.Dto.Controllers.Authentication.RefreshTokenResponseDto;
 import me.one_org.melody.Dto.Controllers.Authentication.RegisterRequestDto;
@@ -45,18 +41,18 @@ import me.one_org.melody.Utils.OtpUtil;
 /**
  * Login ka poora logic (OTP se, password nahi):
  *
- * 1. register / login: OTP banao, Redis me 10 minute ke liye rakho (key otp:<email>), email queue me daalo,
+ * 1. register / login: OTP banao, Postgres (user_otps) me 10 minute ke liye rakho (sirf hash), email queue me daalo,
  *    aur tempToken (email chhupa hua signed token) lautao.
  * 2. verifyOtp: tempToken se email nikalo, OTP match karo (5 galat try = OTP khatam).
  *    Naya user ho to users table me banao. Phir access + refresh token, aur is device ka session save.
  * 3. refreshToken: refresh token session se match karo, naye tokens do ("rotation" - purana bekaar).
  *    Network glitch me app purana token dobara bheje to 7 din ki grace me maan lete hain.
- * 4. logout: access token blacklist (Redis), session hatao.
+ * 4. logout: access token blacklist (Postgres revoked_tokens), session hatao.
  *
- * Rate limits (IP ke hisaab se, Redis me): register 10/min, login 15/min, verify 20/min, resend 5/min,
+ * Rate limits (IP ke hisaab se, server ki memory me): register 10/min, login 15/min, verify 20/min, resend 5/min,
  * aur resend ke beech 60 second cooldown.
  *
- * Service = asli business logic. Controller isko call karta hai, ye repositories (DB), Redis aur
+ * Service = asli business logic. Controller isko call karta hai, ye repositories (DB) aur
  * bahar ki services use karta hai.
  */
 @Service
@@ -68,46 +64,42 @@ public class AuthenticationService {
     private final JwtUtil jwtUtil;
     private final HmacUtil hmacUtil;
     private final OtpUtil otpUtil;
-    private final Redis<OtpDataDto> cache;
+    private final OtpStore cache;
     private final PaginationMetaDataService paginationMetaDataService;
     private final MailQueue mailQueue;
     private final ApplicationEventPublisher eventPublisher;
     private final RateLimiterService rateLimiterService;
     private final TokenBlacklistService tokenBlacklistService;
-    private final StringRedisTemplate redisTemplate;
+    private final RotatedTokenStore rotatedTokens;
 
-    private static final String ROTATED_TOKEN_PREFIX = "auth:rotated:";
     private static final Duration ROTATION_GRACE_DURATION = Duration.ofDays(7);
-    private final Map<String, RotatedTokenGraceEntry> localGraceCache = new ConcurrentHashMap<>();
-
-    private record RotatedTokenGraceEntry(String sessionId, Instant expiresAt) {}
 
     /** Main constructor (Spring isko use karta hai). */
     @Autowired
     public AuthenticationService(UsersRepository usersRepository, SessionRepository sessionRepository,
             JwtUtil jwtUtil, HmacUtil hmacUtil, OtpUtil otpUtil,
-            Redis<OtpDataDto> cache, PaginationMetaDataService paginationMetaDataService, MailQueue mailQueue,
+            OtpStore cache, PaginationMetaDataService paginationMetaDataService, MailQueue mailQueue,
             ApplicationEventPublisher eventPublisher,
             RateLimiterService rateLimiterService,
             TokenBlacklistService tokenBlacklistService,
-            @Autowired(required = false) StringRedisTemplate redisTemplate) {
+            @Autowired(required = false) RotatedTokenStore rotatedTokens) {
         this.usersRepository = usersRepository;
         this.sessionRepository = sessionRepository;
         this.jwtUtil = jwtUtil;
         this.hmacUtil = hmacUtil;
         this.otpUtil = otpUtil;
-        this.cache = cache.of("otp", OtpDataDto.class);
+        this.cache = cache;
         this.paginationMetaDataService = paginationMetaDataService;
         this.mailQueue = mailQueue;
         this.eventPublisher = eventPublisher;
         this.rateLimiterService = rateLimiterService;
         this.tokenBlacklistService = tokenBlacklistService;
-        this.redisTemplate = redisTemplate;
+        this.rotatedTokens = rotatedTokens;
     }
 
     public AuthenticationService(UsersRepository usersRepository, SessionRepository sessionRepository,
             JwtUtil jwtUtil, HmacUtil hmacUtil, OtpUtil otpUtil,
-            Redis<OtpDataDto> cache, PaginationMetaDataService paginationMetaDataService, MailQueue mailQueue,
+            OtpStore cache, PaginationMetaDataService paginationMetaDataService, MailQueue mailQueue,
             ApplicationEventPublisher eventPublisher,
             RateLimiterService rateLimiterService,
             TokenBlacklistService tokenBlacklistService) {
@@ -118,7 +110,7 @@ public class AuthenticationService {
 
     public AuthenticationService(UsersRepository usersRepository, SessionRepository sessionRepository,
             JwtUtil jwtUtil, HmacUtil hmacUtil, OtpUtil otpUtil,
-            Redis<OtpDataDto> cache, PaginationMetaDataService paginationMetaDataService, MailQueue mailQueue,
+            OtpStore cache, PaginationMetaDataService paginationMetaDataService, MailQueue mailQueue,
             ApplicationEventPublisher eventPublisher) {
         this(usersRepository, sessionRepository, jwtUtil, hmacUtil, otpUtil,
              cache, paginationMetaDataService, mailQueue, eventPublisher, null, null, null);
@@ -214,13 +206,13 @@ public class AuthenticationService {
             throw new BadRequestException("Token validation failed");
         }
 
-        if (!data.otp().equals(otp)) {
+        if (!OtpStore.matches(data.otp(), otp)) {
             int attempts = data.attempts() + 1;
             if (attempts >= 5) {
                 cache.delete(email);
                 throw new BadRequestException("Maximum verification attempts exceeded. Please request a new verification code.");
             }
-            cache.set(data.email(), new OtpDataDto(data.otp(), data.tempToken(), data.email(), data.userName(), data.Purpose(), attempts), Duration.ofMinutes(10));
+            cache.setAttempts(data.email(), attempts);
             throw new BadRequestException("Invalid OTP. " + (5 - attempts) + " attempt(s) remaining.");
         }
 
@@ -429,7 +421,7 @@ public class AuthenticationService {
             throw new BadRequestException("Device ID is required");
         }
 
-        // Access token turant band: uski jti Redis blacklist me daalo
+        // Access token turant band: uski jti blacklist me daalo
         if (accessToken != null && !accessToken.isBlank() && tokenBlacklistService != null) {
             String jti = jwtUtil.extractJti(accessToken);
             if (jti != null && !jti.isBlank()) {
@@ -474,52 +466,33 @@ public class AuthenticationService {
         }
     }
 
-    /**
-     * Purane (rotate hue) refresh token ko grace list me rakho: Redis me, aur backup ke liye
-     * server ki memory me bhi (Redis down ho to). Memory list 5000 se badi ho to expire hue hatao.
-     */
+    /** Purane (rotate hue) refresh token ko grace list me rakho (Postgres, sirf hash). */
     private void recordRotatedToken(String oldToken, String sessionId) {
-        if (oldToken == null || sessionId == null) return;
+        if (oldToken == null || sessionId == null || rotatedTokens == null) return;
         try {
-            if (redisTemplate != null) {
-                redisTemplate.opsForValue().set(ROTATED_TOKEN_PREFIX + oldToken, sessionId, ROTATION_GRACE_DURATION);
-            }
+            rotatedTokens.record(oldToken, sessionId, ROTATION_GRACE_DURATION);
         } catch (Exception e) {
-            log.warn("Redis write failed for rotated token grace period, using local cache: {}", e.getMessage());
-        }
-        localGraceCache.put(oldToken, new RotatedTokenGraceEntry(sessionId, Instant.now().plus(ROTATION_GRACE_DURATION)));
-        if (localGraceCache.size() > 5000) {
-            Instant now = Instant.now();
-            localGraceCache.entrySet().removeIf(entry -> entry.getValue().expiresAt().isBefore(now));
+            log.warn("Could not record rotated refresh token: {}", e.getMessage());
         }
     }
 
-    /** Kya ye purana token isi session ka hai aur abhi grace me hai? Pehle Redis, phir memory. */
+    /** Kya ye purana token isi session ka hai aur abhi grace me hai? */
     private boolean isTokenInGracePeriod(String token, String sessionId) {
-        if (token == null || sessionId == null) return false;
+        if (token == null || sessionId == null || rotatedTokens == null) return false;
         try {
-            if (redisTemplate != null) {
-                String cachedSessionId = redisTemplate.opsForValue().get(ROTATED_TOKEN_PREFIX + token);
-                if (sessionId.equals(cachedSessionId)) {
-                    return true;
-                }
-            }
+            return rotatedTokens.inGrace(token, sessionId);
         } catch (Exception e) {
-            log.warn("Redis read failed for rotated token grace period, checking local cache: {}", e.getMessage());
+            log.warn("Could not read rotated refresh token: {}", e.getMessage());
+            return false;
         }
-        RotatedTokenGraceEntry entry = localGraceCache.get(token);
-        return entry != null && entry.sessionId().equals(sessionId) && entry.expiresAt().isAfter(Instant.now());
     }
 
-    /** Token ko grace list se hatao (Redis aur memory dono). */
+    /** Token ko grace list se hatao. */
     private void invalidateRotatedToken(String token) {
-        if (token == null) return;
+        if (token == null || rotatedTokens == null) return;
         try {
-            if (redisTemplate != null) {
-                redisTemplate.delete(ROTATED_TOKEN_PREFIX + token);
-            }
+            rotatedTokens.remove(token);
         } catch (Exception ignored) {}
-        localGraceCache.remove(token);
     }
 
     /** Website ke liye: ye access token valid hai? Blacklisted / galat / expire = logged-out. */

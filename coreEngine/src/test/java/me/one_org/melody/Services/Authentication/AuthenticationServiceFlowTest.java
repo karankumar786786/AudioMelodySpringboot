@@ -11,7 +11,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 
-import me.one_org.melody.Cache.Redis;
 import me.one_org.melody.Dto.Controllers.Authentication.LoginRequestDto;
 import me.one_org.melody.Dto.Controllers.Authentication.RegisterRequestDto;
 import me.one_org.melody.Dto.Controllers.Authentication.VerifyOtpResponse;
@@ -52,7 +51,7 @@ class AuthenticationServiceFlowTest {
     @Mock
     private OtpUtil otpUtil;
     @Mock
-    private Redis<OtpDataDto> cache;
+    private OtpStore cache;
     @Mock
     private JwtUtil jwtUtil;
     @Mock
@@ -66,7 +65,6 @@ class AuthenticationServiceFlowTest {
 
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
-        when(cache.of(anyString(), eq(OtpDataDto.class))).thenReturn(cache);
         authenticationService = new AuthenticationService(
                 usersRepository, sessionRepository, jwtUtil, hmacUtil, otpUtil,
                 cache, paginationMetaDataService, mailQueue, eventPublisher
@@ -151,7 +149,7 @@ class AuthenticationServiceFlowTest {
     @DisplayName("Should reject verifyOtp when OTP does not match")
     void shouldRejectVerifyOtpOnMismatchedOtp() {
         when(hmacUtil.getMessageIfValid("valid-temp")).thenReturn("user@melody.com");
-        OtpDataDto otpData = new OtpDataDto("654321", "valid-temp", "user@melody.com", "user", PurposeEnum.LOGIN);
+        OtpDataDto otpData = new OtpDataDto(OtpStore.hash("654321"), "valid-temp", "user@melody.com", "user", PurposeEnum.LOGIN);
         when(cache.get("user@melody.com")).thenReturn(Optional.of(otpData));
 
         assertThatThrownBy(() -> authenticationService.verifyOtp("valid-temp", "111111", "device-1"))
@@ -163,7 +161,7 @@ class AuthenticationServiceFlowTest {
     @DisplayName("Should verifyOtp successfully for new user, create User, and issue tokens")
     void shouldVerifyOtpForNewUser() {
         when(hmacUtil.getMessageIfValid("valid-temp")).thenReturn("newbie@melody.com");
-        OtpDataDto otpData = new OtpDataDto("123456", "valid-temp", "newbie@melody.com", "newbie", PurposeEnum.REGISTER);
+        OtpDataDto otpData = new OtpDataDto(OtpStore.hash("123456"), "valid-temp", "newbie@melody.com", "newbie", PurposeEnum.REGISTER);
         when(cache.get("newbie@melody.com")).thenReturn(Optional.of(otpData));
         when(usersRepository.findByEmail("newbie@melody.com")).thenReturn(Optional.empty());
         when(sessionRepository.findByUserIdAndDeviceId(any(), eq("dev-1"))).thenReturn(Optional.empty());
