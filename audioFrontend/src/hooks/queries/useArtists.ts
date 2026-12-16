@@ -17,6 +17,15 @@ export function useArtists(page = 1, size = 50) {
   });
 }
 
+/** Home hero ka artist (admin ka chuna hua, warna sabse zyada followers wala). */
+export function useFeaturedArtist() {
+  return useQuery({
+    queryKey: queryKeys.artists.featured(),
+    queryFn: () => musicApi.artists.featured(),
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
 /** Ek artist. */
 export function useArtist(id?: string) {
   return useQuery({
@@ -84,7 +93,9 @@ export function useFollowArtistMutation() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.artists.followStatus(artistId),
       });
-      queryClient.invalidateQueries({ queryKey: queryKeys.artists.following() });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.artists.following(),
+      });
       toast.success("Following artist");
     },
     onError: (err: any) => {
@@ -105,7 +116,9 @@ export function useUnfollowArtistMutation() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.artists.followStatus(artistId),
       });
-      queryClient.invalidateQueries({ queryKey: queryKeys.artists.following() });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.artists.following(),
+      });
       toast.success("Unfollowed artist");
     },
     onError: (err: any) => {

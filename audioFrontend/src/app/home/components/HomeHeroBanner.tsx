@@ -1,4 +1,4 @@
-/** Home ka hero: sabse zyada follow hone wala artist (GET /api/artists followers ke order me aata hai). */
+/** Home ka hero: admin ka chuna hua artist (GET /api/artists/featured); koi na chuna ho to sabse zyada follow hone wala. */
 "use client";
 
 import { Loader2, Play } from "lucide-react";
@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   useArtistFollowStatus,
-  useArtists,
+  useFeaturedArtist,
   useFollowArtistMutation,
   useUnfollowArtistMutation,
 } from "@/hooks/queries";
@@ -19,8 +19,7 @@ import { playerActions } from "@/store/player.store";
 /** HomeHeroBanner component (kaam upar file header me). */
 export function HomeHeroBanner() {
   const systemUser = useAppSelector((s) => s.auth.systemUser);
-  const { data: artists = [], isLoading } = useArtists(1, 1);
-  const artist = artists[0];
+  const { data: artist, isLoading } = useFeaturedArtist();
   const { data: followStatus } = useArtistFollowStatus(
     systemUser ? artist?.id : undefined,
   );

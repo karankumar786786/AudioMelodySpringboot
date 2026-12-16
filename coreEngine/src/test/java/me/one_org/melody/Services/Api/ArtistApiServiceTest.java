@@ -26,6 +26,7 @@ import me.one_org.melody.Services.General.PaginationMetaDataService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 /**
@@ -65,6 +66,23 @@ class ArtistApiServiceTest {
         PaginationMetaData meta = PaginationMetaData.builder().totalCount(5L).build();
         when(paginationMetaDataService.getMetaData("ArtistsEntity")).thenReturn(meta);
         assertThat(artistApiService.getArtistsPaginated(1, 10)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("getFeaturedArtist: admin ka chuna hua pehle, warna top followed, koi na ho to null")
+    void getFeaturedArtist() {
+        Artist picked = Artist.builder().id("art-2").name("Badshah").build();
+        Artist top = Artist.builder().id("art-1").name("Arijit").build();
+        when(artistsRepository.findFeaturedQuery(any())).thenReturn(java.util.List.of(picked));
+        assertThat(artistApiService.getFeaturedArtist().id()).isEqualTo("art-2");
+        verify(artistsRepository, never()).findAllPaginated(anyInt(), anyInt());
+
+        when(artistsRepository.findFeaturedQuery(any())).thenReturn(java.util.List.of());
+        when(artistsRepository.findAllPaginated(0, 1)).thenReturn(java.util.List.of(top));
+        assertThat(artistApiService.getFeaturedArtist().id()).isEqualTo("art-1");
+
+        when(artistsRepository.findAllPaginated(0, 1)).thenReturn(java.util.List.of());
+        assertThat(artistApiService.getFeaturedArtist()).isNull();
     }
 
     @Test

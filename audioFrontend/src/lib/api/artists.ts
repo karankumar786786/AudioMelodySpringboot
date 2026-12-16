@@ -8,6 +8,11 @@ export const artistsApi = {
     const res = await request(`/api/artists?page=${page - 1}&size=${size}`);
     return formatPaginated<Artist>(res);
   },
+  /** Home hero ka artist (admin ka chuna hua, warna top followed). 204 = koi artist nahi -> null. */
+  featured: async () => {
+    const data = await request<Artist | "">("/api/artists/featured");
+    return data && typeof data === "object" && data.id ? data : null;
+  },
   getById: async (id: string) => {
     const data = await request<Artist>(`/api/artists/${id}`);
     return { data };

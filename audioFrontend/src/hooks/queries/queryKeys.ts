@@ -25,6 +25,7 @@ export const queryKeys = {
     all: ["artists"] as const,
     list: (page = 0, size = 20) => ["artists", "list", page, size] as const,
     detail: (id: string) => ["artists", "detail", id] as const,
+    featured: () => ["artists", "featured"] as const,
     songs: (id: string, page = 0, size = 20) =>
       ["artists", "songs", id, page, size] as const,
     followStatus: (id: string) => ["artists", "followStatus", id] as const,

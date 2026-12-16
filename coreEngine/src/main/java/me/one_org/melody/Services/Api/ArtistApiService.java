@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -103,6 +104,15 @@ public class ArtistApiService {
         return artistsRepository.findAllPaginated(0, 100).stream()
                 .map(ArtistDto::fromEntity)
                 .toList();
+    }
+
+    /** Home hero ka artist: admin ka featured artist, warna sabse zyada follow hone wala. Koi artist hi na ho to null. */
+    @Cacheable(value = "artist_lists", key = "'featured'", unless = "#result == null")
+    public ArtistDto getFeaturedArtist() {
+        return artistsRepository.findFeaturedQuery(PageRequest.of(0, 1)).stream().findFirst()
+                .or(() -> artistsRepository.findAllPaginated(0, 1).stream().findFirst())
+                .map(ArtistDto::fromEntity)
+                .orElse(null);
     }
 
     /** Id se artist (cache me). Na mile to 404. */

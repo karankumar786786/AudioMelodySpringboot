@@ -1,7 +1,14 @@
 /** Artists (design/admin/04-artists): bio warning, artist cards, followers chart. */
 "use client";
 
-import { AlertTriangle, ArrowRight, Plus, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Plus,
+  Star,
+  StarOff,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useServerTable } from "@/components/data-table/useServerTable";
@@ -18,7 +25,11 @@ import {
 import { RowMenu } from "@/components/studio/RowMenu";
 import { getImageUrl } from "@/lib/image-utils";
 import { usePermissions } from "@/lib/permissions";
-import { useArtists, useDeleteArtist } from "@/lib/queries/artists";
+import {
+  useArtists,
+  useDeleteArtist,
+  useSetArtistFeatured,
+} from "@/lib/queries/artists";
 import { CreateArtistModal } from "./components/CreateArtistModal";
 import type { Artist } from "./types";
 
@@ -46,6 +57,7 @@ export default function ArtistsPage() {
   const total = artistsQuery.data?.total ?? 0;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const deleteArtist = useDeleteArtist();
+  const setFeatured = useSetArtistFeatured();
 
   const totalFollowers = artists.reduce(
     (sum, a) => sum + (a.followersCount ?? 0),
@@ -158,6 +170,7 @@ export default function ArtistsPage() {
                       {artist.status === "BLOCKED" ? "Blocked" : "Active"}
                     </Tag>
                     <Tag>{num(artist.songCount ?? 0)} songs</Tag>
+                    {artist.featured ? <Tag tone="brand">Home hero</Tag> : null}
                     <div className="flex-1" />
                     {short ? (
                       <span className="font-mono text-xs text-warning text-right leading-4">
@@ -184,6 +197,21 @@ export default function ArtistsPage() {
                         {
                           label: "Open discography",
                           href: `/artists/${artist.id}/songs`,
+                        },
+                        can("artist.edit") && {
+                          label: artist.featured
+                            ? "Remove from home page"
+                            : "Show on top of home page",
+                          icon: artist.featured ? (
+                            <StarOff className="w-4 h-4" />
+                          ) : (
+                            <Star className="w-4 h-4" />
+                          ),
+                          onClick: () =>
+                            setFeatured.mutate({
+                              artist,
+                              featured: !artist.featured,
+                            }),
                         },
                         can("artist.delete") && {
                           label: "Delete artist",

@@ -117,8 +117,22 @@ public class ArtistAdminService {
             set.keySet().forEach(k -> parts.add(k + " = :" + k));
             jdbc.sql("UPDATE artists SET " + String.join(", ", parts) + " WHERE id = :id").params(set).param("id", id).update();
         }
+        if (data.containsKey("featured")) {
+            Object f = data.get("featured");
+            feature(id, f instanceof Boolean b ? b : "true".equalsIgnoreCase(String.valueOf(f)));
+        }
         engines.artist(id);
         return plain(id);
+    }
+
+    /** Home hero ke liye artist chuno (true) ya hatao (false). Ek time pe ek hi featured: naya chuno to baaki hat jaate hain. */
+    private void feature(String id, boolean on) {
+        if (on) {
+            jdbc.sql("UPDATE artists SET featured_at = NULL WHERE featured_at IS NOT NULL AND id <> :id").param("id", id).update();
+            jdbc.sql("UPDATE artists SET featured_at = CURRENT_TIMESTAMP WHERE id = :id AND featured_at IS NULL").param("id", id).update();
+        } else {
+            jdbc.sql("UPDATE artists SET featured_at = NULL WHERE id = :id").param("id", id).update();
+        }
     }
 
     /** Soft delete + delete chain. */
@@ -194,6 +208,7 @@ public class ArtistAdminService {
         m.put("dob", AdminJson.iso(r.get("dob")));
         m.put("status", r.get("status"));
         m.put("createdAt", AdminJson.seconds(r.get("created_at")));
+        m.put("featured", r.get("featured_at") != null);
         m.put("followersCount", r.get("followers_total") == null ? 0 : ((Number) r.get("followers_total")).intValue());
         m.put("songCount", r.get("songs_total") == null ? 0 : ((Number) r.get("songs_total")).intValue());
         return m;
