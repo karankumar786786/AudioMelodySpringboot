@@ -77,6 +77,9 @@ spring:
       security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
       sasl.mechanism: ${KAFKA_SASL_MECHANISM:SCRAM-SHA-256}
       sasl.jaas.config: ${KAFKA_SASL_JAAS_CONFIG:}
+      # Aiven Kafka apne project CA se sign hota hai: PEM file ka path do (local: coreEngine/certs/ca.pem)
+      ssl.truststore.type: ${KAFKA_SSL_TRUSTSTORE_TYPE:JKS}
+      ssl.truststore.location: ${KAFKA_SSL_TRUSTSTORE_LOCATION:}
 
   jpa:
     open-in-view: false                  # poori request ke dauraan connection pakad ke mat rakho
