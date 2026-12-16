@@ -3,7 +3,7 @@
  *
  * dist/load-secrets.js me build hota hai aur sirf entrypoint.sh chalata hai, jo output ko eval karta hai.
  * Values stdout (ek pipe) pe jaati hain, logs me kabhi nahi; error me sirf secret / key ka naam, value kabhi nahi.
- * workers/mailEvents/load-secrets.ts aur adminBackend/load_secrets.py ke saath ek jaisa rakho.
+ * (pehle mail worker aur Django me bhi aisi hi file thi; ab sirf ye bachi hai.)
  */
 import { GetSecretValueCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 

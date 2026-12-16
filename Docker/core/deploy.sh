@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# One Melody - Core Engine Deployment Script (EC2 Instance 1: Core & Mail & Caddy)
+# One Melody - Core Engine Deployment Script (EC2 Instance 1: Core + Caddy)
 #
 # Usage:
 #   ./deploy.sh [CORE_ELASTIC_IP] [KEY_PATH]
@@ -50,7 +50,7 @@ chmod 400 "$KEY_PATH"
 
 echo -e "${BLUE}======================================================${NC}"
 echo -e "${GREEN}Deploying Core Engine Stack to: ${TARGET_IP}${NC}"
-echo -e "${BLUE}Services: Core (Java Spring Boot 9090), Mail, Caddy TLS${NC}"
+echo -e "${BLUE}Services: Core (Java Spring Boot 9090: app + admin API, mail, Kafka consumers), Caddy TLS${NC}"
 echo -e "${BLUE}======================================================${NC}"
 
 # Check SSH Connectivity
@@ -79,6 +79,15 @@ scp -i "$KEY_PATH" -o StrictHostKeyChecking=no \
   "${SCRIPT_DIR}/Caddyfile" \
   "${SCRIPT_DIR}/otel-collector-config.yaml" \
   "ubuntu@${TARGET_IP}:~/app/"
+
+# Aiven Kafka ka CA certificate (gitignored; Aiven console -> Kafka service -> "CA certificate").
+# Container ise /app/certs/ca.pem pe padhta hai (KAFKA_SSL_TRUSTSTORE_LOCATION).
+if [[ ! -f "${SCRIPT_DIR}/certs/ca.pem" ]]; then
+  echo -e "${RED}Error: ${SCRIPT_DIR}/certs/ca.pem is missing (download the Aiven Kafka CA certificate).${NC}"
+  exit 1
+fi
+ssh -i "$KEY_PATH" -o StrictHostKeyChecking=no "ubuntu@${TARGET_IP}" "mkdir -p ~/app/certs"
+scp -i "$KEY_PATH" -o StrictHostKeyChecking=no "${SCRIPT_DIR}/certs/ca.pem" "ubuntu@${TARGET_IP}:~/app/certs/"
 
 # Old deploys left env files with secrets in ~/app. They are no longer read; say so
 # instead of deleting them, so removal stays a deliberate step (see infra/SECRETS.md).

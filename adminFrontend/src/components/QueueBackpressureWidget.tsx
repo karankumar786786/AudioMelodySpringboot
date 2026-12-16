@@ -241,7 +241,7 @@ export function QueueBackpressureWidget({
             <p className="text-xs text-rose-300/80 mt-1 leading-relaxed">
               Email deliveries failed after maximum retry attempts or
               encountered SMTP provider lockouts (e.g. Gmail 454 rate-limits).
-              Inspect worker logs in <code>workers/mailEvents</code> to
+              Inspect the core API logs (<code>EmailConsumer</code>) to
               investigate recipient addresses or authenticate SMTP credentials.
             </p>
           </div>

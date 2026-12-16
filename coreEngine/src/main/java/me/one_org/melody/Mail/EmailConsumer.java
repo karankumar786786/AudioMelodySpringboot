@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
+import io.micrometer.core.instrument.Metrics;
 import lombok.extern.slf4j.Slf4j;
 import me.one_org.melody.Aspects.NoLogging;
 import me.oneorg.melody.events.EmailRequested;
@@ -29,6 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>3 koshish: fail hua to wahi email attempt+1 aur notBefore (5s, 10s, 20s baad) ke saath isi topic pe
  * dobara jaata hai - alag retry topic nahi (Aiven pe topics kam hain). Consumer notBefore tak (max 30s) rukta hai.
  * 3 ke baad, ya credentials reject hon to seedha, DLQ (body ke bina) - auth fail pe 30 second bhejna band.
+ * Metrics (alerts ke liye): mail.sent, mail.send.failures, mail.dlq.pushed.
  * Body me OTP ho sakta hai: body kabhi log nahi hoti, DLQ me bhi nahi jaati.
  */
 @NoLogging
@@ -80,9 +82,11 @@ public class EmailConsumer {
         try {
             String id = provider.send(email.getTo(), email.getSubject(), email.getBody());
             sent.put(dedupeKey, Boolean.TRUE);
+            Metrics.counter("mail.sent", "provider", provider.name()).increment();
             log.info("Mail sent via {} ({}, kind {}): {}", provider.name(), maskedTo(email.getTo()), email.getKind(), id);
             return Outcome.SENT;
         } catch (Exception e) {
+            Metrics.counter("mail.send.failures", "provider", provider.name()).increment();
             int attempt = email.getAttempt() + 1;
             if (provider.isAuthError(e)) {
                 deadLetter(key, email, attempt, e, "auth");
@@ -125,6 +129,7 @@ public class EmailConsumer {
                 json.writeValueAsBytes(entry));
         record.headers().add("source-topic", Topics.EMAIL.getBytes(StandardCharsets.UTF_8));
         dlq.send(record);
+        Metrics.counter("mail.dlq.pushed", "reason", reason).increment();
     }
 
     /** Log ke liye email chhupao: abc@x.com -> a***@x.com. */

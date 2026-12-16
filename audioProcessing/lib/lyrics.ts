@@ -4,7 +4,7 @@
  * Lyrics Postgres me save nahi hote; coreEngine zaroorat par LRCLIB se laata hai.
  * Index karte waqt hum song ke lrclibId se lyrics laate hain aur sirf saaf text (timestamps hata ke)
  * ek byte limit tak rakhte hain, taaki record Algolia ki 10KB limit (Build plan) se chhota rahe.
- * adminBackend core/services/lyrics_service.py jaisa hi hai - dono ek saath badlo.
+ * coreEngine LyricsApiService jaisa hi hai - dono ek saath badlo.
  */
 
 export const LYRICS_MAX_BYTES = Number(process.env.ALGOLIA_LYRICS_MAX_BYTES) || 6000;

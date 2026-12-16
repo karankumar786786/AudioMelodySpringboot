@@ -234,9 +234,9 @@ table.t th { color: var(--fg-3); font-weight: 600; font-size: 12px; position: st
 
 <main>
   <section class="view" id="v-overview">
-    <p class="lede">How the whole platform fits together. Listeners use the mobile app and the website; both talk to the core API. Admins use the dashboard, which talks to the admin API. Media work runs in the Inngest pipeline, and events flow through Kafka into the stream processors. Click any box to open it in the code graph.</p>
+    <p class="lede">How the whole platform fits together. Listeners use the mobile app and the website, and admins use the dashboard; all three talk to one backend, the core API. Media work runs in the Inngest pipeline, which reports back to the core API, and events flow through Kafka into the core API's own consumers. Click any box to open it in the code graph.</p>
     <div class="stats" id="stats"></div>
-    <div class="hld-wrap"><svg class="hld" id="hld" viewBox="0 0 1200 790" role="img" aria-label="System diagram: three clients call two APIs; APIs use Postgres, Redis and S3; the core API publishes events to Kafka, consumed by the stream processors; the admin API triggers the media pipeline through Inngest, which calls back over webhooks."></svg></div>
+    <div class="hld-wrap"><svg class="hld" id="hld" viewBox="0 0 1200 790" role="img" aria-label="System diagram: three clients call one core API; it uses Postgres, Redis (cache) and S3, publishes events to Kafka and consumes them itself; the media pipeline runs on Inngest and calls the core API back through webhooks."></svg></div>
     <div class="legend" aria-label="Arrow legend">
       <span><i style="border-color:var(--fg-3)"></i>HTTP request</span>
       <span><i style="border-color:var(--e-hop)"></i>Webhook / Inngest event</span>
@@ -316,12 +316,12 @@ const byId = new Map(N.map((n, i) => [n.id, i]));
 
 const TIER = {
   audioApp: "client", audioFrontend: "client", adminFrontend: "client",
-  coreEngine: "api", adminBackend: "api",
-  streams: "pipe", audioProcessing: "pipe", mailEvents: "pipe", util: "pipe",
+  coreEngine: "api",
+  audioProcessing: "pipe",
   communication: "contract", migration: "contract",
 };
 const TIER_NAME = { client: "Clients", api: "APIs", pipe: "Pipelines & workers", contract: "Contracts & schema", store: "Data stores & outside services" };
-const SVC_ORDER = ["audioApp", "audioFrontend", "adminFrontend", "coreEngine", "adminBackend", "audioProcessing", "streams", "mailEvents", "util", "communication", "migration"];
+const SVC_ORDER = ["audioApp", "audioFrontend", "adminFrontend", "coreEngine", "audioProcessing", "communication", "migration"];
 const STORE_GROUPS = { postgres: "Postgres", redis: "Redis", kafka: "Kafka topics", s3: "S3", inngest: "Inngest events", external: "Outside services", errors: "Exceptions", "spring-events": "Spring events" };
 const svcTitle = (s) => G.services?.[s]?.title || STORE_GROUPS[s] || s;
 const tierOf = (n) => TIER[n.svc] || "store";
@@ -330,7 +330,7 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const short = (s, n = 80) => (s && s.length > n ? s.slice(0, n - 1) + "…" : s || "");
 const label = (n) => (isFn(n) ? (n.cls && !n.name.startsWith(n.cls) ? `${n.cls.split(".").pop()}.${n.name}` : n.name) : n.name);
-const svcRoot = { audioApp: "audioApp/", audioFrontend: "audioFrontend/", adminFrontend: "adminFrontend/", audioProcessing: "audioProcessing/", mailEvents: "workers/mailEvents/", util: "util/" };
+const svcRoot = { audioApp: "audioApp/", audioFrontend: "audioFrontend/", adminFrontend: "adminFrontend/", audioProcessing: "audioProcessing/" };
 function pkgKey(n) {
   if (n.lang === "java") return (n.pkg || "").replace(/^me\.one_?org\.melody\.(streams\.|events\.)?/, "").replace(/^me\.one_org\.melody$/, "(root)") || "(root)";
   if (n.lang === "py") return (n.pkg || "").split(".").slice(0, 2).join(".") || "(root)";
@@ -364,20 +364,16 @@ document.getElementById("tierlegend").innerHTML = Object.entries(TIER_NAME).map(
     ["app", 40, 60, 200, 56, "Mobile app", "Expo · React Native", "svc:audioApp", "client"],
     ["web", 270, 60, 200, 56, "Web player", "Next.js on Vercel", "svc:audioFrontend", "client"],
     ["adminui", 760, 60, 220, 56, "Admin dashboard", "Next.js on Vercel", "svc:adminFrontend", "client"],
-    ["caddy", 40, 180, 430, 40, "Caddy (TLS) · api-one-melody", "", null, "store"],
-    ["caddy2", 760, 180, 220, 40, "Caddy · api-admin", "", null, "store"],
-    ["core", 40, 260, 430, 76, "Core API", "Spring Boot · /api/*, /auth · JWT · Redis cache", "svc:coreEngine", "api"],
-    ["admin", 760, 260, 220, 76, "Admin API", "Django REST · /admin/*, /webhook/*", "svc:adminBackend", "api"],
+    ["caddy", 40, 180, 940, 40, "Caddy (TLS) · api-one-melody", "", null, "store"],
+    ["core", 40, 260, 940, 76, "Core API — the only backend", "Spring Boot · /api, /auth (JWT) · /admin (admin sessions) · /webhook (API key) · Redis cache", "svc:coreEngine", "api"],
     ["inngest", 1010, 180, 160, 40, "Inngest · audio/*, shorts/*", "", "inngest", "store"],
     ["media", 1010, 260, 160, 76, "Media pipeline", "Bun · FFmpeg · 16 fns", "svc:audioProcessing", "pipe"],
-    ["kafka", 300, 420, 260, 56, "Redpanda (Kafka)", "21 topics · Avro + Schema Registry", "kafka", "contract"],
-    ["streams", 40, 420, 230, 56, "Stream processors", "Kafka Streams + sinks", "svc:streams", "pipe"],
-    ["lake", 590, 420, 200, 56, "lake-writer", "Redpanda Connect → Parquet", "lake", "pipe"],
-    ["mail", 820, 420, 160, 56, "Mail worker", "Bun · Redis BLPOP", "svc:mailEvents", "pipe"],
-    ["pg", 40, 580, 230, 64, "Postgres (Neon)", "Flyway V1–V19 · 30+ tables", "postgres", "store"],
-    ["redis", 300, 580, 180, 64, "Redis (Upstash)", "cache · OTP · rate limits · queues", "redis", "store"],
-    ["s3", 510, 580, 280, 64, "Amazon S3", "HLS (read by apps) · uploads · lake", "s3", "store"],
-    ["ext", 820, 580, 350, 64, "Outside services", "Recombee · Algolia · ImageKit · SES / Resend", "external", "store"],
+    ["consumers", 40, 420, 300, 56, "Core consumers", "outbox relay · mail · activity", "svc:coreEngine", "pipe"],
+    ["kafka", 380, 420, 330, 56, "Aiven Kafka", "3 topics · Avro + schema registry", "kafka", "contract"],
+    ["pg", 40, 580, 230, 64, "Postgres (Aiven)", "Flyway V1–V23 · 40+ tables", "postgres", "store"],
+    ["redis", 300, 580, 180, 64, "Redis (Upstash)", "cache only", "redis", "store"],
+    ["s3", 510, 580, 280, 64, "Amazon S3", "HLS (read by apps) · uploads", "s3", "store"],
+    ["ext", 820, 580, 350, 64, "Outside services", "Recombee · Algolia · ImageKit · SES / Resend / SMTP", "external", "store"],
   ];
   const svg = document.getElementById("hld");
   let s = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>`;
@@ -398,30 +394,24 @@ document.getElementById("tierlegend").innerHTML = Object.entries(TIER_NAME).map(
     s += `<path class="ar ${cls}" d="${d}" marker-end="url(#ah)" style="color:var(${cls === "hop" ? "--e-hop" : cls === "k" ? "--t-contract" : cls === "f" ? "--fail" : "--fg-3"})"/>`;
     if (lbl) s += `<text class="al" x="${lx ?? (x1 + x2) / 2 + 6}" y="${ly ?? (y1 + y2) / 2}">${esc(lbl)}</text>`;
   };
-  arrow(P("app", "b"), P("caddy", "t", 0.23), "", "HTTPS /api · JWT", 60, 152);
-  arrow(P("web", "b"), P("caddy", "t", 0.77), "", "HTTPS · cookies", 360, 152);
+  arrow(P("app", "b"), P("caddy", "t", 0.1), "", "HTTPS /api · JWT", 60, 152);
+  arrow(P("web", "b"), P("caddy", "t", 0.35), "", "HTTPS · cookies", 290, 152);
+  arrow(P("adminui", "b"), P("caddy", "t", 0.85), "", "HTTPS /admin · session cookie", 780, 152);
   arrow(P("caddy", "b"), P("core", "t"), "", "", 0, 0);
-  arrow(P("adminui", "b"), P("caddy2", "t"), "", "HTTPS /admin · session cookie", 780, 152);
-  arrow(P("caddy2", "b"), P("admin", "t"), "", "");
-  arrow(P("admin", "r", 0.3), P("inngest", "l", 0.6), "hop", "");
+  arrow(P("core", "r", 0.3), P("inngest", "l", 0.6), "hop", "");
   arrow(P("inngest", "b"), P("media", "t"), "hop", "");
-  arrow(P("media", "l", 0.75), P("admin", "r", 0.75), "hop", "webhooks /webhook/job/{id}/…", 988, 352);
-  arrow(P("core", "b", 0.7), P("kafka", "t", 0.3), "k", "telemetry + outbox", 355, 372);
-  arrow(P("admin", "b", 0.2), P("kafka", "t", 0.85), "k", "catalog.song.v1 (outbox)", 590, 372);
-  arrow(P("kafka", "l"), P("streams", "r"), "k", "");
-  arrow(P("kafka", "r"), P("lake", "l"), "k", "");
-  arrow(P("streams", "b"), P("pg", "t"), "", "history · analytics", 50, 540);
-  arrow(P("lake", "b"), P("s3", "t", 0.7), "", "Parquet / 15 min", 700, 540);
-  arrow(P("core", "b", 0.15), P("pg", "t", 0.4), "", "", 0, 0);
-  arrow(P("core", "b", 0.5), P("redis", "t", 0.3), "", "", 0, 0);
-  arrow(P("admin", "b", 0.6), P("pg", "t", 0.9), "", "", 0, 0, -40);
-  arrow(P("core", "b", 0.95), P("mail", "t", 0.3), "f", "mail_queue (fallback)", 700, 392);
+  arrow(P("media", "l", 0.75), P("core", "r", 0.75), "hop", "webhooks /webhook/job/{id}/…", 840, 352);
+  arrow(P("core", "b", 0.5), P("kafka", "t", 0.4), "k", "telemetry + outbox", 470, 372);
+  arrow(P("kafka", "l"), P("consumers", "r"), "k", "");
+  arrow(P("consumers", "b", 0.3), P("pg", "t", 0.5), "", "history · analytics", 50, 540);
+  arrow(P("consumers", "b", 0.9), P("ext", "t", 0.1), "", "email · Recombee · Algolia", 560, 540, 30);
+  arrow(P("core", "b", 0.05), P("pg", "t", 0.2), "", "", 0, 0);
+  arrow(P("core", "b", 0.3), P("redis", "t", 0.3), "", "", 0, 0);
   arrow(P("media", "b"), P("ext", "t", 0.8), "", "Recombee · Algolia · ImageKit", 1000, 540);
   arrow(P("media", "b", 0.2), P("s3", "t", 0.95), "", "", 0, 0);
-  arrow(P("streams", "b", 0.9), P("ext", "t", 0.1), "", "", 0, 0, 30);
-  s += `<text class="al" x="40" y="700">Deployed on 2 EC2 hosts by Terraform: <tspan font-weight="600">core host</tspan> (core API, mail worker, Caddy) and <tspan font-weight="600">admin host</tspan> (admin API, media pipeline, Redpanda, stream processors, lake-writer, Caddy).</text>`;
+  s += `<text class="al" x="40" y="700">Deployed on 2 EC2 hosts by Terraform: <tspan font-weight="600">core host</tspan> (core API with the admin API, Kafka consumers and mail, Caddy) and <tspan font-weight="600">processing host</tspan> (media pipeline, Caddy).</text>`;
   s += `<text class="al" x="40" y="720">All telemetry goes through Kafka: the core API answers 202, or 503 when Kafka is down (the apps retry).</text>`;
-  s += `<text class="al" x="40" y="740">Apps stream audio straight from S3 (HLS master.m3u8 + 4 s chunks); the APIs only hand out the song key. Postgres is written by the core API (JPA), the admin API (Django ORM, unmanaged models), and the stream sinks (JdbcTemplate). Only Flyway changes the schema.</text>`;
+  s += `<text class="al" x="40" y="740">Apps stream audio straight from S3 (HLS master.m3u8 + 4 s chunks); the API only hands out the song key. Postgres is written only by the core API; Redis holds caches only.</text>`;
   svg.innerHTML = s;
   svg.addEventListener("click", (ev) => { const g = ev.target.closest(".box"); if (g?.dataset.target) openTarget(g.dataset.target); });
   svg.addEventListener("keydown", (ev) => { const g = ev.target.closest(".box"); if (g && (ev.key === "Enter" || ev.key === " ") && g.dataset.target) { ev.preventDefault(); openTarget(g.dataset.target); } });

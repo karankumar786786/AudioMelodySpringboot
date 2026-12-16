@@ -1,64 +1,36 @@
 # Event pipeline (Kafka)
 
 ```
- app ──POST /interaction/batch──▶ core API ──Avro──▶ Redpanda ──▶ streams/ (one JVM, profiles)
-                                  │  (telemetry: play, skip, search, queue, feedback)      ├─ activity   → user_history (+ total_streams)
- core API / admin API             │                                                       ├─ analytics  → S3 lake, song_listen_daily, song_quality_daily
-   write change + outbox row ─────┘  outbox_events ──outbox-relay──▶ Redpanda            ├─ sync       → Recombee batch API, Algolia partial updates
-   in one transaction                (favourites, follows, playlist songs,                └─ notification → SMTP / SES / Resend (+ retry topic, DLQ)
-                                      sign-up, catalog, OTP emails)
+ app ──POST /interaction/batch──▶ coreEngine ──Avro──▶ activity.v1 ──▶ coreEngine ActivityConsumer
+                                  │                                      ├─ user_history (+ total_streams)
+ coreEngine (app + admin API)     │                                      ├─ song_listen_daily / song_quality_daily / song_timeline
+   write change + outbox row ─────┘                                      └─ Recombee batch, Algolia partial updates
+   in one transaction       outbox_events ──OutboxRelay──▶ notification.email.v1 ──▶ EmailConsumer → SMTP / SES / Resend
+                                                           (retries; then pipeline.dlq.v1)
 ```
 
-- **Contracts:** Avro schemas in `communication/src/main/avro`, generated into Java for the
-  core API and `streams/`. Topic names: `Topics.java` and `topics.yaml` (keep them in sync).
-  `SchemaCompatibilityTest` enforces BACKWARD compatibility against
+Everything runs inside **coreEngine**; Kafka is Aiven (SASL_SSL, SCRAM-SHA-256, Avro via the Aiven schema
+registry). There are three topics, listed in [`topics.yaml`](topics.yaml) and created by hand in the Aiven console.
+
+- **Contracts:** Avro schemas in `communication/src/main/avro`. The 8 activity schemas share
+  `activity.v1` through `TopicRecordNameStrategy`; the logical event name travels in the `event-type`
+  header (`Topics.physical()`). `SchemaCompatibilityTest` enforces BACKWARD compatibility against
   `communication/src/test/resources/schema-snapshots`; after a compatible change run
   `./mvnw -pl communication test -Dschemas.update=true` and commit the snapshots.
-- **Duplicates:** every event has an `event_id` (UUID v7). Kafka Streams dedupes for 24 h,
-  `user_history` is keyed by it, sync and email keep a
-  recent-ids cache. Resending is always safe.
-- **No Postgres polling:** the relay sweeps when a writer sends a wake-up record
-  (`outbox.wakeup.v1`; Django uses the Redpanda HTTP proxy), at start-up and every 6 h.
-  Sinks keep no idle connections. Neon can still sleep.
-
-## How the APIs use it
-
-Kafka is the only event path; there is no legacy mode.
-
-- **Core API:** telemetry answers 202, or 503 if Kafka can't take it (the app keeps the
-  events and retries). Favourites, follows, playlist songs and sign-up write an outbox row
-  in the same transaction.
-- **Admin API:** catalog changes and admin login emails go through the outbox.
-- **streams/:** the history sink and Recombee/Algolia sync always run.
-
-OTP emails go through the outbox. If a row isn't published within 30 s, the API claims it and
-pushes it to the Redis mail queue, so login never waits on Kafka. That fallback needs the Bun
-mail worker (`workers/mailEvents`) until it is replaced by a direct send.
+- **Outbox:** writers add an `outbox_events` row in their own transaction. After commit an in-process
+  signal wakes `OutboxRelay`, which publishes and marks the row; it also sweeps at start-up and every 6 h.
+  Failed rows retry 5 times, then go to `pipeline.dlq.v1`.
+- **Duplicates:** every event has an `event_id`. A play is counted once because its `user_history` insert
+  is keyed by it; skips are deduped in memory. Resending is always safe.
+- **Switches:** `KAFKA_CONSUMERS_ENABLED` and `OUTBOX_RELAY_ENABLED` (default on). Dev and prod share the
+  Aiven cluster, so turn both off on a local coreEngine once production runs on Aiven, or a laptop
+  will consume production's events.
 
 ## Fresh setup
 
-1. `terraform apply` in `infra/environments/production` (security-group rules for 9092/8081
-   within the instances' group, the 30 GB Kafka volume, the `kafka` output).
-2. Apply all migrations (V1–V20) with the migration app.
-3. Processing server: create `Docker/admin/streams.env` from the example and set
-   `KAFKA_REST_PROXY_URL=http://redpanda:8082` in `admin.env`, then `Docker/admin/deploy.sh`
-   (mounts `/mnt/kafka`, starts Redpanda, creates topics, starts `streams`).
-4. Core server: put `KAFKA_BOOTSTRAP_SERVERS` and `SCHEMA_REGISTRY_URL` from
-   `terraform output kafka` in the `onemelody/prod/kafka` secret, then deploy core.
-5. Watch the `pipeline.dlq.v1` topic and consumer lag (`rpk group list` / `rpk group describe`).
-
-## Local development
-
-```bash
-docker compose up -d redpanda redpanda-init        # Kafka localhost:19092, registry :18081
-docker compose --profile console up -d console     # UI on http://localhost:8089
-./mvnw -pl streams -am spring-boot:run              # with DB_URL etc. and MAIL_PROVIDER=log
-```
-
-## Not done yet
-
-- SASL on Kafka. Today access is limited by the security group and the private-IP
-  binding. Both apps already read `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM` and
-  `KAFKA_SASL_JAAS_CONFIG`.
-- Single broker: replication factor 1. On a managed cluster, set `REPLICATION_FACTOR=3`
-  for `apply-topics.sh` and `KAFKA_REPLICATION_FACTOR=3` for `streams`.
+1. Create the Aiven Kafka service with the schema registry enabled, and the three topics above.
+2. Put `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL=SASL_SSL`, `KAFKA_SASL_MECHANISM=SCRAM-SHA-256`,
+   `KAFKA_SASL_JAAS_CONFIG`, `SCHEMA_REGISTRY_URL`, `SCHEMA_REGISTRY_AUTH_SOURCE=USER_INFO` and
+   `SCHEMA_REGISTRY_USER_INFO` in `coreEngine/.env` (dev) or the `onemelody/prod/kafka` secret (prod).
+3. Download the service's CA certificate to `coreEngine/certs/ca.pem` (dev) or `Docker/core/certs/ca.pem`
+   (prod deploy copies it to the server); both are gitignored.

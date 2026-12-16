@@ -17,15 +17,16 @@
 #   http_server_request_duration, service.name → service_name.
 # - Har 1 minute pe check hota hai, to num_eval_points = window ke minutes;
 #   min_breach_points = num_eval_points matlab "window ka har minute limit ke paar tha".
-# - Service naam OTEL_SERVICE_NAME se aate hain: core-engine, admin-backend,
-#   audio-processing, mail-worker.
+# - Service naam OTEL_SERVICE_NAME se aate hain: core-engine (app + admin API + mail) aur
+#   audio-processing.
 # - Metrics kahan se aate hain:
 #     uptrace_tracing_spans                  Uptrace's metric derived from spans (all traced services)
 #     http_server_request_duration (s)       OTel Java agent in coreEngine (http_route, http_response_status_code)
 #     audio_processing_runs / _steps         audioProcessing/lib/jobMetrics.ts
-#     audio_processing_heartbeats_received   adminBackend core/services/system_health_service.py
-#     mail_sent / mail_send_failures / mail_dlq_pushed / mail_queue_length
-#                                            workers/mailEvents/telemetry.ts
+#     audio_processing_heartbeats_received   coreEngine Admin/Dashboard/SystemHealthService (Micrometer)
+#     mail_sent / mail_send_failures / mail_dlq_pushed
+#                                            coreEngine Mail/EmailConsumer (Micrometer; needs
+#                                            OTEL_INSTRUMENTATION_MICROMETER_ENABLED=true)
 
 monitors:
   # ── 1. HTTP 5xx rate 5 minute tak 2% se zyada (har service) ─────────────────
@@ -38,7 +39,7 @@ monitors:
     query:
       - histogram_count($spans{_status_code="error"}) / histogram_count($spans) as err_rate
       - where _type = "httpserver"
-      - where service_name in ("core-engine", "admin-backend")
+      - where service_name in ("core-engine")
       - group by service_name
     column:
       name: err_rate
@@ -102,7 +103,7 @@ monitors:
 
   # ── 4. 3 minute tak audio-processing ka heartbeat nahi aaya ──────────────────
   # audioProcessing har 10 second heartbeat bhejta hai (≈6/minute). `default 0`
-  # khaali buckets ko 0 bana deta hai, taaki chuppi (worker down, admin down, auth/network
+  # khaali buckets ko 0 bana deta hai, taaki chuppi (worker down, core down, auth/network
   # fail) bhi alert de, graph me sirf khaali jagah na bane.
   - name: "No audio-processing heartbeat (3m)"
     type: threshold
@@ -145,25 +146,11 @@ monitors:
     num_eval_points: 5
     min_breach_points: 5
 
-  - name: "Mail queue backlog > 50 (10m)"
-    type: threshold
-    metrics:
-      - mail_queue_length as $len
-    query:
-      - max($len{queue!~"_dlq$"}) as backlog
-    column:
-      name: backlog
-      unit: "{job}"
-    max_value: 50
-    num_eval_points: 10
-    min_breach_points: 10
-
   # ── 6. Restarts / crash loops (andaze se) ────────────────────────────────────
   # Container restart counts collect NAHI hote (collector ke paas Docker
   # socket nahi; README ka "Container restarts" dekho). Ye "chup ho gaya" monitors
   # crash hui ya baar baar crash hoti service pakadte hain.
   # core-engine: Docker HEALTHCHECK har 30 sec /actuator/health hit karta hai → minute me ≥2 spans.
-  # admin-backend: heartbeats + /health checks → minute me ≥6 spans.
   - name: "core-engine sent no spans (5m)"
     type: threshold
     metrics:
@@ -177,28 +164,3 @@ monitors:
     num_eval_points: 5
     min_breach_points: 5
 
-  - name: "admin-backend sent no spans (5m)"
-    type: threshold
-    metrics:
-      - uptrace_tracing_spans as $spans
-    query:
-      - histogram_count($spans{service_name="admin-backend"}) default 0 as spans
-    column:
-      name: spans
-      unit: "{span}"
-    min_value: 1
-    num_eval_points: 5
-    min_breach_points: 5
-
-  # mail-worker zinda rehte har 15 sec mail_queue_length bhejta hai.
-  - name: "Mail worker silent (5m)"
-    type: threshold
-    metrics:
-      - mail_queue_length as $len
-    query:
-      - absent($len) as missing
-    column:
-      name: missing
-    max_value: 0
-    num_eval_points: 5
-    min_breach_points: 5

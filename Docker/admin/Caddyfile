@@ -1,8 +1,4 @@
 
-api-admin-one-melody.one-org.me {
-    reverse_proxy admin:8000
-}
-
 audio-processing.one-org.me {
     reverse_proxy process:5010 {
         transport http {

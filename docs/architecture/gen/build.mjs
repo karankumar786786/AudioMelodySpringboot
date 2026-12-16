@@ -23,16 +23,15 @@ const skipExtract = process.argv.includes("--reuse") && fs.existsSync(path.join(
 const SRC = skipExtract ? path.join(GEN, ".cache") : TMP;
 const TS_PROJECTS = [
   ["audioApp", "audioApp"], ["audioFrontend", "audioFrontend"], ["adminFrontend", "adminFrontend"],
-  ["audioProcessing", "audioProcessing"], ["mailEvents", "workers/mailEvents"], ["util", "util"],
+  ["audioProcessing", "audioProcessing"],
 ];
 if (!skipExtract) {
   run("java", ["--add-exports", "jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED", path.join(GEN, "JavaGraph.java"), path.join(TMP, "java.json"),
-    "coreEngine=coreEngine/src/main/java", "streams=streams/src/main/java", "communication=communication/src/main/java", "migration=migration/src/main/java"]);
-  run("python3", [path.join(GEN, "py_graph.py"), path.join(TMP, "py.json"), "adminBackend/admin"]);
+    "coreEngine=coreEngine/src/main/java", "communication=communication/src/main/java", "migration=migration/src/main/java"]);
   for (const [svc, dir] of TS_PROJECTS) run("node", [path.join(GEN, "ts_graph.mjs"), path.join(TMP, `ts-${svc}.json`), svc, dir]);
 }
 const load = (f) => JSON.parse(fs.readFileSync(path.join(SRC, f), "utf8"));
-const parts = [load("java.json"), load("py.json"), ...TS_PROJECTS.map(([s]) => load(`ts-${s}.json`))];
+const parts = [load("java.json"), ...TS_PROJECTS.map(([s]) => load(`ts-${s}.json`))];
 
 const nodes = new Map();
 let edges = [];
@@ -90,7 +89,7 @@ for (const line of topicsYaml.split("\n")) {
   const last = Object.keys(topics).at(-1);
   if (cfg && last) topics[last].config = cfg[1].trim();
 }
-const lakeTopics = [...fs.readFileSync(path.join(REPO, "infra/lake/connect.yaml"), "utf8").matchAll(/^\s+- ([a-z]+\.[\w.\-]+v\d)$/gm)].map((m) => m[1]);
+const lakeTopics = []; // data lake hata diya gaya
 
 // ---------------------------------------------------------------- targets ko ek jaisa banao
 const STORE_LABEL = {
@@ -125,7 +124,7 @@ edges = edges.map((e) => ({ ...e, s: normTarget(e.s), t: normTarget(e.t) })).fil
 
 // ---------------------------------------------------------------- HTTP: client ki call -> endpoint
 const endpoints = [...nodes.values()].filter((n) => n.route && n.http && (n.lang === "java" || n.lang === "py"));
-const CLIENT_TARGET = { audioApp: "coreEngine", audioFrontend: "coreEngine", adminFrontend: "adminBackend", audioProcessing: "adminBackend", util: null, mailEvents: null };
+const CLIENT_TARGET = { audioApp: "coreEngine", audioFrontend: "coreEngine", adminFrontend: "coreEngine", audioProcessing: "coreEngine" };
 function clientPath(svc, url, recv) {
   let u = url.replace(/^https?:\/\/[^/]+/, "").replace(/^\{[^}]*(base|url|api|origin|host)[^}]*\}/i, "").replace(/\?.*$/, "").replace(/#.*/, "");
   if (svc === "audioProcessing") {

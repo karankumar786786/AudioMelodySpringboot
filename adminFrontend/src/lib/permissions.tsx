@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useAuth } from "./auth-context";
 
 /**
- * Admin roles aur har role kya kar sakta hai. Ye adminBackend ki permission classes jaisa hai:
+ * Admin roles aur har role kya kar sakta hai. Ye coreEngine admin API ke role checks jaisa hai:
  * `IsAdminUserPermission` (ADMIN aur SUPER_ADMIN) aur `IsSuperAdminUserPermission`
  * (sirf SUPER_ADMIN). Asli faisla backend ka; ye sirf wo buttons chhupata hai jo role ko
  * mana ho jaate. Naye roles ROLE_PERMISSIONS me jodo.

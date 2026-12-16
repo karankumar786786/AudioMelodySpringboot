@@ -56,6 +56,9 @@ public class SystemHealthService {
         Map<String, Object> t = new LinkedHashMap<>();
         t.put("service", "audioProcessing");
         t.put("status", d.getOrDefault("status", "UP"));
+        // Alert "pipeline heartbeat missing" isi counter pe chalta hai (pehle Django bhejta tha)
+        io.micrometer.core.instrument.Metrics.counter("audio.processing.heartbeats.received",
+                "status", String.valueOf(t.get("status"))).increment();
         t.put("cpuUtilization", num(d.get("cpuUtilization")));
         t.put("memoryUsedMb", d.getOrDefault("memoryUsedMb", 0));
         t.put("memoryTotalMb", d.getOrDefault("memoryTotalMb", 0));

@@ -9,11 +9,11 @@ with the EC2 **instance role**, so there are no AWS keys on the servers.
 - **core (Spring)**: `SPRING_PROFILES_ACTIVE=aws` turns on
   `spring.config.import=aws-secretsmanager:${SECRET_IDS}` (`;`-separated). Without the profile,
   local `.env` loading works as before.
-- **admin, process, mail**: `entrypoint.sh` reads `SECRET_IDS` (`,` or `;`-separated), exports
+- **process**: `entrypoint.sh` reads `SECRET_IDS` (`,` or `;`-separated), exports
   the keys and `exec`s the app. If `SECRET_IDS` is unset it only runs the app, exactly as before.
 - **compose** (`Docker/*/docker-compose.yml`) sets only non-secret settings plus `SECRET_IDS`.
-  Keep each key in **one** place: in compose *or* in a secret. (For admin, process and mail a
-  secret key overrides compose; for core, compose overrides the secret.)
+  Keep each key in **one** place: in compose *or* in a secret. (For process a secret key
+  overrides compose; for core, compose overrides the secret.)
 - A secret that cannot be read stops the container instead of starting it with defaults.
 
 ## Secret names and who can read them
@@ -23,16 +23,16 @@ Only `prod` is wired to the servers today; `staging` and `dev` are empty placeho
 
 | Server (instance profile) | Containers | May read (`prod`) |
 |---|---|---|
-| core (`audiomelody-prod-core-server`) | core, mail | db, redis, kafka, core, mail |
-| processing (`audiomelody-prod-processing-server`) | admin, process, streams, Redpanda | db, redis, admin, processing, kafka, streams |
+| core (`audiomelody-prod-core-server`) | core (app + admin API, Kafka consumers, mail) | db, redis, kafka, core, mail |
+| processing (`audiomelody-prod-processing-server`) | process (audioProcessing) | processing (the IAM policy still allows the retired ones; narrow it after cutover) |
 
 | Container | `SECRET_IDS` |
 |---|---|
-| core | `onemelody/prod/db;onemelody/prod/redis;onemelody/prod/kafka;onemelody/prod/core` |
-| mail | `onemelody/prod/redis,onemelody/prod/mail` |
-| admin | `onemelody/prod/db,onemelody/prod/redis,onemelody/prod/admin` |
+| core | `onemelody/prod/db;onemelody/prod/redis;onemelody/prod/kafka;onemelody/prod/core;onemelody/prod/mail` |
 | process | `onemelody/prod/processing` |
-| streams | not yet: still reads `streams.env` (see Follow-ups) |
+
+The Django admin API, the mail worker and the streams service were folded into core, so
+`onemelody/prod/admin` and `onemelody/prod/streams` are no longer read. Delete them after the cutover.
 
 ## Which keys go in which secret
 
@@ -41,14 +41,14 @@ non-secret setting and lives in the compose file.
 
 | Secret | Keys | Copied from |
 |---|---|---|
-| `db` | `DB_URL` (jdbc form), `DB_USER`, `DB_PASSWORD` | `core/core.env` (admin uses the same values) |
+| `db` | `DB_URL` (jdbc form), `DB_USER`, `DB_PASSWORD` | `core/core.env` |
 | `redis` | `REDIS_HOST`, `REDIS_PASSWORD`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | `core/core.env` (same in every file) |
-| `kafka` | `KAFKA_BOOTSTRAP_SERVERS`, `SCHEMA_REGISTRY_URL`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, `KAFKA_SASL_JAAS_CONFIG` | `core/core.env`; required: core sends every event to Kafka |
-| `core` | `APPLICATION_API_KEY`, `JWT_SECRET`, `ADMIN_ID`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_SEARCH_API_KEY`, `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `AUDIO_PROCESSING_API_KEY` | `core/core.env` |
-| `mail` | `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_FROM`, `MAIL_PROVIDER`, `QUEUE_BLOCK_TIMEOUT_SECS`, `QUEUE_EMPTY_DELAY_MS`, `QUEUE_POLL_TIMEOUT_SECS`, `RESEND_API_KEY`, `SES_REGION`, `SES_CONFIGURATION_SET` | `core/mail.env` |
-| `admin` | `APPLICATION_API_KEY`, `JWT_SECRET`, `ADMIN_ID`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_URL`, `AUDIO_PROCESSING_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` | `admin/admin.env` |
+| `kafka` | `KAFKA_BOOTSTRAP_SERVERS`, `SCHEMA_REGISTRY_URL`, `SCHEMA_REGISTRY_AUTH_SOURCE` (`USER_INFO`), `SCHEMA_REGISTRY_USER_INFO`, `KAFKA_SECURITY_PROTOCOL` (`SASL_SSL`), `KAFKA_SASL_MECHANISM` (`SCRAM-SHA-256`), `KAFKA_SASL_JAAS_CONFIG` | Aiven console; required. The CA certificate is a file, not a secret: `Docker/core/certs/ca.pem` |
+| `core` | `APPLICATION_API_KEY`, `JWT_SECRET`, `ADMIN_ID`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_SEARCH_API_KEY`, `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `AUDIO_PROCESSING_API_KEY`, `INNGEST_EVENT_KEY` | `core/core.env`; core now also sends the upload / delete Inngest events and signs ImageKit uploads |
+| `mail` | `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_FROM`, `MAIL_PROVIDER`, `RESEND_API_KEY`, `SES_REGION`, `SES_CONFIGURATION_SET` | read by core's `EmailConsumer` (the old `QUEUE_*` keys are unused) |
+| `admin` | retired (was the Django admin API) | delete after cutover |
 | `processing` | `APPLICATION_API_KEY`, `AUDIO_PROCESSING_API_KEY`, `ACCESS_KEY_ID`, `SECRET_KEY`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `CONCURRENT_TRANSCODING_LIMIT`, `MAX_CONCURRENT_JOBS` | `admin/process.env` |
-| `streams` | `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_FROM`, `RESEND_API_KEY` (plus `db` for the database) | `admin/streams.env`; `{}` until streams switches over |
+| `streams` | retired (was the Kafka Streams service) | delete after cutover |
 
 Core's old `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` are dropped on purpose: core never reads them.
 
@@ -86,15 +86,15 @@ All commands use **your own** AWS CLI credentials, from the repo root.
    ```bash
    ssh -i infra/environments/production/audiomelody-ec2-key.pem ubuntu@<ip> 'rm ~/app/core.env ~/app/mail.env ~/app/watchtower.env'
    ```
-   On the processing server remove `admin.env`, `process.env` and `watchtower.env`, but keep
-   `streams.env` and `.env` (Redpanda addresses, no secrets).
+   On the processing server remove `admin.env`, `process.env`, `streams.env`, `watchtower.env`
+   and `.env` (old Redpanda addresses).
 
 ## Rotate these
 
 The Inngest event key and signing key used to be hardcoded defaults in
 `adminBackend/admin/admin/settings.py`. They are in git history, so treat them as public:
-create new ones in the Inngest dashboard, then put them in both `onemelody/prod/admin` and
-`onemelody/prod/processing`. Admin now refuses to start without them (unless `INNGEST_DEV=1`).
+create new ones in the Inngest dashboard, then put the event key in `onemelody/prod/core` and both
+keys in `onemelody/prod/processing`.
 
 ## Changing a value later
 
@@ -103,8 +103,8 @@ Update the secret (`put-secret-value` or the console), then restart the containe
 
 ## Follow-ups
 
-- **streams**: make the Spring `streams/` service import `onemelody/prod/db;onemelody/prod/kafka;onemelody/prod/streams`
-  the way core does. Then move its non-secret settings into compose and stop copying `streams.env`.
-- The app still uses static AWS keys for S3 (admin `AWS_*`, process `ACCESS_KEY_ID`/`SECRET_KEY`).
+- After the cutover: delete `onemelody/prod/admin` and `onemelody/prod/streams`, and narrow the
+  processing server's IAM policy to `processing` only.
+- The app still uses static AWS keys for S3 (process `ACCESS_KEY_ID`/`SECRET_KEY`; core uses the instance role).
   If you grant the instance roles S3 access, those keys can be deleted and rotated away.
 - `MAIL_PROVIDER=ses` would use the core server's instance role, which has no SES permission yet.
