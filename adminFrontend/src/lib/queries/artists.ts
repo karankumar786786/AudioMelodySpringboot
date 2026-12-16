@@ -110,3 +110,25 @@ export function useDeleteArtist() {
     },
   });
 }
+
+/** Home hero ke liye artist chuno ya hatao. Ek time pe ek hi featured, isliye poori list refresh. */
+export function useSetArtistFeatured() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: ({ artist, featured }: { artist: Artist; featured: boolean }) =>
+      apiRequest<Artist>(`/admin/artist/${artist.id}`, {
+        method: "PUT",
+        body: { featured },
+        errorMessage: "Could not update the home page artist",
+      }),
+    onError: (err) => toast(err.message, "error"),
+    onSuccess: (_d, { artist, featured }) =>
+      toast(
+        featured
+          ? `"${artist.name}" is now on top of the home page`
+          : `"${artist.name}" removed from the home page`,
+      ),
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.artists.all }),
+  });
+}

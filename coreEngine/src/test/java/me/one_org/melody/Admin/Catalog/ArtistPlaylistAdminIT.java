@@ -106,6 +106,19 @@ class ArtistPlaylistAdminIT {
     }
 
     @Test
+    void onlyOneArtistIsFeaturedOnHome() {
+        assertThat(artists.get("a1")).containsEntry("featured", false);
+        assertThat(artists.update("a1", Map.of("featured", true))).containsEntry("featured", true);
+
+        // Naya chuno to purana hat jaata hai
+        assertThat(artists.update("a2", Map.of("featured", "true"))).containsEntry("featured", true);
+        assertThat(artists.get("a1")).containsEntry("featured", false);
+
+        artists.update("a2", Map.of("featured", false));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM artists WHERE featured_at IS NOT NULL", Long.class)).isZero();
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void playlistsSongsAndStreams() {
         Map<String, Object> p = playlists.create(Map.of("name", "Chill"));

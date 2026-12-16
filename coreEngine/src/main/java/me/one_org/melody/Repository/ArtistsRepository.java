@@ -51,6 +51,10 @@ public interface ArtistsRepository extends JpaRepository<Artist, String> {
 
     /** Saare artists - sabse zyada followers wale pehle. */
     @EntityGraph(attributePaths = {"artistMetadata"})
+    /** Admin ka chuna hua home hero artist (sabse naya featuredAt), ACTIVE hi. */
+    @Query("SELECT a FROM Artist a WHERE a.featuredAt IS NOT NULL AND a.status = me.one_org.melody.Enums.StatusEnum.ACTIVE ORDER BY a.featuredAt DESC")
+    List<Artist> findFeaturedQuery(Pageable pageable);
+
     @Query("SELECT a FROM Artist a LEFT JOIN a.artistMetadata m ORDER BY COALESCE(m.followersCount, 0L) DESC, a.createdAt DESC")
     List<Artist> findAllPaginatedQuery(Pageable pageable);
 

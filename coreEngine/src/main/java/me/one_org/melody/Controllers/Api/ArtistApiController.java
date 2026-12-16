@@ -46,6 +46,13 @@ public class ArtistApiController {
         return ResponseEntity.ok(new PaginatedResponseDto<>(artists, page, size, metaData));
     }
 
+    /** GET /api/artists/featured - home hero ka artist (admin ka chuna hua, warna top followed). Koi artist na ho to 204. */
+    @GetMapping("/featured")
+    public ResponseEntity<ArtistDto> getFeaturedArtist() {
+        ArtistDto artist = artistAppService.getFeaturedArtist();
+        return artist == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(artist);
+    }
+
     /** GET /api/artists/{id} - ek artist ki details. Na mile to 404. */
     @GetMapping("/{id}")
     public ResponseEntity<ArtistDto> getArtistById(@PathVariable @NotBlank(message = "Artist ID is required") String id) {

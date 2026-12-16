@@ -10,6 +10,8 @@ export interface Artist {
   followersCount?: number;
   /** Is artist ke naam wale gaane (list API) */
   songCount?: number;
+  /** Web home page ke upar (hero) yahi artist dikhta hai. */
+  featured?: boolean;
 }
 
 /** CreateArtistFormData ka shape. */

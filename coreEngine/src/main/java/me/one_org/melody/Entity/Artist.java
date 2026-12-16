@@ -47,6 +47,10 @@ public class Artist{
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    /** Admin ne home hero ke liye chuna tab ka time; NULL = featured nahi. Sirf admin API likhti hai. */
+    @Column(insertable = false, updatable = false)
+    private LocalDateTime featuredAt;
+
     public Artist() {
         super();
     }
