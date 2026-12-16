@@ -1,0 +1,63 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--prefix",
+        "audioFrontend",
+        "next",
+        "dev",
+        "audioFrontend",
+        "-p",
+        "3005"
+      ],
+      "port": 3005
+    },
+    {
+      "name": "admin-api-redesign",
+      "runtimeExecutable": "/Users/Karan/Desktop/Coding/AudioMelodySpringboot/adminBackend/.venv/bin/python",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/242242311343/scratchpad/wt-admin/adminBackend/admin/manage.py",
+        "runserver",
+        "8001",
+        "--noreload"
+      ],
+      "port": 8001
+    },
+    {
+      "name": "admin-redesign",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_API_URL=http://localhost:8001",
+        "npx",
+        "--prefix",
+        "/private/tmp/claude-501/s/242242311343/scratchpad/wt-admin/adminFrontend",
+        "next",
+        "dev",
+        "/private/tmp/claude-501/s/242242311343/scratchpad/wt-admin/adminFrontend",
+        "-p",
+        "3001"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "admin-simple",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_API_URL=http://localhost:9090",
+        "npx",
+        "--prefix",
+        "/private/tmp/claude-501/s/625298851593/scratchpad/wt-simple/adminFrontend",
+        "next",
+        "dev",
+        "/private/tmp/claude-501/s/625298851593/scratchpad/wt-simple/adminFrontend",
+        "--webpack",
+        "-p",
+        "3001"
+      ],
+      "port": 3001
+    }
+  ]
+}
