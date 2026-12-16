@@ -90,4 +90,33 @@ class AdminAuthFilterTest {
         assertThat(passChain.getRequest()).isNotNull();
         verify(auth, never()).authenticate(null);
     }
+
+    @Test
+    void staleCookieIsClearedAndIgnoredOnLoginButStill401Elsewhere() throws Exception {
+        when(auth.authenticate(anyString())).thenReturn(Optional.empty());
+        AdminAuthFilter filter = new AdminAuthFilter(auth, List.of(), new AdminCookies("", false, "Lax"));
+
+        // Login pe purana cookie: request aage jaati hai, cookies saaf
+        MockHttpServletRequest login = new MockHttpServletRequest("POST", "/admin/auth/login");
+        login.setCookies(new Cookie(AdminCookies.SESSION_COOKIE, "stale"));
+        MockHttpServletResponse loginRes = new MockHttpServletResponse();
+        MockFilterChain loginChain = new MockFilterChain();
+        filter.doFilter(login, loginRes, loginChain);
+        assertThat(loginChain.getRequest()).isNotNull();
+        assertThat(loginRes.getStatus()).isEqualTo(200);
+        assertThat(principal()).isNull();
+        assertThat(loginRes.getHeaders("Set-Cookie"))
+                .anyMatch(c -> c.startsWith(AdminCookies.SESSION_COOKIE + "=") && c.contains("Max-Age=0"))
+                .anyMatch(c -> c.startsWith(AdminCookies.REFRESH_COOKIE + "=") && c.contains("Max-Age=0"));
+
+        // Baaki admin route: 401, par cookies tab bhi saaf
+        MockHttpServletRequest other = new MockHttpServletRequest("GET", "/admin/artist");
+        other.setCookies(new Cookie(AdminCookies.SESSION_COOKIE, "stale"));
+        MockHttpServletResponse otherRes = new MockHttpServletResponse();
+        MockFilterChain otherChain = new MockFilterChain();
+        filter.doFilter(other, otherRes, otherChain);
+        assertThat(otherRes.getStatus()).isEqualTo(401);
+        assertThat(otherChain.getRequest()).isNull();
+        assertThat(otherRes.getHeaders("Set-Cookie")).anyMatch(c -> c.contains("Max-Age=0"));
+    }
 }

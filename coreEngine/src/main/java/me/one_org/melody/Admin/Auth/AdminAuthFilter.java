@@ -23,14 +23,27 @@ import jakarta.servlet.http.HttpServletResponse;
  *       ya admin_session cookie -> Postgres session -> admin.</li>
  * </ol>
  * Kuch na mile to request bina login ke aage jaati hai (security rules 401 denge). Galat / expire session pe 401.
+ * <p>
+ * Purana (stale) token: admin cookies response me hi saaf kar dete hain (HttpOnly hain, website khud nahi hata sakti).
+ * Login / register / OTP / refresh / logout pe purana token ignore - warna banda kabhi dobara login hi nahi kar paata.
  */
 public class AdminAuthFilter extends OncePerRequestFilter {
 
+    /** Bina login wale auth routes (AdminSecurityConfig me permitAll). */
+    static final List<String> PUBLIC_AUTH_PATHS = List.of("/admin/auth/login", "/admin/auth/register",
+            "/admin/auth/verify-otp", "/admin/auth/resend-otp", "/admin/auth/refresh-token", "/admin/auth/logout");
+
     private final AdminAuthService auth;
     private final List<String> serviceKeys;
+    private final AdminCookies cookies;
 
     public AdminAuthFilter(AdminAuthService auth, List<String> serviceKeys) {
+        this(auth, serviceKeys, null);
+    }
+
+    public AdminAuthFilter(AdminAuthService auth, List<String> serviceKeys, AdminCookies cookies) {
         this.auth = auth;
+        this.cookies = cookies;
         this.serviceKeys = new ArrayList<>();
         for (String k : serviceKeys) if (k != null && !k.isBlank()) this.serviceKeys.add(k.trim());
     }
@@ -48,19 +61,33 @@ public class AdminAuthFilter extends OncePerRequestFilter {
 
         String token = sessionToken(request);
         if (token != null) {
+            String problem;
             try {
                 var principal = auth.authenticate(token);
-                if (principal.isEmpty()) {
-                    reject(response, "Admin session has expired or is invalid. Please log in again.");
+                problem = principal.isEmpty() ? "Admin session has expired or is invalid. Please log in again." : null;
+                principal.ifPresent(p -> login(p, token));
+            } catch (AdminAuthException e) {
+                problem = e.getMessage();
+            }
+            if (problem != null) {
+                // Purana token: cookies saaf. Auth routes pe bina login aage jaane do, baaki pe 401.
+                if (cookies != null) cookies.clear(response);
+                if (!isPublicAuthPath(request)) {
+                    reject(response, problem);
                     return;
                 }
-                login(principal.get(), token);
-            } catch (AdminAuthException e) {
-                reject(response, e.getMessage());
-                return;
             }
         }
         chain.doFilter(request, response);
+    }
+
+    static boolean isPublicAuthPath(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        String ctx = request.getContextPath();
+        if (path == null) return false;
+        if (ctx != null && !ctx.isEmpty() && path.startsWith(ctx)) path = path.substring(ctx.length());
+        if (path.length() > 1 && path.endsWith("/")) path = path.substring(0, path.length() - 1);
+        return PUBLIC_AUTH_PATHS.contains(path);
     }
 
     /** Session token kahan se bhi aaye (header pehle, cookie baad me). */
