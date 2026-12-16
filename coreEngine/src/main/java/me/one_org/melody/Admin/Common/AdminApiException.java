@@ -37,6 +37,20 @@ public class AdminApiException extends RuntimeException {
         return new AdminApiException(HttpStatus.NOT_FOUND, Map.of("error", message));
     }
 
+    /** 403 (DRF permission message) */
+    public static AdminApiException forbidden() {
+        return new AdminApiException(HttpStatus.FORBIDDEN,
+                Map.of("detail", "You do not have permission to perform this action."));
+    }
+
+    /** Sirf SUPER_ADMIN (Django IsSuperAdminUserPermission). */
+    public static void requireSuperAdmin() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean ok = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_SUPER_ADMIN".equals(a.getAuthority()));
+        if (!ok) throw forbidden();
+    }
+
     /** 409 {"error": message} */
     public static AdminApiException conflict(String message) {
         return new AdminApiException(HttpStatus.CONFLICT, Map.of("error", message));

@@ -48,6 +48,44 @@ public class EngineSync {
         });
     }
 
+    /** Abhi DB me na bana song (job ki values) Recombee me. Fail = warning, pipeline nahi rukti. */
+    public void pushRecommendation(me.one_org.melody.Entity.Song song) {
+        try {
+            recombee.saveSong(song);
+        } catch (Exception e) {
+            log.warn("Recombee save failed for song {}: {}", song.getId(), e.getMessage());
+        }
+    }
+
+    /** Abhi DB me na bana song (job ki values) Algolia me. Fail = warning. */
+    public void pushSearch(me.one_org.melody.Entity.Song song) {
+        try {
+            algolia.save(song);
+        } catch (Exception e) {
+            log.warn("Algolia save failed for song {}: {}", song.getId(), e.getMessage());
+        }
+    }
+
+    /** Song ko search + recommendations se hatao (Algolia record, Recombee item). Fail = warning. */
+    public void removeSong(String songId) {
+        removeFromSearch(songId);
+        try {
+            recombee.delete(songId);
+        } catch (Exception e) {
+            log.warn("Recombee delete failed for {}: {}", songId, e.getMessage());
+        }
+        evict("songs", songId);
+    }
+
+    /** Koi bhi record (song / artist / playlist) Algolia se hatao. */
+    public void removeFromSearch(String id) {
+        try {
+            algolia.delete(id);
+        } catch (RuntimeException e) {
+            log.warn("Algolia delete failed for {}: {}", id, e.getMessage());
+        }
+    }
+
     /** Kai songs ek batch me bhejo (catalog health resync). Har engine ki ginti ya error. */
     public record PushResult(Integer algolia, Integer recombee, java.util.Map<String, String> errors) {}
 
