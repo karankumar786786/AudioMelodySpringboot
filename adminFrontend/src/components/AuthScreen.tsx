@@ -202,7 +202,7 @@ export function AuthScreen() {
       >
         {/* Header logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-border p-2 flex items-center justify-center mb-4 shadow-inner">
+          <div className="w-16 h-16 flex items-center justify-center mb-4">
             <img
               src="/image.png"
               alt="One Melody Logo"

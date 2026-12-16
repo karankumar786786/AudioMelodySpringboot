@@ -1,7 +1,7 @@
 /** PWA manifest (app ka naam, icons, rang). */
 import type { MetadataRoute } from "next";
 
-/** PWA manifest object. */
+/** PWA manifest object. Maskable icons kaale bg wale hain - Android transparent icon ko safed circle pe rakhta hai, safed cloud gayab ho jaata. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "One Melody",
@@ -25,13 +25,13 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
       {
-        src: "/icon-192.png",
+        src: "/icon-maskable-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "maskable",
       },
       {
-        src: "/icon-512.png",
+        src: "/icon-maskable-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

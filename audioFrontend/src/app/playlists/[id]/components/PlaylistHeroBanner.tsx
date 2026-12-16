@@ -99,7 +99,7 @@ export const PlaylistHeroBanner: React.FC<PlaylistHeroBannerProps> = ({
                 <img
                   src="/image.png"
                   alt=""
-                  className="h-5 w-5 rounded-md bg-background p-0.5"
+                  className="h-5 w-5 object-contain"
                 />
               )}
               {username || "One Melody"}
