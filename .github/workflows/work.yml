@@ -250,6 +250,78 @@ jobs:
         run: npm test -- --ci
 
   # =========================================================================
+  # 4b. PR pe Docker image build (push nahi): size job summary me, aur smoke test
+  # =========================================================================
+  docker-check:
+    name: Docker Image Check (${{ matrix.service }})
+    needs: changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: core
+            context: .
+            file: ./coreEngine/Dockerfile
+          - service: audioprocessing
+            context: ./audioProcessing
+            file: ./audioProcessing/Dockerfile
+    steps:
+      - name: Skip if service unchanged
+        id: gate
+        run: |
+          if [ "${{ matrix.service }}" = "core" ]; then echo "run=${{ needs.changes.outputs.core }}" >> "$GITHUB_OUTPUT"; \
+          else echo "run=${{ needs.changes.outputs.audioprocessing }}" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Checkout Code
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        if: steps.gate.outputs.run == 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image (no push)
+        if: steps.gate.outputs.run == 'true'
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: check/${{ matrix.service }}:pr
+          cache-from: type=gha,scope=${{ matrix.service }}
+
+      - name: Image size
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          SIZE=$(docker image inspect check/${{ matrix.service }}:pr --format '{{.Size}}')
+          echo "### ${{ matrix.service }} image: $((SIZE / 1024 / 1024)) MB" >> "$GITHUB_STEP_SUMMARY"
+          docker history --format '{{.Size}}\t{{.CreatedBy}}' check/${{ matrix.service }}:pr | cut -c1-160 >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke test (core)
+        if: steps.gate.outputs.run == 'true' && matrix.service == 'core'
+        run: |
+          docker run --rm --entrypoint infisical check/core:pr --version
+          # App DB ke bina boot fail karega - par jlink me koi Java module kam ho to class errors dikhenge
+          docker run --rm check/core:pr timeout 60 java -javaagent:/app/opentelemetry-javaagent.jar -jar app.jar > boot.log 2>&1 || true
+          tail -40 boot.log
+          if grep -E "NoClassDefFoundError: (java|javax|jdk|sun)/|ClassNotFoundException: (java|javax|jdk|sun)\.|Module .* not found|UnsatisfiedLinkError" boot.log; then
+            echo "::error::Java runtime is missing a module or native library"; exit 1
+          fi
+          grep -q "Starting MelodyApplication\|Starting .*Application" boot.log
+
+      - name: Smoke test (audioprocessing)
+        if: steps.gate.outputs.run == 'true' && matrix.service == 'audioprocessing'
+        run: |
+          docker run --rm --entrypoint sh check/audioprocessing:pr -c '
+            ffmpeg -hide_banner -encoders | grep -q libx264 &&
+            ffmpeg -hide_banner -filters | grep -q ebur128 &&
+            ffprobe -version >/dev/null && packager --version && infisical --version && bun --version'
+
+  # =========================================================================
   # 5. Selective Docker Build & Push (Only rebuilt when service files change)
   # =========================================================================
   build-core:

@@ -1,3 +1,6 @@
+# Image chhota rakhne ke liye: Alpine runtime + static ffmpeg / ffprobe + static Shaka Packager.
+# Debian ka apt ffmpeg saikdon MB ki libraries (X11, audio, GPU drivers) laata tha jo yahan kabhi use nahi hoti.
+
 # =========================================================
 # Stage 1: Build (tests CI workflow me chalte hain, yahan nahi)
 # =========================================================
@@ -12,47 +15,47 @@ RUN bun install --frozen-lockfile
 # App ka source code copy
 COPY . .
 
-# TypeScript ko ./dist me ek production bundle me compile karo
+# TypeScript + saari dependencies ek bundle (./dist) me - runtime ko node_modules nahi chahiye
 RUN bun run build
 
 
 # =========================================================
-# Stage 2: Chhota runtime image
+# Stage 2: Binaries download (runtime me sirf binaries jaati hain)
 # =========================================================
-FROM oven/bun:1-debian AS runner
+FROM alpine:3.21 AS tools
+
+ARG TARGETARCH
+ARG SHAKA_VERSION=3.9.3
+
+# Shaka Packager (HLS / DASH chunks) - release binary static hai, Alpine pe chalti hai
+RUN case "${TARGETARCH:-amd64}" in arm64) PACKAGER_ARCH=arm64 ;; *) PACKAGER_ARCH=x64 ;; esac \
+    && wget -qO /packager \
+        "https://github.com/shaka-project/shaka-packager/releases/download/v${SHAKA_VERSION}/packager-linux-${PACKAGER_ARCH}" \
+    && chmod 755 /packager
+
+# Infisical CLI (entrypoint isse prod secrets laata hai)
+RUN wget -qO- https://artifacts-cli.infisical.com/setup.apk.sh | sh \
+    && apk add --no-cache infisical \
+    && cp "$(command -v infisical)" /infisical
+
+
+# Static ffmpeg + ffprobe (libx264 + aac + filters; multi-arch image)
+FROM mwader/static-ffmpeg:7.1 AS ffmpeg
+
+
+# =========================================================
+# Stage 3: Chhota runtime image (Alpine)
+# =========================================================
+FROM oven/bun:1-alpine AS runner
 
 WORKDIR /app
 
-# Runtime tools: FFmpeg (encoding), curl (healthcheck), ca-certificates (HTTPS)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ffmpeg \
-    curl \
-    ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-# Infisical CLI (entrypoint isse prod secrets laata hai) - Infisical ka official apt repo
-RUN apt-get update -o Acquire::Retries=3 \
-    && apt-get install -y --no-install-recommends curl ca-certificates \
-    && curl -1sLf 'https://artifacts-cli.infisical.com/setup.deb.sh' | bash \
-    && apt-get install -y --no-install-recommends infisical \
-    && infisical --version \
-    && rm -rf /var/lib/apt/lists/*
-
-# Shaka Packager install (HLS / DASH chunks banata hai) - x86_64 aur arm64 dono ke liye
-ARG SHAKA_VERSION=3.9.3
-RUN ARCH=$(dpkg --print-architecture) && \
-    if [ "$ARCH" = "arm64" ]; then \
-        PACKAGER_ARCH="arm64"; \
-    else \
-        PACKAGER_ARCH="x64"; \
-    fi && \
-    curl -L \
-        "https://github.com/shaka-project/shaka-packager/releases/download/v${SHAKA_VERSION}/packager-linux-${PACKAGER_ARCH}" \
-        -o /usr/local/bin/packager \
-    && chmod +x /usr/local/bin/packager
+COPY --from=ffmpeg /ffmpeg /ffprobe /usr/local/bin/
+COPY --from=tools /packager /infisical /usr/local/bin/
 
 # Check ki tools sach me chal rahe hain (warna build yahin fail)
-RUN ffmpeg -version && packager --version && bun --version
+RUN ffmpeg -version >/dev/null && ffprobe -version >/dev/null \
+    && packager --version && infisical --version && bun --version
 
 # Builder se SIRF dist bundle aur package.json - source code nahi
 COPY --from=builder /app/dist ./dist
@@ -65,9 +68,9 @@ ENV INNGEST_DEV=0
 
 EXPOSE 5010
 
-# Container health check (har 30 second /health)
+# Container health check (har 30 second /health). curl ki jagah busybox wget (Alpine me pehle se).
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-    CMD curl -f http://localhost:5010/health || exit 1
+    CMD wget -qO /dev/null http://localhost:5010/health || exit 1
 
 # Infisical creds hon to secrets lao, phir compiled bundle chalao
 ENTRYPOINT ["/app/entrypoint.sh"]
