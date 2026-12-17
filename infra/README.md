@@ -23,7 +23,7 @@ Postgres for both dev and prod; the Postgres that Neon creates with the project 
 ## 🚀 Environments
 
 ### 0. `hosting` Environment
-Deploys the four apps from the `main-simple` branch:
+Deploys the four apps from the `main` branch:
 
 | App | Where | Built from |
 |---|---|---|
