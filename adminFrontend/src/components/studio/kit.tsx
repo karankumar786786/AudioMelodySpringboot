@@ -389,32 +389,30 @@ export function SongCell({
   );
 }
 
+/** Ek bar ka rang: done = hara, running = peela, failed = laal, todo = khaali. */
+export type BarState = "done" | "running" | "failed" | "todo";
+
 /** Patle segmented bars (pipeline steps): done = hara, chalu = amber, fail = laal. */
 export function StepBars({
-  total,
-  done,
-  failedAt,
-  runningAt,
+  bars,
   width,
 }: {
-  total: number;
-  done: number;
-  failedAt?: number;
-  runningAt?: number;
+  /** Har bar ka state, stage ke kram me (JobSteps ka stepState banata hai). */
+  bars: BarState[];
   width?: number;
 }) {
+  const colour: Record<BarState, string> = {
+    done: "bg-success",
+    running: "bg-warning animate-pulse",
+    failed: "bg-danger",
+    todo: "bg-surface-3",
+  };
   return (
     <div className="flex gap-1" style={width ? { width } : undefined}>
-      {Array.from({ length: total }, (_, i) => {
-        let bg = "bg-surface-3";
-        if (i < done) bg = "bg-success";
-        if (i === runningAt) bg = "bg-warning animate-pulse";
-        if (i === failedAt) bg = "bg-danger";
-        return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: bars ki jagah fixed hai
-          <i key={i} className={`flex-1 h-1.5 rounded-[3px] ${bg}`} />
-        );
-      })}
+      {bars.map((b, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: bars ki jagah fixed hai
+        <i key={i} className={`flex-1 h-1.5 rounded-[3px] ${colour[b]}`} />
+      ))}
     </div>
   );
 }

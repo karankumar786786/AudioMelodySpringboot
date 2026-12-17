@@ -2,7 +2,7 @@
 "use client";
 
 import type { JobProgress } from "@/lib/api";
-import { StepBars, shortDate } from "./kit";
+import { type BarState, StepBars, shortDate } from "./kit";
 
 /** Stage ka chhota naam (panel header me dikhane ke liye). */
 export const STAGE_SHORT: Record<string, string> = {
@@ -13,21 +13,36 @@ export const STAGE_SHORT: Record<string, string> = {
   FINALIZING: "finalize",
 };
 
-/** Kitne stage hue, kaunsa chal raha, kaunsa fail. */
+/** Kitne stage hue, kaunsa chal raha, kaunsa fail, aur har bar ka apna rang. */
 export function stepState(job: Pick<JobProgress, "stages" | "status">) {
   const stages = job.stages ?? [];
   const total = stages.length || 5;
-  let done = stages.filter(
-    (s) => s.status === "COMPLETED" || s.status === "SKIPPED",
-  ).length;
-  if (job.status === "COMPLETED") done = total;
+  const finished = job.status === "COMPLETED";
   const runningAt = stages.findIndex((s) => s.status === "IN_PROGRESS");
   const failedAt = stages.findIndex((s) => s.status === "FAILED");
+  // Pehla stage jo abhi chal raha / atka hai; iske baad wale SKIPPED abhi "ho gaye" nahi maane jaate
+  const activeAt = [runningAt, failedAt]
+    .filter((i) => i >= 0)
+    .sort((a, b) => a - b)[0];
+
+  // Har bar apne hi stage ke status se rangta hai (pehle sirf ginti se rangte the, to retry pe
+  // SKIPPED Recommend/Search peele Transcode ke baad hare dikhte the)
+  const bars: BarState[] = Array.from({ length: total }, (_, i) => {
+    if (finished) return "done";
+    const st = stages[i]?.status;
+    if (i === runningAt) return "running";
+    if (i === failedAt) return "failed";
+    if (st === "COMPLETED") return "done";
+    if (st === "SKIPPED")
+      return activeAt === undefined || i < activeAt ? "done" : "todo";
+    return "todo";
+  });
+
   return {
     total,
-    done,
-    runningAt: runningAt >= 0 ? runningAt : undefined,
+    done: bars.filter((b) => b === "done").length,
     failedAt: failedAt >= 0 ? failedAt : undefined,
+    bars,
   };
 }
 
@@ -52,7 +67,7 @@ export function JobSteps({
       className="flex flex-col gap-1.5 min-w-0"
       style={width ? { width } : undefined}
     >
-      <StepBars {...st} />
+      <StepBars bars={st.bars} />
       <span
         className={`font-mono text-xs truncate ${
           st.failedAt !== undefined ? "text-danger" : "text-zinc-500"
