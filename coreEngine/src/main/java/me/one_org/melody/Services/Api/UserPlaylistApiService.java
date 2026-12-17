@@ -25,7 +25,6 @@ import me.one_org.melody.Repository.UserPlaylistsRepository;
 import me.one_org.melody.Repository.UserSavedPlaylistsRepository;
 import me.one_org.melody.Repository.UserSearchHistoryRepository;
 import me.one_org.melody.Repository.UsersRepository;
-import me.one_org.melody.Services.General.PaginationMetaDataService;
 
 import org.springframework.context.ApplicationEventPublisher;
 import me.one_org.melody.Events.AlgoliaEvents;
@@ -51,21 +50,18 @@ public class UserPlaylistApiService {
     private final UserSearchHistoryRepository userSearchHistoryRepository;
     private final SongsRepository songsRepository;
     private final UsersRepository usersRepository;
-    private final PaginationMetaDataService paginationMetaDataService;
     private final ApplicationEventPublisher eventPublisher;
 
     public UserPlaylistApiService(UserPlaylistsRepository userPlaylistsRepository,
             UserSavedPlaylistsRepository userSavedPlaylistsRepository,
             UserSearchHistoryRepository userSearchHistoryRepository,
             SongsRepository songsRepository, UsersRepository usersRepository,
-            PaginationMetaDataService paginationMetaDataService,
             ApplicationEventPublisher eventPublisher) {
         this.userPlaylistsRepository = userPlaylistsRepository;
         this.userSavedPlaylistsRepository = userSavedPlaylistsRepository;
         this.userSearchHistoryRepository = userSearchHistoryRepository;
         this.songsRepository = songsRepository;
         this.usersRepository = usersRepository;
-        this.paginationMetaDataService = paginationMetaDataService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -133,7 +129,6 @@ public class UserPlaylistApiService {
                 .songs(new ArrayList<>())
                 .build();
         userPlaylistsRepository.save(playlist);
-        paginationMetaDataService.incrementStatus("UserPlaylists_" + userId, null);
 
         // Public hai to commit ke baad Algolia me update karo
         if (playlist.getPrivacy() == PlaylistPrivacyEnum.PUBLIC) {
@@ -217,7 +212,6 @@ public class UserPlaylistApiService {
         }
 
         userPlaylistsRepository.deletePlaylistByIdCascade(playlistId);
-        paginationMetaDataService.decrementStatus("UserPlaylists_" + userId, null);
 
         // Commit ke baad Algolia search se bhi hatao
         eventPublisher.publishEvent(new AlgoliaEvents.PlaylistIndexDeleteEvent(playlistId));
@@ -237,7 +231,6 @@ public class UserPlaylistApiService {
         boolean added = userPlaylistsRepository.addSongToPlaylist(playlistId, songId);
         if (added) {
             playlist.setTotalSongs(playlist.getTotalSongs() + 1);
-            paginationMetaDataService.incrementStatus("UserPlaylistSongs_" + playlistId, null);
         }
 
         // Commit ke baad Recombee ko batao
@@ -400,8 +393,6 @@ public class UserPlaylistApiService {
                 .build();
 
         userPlaylistsRepository.save(cloned);
-        paginationMetaDataService.incrementStatus("UserPlaylists_" + userId, null);
-        paginationMetaDataService.incrementStatus("UserPlaylistSongs_" + cloned.getId(), null);
 
         return UserPlaylistDto.fromEntity(cloned);
     }
@@ -414,7 +405,6 @@ public class UserPlaylistApiService {
         boolean removed = userPlaylistsRepository.removeSongFromPlaylist(playlistId, songId);
         if (removed) {
             playlist.setTotalSongs(Math.max(0, playlist.getTotalSongs() - 1));
-            paginationMetaDataService.decrementStatus("UserPlaylistSongs_" + playlistId, null);
         }
 
         // Commit ke baad Recombee ko batao

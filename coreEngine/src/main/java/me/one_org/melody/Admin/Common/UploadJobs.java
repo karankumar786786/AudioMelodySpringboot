@@ -20,12 +20,10 @@ public class UploadJobs {
                        String country, String songId, boolean audioReprocess, boolean videoReprocess) {}
 
     private final JdbcClient jdbc;
-    private final Counters counters;
     private final Pipeline pipeline;
 
-    public UploadJobs(JdbcClient jdbc, Counters counters, Pipeline pipeline) {
+    public UploadJobs(JdbcClient jdbc, Pipeline pipeline) {
         this.jdbc = jdbc;
-        this.counters = counters;
         this.pipeline = pipeline;
     }
 
@@ -51,7 +49,6 @@ public class UploadJobs {
                 .param("album", s.album()).param("country", s.country()).param("songId", s.songId())
                 .param("audio", s.audioReprocess()).param("videoRe", s.videoReprocess())
                 .update();
-        counters.incrementJob();
         pipeline.startAudioJob(jobId, 0);
         return jobId;
     }
@@ -85,7 +82,6 @@ public class UploadJobs {
                        saved_in_recommendation = false, transcoding_attempt = coalesce(transcoding_attempt, 0) + 1
                  WHERE id = :id
                 """).param("id", jobId).update();
-        counters.transitionJob(old, "PENDING");
         Integer attempt = jdbc.sql("SELECT transcoding_attempt FROM jobs WHERE id = :id").param("id", jobId)
                 .query(Integer.class).single();
         if (pipeline.startAudioJob(jobId, attempt)) return true;
@@ -94,7 +90,6 @@ public class UploadJobs {
                        failure_reason = 'Failed to dispatch retry event to Inngest orchestrator', failed_at = CURRENT_TIMESTAMP
                  WHERE id = :id
                 """).param("id", jobId).update();
-        counters.transitionJob("PENDING", "FAILED");
         return false;
     }
 }

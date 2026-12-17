@@ -103,7 +103,6 @@ public class JobWebhookService {
                  WHERE id = :id
                 """).param("pid", processingId == null || String.valueOf(processingId).isEmpty() ? null : String.valueOf(processingId))
                 .param("now", now()).param("id", id).update();
-        counters.transitionJob((String) j.get("status"), "PROCESSING");
     }
 
     /** HLS ban gaya: keys, duration, features save; agla stage. */
@@ -301,7 +300,6 @@ public class JobWebhookService {
         set.put("status", "COMPLETED");
         set.put("current_stage", "COMPLETED");
         update(id, set);
-        counters.transitionJob(oldStatus, "COMPLETED");
         return null;
     }
 
@@ -317,7 +315,6 @@ public class JobWebhookService {
         LocalDateTime created = AdminJson.local(j.get("created_at"));
         if (created != null) set.put("total_duration_ms", ms(now, created));
         update(id, set);
-        counters.transitionJob((String) j.get("status"), "FAILED");
     }
 
     // ---- helpers ----

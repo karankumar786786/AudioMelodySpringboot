@@ -21,7 +21,6 @@ import me.one_org.melody.Repository.UserPlaylistsRepository;
 import me.one_org.melody.Repository.UserSavedPlaylistsRepository;
 import me.one_org.melody.Repository.UserSearchHistoryRepository;
 import me.one_org.melody.Repository.UsersRepository;
-import me.one_org.melody.Services.General.PaginationMetaDataService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -47,8 +46,6 @@ class UserPlaylistApiServiceTest {
     @Mock
     private UsersRepository usersRepository;
     @Mock
-    private PaginationMetaDataService paginationMetaDataService;
-    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
@@ -66,7 +63,6 @@ class UserPlaylistApiServiceTest {
         assertThat(created.privacy()).isEqualTo(PlaylistPrivacyEnum.PUBLIC);
         assertThat(created.shareToken()).isNotBlank();
         verify(userPlaylistsRepository).save(any(UserPlaylist.class));
-        verify(paginationMetaDataService).incrementStatus(eq("UserPlaylists_u-1"), isNull());
         verify(eventPublisher).publishEvent(any(Object.class));
     }
 
@@ -102,7 +98,6 @@ class UserPlaylistApiServiceTest {
 
         assertThat(updated.totalSongs()).isEqualTo(1);
         verify(userPlaylistsRepository).addSongToPlaylist("pl-1", "song-99");
-        verify(paginationMetaDataService).incrementStatus("UserPlaylistSongs_pl-1", null);
     }
 
     @Test
@@ -123,7 +118,6 @@ class UserPlaylistApiServiceTest {
 
         assertThat(updated.totalSongs()).isEqualTo(0);
         verify(userPlaylistsRepository).removeSongFromPlaylist("pl-1", "song-99");
-        verify(paginationMetaDataService).decrementStatus("UserPlaylistSongs_pl-1", null);
     }
 
     @Test

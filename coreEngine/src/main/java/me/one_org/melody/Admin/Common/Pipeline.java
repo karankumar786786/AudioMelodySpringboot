@@ -25,12 +25,10 @@ public class Pipeline {
 
     private final ShortEvents inngest;
     private final JdbcClient jdbc;
-    private final Counters counters;
 
-    public Pipeline(ShortEvents inngest, JdbcClient jdbc, Counters counters) {
+    public Pipeline(ShortEvents inngest, JdbcClient jdbc) {
         this.inngest = inngest;
         this.jdbc = jdbc;
-        this.counters = counters;
     }
 
     /** Upload job ko pipeline me bhejo. */
@@ -69,14 +67,12 @@ public class Pipeline {
                     .param("image", entity.get("imageKey")).param("cover", entity.get("coverImageKey"))
                     .param("video", entity.get("videoKey")).param("full", entity.get("fullVideoKey"))
                     .update();
-            counters.incrementDeleteJob();
         } else {
             attempt = (existing.get("attempt_count") == null ? 0 : ((Number) existing.get("attempt_count")).intValue()) + 1;
             jdbc.sql("""
                     UPDATE delete_jobs SET status = 'PENDING', current_stage = 'QUEUED', attempt_count = :a,
                            failure_reason = NULL, failed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = :id
                     """).param("a", attempt).param("id", jobId).update();
-            counters.transitionDeleteJob((String) existing.get("status"), "PENDING");
         }
 
         Map<String, Object> payload = new LinkedHashMap<>();

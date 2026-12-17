@@ -46,7 +46,6 @@ public class DeleteWebhookService {
             Map<String, Object> set = new LinkedHashMap<>();
             if ("PENDING".equals(job.get("status"))) {
                 set.put("status", "IN_PROGRESS");
-                counters.transitionDeleteJob("PENDING", "IN_PROGRESS");
             }
             if (job.get("started_at") == null) set.put("started_at", now);
             set.put("current_stage", "SEARCH_DELETED");
@@ -97,7 +96,6 @@ public class DeleteWebhookService {
                             .param("sid", entityId).param("jid", jobId == null ? "" : jobId).query().listOfRows());
                     for (Map<String, Object> j : jobs) {
                         jdbc.sql("DELETE FROM jobs WHERE id = :id").param("id", j.get("id")).update();
-                        counters.decrement("JobsEntity", (String) j.get("status"));
                     }
                 }
             }
@@ -130,7 +128,6 @@ public class DeleteWebhookService {
             LocalDateTime created = AdminJson.local(job.get("created_at"));
             if (created != null) set.put("total_duration_ms", ms(now, created));
             update((String) job.get("id"), set);
-            counters.transitionDeleteJob((String) job.get("status"), "COMPLETED");
         }
     }
 
@@ -147,7 +144,6 @@ public class DeleteWebhookService {
         LocalDateTime created = AdminJson.local(job.get("created_at"));
         if (created != null) set.put("total_duration_ms", ms(now, created));
         update((String) job.get("id"), set);
-        counters.transitionDeleteJob((String) job.get("status"), "FAILED");
     }
 
     /** Ek stage ka record: stage, uska time, aur pichle stage se kitna laga. */
@@ -180,7 +176,6 @@ public class DeleteWebhookService {
     }
 
     private void dropCounter(String entity) {
-        jdbc.sql("DELETE FROM pagination_metadata WHERE entity_name = :e").param("e", entity).update();
         counters.evict(entity);
     }
 

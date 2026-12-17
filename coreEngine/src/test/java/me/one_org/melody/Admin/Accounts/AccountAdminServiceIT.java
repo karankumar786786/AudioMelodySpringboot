@@ -22,6 +22,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import com.recombee.api_client.RecombeeClient;
 
 import java.time.LocalDateTime;
+import me.one_org.melody.Services.General.PaginationMetaDataService;
 import me.one_org.melody.Services.Authentication.OtpStore;
 import me.one_org.melody.Services.Authentication.UserSessionStore;
 import me.one_org.melody.Support.TestValkey;
@@ -64,7 +65,6 @@ class AccountAdminServiceIT {
     @SuppressWarnings("unchecked")
     void seed() {
         for (String t : List.of("user_playlists", "admin_users", "users")) jdbc.update("DELETE FROM " + t);
-        jdbc.update("UPDATE pagination_metadata SET total_count = 3, active_count = 3, blocked_count = 0 WHERE entity_name = 'UsersEntity'");
         jdbc.update("""
                 INSERT INTO users (id, user_name, email, status, created_at) VALUES
                   ('u-boss','Boss','boss@x.com','ACTIVE', now() - interval '3 day'),
@@ -76,7 +76,7 @@ class AccountAdminServiceIT {
         session("s1", "d1");
         session("s2", "d2");
         jdbc.update("INSERT INTO user_playlists (id, name, user_id) VALUES ('p1','Mine','u-fan')");
-        accounts = new AccountAdminService(client, new Counters(client, mock(ObjectProvider.class)), mock(RecombeeClient.class), sessions);
+        accounts = new AccountAdminService(client, new Counters(new PaginationMetaDataService(client)), mock(RecombeeClient.class), sessions);
     }
 
     @Test
@@ -97,7 +97,7 @@ class AccountAdminServiceIT {
         accounts.block("fan@x.com", ADMIN);
         assertThat(jdbc.queryForObject("SELECT status FROM users WHERE id = 'u-fan'", String.class)).isEqualTo("BLOCKED");
         assertThat(sessions.list("u-fan")).isEmpty();
-        assertThat(jdbc.queryForObject("SELECT blocked_count FROM pagination_metadata WHERE entity_name = 'UsersEntity'", Long.class)).isEqualTo(1L);
+        assertThat(new PaginationMetaDataService(client).getMetaData("UsersEntity").getBlockedCount()).isEqualTo(1L);
         accounts.unblock("fan@x.com", ADMIN);
 
         accounts.upgrade("fan@x.com");

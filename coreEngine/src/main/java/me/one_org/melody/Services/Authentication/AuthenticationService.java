@@ -227,7 +227,7 @@ public class AuthenticationService {
                     .email(data.email())
                     .build();
             usersRepository.save(user);
-            paginationMetaDataService.incrementStatus("UsersEntity", user.getStatus());
+            paginationMetaDataService.evict("UsersEntity");
             eventPublisher.publishEvent(new me.one_org.melody.Events.TelemetryEvents.UserRegisteredEvent(user.getId()));
         }
         cache.delete(email);

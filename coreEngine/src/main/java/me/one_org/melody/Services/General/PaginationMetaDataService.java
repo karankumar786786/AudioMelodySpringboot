@@ -1,202 +1,110 @@
 package me.one_org.melody.Services.General;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import me.one_org.melody.Entity.PaginationMetaData;
-import me.one_org.melody.Enums.StatusEnum;
-import me.one_org.melody.Repository.PaginationMetaDataRepository;
 
 /**
- * Pagination ke counts (total / active / blocked / deleted) sambhalna.
- * Har list ke liye har baar COUNT(*) chalane ke bajaye, add/delete pe ye counters badalte hain.
- * Counts Redis me 5 minute cache rehte hain; badalte hi cache entry hata di jaati hai (@CacheEvict).
+ * Lists ke counts (total / active / blocked / deleted) - seedha source table pe COUNT, Redis me 5 minute cache.
+ *
+ * Pehle ye ek alag pagination_metadata table me +1/-1 counters the. Wo counters bahak jaate the (kisi raaste
+ * pe update choot gaya to ginti galat), aur har write pe ek extra UPDATE lagta tha. Ab ginti hamesha asli
+ * rows se aati hai; data badle to bas cache entry hatao ({@link #evict}), agli read dobara gin legi.
+ *
+ * Entity names (purane hi, taaki API response same rahe):
+ * SongsEntity, ArtistsEntity, PlaylistsEntity, UsersEntity, ArtistSongs_{artistId}, PlaylistSongs_{playlistId}.
  */
 @Service
-@Slf4j
 public class PaginationMetaDataService {
 
-    private final PaginationMetaDataRepository repository;
+    public static final String CACHE = "paginationMetaData";
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    private static final Map<String, String> STATUS_TABLES = Map.of(
+            "SongsEntity", "songs",
+            "ArtistsEntity", "artists",
+            "PlaylistsEntity", "playlists",
+            "UsersEntity", "users");
 
-    public PaginationMetaDataService(PaginationMetaDataRepository repository) {
-        this.repository = repository;
+    private static final String ARTIST_SONGS = "ArtistSongs_";
+    private static final String PLAYLIST_SONGS = "PlaylistSongs_";
+
+    private final JdbcClient jdbc;
+
+    public PaginationMetaDataService(JdbcClient jdbc) {
+        this.jdbc = jdbc;
     }
 
-    /** Kisi entity ke counts (cache me). Row na ho to 0 counts wali nayi row bana do. */
-    @Cacheable(value = "paginationMetaData", key = "#entityName")
+    /** Ek entity ke counts (cache me 5 minute). Anjaana naam = IllegalArgumentException. */
+    @Cacheable(value = CACHE, key = "#entityName")
     public PaginationMetaData getMetaData(String entityName) {
-        Optional<PaginationMetaData> existing = repository.findByEntityName(entityName);
+        return count(entityName);
+    }
 
-        if (existing.isPresent()) {
-            return existing.get();
-        } else {
-            PaginationMetaData meta = PaginationMetaData.builder()
-                    .id(UUID.randomUUID().toString())
-                    .entityName(entityName)
-                    .totalCount(0L)
-                    .activeCount(0L)
-                    .blockedCount(0L)
-                    .deletedCount(0L)
-                    .build();
-            repository.save(meta);
-            return meta;
+    /** Is entity ka data badla: cache hatao, agli read COUNT dobara chalayegi. */
+    @CacheEvict(value = CACHE, key = "#entityName")
+    public void evict(String entityName) {
+        // Kaam annotation karta hai
+    }
+
+    /** Saare cached counts hatao (admin "sync metadata"). */
+    @CacheEvict(value = CACHE, allEntries = true)
+    public void evictAll() {
+        // Kaam annotation karta hai
+    }
+
+    /** Is naam ko gin sakte hain? (purane write-only naam jaise JobsEntity ke liye false) */
+    public static boolean knows(String entityName) {
+        return entityName != null && (STATUS_TABLES.containsKey(entityName)
+                || entityName.startsWith(ARTIST_SONGS) || entityName.startsWith(PLAYLIST_SONGS));
+    }
+
+    PaginationMetaData count(String entityName) {
+        String table = entityName == null ? null : STATUS_TABLES.get(entityName);
+        if (table != null) {
+            // Table ka naam upar wali fixed list se aata hai, user input se nahi
+            Map<String, Object> r = jdbc.sql("""
+                    SELECT count(*) AS t,
+                           coalesce(sum(CASE WHEN status = 'ACTIVE' THEN 1 ELSE 0 END), 0) AS a,
+                           coalesce(sum(CASE WHEN status = 'BLOCKED' THEN 1 ELSE 0 END), 0) AS b,
+                           coalesce(sum(CASE WHEN status = 'DELETED' THEN 1 ELSE 0 END), 0) AS d
+                      FROM %s""".formatted(table)).query().singleRow();
+            return meta(entityName, num(r.get("t")), num(r.get("a")), num(r.get("b")), num(r.get("d")));
         }
-    }
-
-    /** Saare counts seedha set karo. */
-    @Transactional
-    @CacheEvict(value = "paginationMetaData", key = "#entityName")
-    public void updateCounts(String entityName, long totalCount, long activeCount, long blockedCount, long deletedCount) {
-        Optional<PaginationMetaData> existing = repository.findByEntityName(entityName);
-
-        PaginationMetaData meta;
-        if (existing.isPresent()) {
-            meta = existing.get();
-            meta.setTotalCount(totalCount);
-            meta.setActiveCount(activeCount);
-            meta.setBlockedCount(blockedCount);
-            meta.setDeletedCount(deletedCount);
-        } else {
-            meta = PaginationMetaData.builder()
-                    .id(UUID.randomUUID().toString())
-                    .entityName(entityName)
-                    .totalCount(totalCount)
-                    .activeCount(activeCount)
-                    .blockedCount(blockedCount)
-                    .deletedCount(deletedCount)
-                    .build();
+        if (entityName != null && entityName.startsWith(PLAYLIST_SONGS)) {
+            long c = jdbc.sql("SELECT count(*) FROM playlist_songs WHERE playlist_id = :id")
+                    .param("id", entityName.substring(PLAYLIST_SONGS.length())).query(Long.class).single();
+            return meta(entityName, c, c, 0, 0);
         }
-        repository.save(meta);
-    }
-
-    /** Ek naya item aaya: total +1 aur us status ka count +1. */
-    @Transactional
-    @CacheEvict(value = "paginationMetaData", key = "#entityName")
-    public void incrementStatus(String entityName, StatusEnum status) {
-        PaginationMetaData meta = getMetaData(entityName);
-        meta.setTotalCount(meta.getTotalCount() + 1);
-
-        StatusEnum currentStatus = status != null ? status : StatusEnum.ACTIVE;
-        if (currentStatus == StatusEnum.ACTIVE) {
-            meta.setActiveCount(meta.getActiveCount() + 1);
-        } else if (currentStatus == StatusEnum.BLOCKED) {
-            meta.setBlockedCount(meta.getBlockedCount() + 1);
-        } else if (currentStatus == StatusEnum.DELETED) {
-            meta.setDeletedCount(meta.getDeletedCount() + 1);
+        if (entityName != null && entityName.startsWith(ARTIST_SONGS)) {
+            // Artist ke ACTIVE songs: artist_name barabar ho ya naam andar ho (featured artists)
+            long c = jdbc.sql("""
+                    SELECT count(*) FROM songs s JOIN artists a ON a.id = :id
+                     WHERE s.status = 'ACTIVE'
+                       AND (lower(s.artist_name) = lower(a.name)
+                            OR s.artist_name ILIKE '%' || replace(replace(replace(a.name, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%')
+                    """).param("id", entityName.substring(ARTIST_SONGS.length())).query(Long.class).single();
+            return meta(entityName, c, c, 0, 0);
         }
-
-        repository.save(meta);
+        throw new IllegalArgumentException("Unknown pagination entity: " + entityName);
     }
 
-    /** Ek item gaya: total -1 aur us status ka count -1 (0 se neeche nahi). */
-    @Transactional
-    @CacheEvict(value = "paginationMetaData", key = "#entityName")
-    public void decrementStatus(String entityName, StatusEnum status) {
-        PaginationMetaData meta = getMetaData(entityName);
-        meta.setTotalCount(Math.max(0L, meta.getTotalCount() - 1));
-
-        StatusEnum currentStatus = status != null ? status : StatusEnum.ACTIVE;
-        if (currentStatus == StatusEnum.ACTIVE) {
-            meta.setActiveCount(Math.max(0L, meta.getActiveCount() - 1));
-        } else if (currentStatus == StatusEnum.BLOCKED) {
-            meta.setBlockedCount(Math.max(0L, meta.getBlockedCount() - 1));
-        } else if (currentStatus == StatusEnum.DELETED) {
-            meta.setDeletedCount(Math.max(0L, meta.getDeletedCount() - 1));
-        }
-
-        repository.save(meta);
+    private static PaginationMetaData meta(String entityName, long total, long active, long blocked, long deleted) {
+        return PaginationMetaData.builder()
+                .id("meta_" + entityName)
+                .entityName(entityName)
+                .totalCount(total)
+                .activeCount(active)
+                .blockedCount(blocked)
+                .deletedCount(deleted)
+                .build();
     }
 
-    /** Item ka status badla (jaise ACTIVE -> BLOCKED): purane status ka -1, naye ka +1. */
-    @Transactional
-    @CacheEvict(value = "paginationMetaData", key = "#entityName")
-    public void transitionStatus(String entityName, StatusEnum oldStatus, StatusEnum newStatus) {
-        if (oldStatus == newStatus) return;
-
-        PaginationMetaData meta = getMetaData(entityName);
-
-        StatusEnum oldS = oldStatus != null ? oldStatus : StatusEnum.ACTIVE;
-        StatusEnum newS = newStatus != null ? newStatus : StatusEnum.ACTIVE;
-
-        if (oldS == StatusEnum.ACTIVE) meta.setActiveCount(Math.max(0L, meta.getActiveCount() - 1));
-        else if (oldS == StatusEnum.BLOCKED) meta.setBlockedCount(Math.max(0L, meta.getBlockedCount() - 1));
-        else if (oldS == StatusEnum.DELETED) meta.setDeletedCount(Math.max(0L, meta.getDeletedCount() - 1));
-
-        if (newS == StatusEnum.ACTIVE) meta.setActiveCount(meta.getActiveCount() + 1);
-        else if (newS == StatusEnum.BLOCKED) meta.setBlockedCount(meta.getBlockedCount() + 1);
-        else if (newS == StatusEnum.DELETED) meta.setDeletedCount(meta.getDeletedCount() + 1);
-
-        repository.save(meta);
-    }
-
-    /* -------------------------------------------------------------------------
-     * Poore database se counts dobara ginna
-     * ------------------------------------------------------------------------- */
-
-    /**
-     * Songs, users, artists, playlists ke asli counts DB se dobara gin ke save karta hai,
-     * aur saara paginationMetaData cache saaf karta hai taaki sab jagah sahi number dikhe.
-     * Note: Jobs aur DeleteJobs ke counts Django admin sambhalta hai.
-     */
-    @Transactional
-    @CacheEvict(value = "paginationMetaData", allEntries = true)
-    public Map<String, PaginationMetaData> syncAllMetadata() {
-        log.info("Starting complete reconciliation of pagination_metadata table...");
-        Map<String, PaginationMetaData> results = new LinkedHashMap<>();
-
-        // 1. Songs
-        results.put("SongsEntity", syncEntityCounts("SongsEntity",
-                "SELECT COUNT(s) FROM Song s",
-                "SELECT COUNT(s) FROM Song s WHERE s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE",
-                "SELECT COUNT(s) FROM Song s WHERE s.status = me.one_org.melody.Enums.StatusEnum.BLOCKED",
-                "SELECT COUNT(s) FROM Song s WHERE s.status = me.one_org.melody.Enums.StatusEnum.DELETED"));
-
-        // 2. Users
-        results.put("UsersEntity", syncEntityCounts("UsersEntity",
-                "SELECT COUNT(u) FROM User u",
-                "SELECT COUNT(u) FROM User u WHERE u.status = me.one_org.melody.Enums.StatusEnum.ACTIVE",
-                "SELECT COUNT(u) FROM User u WHERE u.status = me.one_org.melody.Enums.StatusEnum.BLOCKED",
-                "SELECT COUNT(u) FROM User u WHERE u.status = me.one_org.melody.Enums.StatusEnum.DELETED"));
-
-        // 3. Artists
-        results.put("ArtistsEntity", syncEntityCounts("ArtistsEntity",
-                "SELECT COUNT(a) FROM Artist a",
-                "SELECT COUNT(a) FROM Artist a WHERE a.status = me.one_org.melody.Enums.StatusEnum.ACTIVE",
-                "SELECT COUNT(a) FROM Artist a WHERE a.status = me.one_org.melody.Enums.StatusEnum.BLOCKED",
-                "SELECT COUNT(a) FROM Artist a WHERE a.status = me.one_org.melody.Enums.StatusEnum.DELETED"));
-
-        // 4. Playlists
-        results.put("PlaylistsEntity", syncEntityCounts("PlaylistsEntity",
-                "SELECT COUNT(p) FROM Playlist p",
-                "SELECT COUNT(p) FROM Playlist p WHERE p.status = me.one_org.melody.Enums.StatusEnum.ACTIVE",
-                "SELECT COUNT(p) FROM Playlist p WHERE p.status = me.one_org.melody.Enums.StatusEnum.BLOCKED",
-                "SELECT COUNT(p) FROM Playlist p WHERE p.status = me.one_org.melody.Enums.StatusEnum.DELETED"));
-
-        log.info("pagination_metadata table reconciliation complete: {}", results);
-        return results;
-    }
-
-    /** Diye gaye JPQL count queries chala ke ek entity ke counts save karo. */
-    private PaginationMetaData syncEntityCounts(String entityName, String totalQuery, String activeQuery, String blockedQuery, String deletedQuery) {
-        long total = entityManager.createQuery(totalQuery, Long.class).getSingleResult();
-        long active = entityManager.createQuery(activeQuery, Long.class).getSingleResult();
-        long blocked = entityManager.createQuery(blockedQuery, Long.class).getSingleResult();
-        long deleted = entityManager.createQuery(deletedQuery, Long.class).getSingleResult();
-
-        updateCounts(entityName, total, active, blocked, deleted);
-        return getMetaData(entityName);
+    private static long num(Object o) {
+        return o == null ? 0L : ((Number) o).longValue();
     }
 }

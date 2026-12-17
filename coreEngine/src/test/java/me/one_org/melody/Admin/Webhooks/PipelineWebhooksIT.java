@@ -26,6 +26,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import me.one_org.melody.Services.General.PaginationMetaDataService;
 import me.one_org.melody.Admin.Common.AdminApiException;
 import me.one_org.melody.Admin.Common.Counters;
 import me.one_org.melody.Admin.Common.DeleteJobProgress;
@@ -77,15 +78,14 @@ class PipelineWebhooksIT {
                 "artist_follow_events", "artists", "users")) {
             jdbc.update("DELETE FROM " + t);
         }
-        jdbc.update("UPDATE pagination_metadata SET total_count = 0, active_count = 0, blocked_count = 0, deleted_count = 0");
         jdbc.update("INSERT INTO artists (id, name, cover_image_key, status) VALUES ('a1','Arijit','c','ACTIVE')");
         jdbc.update("INSERT INTO users (id, user_name, email, status) VALUES ('u1','fan','fan@x.com','ACTIVE')");
         jdbc.update("INSERT INTO artist_follow_events (id, user_id, artist_id, event_type, created_at) VALUES ('f1','u1','a1','FOLLOW', now())");
 
         events.clear();
-        counters = new Counters(client, mock(ObjectProvider.class));
-        pipeline = new Pipeline((name, data, id) -> events.add(name + " " + id), client, counters);
-        uploads = new UploadJobs(client, counters, pipeline);
+        counters = new Counters(new PaginationMetaDataService(client));
+        pipeline = new Pipeline((name, data, id) -> events.add(name + " " + id), client);
+        uploads = new UploadJobs(client, pipeline);
         engines = mock(EngineSync.class);
         s3 = new S3FilesStub();
         imageKit = mock(ImageKit.class);
@@ -213,7 +213,14 @@ class PipelineWebhooksIT {
         verify(engines, never()).removeSong(eq("ghost"));
     }
 
+    /** Counts ab seedha source tables se gine jaate hain (alag counter table nahi rahi). */
     private long counter(String entity, String column) {
-        return jdbc.queryForObject("SELECT " + column + " FROM pagination_metadata WHERE entity_name = ?", Long.class, entity);
+        String key = switch (column) {
+            case "total_count" -> "totalCount";
+            case "active_count" -> "activeCount";
+            case "blocked_count" -> "blockedCount";
+            default -> "deletedCount";
+        };
+        return (long) Counters.json(new PaginationMetaDataService(JdbcClient.create(jdbc)).getMetaData(entity)).get(key);
     }
 }
