@@ -9,18 +9,26 @@ import React, {
   type FC,
 } from "react";
 import { useStore } from "@tanstack/react-store";
+import { toast } from "sonner";
 import { playerActions, playerStore } from "@/store/player.store";
 import { loadShaka } from "./shaka-loader";
 import type { FullVideoModalProps, QualityLevel } from "./types";
-import { VideoControlsOverlay } from "./VideoControlsOverlay";
+import { type UpNextSong, VideoControlsOverlay } from "./VideoControlsOverlay";
 import { VideoPipPlayer } from "./VideoPipPlayer";
+
+/** Video ke beech ka chhota glass spinner (load / buffer dono me). */
+const BufferSpinner = () => (
+  <div className="relative size-16 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center">
+    <div className="size-8 rounded-full border-[3px] border-white/15 border-t-white animate-spin" />
+  </div>
+);
 
 export const FullVideoModal: FC<FullVideoModalProps> = ({
   hlsUrl,
   dashUrl,
   title,
   artistName,
-  posterUrl: _posterUrl,
+  posterUrl,
   songId,
   initialTime,
   onClose,
@@ -35,6 +43,12 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
   const storeVolume = useStore(playerStore, (s) => s.volume);
   const storeIsMuted = useStore(playerStore, (s) => s.isMuted);
   const storeSeekTarget = useStore(playerStore, (s) => s.seekTarget);
+  const storeRate = useStore(playerStore, (s) => s.playbackRate || 1);
+  const currentSong = useStore(playerStore, (s) => s.currentSong);
+  const systemUser = useStore(playerStore, (s) => s.systemUser);
+  const favourites = useStore(playerStore, (s) => s.favourites);
+  // Queue me agla gaana - "Up next" card
+  const upNextSong = useStore(playerStore, (s) => s.queue[s.lastQueueIndex + 1] ?? null);
 
   // Ye video audio player ke abhi wale gaane ka hai?
   const isCurrentSong = songId
@@ -74,6 +88,8 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
   const [bufferedTime, setBufferedTime] = useState(0);
   const [qualityLevels, setQualityLevels] = useState<QualityLevel[]>([]);
   const [selectedQuality, setSelectedQuality] = useState<number>(-1);
+  // Auto me abhi kaunsi height chal rahi hai (menu me "Auto 720p")
+  const [activeHeight, setActiveHeight] = useState(0);
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
@@ -105,6 +121,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
 
   const manifestUrl = dashUrl || hlsUrl;
   const isBufferingRef = useRef<boolean>(false);
+  const loadedManifestRef = useRef<string | null>(null);
 
   /* ─── Shaka Player setup ─── */
   useEffect(() => {
@@ -115,6 +132,13 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
     let destroyed = false;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let player: any;
+    // Pehla manifest kholte waqt ka time; next/prev ke baad naya gaana shuru se
+    if (loadedManifestRef.current && loadedManifestRef.current !== manifestUrl) {
+      startTimeRef.current = 0;
+      currentTimeRef.current = 0;
+      setCurrentTime(0);
+    }
+    loadedManifestRef.current = manifestUrl;
 
     // Naye manifest ke liye UI reset
     setIsInitializing(true);
@@ -167,6 +191,15 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
           if (!destroyed) setIsLoading(isBuffering);
         });
 
+        /** ABR ne track badla - active height pakdo. */
+        const syncActive = () => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const active = (player.getVariantTracks?.() ?? []).find((t: any) => t.active);
+          if (!destroyed && active?.height) setActiveHeight(active.height);
+        };
+        player.addEventListener("adaptation", syncActive);
+        player.addEventListener("variantchanged", syncActive);
+
         const startTime = startTimeRef.current;
         await player.load(manifestUrl, startTime > 0 ? startTime : 0);
 
@@ -191,6 +224,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
         });
         levels.sort((a, b) => b.height - a.height);
         setQualityLevels(levels);
+        syncActive();
         setIsInitializing(false);
 
         try {
@@ -237,6 +271,12 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
       }
     }
   }, [storeSeekTarget]);
+
+  // Speed - main player ke saath ek hi setting
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v) v.playbackRate = storeRate;
+  }, [storeRate]);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -352,6 +392,77 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
     setIsMuted(nextMuted);
     playerActions.setIsMuted(nextMuted);
   }, []);
+
+  /** Volume patti - unmute bhi karo agar upar le gaye. */
+  const handleVolume = useCallback((vol: number) => {
+    playerActions.setVolume(vol);
+    if (vol > 0 && playerStore.state.isMuted) playerActions.setIsMuted(false);
+  }, []);
+
+  /** Aage / peeche kuch second. */
+  const seekBy = useCallback((delta: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    const max = v.duration || 0;
+    const t = Math.max(0, max > 0 ? Math.min(max, v.currentTime + delta) : v.currentTime + delta);
+    v.currentTime = t;
+    setCurrentTime(t);
+    if (isCurrentSong) playerActions.seek(t);
+  }, [isCurrentSong]);
+
+  /** Pichhla: 3s se zyada chala ho to isi video ko shuru se, warna queue me pichhla gaana. */
+  const handlePrev = useCallback(() => {
+    const v = videoRef.current;
+    if (v && v.currentTime > 3) {
+      seekBy(-v.currentTime);
+      return;
+    }
+    playerActions.previous();
+  }, [seekBy]);
+
+  /** Agla gaana (uska video na ho to portal modal band kar deta hai). */
+  const handleNext = useCallback(() => {
+    playerActions.next();
+  }, []);
+
+  const isLiked = Boolean(
+    currentSong && Array.from(favourites).some((id) => String(id) === String(currentSong.id)),
+  );
+
+  /** Like / unlike - login zaroori. */
+  const toggleLike = useCallback(async () => {
+    if (!currentSong) return;
+    if (!systemUser?.id) {
+      toast.error("Sign in required", { description: "Please sign in to save songs to your library." });
+      return;
+    }
+    try {
+      await playerActions.toggleFavourite(String(currentSong.id));
+      toast.success(isLiked ? "Removed from Favourites" : "Added to Favourites");
+    } catch {
+      toast.error("Failed to update favourites");
+    }
+  }, [currentSong, systemUser, isLiked]);
+
+  /** Gaane ka link share karo; share na ho sake to copy. */
+  const handleShare = useCallback(async () => {
+    if (!songId) return;
+    const url = `${window.location.origin}/song/${encodeURIComponent(songId)}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${title} - One Melody`, text: `Watch "${title}" on One Melody`, url });
+        return;
+      } catch {
+        // cancel ya support nahi - copy pe aao
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Could not copy the link");
+    }
+  }, [songId, title]);
 
   /** Band karo. */
   const handleClose = useCallback(() => {
@@ -504,7 +615,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
         e.stopImmediatePropagation();
         const v = videoRef.current;
         if (v) {
-          v.currentTime = Math.max(0, v.currentTime - 5);
+          v.currentTime = Math.max(0, v.currentTime - 10);
           setCurrentTime(v.currentTime);
         }
       }
@@ -515,7 +626,7 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
         const v = videoRef.current;
         if (v) {
           const maxDur = v.duration || duration || 0;
-          v.currentTime = maxDur > 0 ? Math.min(maxDur, v.currentTime + 5) : v.currentTime + 5;
+          v.currentTime = maxDur > 0 ? Math.min(maxDur, v.currentTime + 10) : v.currentTime + 10;
           setCurrentTime(v.currentTime);
         }
       }
@@ -543,7 +654,11 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
       ? Math.min(100, Math.max(0, (bufferedTime / safeDuration) * 100))
       : 0;
 
-  const qualityLabel = selectedQuality === -1 ? "Auto" : `${selectedQuality}p`;
+  const bufferAhead = Math.max(0, bufferedTime - safeCurrentTime);
+  const album = currentSong && String(currentSong.id) === String(songId) ? currentSong.album : null;
+  const upNext: UpNextSong | null = upNextSong
+    ? { title: upNextSong.title, artistName: upNextSong.artistName, coverUrl: upNextSong.coverUrl }
+    : null;
 
   if (isPipMode) {
     return (
@@ -579,34 +694,49 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
         className="relative w-full h-full flex items-center justify-center bg-background overflow-hidden select-none"
         onMouseMove={resetControlsTimer}
         onMouseEnter={resetControlsTimer}
-        onClick={togglePlay}
+        onClick={() => {
+          if (showQualityMenu) setShowQualityMenu(false);
+          else togglePlay();
+        }}
       >
-        {isInitializing && !error && (
-          <div
-            className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/95 pointer-events-none"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="relative z-10 flex flex-col items-center gap-4">
-              <div className="w-12 h-12 rounded-full border-[3px] border-white/10 border-t-white animate-spin" />
-              <div className="flex flex-col items-center gap-1 max-w-xs px-6 text-center">
-                <p className="text-white/90 font-semibold text-sm leading-tight truncate w-full">{title}</p>
-                <p className="text-zinc-500 text-xs truncate w-full">{artistName}</p>
-              </div>
-            </div>
+        {/* 16:9 ke bahar ki kaali patti me poster ka halka rang. Apne clip wale dabbe me,
+            warna -inset-16 se container scroll hone lagta hai aur click pe player khisak jaata hai */}
+        {posterUrl && (
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div
+              className="absolute -inset-16 bg-cover bg-center opacity-35 blur-[80px] saturate-150"
+              style={{ backgroundImage: `url(${posterUrl})` }}
+            />
           </div>
         )}
-
         <video
           ref={videoRef}
-          className="w-full h-full object-contain"
+          className="relative w-full h-full object-contain"
           playsInline
           preload="auto"
           crossOrigin="anonymous"
         />
 
+        {/* Shuru ka load: sirf video wali jagah (16:9) me poster + spinner.
+            Poori screen nahi dhakte - upar/neeche ke controls (band, quality) chalte rahein */}
+        {isInitializing && !error && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="relative w-full max-h-full aspect-video flex items-center justify-center">
+              {posterUrl && (
+                <div
+                  className="absolute inset-0 bg-cover bg-center opacity-40"
+                  style={{ backgroundImage: `url(${posterUrl})` }}
+                />
+              )}
+              <BufferSpinner />
+            </div>
+          </div>
+        )}
+
+        {/* Beech me buffering: bas chhota spinner video ke beech, koi andhera parda nahi */}
         {isLoading && !isInitializing && !error && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none z-20">
-            <div className="w-14 h-14 border-4 border-white/20 border-t-primary rounded-full animate-spin" />
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <BufferSpinner />
           </div>
         )}
 
@@ -623,27 +753,41 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
           showControls={showControls}
           isInitializing={isInitializing}
           title={title}
-          artistName={artistName}
+          subtitle={album ? `${artistName} · ${album}` : artistName}
+          coverUrl={currentSong?.coverUrl}
           isPlaying={isPlaying}
           isMuted={isMuted}
+          volume={storeVolume}
           isFullscreen={isFullscreen}
+          isLiked={isLiked}
+          upNext={upNext}
           safeCurrentTime={safeCurrentTime}
           safeDuration={safeDuration}
           progressPct={progressPct}
           bufferedPct={bufferedPct}
+          bufferAhead={bufferAhead}
+          streamType={dashUrl ? "DASH" : "HLS"}
           qualityLevels={qualityLevels}
           selectedQuality={selectedQuality}
+          activeHeight={activeHeight}
+          playbackRate={storeRate}
           showQualityMenu={showQualityMenu}
-          qualityLabel={qualityLabel}
           fmt={fmt}
           onTogglePlay={togglePlay}
           onToggleMute={toggleMute}
+          onVolume={handleVolume}
+          onSeekBy={seekBy}
+          onPrev={handlePrev}
+          onNext={handleNext}
+          onToggleLike={toggleLike}
+          onShare={handleShare}
           onTogglePip={togglePip}
           onToggleFullscreen={toggleFullscreen}
           onClose={handleClose}
           onSeek={handleSeek}
           onToggleQualityMenu={() => setShowQualityMenu((v) => !v)}
           onApplyQuality={applyQuality}
+          onRate={(r) => playerActions.setPlaybackRate(r)}
         />
       </div>
     </div>

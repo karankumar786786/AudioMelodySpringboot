@@ -1,0 +1,145 @@
+<!doctype html><html><head><meta charset="utf-8"><title>web-full-video</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@500;600&display=block');
+:root{--base:#0B0A10;--surface:#15131C;--elev:#1E1B28;--hover:#2A2638;--b1:rgba(255,255,255,.08);--b2:rgba(255,255,255,.16);
+--t1:#F5F3FA;--t2:#B4AEC4;--t3:#7D7790;--on:#0B0A10;--ember:#FFFFFF;--ember-soft:rgba(255,255,255,.10);--lav:#9B8CFF;
+--ok:#3DD68C;--warn:#F5B544;--bad:#FF5470;--info:#5AA9FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050408;color:var(--t1);font-family:'Plus Jakarta Sans',sans-serif;-webkit-font-smoothing:antialiased}
+.row{display:flex;align-items:center}.col{display:flex;flex-direction:column}.grow{flex:1;min-width:0}
+.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.display{font-weight:800;font-size:48px;line-height:56px;letter-spacing:-.02em}
+.h1{font-weight:700;font-size:32px;line-height:40px;letter-spacing:-.015em}
+.h2{font-weight:700;font-size:22px;line-height:28px;letter-spacing:-.01em}
+.h3{font-weight:600;font-size:17px;line-height:24px;letter-spacing:-.005em}
+.body{font-weight:500;font-size:15px;line-height:22px}
+.small{font-weight:500;font-size:13px;line-height:18px}
+.cap{font-weight:700;font-size:11px;line-height:16px;letter-spacing:.08em;text-transform:uppercase}
+.mono{font-family:'Geist Mono',monospace;font-weight:500;font-size:12px;line-height:16px}
+.t2{color:var(--t2)}.t3{color:var(--t3)}.em{color:var(--ember)}.ok{color:var(--ok)}
+.cover{background-size:cover;background-position:center;flex:none}
+.circle{border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.chip{padding:7px 14px;border-radius:999px;background:var(--elev);font-size:13px;font-weight:500;white-space:nowrap}
+.chip.on{background:var(--ember);color:var(--on)}.chip.out{background:none;border:1px solid var(--b2)}
+svg{flex:none}
+/* web */
+.web{width:1440px;height:900px;display:flex;flex-direction:column;background:var(--base);overflow:hidden}
+.wbody{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
+.side{width:248px;padding:20px 12px;display:flex;flex-direction:column;gap:4px;flex:none}
+.logo{gap:10px;padding:0 0 20px 10px;white-space:nowrap}
+.mark{width:34px;height:34px;border-radius:10px;background:#000;display:block;flex:none}
+.nav{gap:12px;padding:10px 14px;border-radius:12px;color:var(--t2);font-size:15px;font-weight:500}
+.nav.on{background:var(--elev);color:var(--t1)}
+.main{flex:1;min-width:0;background:var(--surface);border-radius:20px;padding:24px 32px;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.search{height:40px;border-radius:999px;border:1px solid var(--b2);background:rgba(255,255,255,.04);padding:0 14px 0 16px;gap:10px;color:var(--t3);font-size:15px}
+.player{height:88px;border-top:1px solid var(--b1);padding:0 24px 0 20px;gap:24px;flex:none}
+.track{height:4px;border-radius:2px;background:var(--hover);position:relative}
+.track>i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ember)}
+.track>b{position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--t1)}
+.rp{width:340px;flex:none;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.rcard{background:var(--surface);border:1px solid var(--b1);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.qp{flex:1;min-width:0;height:64px;background:var(--elev);border-radius:12px;overflow:hidden;gap:14px;padding-right:16px}
+.card{width:200px;flex:none;background:var(--surface);border-radius:18px;padding:10px 10px 14px;display:flex;flex-direction:column;gap:6px}
+.main .card{background:var(--elev)}
+.trow{gap:14px;padding:8px 12px;border-radius:10px;height:56px}
+.trow.on{background:var(--hover)}.trow.on .ttl{color:var(--ember)}
+/* admin */
+.adm{width:1440px;height:900px;display:flex;background:var(--base);font-family:'Geist',sans-serif;overflow:hidden}
+.adm .side{width:240px;background:var(--surface);border-right:1px solid var(--b1)}
+.adm .nav{font-size:14px;font-weight:400}.adm .nav.on{background:var(--ember-soft);color:var(--ember)}
+.amain{flex:1;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:24px}
+.ah1{font-weight:600;font-size:24px;line-height:32px;letter-spacing:-.015em}
+.ah2{font-weight:600;font-size:16px;line-height:24px}
+.abody{font-size:14px;line-height:20px}
+.alab{font-weight:500;font-size:12px;letter-spacing:.02em;color:var(--t3);text-transform:uppercase}
+.panel{background:var(--surface);border:1px solid var(--b1);border-radius:14px;padding:18px 20px}
+.stat{flex:1;background:var(--surface);border:1px solid var(--b1);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.num{font-family:'Geist Mono',monospace;font-weight:600;font-size:28px;line-height:34px;letter-spacing:-.02em}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;font-size:13px;background:var(--elev);color:var(--t2);white-space:nowrap}
+.tag.live{background:rgba(61,214,140,.14);color:var(--ok)}.tag.brand{background:var(--ember);color:var(--on)}
+.btn{background:var(--ember);color:var(--on);font-weight:600;font-size:14px;padding:10px 16px;border-radius:10px;gap:8px}
+.line{border-bottom:1px solid var(--b1)}
+/* phone */
+.phone{width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--base);display:flex;flex-direction:column;position:relative;flex:none;
+ box-shadow:0 0 0 10px #1b1a20,0 0 0 11px #2c2a33,0 30px 80px rgba(0,0,0,.6)}
+.status{padding:16px 30px 8px 32px;justify-content:space-between;font-weight:600;font-size:16px}
+.pcontent{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.mnav{background:var(--surface);padding:12px 6px 22px;display:flex;justify-content:space-around}
+.mnav>div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--t2);width:64px}
+.mnav .pill{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.mnav .on .pill{background:rgba(255,255,255,.16)}.mnav .on{color:var(--t1)}
+.mini{margin:0 8px 8px;background:var(--elev);border-radius:14px;overflow:hidden}
+.board{display:flex;gap:56px;padding:56px 64px;background:#050408}
+.mslider{height:16px;border-radius:8px;position:relative}
+html,body{width:1440px;height:900px;overflow:hidden}
+.fv{width:1440px;height:900px;position:relative;background:#000;overflow:hidden}
+.g{width:40px;height:40px;background:rgba(255,255,255,.08);border:1px solid var(--b1);backdrop-filter:blur(12px);color:var(--t1)}
+.ctl{color:var(--t2)}
+.qrow{gap:10px;padding:9px 12px;border-radius:10px;font-size:14px;font-weight:600;color:var(--t2)}
+.qrow.on{background:var(--hover);color:var(--t1)}
+body.menu .upnext{display:none}body:not(.menu) .qmenu{display:none}
+</style></head><body><script>if(location.hash=="#menu")document.body.classList.add("menu")</script><div class="fv">
+ <img src="media/canvas1.gif" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+ <div style="position:absolute;inset:0 0 auto 0;height:180px;background:linear-gradient(to bottom,rgba(11,10,16,.88),rgba(11,10,16,0))"></div>
+ <div style="position:absolute;inset:auto 0 0 0;height:300px;background:linear-gradient(to top,rgba(11,10,16,.96),rgba(11,10,16,.65) 45%,rgba(11,10,16,0))"></div>
+
+ <!-- top bar -->
+ <div class="row" style="position:absolute;top:0;left:0;right:0;padding:24px 32px;gap:14px">
+  <div class="circle g"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+  <div class="cover" style="background-image:url('media/song1.jpg');width:44px;height:44px;border-radius:8px"></div>
+  <div class="col grow"><span class="body" style="font-weight:700">Mujhko Rana Ji Maaf Karna</span><span class="small t2">Alka Yagnik · Mujhko Mana Lena</span></div>
+  <span class="chip out" style="font-size:12px;color:var(--t2);background:rgba(255,255,255,.04)">Official video</span>
+  <div class="row" style="gap:10px;margin-left:8px">
+   <div class="circle g" style="color:var(--t1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></div>
+   <div class="circle g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></div>
+   <div class="circle g"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg></div>
+   <div style="width:1px;height:24px;background:var(--b2);margin:0 4px"></div>
+   <div class="circle g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></div>
+  </div>
+ </div>
+
+ <!-- up next -->
+ <div class="row upnext" style="position:absolute;right:32px;bottom:150px;gap:12px;padding:8px 14px 8px 8px;border-radius:14px;background:rgba(30,27,40,.72);border:1px solid var(--b1);backdrop-filter:blur(16px);width:300px">
+  <div class="cover" style="background-image:url('media/song2.jpg');width:44px;height:44px;border-radius:8px"></div>
+  <div class="col grow"><span class="cap t3" style="font-size:10px">Up next</span><span class="small trunc" style="font-weight:700">Pucho Zara Pucho</span><span class="small t2 trunc" style="font-size:12px">Kumar Sanu, Alka Yagnik</span></div>
+  <div class="t2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 10 8-10 8V4Z" fill="currentColor"/><path d="M19 5v14"/></svg></div>
+ </div>
+
+ <!-- quality menu -->
+ <div class="qmenu" style="position:absolute;right:96px;bottom:128px;width:232px;background:var(--elev);border:1px solid var(--b1);border-radius:16px;padding:8px;box-shadow:0 20px 60px rgba(0,0,0,.55)">
+  <div class="cap t3" style="padding:8px 12px 6px">Quality</div>
+  <div class="row qrow on"><span class="grow">Auto <span class="mono t3" style="margin-left:6px">720p</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+  <div class="row qrow"><span class="grow">720p</span><span class="mono t3">HD</span></div>
+  <div class="row qrow"><span class="grow">480p</span></div>
+  <div class="row qrow"><span class="grow">360p</span></div>
+  <div style="height:1px;background:var(--b1);margin:6px 4px"></div>
+  <div class="cap t3" style="padding:6px 12px">Speed</div>
+  <div class="row" style="gap:4px;padding:2px 6px 6px"><span class="mono" style="flex:1;text-align:center;padding:7px 0;border-radius:8px;background:var(--hover);color:var(--t2)">0.75x</span><span class="mono" style="flex:1;text-align:center;padding:7px 0;border-radius:8px;background:var(--t1);color:var(--on)">1x</span><span class="mono" style="flex:1;text-align:center;padding:7px 0;border-radius:8px;background:var(--hover);color:var(--t2)">1.25x</span><span class="mono" style="flex:1;text-align:center;padding:7px 0;border-radius:8px;background:var(--hover);color:var(--t2)">1.5x</span></div>
+  <div class="row mono t3" style="gap:8px;padding:8px 12px 4px"><i style="width:7px;height:7px;border-radius:50%;background:var(--ok)"></i><span class="grow">Buffer 18s</span><span>DASH</span></div>
+ </div>
+
+ <!-- bottom -->
+ <div class="col" style="position:absolute;left:0;right:0;bottom:0;padding:0 32px 26px;gap:14px">
+  <div class="row" style="gap:14px">
+   <span class="mono t2" style="width:40px;text-align:right">2:31</span>
+   <div class="grow" style="position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.16)">
+    <i style="position:absolute;left:0;top:0;bottom:0;width:61%;border-radius:3px;background:rgba(255,255,255,.3)"></i>
+    <i style="position:absolute;left:0;top:0;bottom:0;width:43%;border-radius:3px;background:var(--t1)"></i>
+    <b style="position:absolute;left:43%;top:-4.5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--t1);box-shadow:0 2px 8px rgba(0,0,0,.5)"></b>
+   </div>
+   <span class="mono t2" style="width:40px">5:54</span>
+  </div>
+  <div class="row" style="gap:22px">
+   <div class="ctl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20 7 12l10-8v16Z" fill="currentColor"/><path d="M5 19V5"/></svg></div>
+   <div class="ctl" style="position:relative"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;padding-top:2px">10</span></div>
+   <div class="circle" style="width:52px;height:52px;background:var(--t1);color:var(--on)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></svg></div>
+   <div class="ctl" style="position:relative"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;padding-top:2px">10</span></div>
+   <div class="ctl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 10 8-10 8V4Z" fill="currentColor"/><path d="M19 5v14"/></svg></div>
+   <div class="row" style="gap:10px;margin-left:10px"><div class="ctl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5Z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/></svg></div>
+    <div style="width:104px;height:4px;border-radius:2px;background:var(--hover);position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:70%;border-radius:2px;background:var(--t1)"></i></div></div>
+   <div class="grow"></div>
+   <span class="row mono" style="gap:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--t2);color:var(--t1);background:rgba(255,255,255,.08)">Auto · 1x <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+   <div class="ctl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h6V4"/><path d="m2 4 6 6"/><path d="M21 10V7a2 2 0 0 0-2-2h-7"/><path d="M3 14v2a2 2 0 0 0 2 2h3"/><rect x="12" y="14" width="10" height="7" rx="1"/></svg></div>
+   <div class="ctl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></div>
+  </div>
+ </div>
+</div></body></html>

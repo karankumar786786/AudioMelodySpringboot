@@ -83,6 +83,13 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
   const dispatch = useAppDispatch();
   const { activeModal, modalPayload } = useAppSelector((s) => s.ui);
 
+  // Video me next/prev se aisa gaana aaya jiska video nahi - modal sahi se band karo,
+  // warna "open" flag atka rehta aur agle video wale gaane pe khud khul jaata.
+  const hasVideo = Boolean(currentSong.fullVideoKey);
+  React.useEffect(() => {
+    if (isFullVideoOpen && !hasVideo) playerActions.closeFullVideo();
+  }, [isFullVideoOpen, hasVideo]);
+
   return (
     <>
       {/* Equalizer modal */}
