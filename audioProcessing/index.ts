@@ -1,7 +1,7 @@
 /**
  * audioProcessing (media pipeline) ka entry point: Express server, port 5010.
  *
- * - /api/inngest: Inngest yahan se hamare saare functions (upload pipeline, delete chain, shorts) chalata hai.
+ * - /api/inngest: Inngest yahan se hamare saare functions (upload pipeline, delete chain, shorts, lake-hourly cron) chalata hai.
  * - /api/jobs/:jobId/cancel aur /cleanup: admin API job rokne / saaf karne ke liye (X-API-KEY zaroori).
  * - /health: CPU / memory telemetry + admin API ka pichhla jawab.
  *
@@ -30,6 +30,7 @@ import { deleteFromS3 } from "./functions/deleteFromS3";
 import { finalizeDelete } from "./functions/finalizeDelete";
 import { processShort } from "./functions/processShort";
 import { deleteShort } from "./functions/deleteShort";
+import { lakeHourly } from "./functions/lakeHourly";
 import {
   setupGracefulShutdownCleanup,
   cleanupStaleTmpFiles,
@@ -90,6 +91,7 @@ const functions = [
   finalizeDelete,
   processShort,
   deleteShort,
+  lakeHourly,
 ];
 
 // /api/jobs/* sab pe X-API-KEY check

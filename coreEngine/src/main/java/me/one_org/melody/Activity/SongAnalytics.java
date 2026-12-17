@@ -20,7 +20,7 @@ import me.oneorg.melody.events.analytics.SongTimeline;
 /**
  * Song analytics ke pure calculations (koi bahar ki call nahi) - pehle streams/ ka AnalyticsTopology.
  * Har play se: kaunse second sune / chhode / seek hue (heatmap), din ke totals, aur streaming quality.
- * ActivityConsumer inhe jod ke song_timeline / song_listen_daily / song_quality_daily me add karta hai.
+ * Lake/HourlyAggregator (har ghante bucket se) inhe jod ke song_timeline / song_listen_daily / song_quality_daily me add karta hai.
  */
 public final class SongAnalytics {
 

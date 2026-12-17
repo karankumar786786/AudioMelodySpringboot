@@ -1,7 +1,5 @@
 package me.one_org.melody.Controllers.Api;
 
-import java.util.List;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,22 +9,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import org.springframework.web.bind.annotation.RequestParam;
-
 import org.springframework.validation.annotation.Validated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import me.one_org.melody.Dto.Controllers.PaginatedResponseDto;
-import me.one_org.melody.Dto.Controllers.Api.PaginationMetaDataDto;
 import me.one_org.melody.Dto.Controllers.Api.SaveSearchHistoryRequestDto;
-import me.one_org.melody.Dto.Controllers.Api.UserHistoryResponseDto;
 import me.one_org.melody.Dto.Controllers.Api.UserSearchHistoryGroupedResponseDto;
 import me.one_org.melody.Security.CurrentUser;
 import me.one_org.melody.Security.CustomUserDetails;
 import me.one_org.melody.Services.Api.UserHistoryApiService;
 
 /**
- * User ki listening history aur recent searches ki API.
+ * Recent searches ki API. (Suni hui history ab device pe rehti hai, server pe nahi.)
  *
  * Controller = HTTP request ka pehla stop. Ye sirf request padhta hai, service ko kaam deta hai,
  * aur response (JSON) lautata hai. Asli logic service me hai.
@@ -40,24 +33,6 @@ public class UserHistoryApiController {
 
     public UserHistoryApiController(UserHistoryApiService userHistoryAppService) {
         this.userHistoryAppService = userHistoryAppService;
-    }
-
-    /** GET /api/user/history - poori listening history, naya pehle, page by page. */
-    @GetMapping
-    public ResponseEntity<PaginatedResponseDto<UserHistoryResponseDto>> getHistory(
-            @CurrentUser CustomUserDetails currentUser,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        List<UserHistoryResponseDto> history = userHistoryAppService.getHistory(currentUser.getId(), page, size);
-        PaginationMetaDataDto meta = userHistoryAppService.getPaginationMetaData(currentUser.getId());
-        return ResponseEntity.ok(new PaginatedResponseDto<>(history, page, size, meta));
-    }
-
-    /** GET /api/user/history/recent - recently played (har gaana ek baar). */
-    @GetMapping("/recent")
-    public ResponseEntity<List<UserHistoryResponseDto>> getRecentlyPlayed(
-            @CurrentUser CustomUserDetails currentUser) {
-        return ResponseEntity.ok(userHistoryAppService.getRecentlyPlayed(currentUser.getId()));
     }
 
     /** GET /api/user/history/search - recent searches (type ke hisaab se group). */

@@ -61,6 +61,8 @@ class LakeArchiverTest {
             if (failing) throw new RuntimeException("bucket down");
             files.put(key, body);
         }
+        public List<String> list(String prefix, String startAfter) { return List.copyOf(files.keySet()); }
+        public byte[] get(String key) { return files.get(key); }
     }
 
     final MovingClock clock = new MovingClock();

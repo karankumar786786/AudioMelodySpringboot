@@ -17,13 +17,13 @@ import me.one_org.melody.Dto.Controllers.Api.RadioResponseDto;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Entity.Song;
 import me.one_org.melody.Entity.User;
-import me.one_org.melody.Entity.UserHistory;
 import me.one_org.melody.Enums.StatusEnum;
 import me.one_org.melody.Recommendation.AudioProfile;
 import me.one_org.melody.Recommendation.Recombee;
 import me.one_org.melody.Recommendation.RecommendationRankingEngine;
 import me.one_org.melody.Repository.SongsRepository;
-import me.one_org.melody.Repository.UserHistoryRepository;
+import me.one_org.melody.Lake.UserTaste;
+import me.one_org.melody.Lake.UserTasteRepository;
 import me.one_org.melody.Repository.UsersRepository;
 
 /**
@@ -46,7 +46,7 @@ public class RecommendationApiService {
 
     private final Recombee recombee;
     private final SongsRepository songsRepository;
-    private final UserHistoryRepository userHistoryRepository;
+    private final UserTasteRepository tastes;
     private final UsersRepository usersRepository;
     private final RecommendationRankingEngine rankingEngine;
 
@@ -62,14 +62,14 @@ public class RecommendationApiService {
     public RecommendationApiService(
             Recombee recombee,
             @Autowired(required = false) SongsRepository songsRepository,
-            @Autowired(required = false) UserHistoryRepository userHistoryRepository,
+            @Autowired(required = false) UserTasteRepository tastes,
             @Autowired(required = false) UsersRepository usersRepository,
             @Autowired(required = false) RecommendationRankingEngine rankingEngine,
             @Autowired(required = false) UserGenrePreferenceService genrePreferenceService,
             @Autowired(required = false) MeterRegistry meterRegistry) {
         this.recombee = recombee;
         this.songsRepository = songsRepository;
-        this.userHistoryRepository = userHistoryRepository;
+        this.tastes = tastes;
         this.usersRepository = usersRepository;
         this.rankingEngine = (rankingEngine != null) ? rankingEngine : new RecommendationRankingEngine();
         this.genrePreferenceService = genrePreferenceService;
@@ -99,10 +99,10 @@ public class RecommendationApiService {
     public RecommendationApiService(
             Recombee recombee,
             SongsRepository songsRepository,
-            UserHistoryRepository userHistoryRepository,
+            UserTasteRepository tastes,
             UsersRepository usersRepository,
             RecommendationRankingEngine rankingEngine) {
-        this(recombee, songsRepository, userHistoryRepository, usersRepository, rankingEngine, null, null);
+        this(recombee, songsRepository, tastes, usersRepository, rankingEngine, null, null);
     }
 
     /** Is gaane jaise gaane (radio hi, bina exclude list ke). */
@@ -299,79 +299,41 @@ public class RecommendationApiService {
             log.warn("Recombee user recommendation failed for user {}: {}", userId, e.getMessage());
         }
 
-        // 2. User ki history se "vibe": haal me sune genres/artists nikalo
+        // 2. User ka "vibe" user_taste se (hourly lake job har ghante bharta hai): top genres + seed gaana
         List<Song> dbCandidates = new ArrayList<>();
         Song vibeSeed = null;
-        if (userHistoryRepository != null && usersRepository != null && songsRepository != null) {
+        if (songsRepository != null) {
             try {
-                User user = usersRepository.findById(userId).orElse(null);
-                if (user != null) {
-                    // Baar baar sune gaanon ka signal Recombee ko (fail ho to koi baat nahi)
-                    fireRepeatListenSignals(user, userId);
-                    List<UserHistory> recent = userHistoryRepository.findRecentByUser(user, 20);
-                    if (recent == null || recent.isEmpty()) {
-                        // Cold start: history abhi nahi hai, onboarding me chune genres use karo
-                        List<String> prefGenres = genrePreferenceService != null
-                                ? genrePreferenceService.getPreferences(user)
-                                : List.of();
-                        if (!prefGenres.isEmpty()) {
-                            // Sirf popularity nahi - chune genres se kitna milta hai, us hisaab se rank
-                            vibeSeed = RecommendationRankingEngine.genreSeed(prefGenres);
-                            int pg = Math.max(5, 20 / Math.max(1, prefGenres.size()));
-                            for (String g : prefGenres) {
-                                dbCandidates.addAll(songsRepository.findActiveByGenre(g, PageRequest.of(0, pg)));
-                            }
-                            recColdStartCounter.increment();
-                            log.debug("[P6] Cold-start genre prefs used for user={}: {}", userId, prefGenres);
+                UserTaste taste = tastes != null ? tastes.find(userId).orElse(null) : null;
+                List<String> topGenres = taste != null ? taste.topGenres(3) : List.of();
+                if (topGenres.isEmpty()) {
+                    // Cold start: abhi kuch suna nahi, onboarding me chune genres use karo
+                    User user = usersRepository != null ? usersRepository.findById(userId).orElse(null) : null;
+                    List<String> prefGenres = user != null && genrePreferenceService != null
+                            ? genrePreferenceService.getPreferences(user)
+                            : List.of();
+                    if (!prefGenres.isEmpty()) {
+                        // Sirf popularity nahi - chune genres se kitna milta hai, us hisaab se rank
+                        vibeSeed = RecommendationRankingEngine.genreSeed(prefGenres);
+                        int pg = Math.max(5, 20 / Math.max(1, prefGenres.size()));
+                        for (String g : prefGenres) {
+                            dbCandidates.addAll(songsRepository.findActiveByGenre(g, PageRequest.of(0, pg)));
                         }
-                    } else {
-                        Map<String, Double> genreWeights = new java.util.LinkedHashMap<>();
-                        int bestPart = -1;
-
-                        for (int i = 0; i < recent.size(); i++) {
-                            UserHistory h = recent.get(i);
-                            if (h.getSong() == null) continue;
-
-                            // Naya suna zyada important: sabse naya = 1.0, har purane pe 10% kam
-                            double recencyWeight = Math.pow(0.90, i);
-                            // Poora suna to zyada weight: 90%+ = 1.5x, 50%+ = 1.2x, 25% se kam = 0.6x
-                            int part = h.getPart() != null ? h.getPart() : 0;
-                            double completionWeight = part >= 90 ? 1.5 : part >= 50 ? 1.2 : 0.6;
-                            double weight = recencyWeight * completionWeight;
-
-                            // Sabse zyada poora suna haal ka gaana = vibe seed
-                            if (part > bestPart) {
-                                bestPart = part;
-                                vibeSeed = h.getSong();
-                            }
-
-                            // Har genre ke points jodo
-                            if (h.getSong().getGenre() != null && !h.getSong().getGenre().isBlank()) {
-                                List<String> tokens = Arrays.stream(h.getSong().getGenre().split(","))
-                                        .map(String::trim)
-                                        .filter(s -> !s.isBlank())
-                                        .distinct()
-                                        .toList();
-                                for (String g : tokens) {
-                                    genreWeights.merge(g, weight, Double::sum);
-                                }
-                            }
-                        }
-
-                        // Top 3 genres ke gaane database se lao
-                        List<String> topGenres = genreWeights.entrySet().stream()
-                                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-                                .limit(3)
-                                .map(Map.Entry::getKey)
-                                .toList();
-                        int fetchLimit = Math.max(5, 15 / Math.max(1, topGenres.size()));
-                        for (String g : topGenres) {
-                            dbCandidates.addAll(songsRepository.findActiveByGenre(g, PageRequest.of(0, fetchLimit)));
-                        }
+                        recColdStartCounter.increment();
+                        log.debug("[P6] Cold-start genre prefs used for user={}: {}", userId, prefGenres);
+                    }
+                } else {
+                    // Sabse poora suna haal ka gaana = vibe seed (ranking engine iske sound ke paas wale upar rakhta hai)
+                    if (taste.seedSongId() != null) {
+                        vibeSeed = songsRepository.findById(taste.seedSongId()).orElse(null);
+                    }
+                    int fetchLimit = Math.max(5, 15 / topGenres.size());
+                    for (String g : topGenres) {
+                        dbCandidates.addAll(songsRepository.findActiveByGenre(g, PageRequest.of(0, fetchLimit)));
                     }
                 }
             } catch (Exception ex) {
-                log.warn("User history fallback recommendation failed for user {}: {}", userId, ex.getMessage());
+                log.warn("User taste recommendation failed for user {}: {}", userId, ex.getMessage());
             }
         }
 
@@ -396,28 +358,6 @@ public class RecommendationApiService {
 
         recFallbackCounter.increment();
         return fallbackCatalog(count);
-    }
-
-    // ── Baar baar sune gaane (3+ baar, avg 70%+) ka strong signal Recombee ko ──
-    /** User ke 3+ baar, 70%+ sune gaanon ka strong signal Recombee ko (async, fail ho to ignore). */
-    private void fireRepeatListenSignals(User user, String userId) {
-        if (userHistoryRepository == null || user == null) return;
-        try {
-            java.time.LocalDateTime thirtyDaysAgo = java.time.LocalDateTime.now().minusDays(30);
-            List<Object[]> frequentSongs = userHistoryRepository.findFrequentlyPlayedSongs(
-                    user, thirtyDaysAgo, 3L, PageRequest.of(0, 10));
-            for (Object[] row : frequentSongs) {
-                String freqSongId = (String) row[0];
-                double avgCompletion = row[2] instanceof Number ? ((Number) row[2]).doubleValue() : 0.0;
-                if (avgCompletion >= 70.0) {
-                    try {
-                        recombee.trackRating(userId, freqSongId, 1.0);
-                    } catch (Exception ignored) {}
-                }
-            }
-        } catch (Exception ex) {
-            log.warn("[Recommendation] Repeat-listen Recombee signal failed for user {}: {}", userId, ex.getMessage());
-        }
     }
 
     /** Kuch kaam na kare to bas catalog ke active songs. */

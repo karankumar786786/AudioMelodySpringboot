@@ -97,7 +97,7 @@ flowchart LR
     svc["Domain, Ranking & Search\nCatalog · Recombee · Algolia"]
     outbox["OutboxRelay & Telemetry\nSKIP LOCKED · Avro"]
     mail["EmailConsumer\nCaffeine Dedupe"]
-    act["ActivityConsumer\n5s Analytics Batches"]
+    act["LakeArchiver + HourlyAggregator\nBucket, then Hourly Totals"]
   end
 
   subgraph ProcSvc["Processing Service · Render (audioProcessing)"]
@@ -215,12 +215,12 @@ flowchart TB
       outbox["OutboxBridge & OutboxRelay\nSKIP LOCKED · Wakeup Signal"]
       tel["TelemetryProducer\nAvro Fire-and-Forget"]
       mail["EmailConsumer\nResend · SMTP · SES"]
-      act["ActivityConsumer\n5s Batches · Dedupe"]
+      act["LakeArchiver · HourlyAggregator\nLake Bucket · Hourly Watermark"]
     end
   end
 
   comm["communication/\n16 Avro Schemas"] -.-> EventModules
-  mig["migration/\nFlyway V1-V25"] -.-> pg[("Aiven PostgreSQL\nData · Sessions · Outbox")]
+  mig["migration/\nFlyway V1-V27"] -.-> pg[("Aiven PostgreSQL\nData · Sessions · Outbox")]
 
   edge --> sec_adm
   edge --> sec_app
@@ -339,21 +339,23 @@ flowchart LR
   email --> mail["EmailConsumer\nCaffeine 24h Dedupe"]
   mail --> prov["Resend Custom Domain\nSMTP · SES · Log"]
   mail -.->|"3 retries exhausted / 401"| drop["mail.dropped\nNo DLQ for Expired OTPs"]
-  act --> ac["ActivityConsumer\n5s Batches · 500 Max"]
-  ac --> stats[("user_history · streams\nsong_timeline · daily stats")]
-  ac --> ext["Batched Recombee & Algolia"]
+  act --> arch["LakeArchiver\n5 min / Hourly Flush"]
+  arch --> lake[("one-melody-lake\nJSONL.gz per Hour")]
+  cron["Inngest lake-hourly\n:05 Every Hour"] --> agg["HourlyAggregator\nWatermark · One Transaction"]
+  lake --> agg
+  agg --> stats[("streams · user_taste\nsong_timeline · daily stats")]
+  agg --> ext["Batched Recombee & Algolia"]
   relay -.->|"after 5 attempts"| dlq[("pipeline.dlq.v1")]
-  ac -.->|"after 3 retries"| dlq
 ```
 
 </details>
 
-**Responsibilities:** Consumes `notification.email.v1` and `activity.v1` inside `coreEngine` (toggleable via `KAFKA_CONSUMERS_ENABLED` / `OUTBOX_RELAY_ENABLED`) to drive transactional email, play deduplication, skip heatmaps, daily quality stats, and batched search/recommendation syncs.
+**Responsibilities:** Consumes `notification.email.v1` and `activity.v1` inside `coreEngine` (toggleable via `KAFKA_CONSUMERS_ENABLED` / `OUTBOX_RELAY_ENABLED`) to drive transactional email and the activity lake. `LakeArchiver` is the only `activity.v1` consumer; an hourly Inngest cron runs `HourlyAggregator`, which turns new lake files into stream counts, skip heatmaps, daily quality stats, `user_taste` and batched search/recommendation syncs.
 
 **Architectural Decisions:**
 - **3-Topic Consolidation:** Consolidated earlier standalone Kafka Streams and Bun mail-worker services into `activity.v1`, `notification.email.v1`, and `pipeline.dlq.v1` using Avro `TopicRecordNameStrategy`.
 - **Post-Commit Wake-Up:** `OutboxRelay` triggers via `OutboxWakeup.Signal` immediately after database commits rather than polling Postgres.
-- **Idempotent Analytics & Deduplication:** `ActivityConsumer` inserts plays keyed on event UUID v7 (`ON CONFLICT DO NOTHING`) and only increments stream counts and timeline metrics for newly inserted rows.
+- **Lake First, Hourly Postgres:** Raw events land in a private bucket; Postgres takes one aggregated write per hour. A per-partition offset watermark (`lake_watermark`) makes re-runs and re-written files count nothing twice, and app retries are deduped by event ID within a run. Listening history stays on the device (web localStorage, app MMKV), like Spotify, instead of a server `user_history` table.
 - **Resend Custom-Domain Delivery:** `EmailConsumer` dispatches via [`MailProviders.java`](coreEngine/src/main/java/me/one_org/melody/Mail/MailProviders.java) (`resend` primary, `smtp`, `ses`, `log`), masks logged recipients (`a***@domain`), never logs OTP bodies, retries 3 times (`5 s`, `10 s`, `20 s`), and drops stale failed OTPs (`mail.dropped`) instead of clogging `pipeline.dlq.v1`.
 
 ### Web Player · `audioFrontend/`
@@ -516,11 +518,11 @@ sequenceDiagram
 
 ### 2. Idempotent Play Counting & Real-Time Event Pipeline
 
-**Problem:** Synchronously updating history, play counts, skip heatmaps, search rankings, and recommendations inside API requests increases tail latency and risks dropping side effects on process crashes.
+**Problem:** Synchronously updating play counts, skip heatmaps, search rankings, and recommendations inside API requests increases tail latency and risks dropping side effects on process crashes.
 
 **Approach:** Offload side effects to Kafka with end-to-end idempotency:
 - **Transactional Outbox:** Mutations (favourites, playlist edits, artist follows, signups) commit `outbox_events` inside the same database transaction; `OutboxRelay` claims batches with `FOR UPDATE SKIP LOCKED` and marks rows `sent` only upon broker acknowledgement.
-- **Duplicate-Safe Analytics:** Every event carries a UUID v7 identifier. `ActivityConsumer` inserts `user_history` rows with `ON CONFLICT DO NOTHING` and updates `songs.total_streams` and daily/per-second analytics tables solely for newly created history rows.
+- **Duplicate-Safe Analytics:** Events go to the lake bucket first. `HourlyAggregator` counts only offsets above its watermark and dedupes retried event IDs, then updates `songs.total_streams`, daily/per-second analytics and `user_taste` in one transaction with the new watermark.
 - **Schema Governance:** Avro contracts in `communication/` are validated in CI against committed snapshots using `SchemaCompatibility` (`BACKWARD` rule).
 - **Consolidated Topology:** Earlier multi-broker Redpanda topics (17 topics), standalone Kafka Streams services, and a separate Bun mail worker were consolidated into 3 Aiven Kafka topics consumed in-process inside `coreEngine`, preserving durability guarantees with a dramatically smaller operational footprint.
 
@@ -629,7 +631,7 @@ audioProcessing/     Bun + Express + Inngest + FFmpeg/Shaka media pipeline
 audioFrontend/       Next.js 16 listener web player
 adminFrontend/       Next.js 16 admin operations dashboard
 audioApp/            Expo SDK 58 / React Native mobile client
-migration/           Flyway PostgreSQL schema migrations (V1-V25)
+migration/           Flyway PostgreSQL schema migrations (V1-V27)
 infra/               Terraform (hosting, neon), Kafka topic registry, secrets & alert docs
 assets/docs/architecture/  AST-based interactive architecture map generator
 assets/diagrams/           Rendered SVG architecture diagrams used in documentation

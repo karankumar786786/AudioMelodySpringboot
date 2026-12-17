@@ -22,15 +22,15 @@ import me.one_org.melody.Admin.Common.AdminApiException;
 import me.one_org.melody.Admin.Common.AdminJson;
 
 /**
- * Listening analytics (Django catalog/analytics_views.py). Numbers V19 tables se aate hain jinhe ActivityConsumer
- * bharta hai (song_listen_daily, song_quality_daily, song_timeline); events na hon to plays / completion user_history se.
+ * Listening analytics (Django catalog/analytics_views.py). Numbers V19 tables se aate hain jinhe hourly lake job
+ * (Lake/HourlyAggregator) bharta hai: song_listen_daily, song_quality_daily, song_timeline. Per-user play rows ab nahi hain,
+ * isliye alag listeners aur average kitna suna (jo har user ki row se aata tha) null hain.
  * Data lake hata diya gaya hai, isliye lake wale hisse (audience, kab suna, platforms, cohorts) "available: false".
  */
 @Service
 public class AnalyticsService {
 
     static final Map<String, Integer> RANGES = Map.of("7d", 7, "30d", 30, "90d", 90);
-    static final int COMPLETION_PART = 90;
     static final int HOOK_WINDOW_SEC = 10;
     static final double MS_PER_HOUR = 3_600_000d;
     static final String LAKE_GONE = "The data lake was removed; this view uses Postgres only";
@@ -116,18 +116,6 @@ public class AnalyticsService {
                 SELECT song_id, sum(plays) AS p, sum(completions) AS c FROM song_listen_daily WHERE 1=1""" + f.sql
                         + " GROUP BY song_id HAVING sum(plays) >= 20 ORDER BY sum(completions) * 1.0 / sum(plays) DESC LIMIT 10")
                 .params(f.params).query().listOfRows();
-        if (top.isEmpty()) {
-            Filter h = filter("listened_at", r.start(), r.end(), null);
-            top = new ArrayList<>();
-            for (Map<String, Object> row : jdbc.sql("SELECT song_id, count(*) AS p, sum(CASE WHEN part >= " + COMPLETION_PART
-                    + " THEN 1 ELSE 0 END) AS c FROM user_history WHERE 1=1" + h.sql + " GROUP BY song_id ORDER BY p DESC LIMIT 10")
-                    .params(h.params).query().listOfRows()) {
-                Map<String, Object> m = new HashMap<>(row);
-                m.put("s", null);
-                m.put("ms", null);
-                top.add(m);
-            }
-        }
         Set<String> ids = new HashSet<>();
         top.forEach(x -> ids.add((String) x.get("song_id")));
         topCompletion.forEach(x -> ids.add((String) x.get("song_id")));
@@ -210,24 +198,18 @@ public class AnalyticsService {
                 SELECT coalesce(sum(plays), 0) AS plays, coalesce(sum(qualified_streams), 0) AS q,
                        coalesce(sum(completions), 0) AS c, coalesce(sum(skips), 0) AS s, coalesce(sum(listened_ms), 0) AS ms
                   FROM song_listen_daily WHERE 1=1""" + f.sql).params(f.params).query().singleRow();
-        Filter h = filter("listened_at", start, end, songId);
-        Map<String, Object> hist = jdbc.sql("SELECT count(*) AS plays, count(DISTINCT user_id) AS listeners, "
-                + "coalesce(sum(CASE WHEN part >= " + COMPLETION_PART + " THEN 1 ELSE 0 END), 0) AS c, avg(part) AS avg_part "
-                + "FROM user_history WHERE 1=1" + h.sql).params(h.params).query().singleRow();
-
-        boolean fromEvents = n(agg.get("plays")) > 0;
-        long plays = fromEvents ? n(agg.get("plays")) : n(hist.get("plays"));
-        long completions = fromEvents ? n(agg.get("c")) : n(hist.get("c"));
+        long plays = n(agg.get("plays"));
+        long completions = n(agg.get("c"));
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("source", fromEvents ? "events" : "history");
+        m.put("source", "events");
         m.put("plays", plays);
-        m.put("listeners", n(hist.get("listeners")));
+        m.put("listeners", null);
         m.put("qualifiedStreams", n(agg.get("q")));
         m.put("completions", completions);
         m.put("completionRate", ratio(completions, plays));
         m.put("skips", n(agg.get("s")));
-        m.put("skipRate", fromEvents ? ratio(n(agg.get("s")), plays) : null);
-        m.put("avgListened", hist.get("avg_part") == null ? 0.0 : round(((Number) hist.get("avg_part")).doubleValue() / 100, 4));
+        m.put("skipRate", ratio(n(agg.get("s")), plays));
+        m.put("avgListened", null);
         m.put("listenedHours", round(n(agg.get("ms")) / MS_PER_HOUR, 2));
         return m;
     }
@@ -239,29 +221,14 @@ public class AnalyticsService {
                        sum(listened_ms) AS ms FROM song_listen_daily WHERE 1=1""" + f.sql + " GROUP BY day ORDER BY day")
                 .params(f.params).query().listOfRows();
         List<Map<String, Object>> out = new ArrayList<>();
-        if (!rows.isEmpty()) {
-            for (Map<String, Object> r : rows) {
-                Map<String, Object> m = new LinkedHashMap<>();
-                m.put("day", String.valueOf(r.get("day")).substring(0, 10));
-                m.put("plays", n(r.get("p")));
-                m.put("qualifiedStreams", n(r.get("q")));
-                m.put("completions", n(r.get("c")));
-                m.put("skips", n(r.get("s")));
-                m.put("listenedHours", round(n(r.get("ms")) / MS_PER_HOUR, 3));
-                out.add(m);
-            }
-            return out;
-        }
-        Filter h = filter("listened_at", start, end, songId);
-        for (Map<String, Object> r : jdbc.sql("SELECT CAST(listened_at AS DATE) AS d, count(*) AS p, count(DISTINCT user_id) AS u, "
-                + "sum(CASE WHEN part >= " + COMPLETION_PART + " THEN 1 ELSE 0 END) AS c FROM user_history WHERE 1=1" + h.sql
-                + " GROUP BY CAST(listened_at AS DATE) ORDER BY d").params(h.params).query().listOfRows()) {
+        for (Map<String, Object> r : rows) {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("day", String.valueOf(r.get("d")).substring(0, 10));
+            m.put("day", String.valueOf(r.get("day")).substring(0, 10));
             m.put("plays", n(r.get("p")));
-            m.put("listeners", n(r.get("u")));
+            m.put("qualifiedStreams", n(r.get("q")));
             m.put("completions", n(r.get("c")));
-            m.put("skips", null);
+            m.put("skips", n(r.get("s")));
+            m.put("listenedHours", round(n(r.get("ms")) / MS_PER_HOUR, 3));
             out.add(m);
         }
         return out;

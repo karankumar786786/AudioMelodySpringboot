@@ -1,7 +1,9 @@
 package me.one_org.melody.Lake;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PreDestroy;
@@ -14,7 +16,6 @@ import software.amazon.awssdk.services.s3.S3Client;
  * wahan listening history daalna = sabke liye khula. Client pehli baar use pe banta hai.
  */
 @Component
-@ConditionalOnProperty(name = "melody.kafka-consumers.enabled", havingValue = "true", matchIfMissing = true)
 public class S3LakeStore implements LakeStore {
 
     private final String region;
@@ -34,6 +35,22 @@ public class S3LakeStore implements LakeStore {
     public void put(String key, byte[] gzippedJsonLines) {
         client().putObject(b -> b.bucket(bucket).key(key).contentType("application/gzip"),
                 RequestBody.fromBytes(gzippedJsonLines));
+    }
+
+    @Override
+    public List<String> list(String prefix, String startAfter) {
+        List<String> keys = new ArrayList<>();
+        // Paginator khud agle page maangta hai (1000 keys ek page)
+        client().listObjectsV2Paginator(b -> {
+            b.bucket(bucket).prefix(prefix);
+            if (startAfter != null) b.startAfter(startAfter);
+        }).contents().forEach(o -> keys.add(o.key()));
+        return keys;
+    }
+
+    @Override
+    public byte[] get(String key) {
+        return client().getObjectAsBytes(b -> b.bucket(bucket).key(key)).asByteArray();
     }
 
     private S3Client client() {

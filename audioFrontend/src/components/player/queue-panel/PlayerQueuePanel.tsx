@@ -3,10 +3,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@tanstack/react-store";
-import { useQuery } from "@tanstack/react-query";
 import { playerActions, playerStore } from "@/store/player.store";
 import { mapToPlayerSong } from "@/lib/player-utils";
-import { musicApi, type Song } from "@/lib/api";
+import { type Song } from "@/lib/api";
+import { readRecentlyPlayed, subscribeRecentlyPlayed } from "@/lib/recently-played";
 import { previewPlayer } from "@/lib/preview-player";
 import { toast } from "sonner";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -22,7 +22,6 @@ export function PlayerQueuePanel({ open, onClose }: PlayerQueuePanelProps) {
   const queue = useStore(playerStore, (s) => s.queue);
   const currentIndex = useStore(playerStore, (s) => s.lastQueueIndex);
   const currentSong = useStore(playerStore, (s) => s.currentSong);
-  const systemUser = useStore(playerStore, (s) => s.systemUser);
   const isRefilling = useStore(playerStore, (s) => s.isRefilling);
 
   const [activeTab, setActiveTab] = useState<"queue" | "history">("queue");
@@ -31,19 +30,17 @@ export function PlayerQueuePanel({ open, onClose }: PlayerQueuePanelProps) {
     new Set(),
   );
 
-  // Haal me sune gaane lao
-  const {
-    data: recentHistoryData,
-    isLoading: isHistoryLoading,
-    refetch: refetchHistory,
-    isRefetching: isHistoryRefetching,
-  } = useQuery({
-    queryKey: ["recent-history", systemUser?.id],
-    queryFn: () => musicApi.users.getRecentlyPlayed(),
-    enabled: open && activeTab === "history" && !!systemUser?.id,
-  });
+  // Haal me sune gaane - is device ki list (localStorage), server se nahi
+  const [recentSongs, setRecentSongs] = useState<Song[]>([]);
+  useEffect(() => {
+    setRecentSongs(readRecentlyPlayed());
+    return subscribeRecentlyPlayed(setRecentSongs);
+  }, []);
+  const isHistoryLoading = false;
+  const isHistoryRefetching = false;
+  const refetchHistory = async () => setRecentSongs(readRecentlyPlayed());
 
-  const historySongs: Song[] = (recentHistoryData?.data?.data || [])
+  const historySongs: Song[] = recentSongs
     .map((item: any) => item.song || item)
     .filter((s: any) => s?.id && !dismissedHistoryIds.has(String(s.id)));
 

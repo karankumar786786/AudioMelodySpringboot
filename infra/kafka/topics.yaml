@@ -6,7 +6,7 @@ topics:
   - name: notification.email.v1
     partitions: 1
     config: replication.factor=2
-  # Saare listening / engagement events (8 Avro schemas, TopicRecordNameStrategy) -> coreEngine ActivityConsumer
+  # Saare listening / engagement events (8 Avro schemas, TopicRecordNameStrategy) -> coreEngine LakeArchiver (bucket) -> hourly HourlyAggregator
   - name: activity.v1
     partitions: 1
     config: replication.factor=2

@@ -21,11 +21,10 @@ const CACHE_STORAGE_KEY = "one-melody-query-cache";
  * favourites, playlists, search, auth wali cheezein) sirf memory me rehti hain, jab tak koi soch samajh ke
  * unhe safe na maane.
  *
- * Home ki do personal rows (recently played, recommendations) shamil hain taaki home turant dikhe;
+ * Home ki personal row (recommendations) shamil hai taaki home turant dikhe (recently played to phone pe hi hai);
  * logout pe poora cache mita diya jaata hai.
  */
 const PERSISTED_QUERY_ROOTS = new Set<string>([
-  "home-recently-played",
   "home-recommendations",
   "home-trending",
   "home-featured",

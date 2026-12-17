@@ -10,15 +10,16 @@ export type AnalyticsRange = "7d" | "30d" | "90d" | "all";
 
 /** PeriodKpis ka shape. */
 export interface PeriodKpis {
-  source: "events" | "history";
+  source: "events";
   plays: number;
-  listeners: number;
+  /** Alag listeners: din ke totals me user nahi hota, isliye null (data lake aane tak). */
+  listeners: number | null;
   qualifiedStreams: number;
   completions: number;
   completionRate: number;
   skips: number;
   skipRate: number | null;
-  avgListened: number;
+  avgListened: number | null;
   listenedHours: number;
   returningListeners?: number;
   playsPerListener?: number;
