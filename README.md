@@ -89,12 +89,18 @@ flowchart LR
     adminui["Admin Dashboard\nNext.js 16"]
   end
 
-  subgraph CoreSvc["Core Service · Render"]
+  subgraph CoreSvc["Core Service · Render (coreEngine)"]
     edge1["Render Edge · TLS"]
-    core["Core API · Spring Boot 4.1\nListener + Admin API + Kafka Consumers"]
+    sec["Dual Security Chains\nJWT/Cookie | Admin/API Key"]
+    api["Listener, Auth & Shorts\n/api/** · /auth/** · SSE"]
+    adm["Admin & Webhooks\n/admin/** · /webhook/**"]
+    svc["Domain, Ranking & Search\nCatalog · Recombee · Algolia"]
+    outbox["OutboxRelay & Telemetry\nSKIP LOCKED · Avro"]
+    mail["EmailConsumer\nCaffeine Dedupe"]
+    act["ActivityConsumer\n5s Analytics Batches"]
   end
 
-  subgraph ProcSvc["Processing Service · Render"]
+  subgraph ProcSvc["Processing Service · Render (audioProcessing)"]
     edge2["Render Edge · TLS"]
     proc["Media Pipeline\nBun + FFmpeg + Shaka"]
   end
@@ -105,18 +111,29 @@ flowchart LR
   s3[("Neon Object Storage\nHLS / DASH + Temp")]
   ik[("ImageKit CDN\nArt + Canvas")]
   inngest["Inngest Cloud\nWorkflow Engine"]
-  ext["Algolia · Recombee\nResend Custom Domain"]
+  resend["Resend\nCustom Domain Email"]
+  ext["Algolia & Recombee"]
 
   app --> edge1
   web --> edge1
   adminui --> edge1
-  edge1 --> core
-  core --> pg
-  core --> redis
-  core --> ext
-  core -->|"telemetry & outbox"| kafka
-  kafka -->|"consumers"| core
-  core -->|"job events"| inngest
+  edge1 --> sec
+  sec --> api
+  sec --> adm
+  api --> svc
+  adm --> svc
+  svc --> redis
+  svc --> pg
+  svc --> ext
+  svc -->|"outbox / telemetry"| outbox
+  adm -->|"job events"| inngest
+  api -->|"shorts events"| inngest
+  outbox -->|"publish"| kafka
+  kafka -->|"notification.email.v1"| mail
+  kafka -->|"activity.v1"| act
+  mail --> resend
+  act --> pg
+  act --> ext
   inngest -->|"step calls"| edge2
   edge2 --> proc
   proc --> s3
@@ -170,26 +187,80 @@ Three foundational modules govern shared contracts and infrastructure across eve
 ```mermaid
 flowchart TB
   client["Web Player · Mobile App · Admin UI"] --> edge["Render Edge · TLS"]
-  edge --> sec["Dual Spring Security Chains\nOrder 1 Admin/Webhook Sessions & API Keys | JWT/Cookie Listener Auth"]
-  sec --> rl["In-Memory Rate Limiters\nAuth · Telemetry · Shorts"]
-  rl --> ctrl["27 REST & SSE Controllers\n202 Handlers / 217 Route Mappings"]
-  ctrl --> svc["Domain Services\nCatalog · Ranking · Auth · Shorts · Admin"]
-  svc --> cache[("Upstash Redis\nRead-Through Cache")]
-  svc --> db["JPA + JDBC\nHibernate Validate"]
-  db --> pg[("Aiven PostgreSQL\nFlyway V1-V25")]
-  svc --> rank["Hybrid Ranking Engine"]
-  rank --> recombee["Recombee Candidates"]
-  svc --> algolia["Algolia Search"]
-  svc -->|"same transaction"| outbox["Outbox Bridge\noutbox_events"]
+
+  subgraph CoreEngine["coreEngine · Spring Boot 4.1 (Java 21 Virtual Threads)"]
+    subgraph SecurityLayer["Security & Guards"]
+      sec_adm["AdminSecurityConfig\nOrder 1 · Sessions & API Keys"]
+      sec_app["SecurityConfig\nJWT Bearer · HttpOnly Cookie"]
+      rl["In-Memory Rate Limiters\nAuth · Telemetry · Shorts"]
+    end
+
+    subgraph Controllers["HTTP & SSE Controllers (27 Classes)"]
+      c_auth["Auth & Sessions\n/auth/** · /api/user/sessions"]
+      c_cat["Catalog, Home & Search\nSongs · Artists · Playlists · SSE"]
+      c_int["Interactions & Shorts\n/api/interaction · /api/shorts"]
+      c_adm["Admin Control Plane\n/admin/** (87 Handlers)"]
+      c_wh["Pipeline Webhooks\n/webhook/** (14 Handlers)"]
+    end
+
+    subgraph Services["Domain & Integration Modules"]
+      s_cat["Catalog & User Services\nProgress · History · Playlists"]
+      s_rank["Ranking Engine\nAudio Features + Recombee"]
+      s_search["Algolia Search Client"]
+      s_store["Storage & Media Clients\nS3Clients · ImageKit · Inngest"]
+      s_health["SystemHealthService\nIn-Memory Heartbeat (150s)"]
+    end
+
+    subgraph EventModules["Kafka & Outbox Modules"]
+      outbox["OutboxBridge & OutboxRelay\nSKIP LOCKED · Wakeup Signal"]
+      tel["TelemetryProducer\nAvro Fire-and-Forget"]
+      mail["EmailConsumer\nResend · SMTP · SES"]
+      act["ActivityConsumer\n5s Batches · Dedupe"]
+    end
+  end
+
+  comm["communication/\n16 Avro Schemas"] -.-> EventModules
+  mig["migration/\nFlyway V1-V25"] -.-> pg[("Aiven PostgreSQL\nData · Sessions · Outbox")]
+
+  edge --> sec_adm
+  edge --> sec_app
+  sec_adm --> rl
+  sec_app --> rl
+  rl --> c_auth
+  rl --> c_cat
+  rl --> c_int
+  rl --> c_adm
+  rl --> c_wh
+
+  c_auth --> s_cat
+  c_cat --> s_cat
+  c_cat --> s_rank
+  c_cat --> s_search
+  c_int --> s_cat
+  c_int --> s_store
+  c_adm --> s_cat
+  c_adm --> s_store
+  c_adm --> s_health
+  c_wh --> s_store
+  c_wh --> s_health
+
+  s_cat --> cache[("Upstash Redis\nCache Only")]
+  s_cat --> pg
+  s_cat --> outbox
+  c_int --> tel
+  s_rank --> recombee["Recombee"]
+  s_search --> algolia["Algolia"]
+  s_store --> inngest["Inngest / Neon / ImageKit"]
+
   outbox --> pg
-  outbox -.->|"post-commit signal"| relay["OutboxRelay\nSKIP LOCKED"]
-  relay --> kafka[("Aiven Kafka")]
-  kafka --> consumers["EmailConsumer & ActivityConsumer"]
-  consumers --> pg
-  ctrl -->|"plays, skips, searches"| tel["TelemetryProducer\nAvro"]
+  outbox --> kafka[("Aiven Kafka\n3 Topics")]
   tel --> kafka
-  ctrl -->|"progressive sections"| sse["Server-Sent Events"]
-  sse --> client
+  kafka --> mail
+  kafka --> act
+  mail --> resend["Resend Custom Domain"]
+  act --> pg
+  act --> recombee
+  act --> algolia
 ```
 
 </details>
