@@ -1,12 +1,18 @@
 package me.one_org.melody.Lake;
 
+import java.util.Collection;
 import java.util.Map;
 
+import org.apache.kafka.clients.consumer.Consumer;
+
 import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.common.TopicPartition;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+import org.springframework.kafka.listener.ConsumerAwareRebalanceListener;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.listener.ContainerProperties.AckMode;
 import org.springframework.kafka.listener.DefaultErrorHandler;
@@ -29,7 +35,7 @@ public class LakeArchiverConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, Object> lakeArchiveFactory(
-            KafkaConsumersConfig config, LakeArchiver archiver) {
+            KafkaConsumersConfig config, ObjectProvider<LakeArchiver> archiver) {
         Map<String, Object> props = config.consumerProps(GROUP_ID);
         props.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 500);
         props.put(ConsumerConfig.FETCH_MIN_BYTES_CONFIG, 64 * 1024);
@@ -39,7 +45,20 @@ public class LakeArchiverConfig {
         factory.setBatchListener(true);
         factory.getContainerProperties().setAckMode(AckMode.MANUAL);
         factory.getContainerProperties().setIdleEventInterval(30_000L);
-        factory.getContainerProperties().setConsumerRebalanceListener(archiver);
+        // Archiver seedha inject nahi karte: @KafkaListener process karte waqt Spring ye factory maangta hai
+        // jab LakeArchiver abhi ban hi raha hota hai -> circular dependency, core start nahi hota.
+        // Isliye rebalance ke waqt (startup ke kaafi baad) provider se archiver lete hain.
+        factory.getContainerProperties().setConsumerRebalanceListener(new ConsumerAwareRebalanceListener() {
+            @Override
+            public void onPartitionsRevokedBeforeCommit(Consumer<?, ?> consumer, Collection<TopicPartition> partitions) {
+                archiver.getObject().onPartitionsRevokedBeforeCommit(consumer, partitions);
+            }
+
+            @Override
+            public void onPartitionsLost(Consumer<?, ?> consumer, Collection<TopicPartition> partitions) {
+                archiver.getObject().onPartitionsLost(consumer, partitions);
+            }
+        });
         // Listener khud fail nahi hota (upload fail pe seek karta hai); koi anokhi exception aaye to 2 baar
         // dobara, phir sirf log. Error handler commit na kare - commit sirf upload ke baad archiver karta hai.
         DefaultErrorHandler errors = new DefaultErrorHandler(
