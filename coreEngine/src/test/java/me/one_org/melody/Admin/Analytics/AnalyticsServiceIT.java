@@ -21,7 +21,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * Asli Postgres: song analytics (events wali tables + history fallback) aur overview; timeline hooks ka hisaab.
+ * Asli Postgres: song analytics (hourly job ki daily tables) aur overview; timeline hooks ka hisaab.
  * "Aaj" fixed hai (TODAY, UTC) aur seed me din / time seedhe Java se jaate hain - Postgres ka current_date / now()
  * JDBC session ke timezone (machine ka, jaise IST) pe chalta hai, jisse raat 00:00-05:30 IST me test fail hota tha.
  */
@@ -55,10 +55,7 @@ class AnalyticsServiceIT {
                 INSERT INTO song_quality_daily (song_id, day, quality, platform, plays, listened_ms, startup_ms_sum, startup_samples,
                                                 rebuffer_count, rebuffer_ms)
                 VALUES ('s1', ?, 'HIGH', 'ios', 30, 900000, 6000, 30, 3, 100000)""", TODAY);
-        // s2: sirf history (events nahi) -> fallback
-        jdbc.update("""
-                INSERT INTO user_history (id, user_id, song_id, part, listened_at)
-                VALUES ('h1','u1','s2',95, ?), ('h2','u2','s2',40, ?)""", TODAY.atTime(10, 0), TODAY.atTime(11, 0));
+        // s2: koi play nahi
         jdbc.update("INSERT INTO song_timeline (song_id, sec, listens, exits, skips, seeks_away, seeks_into) VALUES ('s1',0,10,1,0,0,0),('s1',5,6,2,1,1,0)");
     }
 
@@ -82,10 +79,12 @@ class AnalyticsServiceIT {
 
     @Test
     @SuppressWarnings("unchecked")
-    void songFallsBackToHistoryAndOverviewRanks() {
-        Map<String, Object> cur = (Map<String, Object>) ((Map<String, Object>) analytics.song("s2", "30d").get("kpis")).get("current");
-        assertThat(cur).containsEntry("source", "history").containsEntry("plays", 2L).containsEntry("listeners", 2L)
-                .containsEntry("completions", 1L).containsEntry("skipRate", null).containsEntry("avgListened", 0.675);
+    void songWithoutPlaysIsZeroAndOverviewRanks() {
+        Map<String, Object> out = analytics.song("s2", "30d");
+        Map<String, Object> cur = (Map<String, Object>) ((Map<String, Object>) out.get("kpis")).get("current");
+        assertThat(cur).containsEntry("plays", 0L).containsEntry("listeners", null)
+                .containsEntry("completionRate", 0.0).containsEntry("avgListened", null);
+        assertThat((List<?>) out.get("daily")).isEmpty();
 
         Map<String, Object> ov = analytics.overview("all");
         List<Map<String, Object>> top = (List<Map<String, Object>>) ov.get("topSongs");

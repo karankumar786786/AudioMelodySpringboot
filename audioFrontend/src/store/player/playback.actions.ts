@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { musicApi } from "@/lib/api";
 import { mapToPlayerSong, type PlayerSong } from "@/lib/player-utils";
 import { previewPlayer } from "@/lib/preview-player";
+import { addRecentlyPlayed } from "@/lib/recently-played";
 import { playerStore } from "./index";
 
 export const playbackActions = {
@@ -110,21 +111,8 @@ export const playbackActions = {
         // Poora gaana save - page reload pe wapas aa sake
         try {
           localStorage.setItem("last_current_song", JSON.stringify(song));
-          const existingRaw = localStorage.getItem("recently_played_songs");
-          const existing: any[] = existingRaw ? JSON.parse(existingRaw) : [];
-          const updated = [
-            song,
-            ...existing.filter((s: any) => s.id !== song.id),
-          ].slice(0, 20);
-          localStorage.setItem(
-            "recently_played_songs",
-            JSON.stringify(updated),
-          );
-          window.dispatchEvent(
-            new CustomEvent("audiomelody:recently_played_updated", {
-              detail: updated,
-            }),
-          );
+          // Haal me sune: sirf is device pe (server pe history API nahi)
+          addRecentlyPlayed(song as any);
         } catch {
           // Storage bhar gaya ho to ignore
         }

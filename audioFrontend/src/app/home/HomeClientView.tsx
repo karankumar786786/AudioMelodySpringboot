@@ -16,6 +16,7 @@ import {
   subscribeHomeStream,
 } from "../../lib/api";
 import { mapListToPlayerSongs } from "../../lib/player-utils";
+import { readRecentlyPlayed, subscribeRecentlyPlayed } from "@/lib/recently-played";
 import { playerActions } from "../../store/player.store";
 import {
   FeaturedPlaylistsSection,
@@ -155,71 +156,19 @@ export function HomeClientView() {
     }
   }, [recommendations]);
 
-  // 5. Haal me sune (localStorage + API)
-  const [localRecentlyPlayed, setLocalRecentlyPlayed] = useState<Song[]>(() => {
-    if (typeof window === "undefined") return [];
+  // 5. Haal me sune - sirf is device ki list (localStorage)
+  const [effectiveRecentlyPlayed, setRecentlyPlayed] = useState<Song[]>(() => {
+    const saved = readRecentlyPlayed();
+    if (saved.length > 0 || typeof window === "undefined") return saved;
+    // Purane version ne sirf aakhri gaana rakha ho
     try {
-      const saved = localStorage.getItem("recently_played_songs");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-      }
-      const lastSong = localStorage.getItem("last_current_song");
-      if (lastSong) {
-        const parsed = JSON.parse(lastSong);
-        if (parsed?.id) return [parsed];
-      }
+      const lastSong = JSON.parse(localStorage.getItem("last_current_song") || "null");
+      if (lastSong?.id) return [lastSong];
     } catch {}
     return [];
   });
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    /** Recent gaane badle (event) - list update. */
-    const handleRecentUpdate = (e: any) => {
-      if (e.detail && Array.isArray(e.detail)) {
-        setLocalRecentlyPlayed(e.detail);
-      }
-    };
-    window.addEventListener(
-      "audiomelody:recently_played_updated",
-      handleRecentUpdate,
-    );
-    return () => {
-      window.removeEventListener(
-        "audiomelody:recently_played_updated",
-        handleRecentUpdate,
-      );
-    };
-  }, []);
-
-  const { data: serverRecentlyPlayed } = useQuery({
-    queryKey: ["recently-played", systemUser?.id],
-    queryFn: async () => {
-      const res = await musicApi.users.getRecentlyPlayed();
-      const songs = res?.data?.data || [];
-      if (
-        Array.isArray(songs) &&
-        songs.length > 0 &&
-        typeof window !== "undefined"
-      ) {
-        try {
-          localStorage.setItem("recently_played_songs", JSON.stringify(songs));
-          setLocalRecentlyPlayed(songs);
-        } catch {}
-      }
-      return res;
-    },
-    enabled: !!systemUser?.id && localRecentlyPlayed.length === 0,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const effectiveRecentlyPlayed = useMemo(() => {
-    if (localRecentlyPlayed.length > 0) return localRecentlyPlayed;
-    return serverRecentlyPlayed?.data?.data || [];
-  }, [localRecentlyPlayed, serverRecentlyPlayed?.data?.data]);
+  useEffect(() => subscribeRecentlyPlayed(setRecentlyPlayed), []);
 
   // Time ke hisaab se greeting
   const greeting = useMemo(() => {

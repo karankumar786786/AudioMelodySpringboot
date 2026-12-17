@@ -2,6 +2,7 @@ package me.one_org.melody.Services.Api;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -13,13 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Entity.Song;
-import me.one_org.melody.Entity.User;
-import me.one_org.melody.Entity.UserHistory;
+import me.one_org.melody.Lake.UserTasteRepository;
 import me.one_org.melody.Recommendation.Mood;
 import me.one_org.melody.Recommendation.RecommendationRankingEngine;
 import me.one_org.melody.Repository.SongsRepository;
-import me.one_org.melody.Repository.UserHistoryRepository;
-import me.one_org.melody.Repository.UsersRepository;
 
 /**
  * Mood radio: aise gaano ki queue jo ek {@link Mood} (chill, workout, focus, happy, sad) jaise sunai dein.
@@ -42,18 +40,15 @@ public class MoodRadioService {
     static final int CANDIDATE_POOL_MULTIPLIER = 5;
 
     private final SongsRepository songsRepository;
-    private final UserHistoryRepository userHistoryRepository;
-    private final UsersRepository usersRepository;
+    private final UserTasteRepository tastes;
     private final RecommendationRankingEngine rankingEngine;
 
     public MoodRadioService(
             SongsRepository songsRepository,
-            UserHistoryRepository userHistoryRepository,
-            UsersRepository usersRepository,
+            UserTasteRepository tastes,
             @Autowired(required = false) RecommendationRankingEngine rankingEngine) {
         this.songsRepository = songsRepository;
-        this.userHistoryRepository = userHistoryRepository;
-        this.usersRepository = usersRepository;
+        this.tastes = tastes;
         this.rankingEngine = rankingEngine != null ? rankingEngine : new RecommendationRankingEngine();
     }
 
@@ -86,19 +81,16 @@ public class MoodRadioService {
         return ranked;
     }
 
-    /** User ne haal me jo gaane sune unki ids (login na ho to khaali). */
+    /** User ne haal me jo gaane sune unki ids, user_taste se (hourly job bharta hai; login na ho to khaali). */
     private Set<String> recentlyPlayedIds(String userId) {
         if (userId == null || userId.isBlank() || "anonymous".equalsIgnoreCase(userId.trim())) {
             return Set.of();
         }
         try {
-            User user = usersRepository.findById(userId).orElse(null);
-            if (user == null) return Set.of();
-            Set<String> ids = new HashSet<>();
-            for (UserHistory h : userHistoryRepository.findRecentByUser(user, RECENTLY_PLAYED_WINDOW)) {
-                if (h.getSong() != null && h.getSong().getId() != null) ids.add(h.getSong().getId());
-            }
-            return ids;
+            return tastes.find(userId)
+                    .map(t -> (Set<String>) new LinkedHashSet<>(
+                            t.recentSongIds().stream().limit(RECENTLY_PLAYED_WINDOW).toList()))
+                    .orElse(Set.of());
         } catch (Exception e) {
             log.warn("Mood radio: recently played lookup failed for user {}: {}", userId, e.getMessage());
             return Set.of();

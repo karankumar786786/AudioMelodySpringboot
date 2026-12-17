@@ -124,14 +124,6 @@ export function OverviewTab({ data }: { data: SongAnalytics }) {
   );
   return (
     <div className="space-y-4">
-      {k.source === "history" && (
-        <Notice>
-          Detailed listening events aren&apos;t flowing for this song yet, so
-          plays and completion come from listening history. Skips, listening
-          time and the heatmap appear once the app sends events (events mode
-          DUAL or KAFKA).
-        </Notice>
-      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
         <Kpi label="Plays" value={fmtNum(k.plays)} change={change.plays} />
         <Kpi

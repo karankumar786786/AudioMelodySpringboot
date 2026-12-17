@@ -83,9 +83,9 @@
     },
     {
       "s": "topic:activity.v1",
-      "t": "ActivityConsumer#onBatch",
+      "t": "LakeArchiver#onBatch",
       "k": "kafka",
-      "l": "5 s batches"
+      "l": "to the lake bucket"
     },
     {
       "s": "WebhookController#uploadUrl",
@@ -110,7 +110,7 @@
     "InteractionApiController#trackBatch": "HTTP 202 Accepted — events are deduped by eventId, so resending a batch is safe",
     "TelemetryProducer#sendPlay": "PlayEvent (Avro) on listening.play.v1, key = userId:\n{ meta:{event_id:\"0192…\", occurred_at:…}, user_id, song_id, listened_ratio:0.82, duration_ms:214000, ranges:[{start_ms:0,end_ms:176000}], seeks:[], quality:\"320kbps\", platform:\"ios\", startup_ms:310, rebuffer_count:0 }",
     "fetchJob.ts#fetchJob": "{ status: \"queued-transcode\", jobId }  then sends audio/song.transcode",
-    "ActivityConsumer#writeAnalytics": "Additive UPSERTs into song_timeline / song_listen_daily / song_quality_daily, one batch per poll",
+    "ActivityTotals#writeAnalytics": "Additive UPSERTs into song_timeline / song_listen_daily / song_quality_daily, once per hourly run",
     "JobWebhookService#finalizeJob": "200 (empty) — idempotent: a COMPLETED job returns { status: \"already_completed\", jobId }",
     "SongAdminService#create": "201 { jobId, status: \"PENDING\" } — the song row appears only after /finalize"
   },
@@ -180,7 +180,7 @@
     {
       "id": "telemetry",
       "title": "Listen telemetry → Kafka → analytics",
-      "summary": "The app batches listens; core publishes Avro to activity.v1; core's ActivityConsumer writes history, analytics tables and engine updates.",
+      "summary": "The app batches listens; core publishes Avro to activity.v1; core's LakeArchiver writes it to the lake bucket, and an hourly Inngest cron has HourlyAggregator turn new files into analytics tables, user_taste and engine updates.",
       "steps": [
         {
           "ref": "progressReporter.ts#ProgressReporter.reportFullListen",
@@ -211,11 +211,15 @@
           "text": "Kafka topic (Aiven); the event type travels in the event-type header"
         },
         {
-          "ref": "ActivityConsumer#onBatch",
-          "text": "5 s batches: user_history (a play counts once per event_id), stream counts, Recombee / Algolia updates"
+          "ref": "LakeArchiver#onBatch",
+          "text": "Buffers events and writes gzipped JSON Lines to the private lake bucket, then commits the offset"
         },
         {
-          "ref": "ActivityConsumer#writeAnalytics",
+          "ref": "HourlyAggregator#run",
+          "text": "Every hour (Inngest lake-hourly → /webhook/lake/aggregate): new lake files past the watermark → stream counts, user_taste, Recombee / Algolia updates"
+        },
+        {
+          "ref": "ActivityTotals#writeAnalytics",
           "text": "Additive upserts into song_timeline / song_listen_daily / song_quality_daily"
         }
       ]
@@ -406,7 +410,7 @@
     {
       "id": "analytics-page",
       "title": "Admin song analytics page",
-      "summary": "KPIs, the daily series and the heatmap come from small Postgres aggregates (user_history when there are no events).",
+      "summary": "KPIs, the daily series and the heatmap come from small Postgres aggregates that the hourly lake job fills.",
       "steps": [
         {
           "ref": "page.tsx#SongAnalyticsPage",
@@ -508,9 +512,9 @@
     },
     {
       "area": "Kafka consumers",
-      "what": "Activity batch fails",
-      "handled": "ActivityConsumerConfig (DefaultErrorHandler)",
-      "result": "Retries, then the record goes to pipeline.dlq.v1"
+      "what": "Lake upload fails",
+      "handled": "LakeArchiver#onBatch",
+      "result": "Offset not committed; the consumer seeks back and re-reads, nothing is lost"
     },
     {
       "area": "Kafka consumers",

@@ -15,14 +15,12 @@ import org.springframework.data.domain.Pageable;
 
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Entity.Song;
-import me.one_org.melody.Entity.User;
-import me.one_org.melody.Entity.UserHistory;
 import me.one_org.melody.Enums.StatusEnum;
 import me.one_org.melody.Recommendation.Mood;
 import me.one_org.melody.Recommendation.RecommendationRankingEngine;
 import me.one_org.melody.Repository.SongsRepository;
-import me.one_org.melody.Repository.UserHistoryRepository;
-import me.one_org.melody.Repository.UsersRepository;
+import me.one_org.melody.Lake.UserTaste;
+import me.one_org.melody.Lake.UserTasteRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,15 +34,14 @@ import static org.mockito.Mockito.*;
 class MoodRadioServiceTest {
 
     @Mock private SongsRepository songsRepository;
-    @Mock private UserHistoryRepository userHistoryRepository;
-    @Mock private UsersRepository usersRepository;
+    @Mock private UserTasteRepository tastes;
 
     private MoodRadioService service;
 
     @BeforeEach
     void setUp() {
         // Asli ranking engine: check karna hai ki mood radio bhi wahi common scorer use karta hai
-        service = new MoodRadioService(songsRepository, userHistoryRepository, usersRepository,
+        service = new MoodRadioService(songsRepository, tastes,
                 new RecommendationRankingEngine());
     }
 
@@ -73,7 +70,7 @@ class MoodRadioServiceTest {
         verify(songsRepository).findActiveByAudioRange(eq(0.65), eq(1.0), eq(0.30), eq(1.0),
                 eq(110.0), eq(185.0), page.capture());
         assertThat(page.getValue().getPageSize()).isEqualTo(MoodRadioService.MIN_CANDIDATE_POOL);
-        verifyNoInteractions(usersRepository, userHistoryRepository);
+        verifyNoInteractions(tastes);
     }
 
     @Test
@@ -82,10 +79,8 @@ class MoodRadioServiceTest {
         Song played = song("played", "A1", 90.0, 0.3, 0.55, 0.45);
         stubCandidates(List.of(played, song("fresh-1", "A2", 92.0, 0.32, 0.5, 0.45),
                 song("fresh-2", "A3", 85.0, 0.25, 0.6, 0.4)));
-        User user = User.builder().id("u1").userName("u").build();
-        when(usersRepository.findById("u1")).thenReturn(Optional.of(user));
-        when(userHistoryRepository.findRecentByUser(user, 50))
-                .thenReturn(List.of(new UserHistory("h1", user, played, 100, null)));
+        when(tastes.find("u1")).thenReturn(Optional.of(
+                new UserTaste(java.util.Map.of(), List.of("played"), "played", null)));
 
         List<SongDto> result = service.recommendMood(Mood.CHILL, "u1", 2);
 
@@ -97,10 +92,8 @@ class MoodRadioServiceTest {
     void shouldTopUpFromRecentlyPlayedWhenCatalogIsSmall() {
         Song played = song("played", "A1", 90.0, 0.3, 0.55, 0.45);
         stubCandidates(List.of(played, song("fresh", "A2", 92.0, 0.32, 0.5, 0.45)));
-        User user = User.builder().id("u1").userName("u").build();
-        when(usersRepository.findById("u1")).thenReturn(Optional.of(user));
-        when(userHistoryRepository.findRecentByUser(user, 50))
-                .thenReturn(List.of(new UserHistory("h1", user, played, 100, null)));
+        when(tastes.find("u1")).thenReturn(Optional.of(
+                new UserTaste(java.util.Map.of(), List.of("played"), "played", null)));
 
         List<SongDto> result = service.recommendMood(Mood.CHILL, "u1", 5);
 

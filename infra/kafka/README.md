@@ -1,9 +1,11 @@
 # Event pipeline (Kafka)
 
 ```
- app ──POST /interaction/batch──▶ coreEngine ──Avro──▶ activity.v1 ──▶ coreEngine ActivityConsumer
-                                  │                                      ├─ user_history (+ total_streams)
- coreEngine (app + admin API)     │                                      ├─ song_listen_daily / song_quality_daily / song_timeline
+ app ──POST /interaction/batch──▶ coreEngine ──Avro──▶ activity.v1 ──▶ coreEngine LakeArchiver ──▶ one-melody-lake bucket
+                                  │                                        (gzipped JSON Lines per partition / hour)
+                                  │      Inngest lake-hourly (cron :05) ──▶ POST /webhook/lake/aggregate ──▶ HourlyAggregator
+                                  │                                      ├─ total_streams, song_listen_daily / song_quality_daily / song_timeline
+ coreEngine (app + admin API)     │                                      ├─ user_taste (genre weights, recent songs, seed song)
    write change + outbox row ─────┘                                      └─ Recombee batch, Algolia partial updates
    in one transaction       outbox_events ──OutboxRelay──▶ notification.email.v1 ──▶ EmailConsumer → SMTP / SES / Resend
                                                            (retries; then pipeline.dlq.v1)
@@ -20,8 +22,13 @@ registry). There are three topics, listed in [`topics.yaml`](topics.yaml) and cr
 - **Outbox:** writers add an `outbox_events` row in their own transaction. After commit an in-process
   signal wakes `OutboxRelay`, which publishes and marks the row; it also sweeps at start-up and every 6 h.
   Failed rows retry 5 times, then go to `pipeline.dlq.v1`.
-- **Duplicates:** every event has an `event_id`. A play is counted once because its `user_history` insert
-  is keyed by it; skips are deduped in memory. Resending is always safe.
+- **Lake, then Postgres:** `LakeArchiver` (group `melody-archive`) is the only consumer of `activity.v1`. It
+  writes each batch to the private lake bucket and commits the offset only after the upload. Once an hour
+  `HourlyAggregator` reads the new files and updates Postgres in one transaction, so the app's database sees
+  one write per hour instead of one per play. Listening history lives on the device, not the server.
+- **Duplicates:** `lake_watermark` stores the last offset counted per partition, so re-written files and
+  re-runs count nothing twice. An app retry repeats the `event_id` at a new offset; the aggregator counts it
+  once within a run (a retry that straddles two hourly runs would count twice).
 - **Switches:** `KAFKA_CONSUMERS_ENABLED` and `OUTBOX_RELAY_ENABLED` (default on). Dev and prod share the
   Aiven cluster, so turn both off on a local coreEngine once production runs on Aiven, or a laptop
   will consume production's events.

@@ -135,11 +135,6 @@ export const usersApi = {
     await request(`/api/interaction/favourite/${songId}`, { method: "DELETE" });
     return { success: true };
   },
-  getRecentlyPlayed: async () => {
-    const res = await request<any[]>("/api/user/history/recent");
-    const list = Array.isArray(res) ? res : [];
-    return { data: { data: list } };
-  },
   getSearchHistory: async (): Promise<{
     data: SearchHistoryGroupedResponse;
   }> => {
@@ -239,12 +234,6 @@ export const usersApi = {
       body: JSON.stringify({ userName }),
     });
     return { data };
-  },
-  getListeningHistory: async (page = 1, size = 20) => {
-    const res = await request(
-      `/api/user/history?page=${page - 1}&size=${size}`,
-    );
-    return formatPaginated<any>(res);
   },
   getSessionStatus: async () => {
     return await request<SessionStatus>("/api/user/sessions/status");

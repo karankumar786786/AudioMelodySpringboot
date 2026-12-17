@@ -9,29 +9,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import me.one_org.melody.Dto.Controllers.Api.ArtistDto;
-import me.one_org.melody.Dto.Controllers.Api.PaginationMetaDataDto;
 import me.one_org.melody.Dto.Controllers.Api.PlaylistDto;
 import me.one_org.melody.Dto.Controllers.Api.SaveSearchHistoryRequestDto;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
-import me.one_org.melody.Dto.Controllers.Api.UserHistoryResponseDto;
 import me.one_org.melody.Dto.Controllers.Api.UserPlaylistDto;
 import me.one_org.melody.Dto.Controllers.Api.UserSearchHistoryGroupedResponseDto;
 import me.one_org.melody.Dto.Controllers.Api.UserSearchHistoryItemDto;
 import me.one_org.melody.Entity.User;
-import me.one_org.melody.Entity.UserHistory;
 import me.one_org.melody.Entity.UserPlaylist;
 import me.one_org.melody.Entity.UserSearchHistory;
 import me.one_org.melody.Enums.PlaylistPrivacyEnum;
 import me.one_org.melody.Repository.ArtistsRepository;
 import me.one_org.melody.Repository.PlaylistsRepository;
 import me.one_org.melody.Repository.SongsRepository;
-import me.one_org.melody.Repository.UserHistoryRepository;
 import me.one_org.melody.Repository.UserPlaylistsRepository;
 import me.one_org.melody.Repository.UserSearchHistoryRepository;
 import me.one_org.melody.Repository.UsersRepository;
 
 /**
- * Listening history aur recent searches ka logic.
+ * Recent searches ka logic. Suni hui history ab server pe nahi - device pe rehti hai (web localStorage, app MMKV),
+ * aur recommendations ke liye user_taste (hourly lake job) hai.
  *
  * Service = asli business logic. Controller isko call karta hai, ye repositories (DB), cache aur
  * bahar ki services (Recombee, Algolia) ko use karta hai.
@@ -43,7 +40,6 @@ import me.one_org.melody.Repository.UsersRepository;
 @Transactional(readOnly = true)
 public class UserHistoryApiService {
 
-    private final UserHistoryRepository userHistoryRepository;
     private final UsersRepository usersRepository;
     private final UserSearchHistoryRepository searchHistoryRepository;
     private final SongsRepository songsRepository;
@@ -51,51 +47,18 @@ public class UserHistoryApiService {
     private final PlaylistsRepository playlistsRepository;
     private final UserPlaylistsRepository userPlaylistsRepository;
 
-    public UserHistoryApiService(UserHistoryRepository userHistoryRepository,
-                                 UsersRepository usersRepository,
+    public UserHistoryApiService(UsersRepository usersRepository,
                                  UserSearchHistoryRepository searchHistoryRepository,
                                  SongsRepository songsRepository,
                                  ArtistsRepository artistsRepository,
                                  PlaylistsRepository playlistsRepository,
                                  UserPlaylistsRepository userPlaylistsRepository) {
-        this.userHistoryRepository = userHistoryRepository;
         this.usersRepository = usersRepository;
         this.searchHistoryRepository = searchHistoryRepository;
         this.songsRepository = songsRepository;
         this.artistsRepository = artistsRepository;
         this.playlistsRepository = playlistsRepository;
         this.userPlaylistsRepository = userPlaylistsRepository;
-    }
-
-    /** History page by page. */
-    public List<UserHistoryResponseDto> getHistory(String userId, int page, int size) {
-        if (userId == null || userId.isBlank() || size <= 0 || page < 0) {
-            return java.util.Collections.emptyList();
-        }
-
-        User user = usersRepository.getReferenceById(userId);
-        List<UserHistory> history = userHistoryRepository.findByUserOrderByListenedAtDesc(user, page, size);
-        return history.stream()
-                .map(this::mapToDto)
-                .toList();
-    }
-
-    /** User ke kitne history rows. */
-    public PaginationMetaDataDto getPaginationMetaData(String userId) {
-        if (userId == null || userId.isBlank()) {
-            return null;
-        }
-        User user = usersRepository.getReferenceById(userId);
-        long count = userHistoryRepository.countByUser(user);
-        return new PaginationMetaDataDto(
-                "meta_user_history_" + userId,
-                "UserHistory_" + userId,
-                count,
-                count,
-                0L,
-                0L,
-                LocalDateTime.now()
-        );
     }
 
     /** Recent searches: sab mila ke + type ke hisaab se. Jo playlist ab private ho gayi, wo entry saaf. */
@@ -154,15 +117,6 @@ public class UserHistoryApiService {
                 playlists,
                 userPlaylists
         );
-    }
-
-    /** Recently played (har gaana ek baar). */
-    public List<UserHistoryResponseDto> getRecentlyPlayed(String userId) {
-        User user = usersRepository.getReferenceById(userId);
-        List<UserHistory> recent = userHistoryRepository.findRecentByUser(user, 10);
-        return recent.stream()
-                .map(this::mapToDto)
-                .toList();
     }
 
     /**
@@ -233,38 +187,5 @@ public class UserHistoryApiService {
     public void clearSearchHistory(String userId) {
         User user = usersRepository.getReferenceById(userId);
         searchHistoryRepository.deleteByUser(user);
-    }
-
-
-    /** History row -> response DTO. */
-    private UserHistoryResponseDto mapToDto(UserHistory history) {
-        var song = history.getSong();
-        if (song == null) {
-            return null;
-        }
-        Long totalStreams = (song.getSongMetadata() != null && song.getSongMetadata().getTotalStreams() != null)
-                ? song.getSongMetadata().getTotalStreams()
-                : 0L;
-        return new UserHistoryResponseDto(
-                history.getId(),
-                song.getId(),
-                song.getTitle(),
-                song.getArtistName(),
-                song.getDuration(),
-                song.getSongKey(),
-                song.getImageKey(),
-                song.getVideoKey(),
-                song.getFullVideoKey(),
-                song.getIsFeatured(),
-                song.getLanguage(),
-                song.getLrclibId(),
-                song.getStatus() != null ? song.getStatus().name() : null,
-                song.getCreatedAt(),
-                song.getPreviewStartTime(),
-                song.getPreviewEndTime(),
-                history.getPart(),
-                history.getListenedAt(),
-                totalStreams
-        );
     }
 }

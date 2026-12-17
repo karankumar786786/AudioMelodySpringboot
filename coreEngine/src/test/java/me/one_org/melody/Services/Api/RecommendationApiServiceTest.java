@@ -16,13 +16,13 @@ import me.one_org.melody.Dto.Controllers.Api.RadioResponseDto;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Entity.Song;
 import me.one_org.melody.Entity.User;
-import me.one_org.melody.Entity.UserHistory;
 import me.one_org.melody.Enums.StatusEnum;
 import me.one_org.melody.Recommendation.AudioProfile;
 import me.one_org.melody.Recommendation.Recombee;
 import me.one_org.melody.Recommendation.RecommendationRankingEngine;
 import me.one_org.melody.Repository.SongsRepository;
-import me.one_org.melody.Repository.UserHistoryRepository;
+import me.one_org.melody.Lake.UserTaste;
+import me.one_org.melody.Lake.UserTasteRepository;
 import me.one_org.melody.Repository.UsersRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -277,28 +277,22 @@ class RecommendationApiServiceTest {
     }
 
     @Test
-    @DisplayName("Should use top-20 history to pick best-completed vibe seed and query top-3 weighted genres")
-    void shouldBuildWeightedGenreProfileAndPickBestVibeSeedFromHistory() throws Exception {
+    @DisplayName("Should use user_taste's seed song as vibe seed and query its top weighted genres")
+    void shouldUseTasteSeedAndTopGenres() throws Exception {
         SongsRepository mockSongsRepo = mock(SongsRepository.class);
-        UserHistoryRepository mockHistoryRepo = mock(UserHistoryRepository.class);
+        UserTasteRepository mockTastes = mock(UserTasteRepository.class);
         UsersRepository mockUsersRepo = mock(UsersRepository.class);
         RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
 
         RecommendationApiService service = new RecommendationApiService(
-                recombee, mockSongsRepo, mockHistoryRepo, mockUsersRepo, mockRankingEngine);
+                recombee, mockSongsRepo, mockTastes, mockUsersRepo, mockRankingEngine);
 
         when(recombee.recommendForUserWithAudio(eq("user-1"), anyInt())).thenReturn(recs());
 
-        User user = User.builder().id("user-1").userName("testuser").build();
-        when(mockUsersRepo.findById("user-1")).thenReturn(Optional.of(user));
-
-        Song songLowCompletion = Song.builder().id("s-recent").genre("Pop").build();
         Song songHighCompletion = Song.builder().id("s-completed").genre("Rock").build();
-
-        UserHistory h1 = new UserHistory("h1", user, songLowCompletion, 20, null);
-        UserHistory h2 = new UserHistory("h2", user, songHighCompletion, 95, null);
-
-        when(mockHistoryRepo.findRecentByUser(eq(user), eq(20))).thenReturn(List.of(h1, h2));
+        when(mockTastes.find("user-1")).thenReturn(Optional.of(new UserTaste(
+                new LinkedHashMap<>(Map.of("Rock", 1.5, "Pop", 0.6)), List.of("s-recent", "s-completed"), "s-completed", null)));
+        when(mockSongsRepo.findById("s-completed")).thenReturn(Optional.of(songHighCompletion));
 
         Song rockSong = Song.builder().id("s-rock-candidate").title("Rock Song").genre("Rock").status(StatusEnum.ACTIVE).build();
         when(mockSongsRepo.findActiveByGenre(eq("Rock"), any())).thenReturn(List.of(rockSong));
@@ -312,7 +306,8 @@ class RecommendationApiServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).id()).isEqualTo("s-rock-candidate");
-        verify(mockHistoryRepo).findRecentByUser(user, 20);
+        verify(mockSongsRepo).findActiveByGenre(eq("Rock"), any());
+        verifyNoInteractions(mockUsersRepo);
         verify(mockRankingEngine).rankAndDiversify(eq(songHighCompletion), any(), any(), any(), any(), eq(5));
     }
 
@@ -334,45 +329,19 @@ class RecommendationApiServiceTest {
     }
 
     @Test
-    @DisplayName("Should send repeat listen rating signals to Recombee for songs played 3+ times with >= 70% completion")
-    void shouldTrackRepeatListenSignalsForFrequentlyPlayedSongs() throws Exception {
-        SongsRepository mockSongsRepo = mock(SongsRepository.class);
-        UserHistoryRepository mockHistoryRepo = mock(UserHistoryRepository.class);
-        UsersRepository mockUsersRepo = mock(UsersRepository.class);
-
-        RecommendationApiService service = new RecommendationApiService(
-                recombee, mockSongsRepo, mockHistoryRepo, mockUsersRepo, null);
-
-        User user = User.builder().id("user-1").userName("testuser").build();
-        when(mockUsersRepo.findById("user-1")).thenReturn(Optional.of(user));
-        when(recombee.recommendForUserWithAudio(eq("user-1"), anyInt())).thenReturn(recs());
-
-        // Baar baar sune gaanon ki query: [songId, count, avgCompletion]
-        Object[] row1 = new Object[]{"song-frequent-1", 5L, 85.0};
-        Object[] row2 = new Object[]{"song-low-completion", 4L, 50.0};
-        when(mockHistoryRepo.findFrequentlyPlayedSongs(eq(user), any(), eq(3L), any()))
-                .thenReturn(List.of(row1, row2));
-
-        service.recommendForUser("user-1", 5);
-
-        verify(recombee).trackRating(eq("user-1"), eq("song-frequent-1"), eq(1.0));
-        verify(recombee, never()).trackRating(eq("user-1"), eq("song-low-completion"), anyDouble());
-    }
-
-    @Test
     @DisplayName("P6: Cold-start user with genre prefs is ranked against a genre seed built from those prefs")
     void shouldRankColdStartUserAgainstPreferredGenres() throws Exception {
         SongsRepository mockSongsRepo = mock(SongsRepository.class);
-        UserHistoryRepository mockHistoryRepo = mock(UserHistoryRepository.class);
+        UserTasteRepository mockTastes = mock(UserTasteRepository.class);
         UsersRepository mockUsersRepo = mock(UsersRepository.class);
         UserGenrePreferenceService prefs = mock(UserGenrePreferenceService.class);
 
         RecommendationApiService service = new RecommendationApiService(
-                recombee, mockSongsRepo, mockHistoryRepo, mockUsersRepo, null, prefs, null);
+                recombee, mockSongsRepo, mockTastes, mockUsersRepo, null, prefs, null);
 
         User user = User.builder().id("user-new").userName("newbie").build();
         when(mockUsersRepo.findById("user-new")).thenReturn(Optional.of(user));
-        when(mockHistoryRepo.findRecentByUser(eq(user), eq(20))).thenReturn(List.of());
+        when(mockTastes.find("user-new")).thenReturn(Optional.empty());
         when(prefs.getPreferences(user)).thenReturn(List.of("Rock"));
 
         // Recombee bahut popular pop gaana deta hai; DB bina streams wala rock gaana.
@@ -396,18 +365,17 @@ class RecommendationApiServiceTest {
     @DisplayName("P1: Home feed attaches Recombee audio features to hydrated songs and uses seed audio")
     void shouldAttachAudioFeaturesAndSeedAudioForUserFeed() throws Exception {
         SongsRepository mockSongsRepo = mock(SongsRepository.class);
-        UserHistoryRepository mockHistoryRepo = mock(UserHistoryRepository.class);
+        UserTasteRepository mockTastes = mock(UserTasteRepository.class);
         UsersRepository mockUsersRepo = mock(UsersRepository.class);
         RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
 
         RecommendationApiService service = new RecommendationApiService(
-                recombee, mockSongsRepo, mockHistoryRepo, mockUsersRepo, mockRankingEngine);
+                recombee, mockSongsRepo, mockTastes, mockUsersRepo, mockRankingEngine);
 
-        User user = User.builder().id("user-1").userName("testuser").build();
-        when(mockUsersRepo.findById("user-1")).thenReturn(Optional.of(user));
         Song seed = Song.builder().id("seed").genre("Rock").build();
-        when(mockHistoryRepo.findRecentByUser(eq(user), eq(20)))
-                .thenReturn(List.of(new UserHistory("h1", user, seed, 100, null)));
+        when(mockTastes.find("user-1")).thenReturn(Optional.of(new UserTaste(
+                Map.of("Rock", 1.5), List.of("seed"), "seed", null)));
+        when(mockSongsRepo.findById("seed")).thenReturn(Optional.of(seed));
 
         AudioProfile candAudio = new AudioProfile(120.0, 0.7, 0.5, 0.6);
         AudioProfile seedAudio = new AudioProfile(118.0, 0.72, 0.5, 0.62);

@@ -25,9 +25,10 @@ import java.util.Optional;
  * @EntityGraph(songMetadata) = song ke saath streams count bhi ek hi query me laao.
  * "ACTIVE" = sirf wo songs jo publish ho chuke hain (blocked/deleted nahi).
  *
- * TRENDING SCORE: SUM(part + 50) + (alag alag listeners) * 200.
- * Yaani har play ko points milte hain (jitna zyada suna utne zyada), aur jitne zyada alag log sunein
- * utna bada bonus - taaki ek hi banda baar baar sun ke gaana trending na bana sake.
+ * TRENDING SCORE (song_listen_daily ke din ke totals se, jo hourly lake job bharta hai):
+ * SUM(plays * 50 + completions * 100 + qualified_streams * 200). Har play ke points, poora suna to zyada,
+ * aur 30 second+ wale "asli" streams ka sabse bada hissa. Alag listeners ab nahi gine jaate - din ke totals
+ * me user nahi hota.
  */
 public interface SongsRepository extends JpaRepository<Song, String> {
 
@@ -82,41 +83,28 @@ public interface SongsRepository extends JpaRepository<Song, String> {
         return countSongsWithSearch(search.trim());
     }
 
-    /** Since ke baad ke plays se trending song ids (score upar class doc me). */
-    @Query("SELECT h.song.id FROM UserHistory h " +
-           "WHERE h.song.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND h.listenedAt >= :since " +
-           "GROUP BY h.song.id " +
-           "ORDER BY (SUM(h.part + 50) + COUNT(DISTINCT h.user.id) * 200) DESC")
+    /**
+     * Since ke din se trending song ids. song_listen_daily se (hourly lake job bharta hai):
+     * har play 50, poora suna (90%+) +100, qualified stream (30s+) +200.
+     */
+    @Query(nativeQuery = true, value = "SELECT d.song_id FROM song_listen_daily d JOIN songs s ON s.id = d.song_id WHERE s.status = 'ACTIVE' AND d.day >= CAST(:since AS date) GROUP BY d.song_id ORDER BY SUM(d.plays * 50 + d.completions * 100 + d.qualified_streams * 200) DESC")
     List<String> findTrendingSongIdsSince(
             @Param("since") LocalDateTime since,
             Pageable pageable);
 
     /** Ab tak ke saare plays se trending song ids. */
-    @Query("SELECT h.song.id FROM UserHistory h " +
-           "WHERE h.song.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "GROUP BY h.song.id " +
-           "ORDER BY (SUM(h.part + 50) + COUNT(DISTINCT h.user.id) * 200) DESC")
+    @Query(nativeQuery = true, value = "SELECT d.song_id FROM song_listen_daily d JOIN songs s ON s.id = d.song_id WHERE s.status = 'ACTIVE' GROUP BY d.song_id ORDER BY SUM(d.plays * 50 + d.completions * 100 + d.qualified_streams * 200) DESC")
     List<String> findTrendingSongIdsAllTime(Pageable pageable);
 
     /** Since ke baad, ek genre ke trending song ids. */
-    @Query("SELECT h.song.id FROM UserHistory h " +
-           "WHERE h.song.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND h.listenedAt >= :since " +
-           "AND LOWER(h.song.genre) = LOWER(:genre) " +
-           "GROUP BY h.song.id " +
-           "ORDER BY (SUM(h.part + 50) + COUNT(DISTINCT h.user.id) * 200) DESC")
+    @Query(nativeQuery = true, value = "SELECT d.song_id FROM song_listen_daily d JOIN songs s ON s.id = d.song_id WHERE s.status = 'ACTIVE' AND d.day >= CAST(:since AS date) AND LOWER(s.genre) = LOWER(:genre) GROUP BY d.song_id ORDER BY SUM(d.plays * 50 + d.completions * 100 + d.qualified_streams * 200) DESC")
     List<String> findTrendingSongIdsSinceAndGenre(
             @Param("since") LocalDateTime since,
             @Param("genre") String genre,
             Pageable pageable);
 
     /** All-time, ek genre ke trending song ids. */
-    @Query("SELECT h.song.id FROM UserHistory h " +
-           "WHERE h.song.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND LOWER(h.song.genre) = LOWER(:genre) " +
-           "GROUP BY h.song.id " +
-           "ORDER BY (SUM(h.part + 50) + COUNT(DISTINCT h.user.id) * 200) DESC")
+    @Query(nativeQuery = true, value = "SELECT d.song_id FROM song_listen_daily d JOIN songs s ON s.id = d.song_id WHERE s.status = 'ACTIVE' AND LOWER(s.genre) = LOWER(:genre) GROUP BY d.song_id ORDER BY SUM(d.plays * 50 + d.completions * 100 + d.qualified_streams * 200) DESC")
     List<String> findTrendingSongIdsAllTimeAndGenre(
             @Param("genre") String genre,
             Pageable pageable);
@@ -346,39 +334,19 @@ public interface SongsRepository extends JpaRepository<Song, String> {
     long countVideosByArtist(@Param("artistName") String artistName);
 
     /** Since ke baad ke trending videos (same score). */
-    @Query("SELECT h.song.id FROM UserHistory h " +
-           "WHERE h.song.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (h.song.fullVideoKey IS NOT NULL AND TRIM(h.song.fullVideoKey) <> '') " +
-           "AND h.listenedAt >= :since " +
-           "GROUP BY h.song.id " +
-           "ORDER BY (SUM(h.part + 50) + COUNT(DISTINCT h.user.id) * 200) DESC")
+    @Query(nativeQuery = true, value = "SELECT d.song_id FROM song_listen_daily d JOIN songs s ON s.id = d.song_id WHERE s.status = 'ACTIVE' AND s.full_video_key IS NOT NULL AND TRIM(s.full_video_key) <> '' AND d.day >= CAST(:since AS date) GROUP BY d.song_id ORDER BY SUM(d.plays * 50 + d.completions * 100 + d.qualified_streams * 200) DESC")
     List<String> findTrendingVideoIdsSince(@Param("since") LocalDateTime since, Pageable pageable);
 
     /** All-time trending videos. */
-    @Query("SELECT h.song.id FROM UserHistory h " +
-           "WHERE h.song.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (h.song.fullVideoKey IS NOT NULL AND TRIM(h.song.fullVideoKey) <> '') " +
-           "GROUP BY h.song.id " +
-           "ORDER BY (SUM(h.part + 50) + COUNT(DISTINCT h.user.id) * 200) DESC")
+    @Query(nativeQuery = true, value = "SELECT d.song_id FROM song_listen_daily d JOIN songs s ON s.id = d.song_id WHERE s.status = 'ACTIVE' AND s.full_video_key IS NOT NULL AND TRIM(s.full_video_key) <> '' GROUP BY d.song_id ORDER BY SUM(d.plays * 50 + d.completions * 100 + d.qualified_streams * 200) DESC")
     List<String> findTrendingVideoIdsAllTime(Pageable pageable);
 
     /** Since ke baad, ek genre ke trending videos. */
-    @Query("SELECT h.song.id FROM UserHistory h " +
-           "WHERE h.song.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (h.song.fullVideoKey IS NOT NULL AND TRIM(h.song.fullVideoKey) <> '') " +
-           "AND h.listenedAt >= :since " +
-           "AND (LOWER(h.song.genre) = LOWER(:genre) OR LOWER(h.song.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) " +
-           "GROUP BY h.song.id " +
-           "ORDER BY (SUM(h.part + 50) + COUNT(DISTINCT h.user.id) * 200) DESC")
+    @Query(nativeQuery = true, value = "SELECT d.song_id FROM song_listen_daily d JOIN songs s ON s.id = d.song_id WHERE s.status = 'ACTIVE' AND s.full_video_key IS NOT NULL AND TRIM(s.full_video_key) <> '' AND d.day >= CAST(:since AS date) AND (LOWER(s.genre) = LOWER(:genre) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) GROUP BY d.song_id ORDER BY SUM(d.plays * 50 + d.completions * 100 + d.qualified_streams * 200) DESC")
     List<String> findTrendingVideoIdsSinceAndGenre(@Param("since") LocalDateTime since, @Param("genre") String genre, Pageable pageable);
 
     /** All-time, ek genre ke trending videos. */
-    @Query("SELECT h.song.id FROM UserHistory h " +
-           "WHERE h.song.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (h.song.fullVideoKey IS NOT NULL AND TRIM(h.song.fullVideoKey) <> '') " +
-           "AND (LOWER(h.song.genre) = LOWER(:genre) OR LOWER(h.song.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) " +
-           "GROUP BY h.song.id " +
-           "ORDER BY (SUM(h.part + 50) + COUNT(DISTINCT h.user.id) * 200) DESC")
+    @Query(nativeQuery = true, value = "SELECT d.song_id FROM song_listen_daily d JOIN songs s ON s.id = d.song_id WHERE s.status = 'ACTIVE' AND s.full_video_key IS NOT NULL AND TRIM(s.full_video_key) <> '' AND (LOWER(s.genre) = LOWER(:genre) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) GROUP BY d.song_id ORDER BY SUM(d.plays * 50 + d.completions * 100 + d.qualified_streams * 200) DESC")
     List<String> findTrendingVideoIdsAllTimeAndGenre(@Param("genre") String genre, Pageable pageable);
 
     /** Artist ke videos, in ids ko chhod ke. */
@@ -756,12 +724,6 @@ public interface SongsRepository extends JpaRepository<Song, String> {
     @Query(value = "DELETE FROM user_favourite_songs WHERE song_id = :id", nativeQuery = true)
     void deleteUserFavouriteSongsBySongId(@Param("id") String id);
 
-    /** Sabki history se ye song hatao. */
-    @Modifying
-    @Transactional
-    @Query(value = "DELETE FROM user_history WHERE song_id = :id", nativeQuery = true)
-    void deleteUserHistoryBySongId(@Param("id") String id);
-
     /**
      * Song ko poori tarah delete: pehle counts ghatao, phir har jagah se links hatao,
      * aakhir me song. Sab ek transaction me - beech me fail ho to kuch bhi nahi badlega.
@@ -773,7 +735,6 @@ public interface SongsRepository extends JpaRepository<Song, String> {
         deletePlaylistSongsBySongId(id);
         deleteUserPlaylistSongsBySongId(id);
         deleteUserFavouriteSongsBySongId(id);
-        deleteUserHistoryBySongId(id);
         deleteById(id);
     }
 }

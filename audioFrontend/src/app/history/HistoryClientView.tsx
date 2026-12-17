@@ -1,14 +1,17 @@
-/** Listening history page (browser side). */
+/**
+ * Listening history page: is device pe haal me sune 50 gaane (localStorage). Server pe history API nahi -
+ * Spotify jaisa, plays lake bucket me jaate hain.
+ */
 "use client";
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { History, Play, Pause, Clock, Loader2, Music2, ChevronLeft, ChevronRight } from "lucide-react";
+import { History, Play, Pause, Clock, Music2 } from "lucide-react";
 import { SongThumbnail } from "@/components/SongThumbnail";
 import { HeartButton } from "@/components/HeartButton";
 import { playerActions } from "@/store/player.store";
 import { useAppSelector } from "@/store/hooks";
-import { useUserListeningHistory } from "@/hooks/queries";
+import { readRecentlyPlayed, subscribeRecentlyPlayed, type RecentSong } from "@/lib/recently-played";
 import { mapToPlayerSong } from "@/lib/player-utils";
 
 /** Second -> "m:ss". */
@@ -45,16 +48,11 @@ function formatRelativeTime(dateStr?: string): string {
   }
 }
 
-/** HistoryClientView ke props. */
-interface HistoryClientViewProps {
-  initialHistory?: any;
-}
-
 /** HistoryClientView component (kaam upar file header me). */
-export function HistoryClientView({ initialHistory = null }: HistoryClientViewProps) {
-  const [mounted, setMounted] = useState(false);
-  const [page, setPage] = useState(1);
-  const pageSize = 20;
+export function HistoryClientView() {
+  // Server render pe localStorage nahi hota - mount ke baad padho (hydration mismatch se bachne ke liye)
+  const [items, setItems] = useState<RecentSong[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   const systemUser = useAppSelector((s) => s.auth.systemUser);
   const currentSong = useAppSelector((s) => s.player.currentSong);
@@ -62,18 +60,10 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
   const favourites = useAppSelector((s) => s.auth.favourites);
 
   useEffect(() => {
-    setMounted(true);
+    setItems(readRecentlyPlayed());
+    setLoaded(true);
+    return subscribeRecentlyPlayed(setItems);
   }, []);
-
-  const {
-    data: historyResponse,
-    isLoading,
-  } = useUserListeningHistory(page, pageSize);
-
-  const items = historyResponse?.data || (page === 1 ? initialHistory?.data : []) || [];
-  const pagination = historyResponse?.pagination;
-  const totalItems = pagination?.total || 0;
-  const totalPages = pagination ? Math.ceil(totalItems / pageSize) || 1 : 1;
 
   /** Song bajao. */
   const handlePlaySong = (item: any) => {
@@ -103,16 +93,11 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
               Listening History
             </h1>
             <p className="text-xs text-zinc-400 mt-1">
-              Your recently played tracks and listening activity across all devices
+              The last {items.length || 50} songs you played on this device
             </p>
           </div>
         </div>
 
-        {totalItems > 0 && (
-          <div className="text-xs font-semibold text-zinc-500 bg-zinc-900/60 px-3 py-1.5 rounded-full border border-zinc-800 self-start sm:self-auto">
-            {totalItems.toLocaleString()} total streams
-          </div>
-        )}
       </motion.div>
 
       {/* Content */}
@@ -131,7 +116,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
             Sign In Now
           </button>
         </div>
-      ) : isLoading && !items.length ? (
+      ) : !loaded ? (
         <div className="space-y-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
@@ -145,7 +130,7 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
           <Music2 size={36} className="mx-auto text-zinc-600 mb-3" />
           <h3 className="text-base font-bold text-white">No Listening History Yet</h3>
           <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-1">
-            Start playing tracks from your favorite albums and playlists to build your stream log!
+            Songs you play on this device will show up here.
           </p>
         </div>
       ) : (
@@ -166,11 +151,11 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
             <div className="divide-y divide-[#1e1e1e]">
               {items.map((item: any, idx: number) => {
                 const isThisPlaying = currentSong?.id === item.id && isPlaying;
-                const rowNumber = (page - 1) * pageSize + idx + 1;
+                const rowNumber = idx + 1;
 
                 return (
                   <motion.div
-                    key={item.historyId || `${item.id}-${idx}`}
+                    key={`${item.id}-${idx}`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.2 }}
@@ -247,36 +232,6 @@ export function HistoryClientView({ initialHistory = null }: HistoryClientViewPr
             </div>
           </div>
 
-          {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-zinc-500">
-                Page {page} of {totalPages}
-              </span>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-zinc-900/60 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
-                >
-                  <ChevronLeft size={14} />
-                  <span>Previous</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={page >= totalPages || isLoading}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-zinc-900/60 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
-                >
-                  <span>Next</span>
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       )}
     </div>

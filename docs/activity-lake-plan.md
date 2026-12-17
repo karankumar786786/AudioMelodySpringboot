@@ -77,6 +77,41 @@ TARGET
    keeps one small row per active user (top genres and artists over the last 30 days). That's processed
    data, so it belongs in Postgres.
 
+## Status
+
+Step 1 is merged (PR 66). Steps 2–6 are coded on `feat/lake-hourly` and ship together. How the code
+differs from the plan below:
+
+- **No dry-run mode.** On its first run the aggregator seeds `lake_watermark` from the offsets the old
+  `melody-activity` group committed (minus one), and refuses to run while that group still has members.
+  Integration tests against real Postgres cover the seed, re-runs, re-written files and deleted songs.
+- **Endpoint:** `POST /webhook/lake/aggregate` with the `X-API-KEY` header (the admin/webhook chain),
+  not `/internal/...`. Each run handles at most 500 files and returns `more: true` when a backlog is
+  left; the Inngest function loops up to 6 rounds.
+- **`user_taste`** holds `genre_weights` (decayed 0.99 per hour, play weight by how much was heard),
+  `recent_song_ids` (newest 50) and `seed_song_id`, not `top_genres` / `top_artists`.
+- **Trending** (`SongsRepository`) now ranks from `song_listen_daily`:
+  `plays * 50 + completions * 100 + qualified_streams * 200`. It no longer counts distinct listeners.
+- **Admin analytics:** "Listeners" and "Avg listened" show "–", because daily totals carry no user.
+- **Retries:** an app retry repeats the `event_id` at a new offset. The aggregator counts it once
+  within a run; a retry that straddles two hourly runs counts twice.
+
+## Deploy order
+
+1. Aiven console: raise `activity.v1` retention to 7 days.
+2. Run Flyway **V26 only** (additive: `lake_watermark`, `user_taste`) before the new core goes live:
+   `cd migration && infisical run --env=prod --path=/core -- ./mvnw spring-boot:run -Dspring-boot.run.arguments=--spring.flyway.target=26`.
+   Core does not run Flyway itself, so nothing migrates on deploy.
+3. Deploy core and processing together (manual Render deploys while the Vercel check blocks
+   `checksPass`). The new core has no `melody-activity` consumer, so that group goes empty.
+4. Set `LAKE_ARCHIVER_ENABLED=true` in prod `/core`, sync the Inngest app so `lake-hourly` registers,
+   and trigger one run by hand. Do this the same day: Kafka forgets an empty group's offsets after
+   about 7 days, and without them the first run would count the whole lake again.
+5. Ship web and mobile (recently played now lives on the device; the old history endpoints are gone).
+6. Once the first runs look right, run the migration app again without a target to apply **V27**
+   (drops `user_history`). Export the table to the bucket
+   first if you want to keep it.
+
 ## Steps (small PRs into `main-simple`)
 
 ### 0. Prep (no code)

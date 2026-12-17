@@ -17,7 +17,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useQuery } from "@tanstack/react-query";
 import { AppDispatch, AppState, loadUserProfile } from "@/store";
 import { playWithSimilarSongs } from "@/store/queueActions";
-import { homeService, userService, audioPlayerService } from "@/service";
+import { homeService, audioPlayerService } from "@/service";
+import { PlayerStore } from "@/storage/PlayerStore";
 import {
   QuickPickCard,
   JumpBackInCard,
@@ -59,9 +60,10 @@ export default function HomeScreen() {
     isLoading: isRecentLoading,
     refetch: refetchRecent,
   } = useQuery({
+    // Phone ki list (AsyncStorage) - har baar taaza padho, sasta hai
     queryKey: ["home-recently-played"],
-    queryFn: () => userService.getRecentlyPlayed(),
-    staleTime: 2 * 60 * 1000,
+    queryFn: () => PlayerStore.getRecentlyPlayed(),
+    staleTime: 0,
   });
 
   // 2. Personal recommendations (Recombee se 'Made For You')

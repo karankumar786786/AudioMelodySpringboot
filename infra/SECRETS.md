@@ -75,7 +75,7 @@ The Kafka CA certificate is not a secret but the container still needs it as a f
 ## Kafka: dev and prod share one cluster
 
 `dev/core` and `prod/core` point at the same Aiven Kafka cluster and Schema Registry, with the same
-consumer groups (`melody-activity`, `melody-mail`). If a prod server and a laptop run at the same
+consumer groups (`melody-archive`, `melody-mail`). `LAKE_ARCHIVER_ENABLED` is off in dev for this reason. If a prod server and a laptop run at the same
 time, Kafka splits the messages between them, so some activity or emails get handled by the wrong
 environment. Before going live, give prod its own cluster or different group IDs.
 

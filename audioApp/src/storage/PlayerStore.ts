@@ -1,10 +1,15 @@
-/** Phone pe (AsyncStorage) player ki haalat: aakhri gaana, position, queue, crossfade. */
+/**
+ * Phone pe (AsyncStorage) player ki haalat: aakhri gaana, position, queue, crossfade, aur haal me sune 50
+ * gaane. Haal me sune sirf phone pe hain (Spotify jaisa) - server pe listening history ki API nahi.
+ */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Song, PlayerSong } from "@/types";
 
 const LAST_SONG_KEY = "melody_last_playing_song";
 const LAST_POSITION_KEY = "melody_last_playback_position";
 const LAST_QUEUE_KEY = "melody_last_queue";
+const RECENTLY_PLAYED_KEY = "melody_recently_played";
+const RECENTLY_PLAYED_MAX = 50;
 // Device ki setting: clear() (jo saved session ke saath chalta hai) ise jaan boojh ke NAHI hatata.
 const CROSSFADE_SECONDS_KEY = "melody_crossfade_seconds";
 
@@ -24,6 +29,7 @@ export const PlayerStore = {
     if (!song || !song.id) return;
     try {
       await AsyncStorage.setItem(LAST_SONG_KEY, JSON.stringify(song));
+      await PlayerStore.addRecentlyPlayed(song);
       if (typeof position === "number" && !isNaN(position) && position >= 0) {
         await AsyncStorage.setItem(LAST_POSITION_KEY, String(position));
       }
@@ -120,6 +126,29 @@ export const PlayerStore = {
     }
   },
 
+  /** Haal me sune, newest first. Kharab data = []. */
+  async getRecentlyPlayed(): Promise<Song[]> {
+    try {
+      const parsed = JSON.parse((await AsyncStorage.getItem(RECENTLY_PLAYED_KEY)) || "[]");
+      return Array.isArray(parsed) ? parsed.filter((s) => s?.id) : [];
+    } catch {
+      return [];
+    }
+  },
+
+  /** Gaana list me sabse upar (pehle wali entry hata ke), 50 tak. Wahi gaana dobara = sirf upar aata hai. */
+  async addRecentlyPlayed(song: Song | PlayerSong): Promise<void> {
+    if (!song?.id) return;
+    try {
+      const existing = await PlayerStore.getRecentlyPlayed();
+      if (existing[0]?.id === song.id) return; // resume / seek pe faltu write nahi
+      const updated = [song as Song, ...existing.filter((s) => s.id !== song.id)].slice(0, RECENTLY_PLAYED_MAX);
+      await AsyncStorage.setItem(RECENTLY_PLAYED_KEY, JSON.stringify(updated));
+    } catch (err) {
+      console.warn("[PlayerStore] Failed to save recently played:", err);
+    }
+  },
+
   /**
    * Saved playback state hatao (logout).
    */
@@ -129,6 +158,7 @@ export const PlayerStore = {
         LAST_SONG_KEY,
         LAST_POSITION_KEY,
         LAST_QUEUE_KEY,
+        RECENTLY_PLAYED_KEY,
       ]);
     } catch (err) {
       console.warn("[PlayerStore] Failed to clear playback state:", err);

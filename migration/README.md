@@ -30,7 +30,7 @@ Naming convention:
   - `user_playlist_songs` (User playlist tracks)
   - `user_saved_playlists` (Saved / bookmarked playlists)
   - `user_favourite_songs` (User liked songs)
-  - `user_history` (Playback history)
+  - `user_history` (Playback history; dropped in V27, history now lives on the device)
   - `user_search_history` (Search history)
   - `delete_jobs` (Multi-cloud cascade teardown jobs)
   - `pagination_metadata` (Fast entity counters & pagination metadata)

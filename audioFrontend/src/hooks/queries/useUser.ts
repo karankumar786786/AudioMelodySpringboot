@@ -42,18 +42,6 @@ export function useSessionStatus() {
   });
 }
 
-/** Suna hua history. */
-export function useUserListeningHistory(page = 1, size = 20) {
-  return useQuery({
-    queryKey: queryKeys.user.history(page, size),
-    queryFn: async () => {
-      const res = await musicApi.users.getListeningHistory(page, size);
-      return res.data;
-    },
-    staleTime: 1000 * 60 * 3,
-  });
-}
-
 /** Search history. */
 export function useUserSearchHistory() {
   return useQuery({
