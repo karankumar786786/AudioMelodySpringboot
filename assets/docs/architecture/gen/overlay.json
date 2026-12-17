@@ -239,7 +239,7 @@
         },
         {
           "ref": "AuthenticationService#login",
-          "text": "Stores the OTP hash in user_otps and queues the email"
+          "text": "Stores the OTP hash in Redis (10 min TTL) and queues the email"
         },
         {
           "ref": "MailQueue#queueMail",
@@ -255,7 +255,7 @@
         },
         {
           "ref": "AuthenticationController#verifyOtp",
-          "text": "Checks the code, creates a DB session, returns access + refresh tokens"
+          "text": "Checks the code, creates a Redis session (refresh token hashed), returns access + refresh tokens"
         },
         {
           "ref": "AuthStore.ts#AuthStore.saveAuthTokenToSecureStorage",

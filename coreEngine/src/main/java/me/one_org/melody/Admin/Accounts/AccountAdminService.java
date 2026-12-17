@@ -19,6 +19,7 @@ import me.one_org.melody.Admin.Common.AdminApiException;
 import me.one_org.melody.Admin.Common.AdminJson;
 import me.one_org.melody.Admin.Common.Body;
 import me.one_org.melody.Admin.Common.Counters;
+import me.one_org.melody.Services.Authentication.UserSessionStore;
 
 /**
  * /admin/account/* - app users (Django accounts/views.py): list (role / status / search, playlists / likes / devices
@@ -33,11 +34,13 @@ public class AccountAdminService {
     private final JdbcClient jdbc;
     private final Counters counters;
     private final RecombeeClient recombee;
+    private final UserSessionStore sessionStore;
 
-    public AccountAdminService(JdbcClient jdbc, Counters counters, RecombeeClient recombee) {
+    public AccountAdminService(JdbcClient jdbc, Counters counters, RecombeeClient recombee, UserSessionStore sessionStore) {
         this.jdbc = jdbc;
         this.counters = counters;
         this.recombee = recombee;
+        this.sessionStore = sessionStore;
     }
 
     public Map<String, Object> list(int page, int size, String searchRaw, String roleRaw, String statusRaw) {
@@ -71,8 +74,7 @@ public class AccountAdminService {
                 SELECT u.id, u.user_name, u.email, u.status, u.created_at,
                        coalesce((SELECT a.role FROM admin_users a WHERE a.email = u.email LIMIT 1), 'USER') AS role,
                        (SELECT count(*) FROM user_playlists p WHERE p.user_id = u.id) AS playlists,
-                       (SELECT count(*) FROM user_favourite_songs f WHERE f.user_id = u.id) AS likes,
-                       (SELECT count(*) FROM sessions s WHERE s.user_id = u.id) AS devices
+                       (SELECT count(*) FROM user_favourite_songs f WHERE f.user_id = u.id) AS likes
                   FROM users u""" + w + " ORDER BY u.created_at DESC LIMIT :l OFFSET :o")
                 .params(params).param("l", size).param("o", page * size).query().listOfRows();
         List<Map<String, Object>> content = rows.stream().map(r -> {
@@ -85,7 +87,7 @@ public class AccountAdminService {
             m.put("createdAt", AdminJson.seconds(r.get("created_at")));
             m.put("playlistCount", ((Number) r.get("playlists")).intValue());
             m.put("likeCount", ((Number) r.get("likes")).intValue());
-            m.put("deviceCount", ((Number) r.get("devices")).intValue());
+            m.put("deviceCount", sessionStore.count((String) r.get("id")));
             return m;
         }).toList();
 
@@ -132,7 +134,7 @@ public class AccountAdminService {
         if ("BLOCKED".equals(old)) return;
         jdbc.sql("UPDATE users SET status = 'BLOCKED' WHERE id = :id").param("id", u.get("id")).update();
         if (role != null) jdbc.sql("UPDATE admin_users SET status = 'BLOCKED' WHERE email = :e").param("e", email).update();
-        jdbc.sql("DELETE FROM sessions WHERE user_id = :id").param("id", u.get("id")).update();
+        sessionStore.deleteAll((String) u.get("id"));
         counters.transition("UsersEntity", old, "BLOCKED");
     }
 
@@ -162,7 +164,7 @@ public class AccountAdminService {
         } catch (Exception e) {
             log.warn("Recombee user delete failed: {}", e.getMessage());
         }
-        jdbc.sql("DELETE FROM sessions WHERE user_id = :id").param("id", u.get("id")).update();
+        sessionStore.deleteAll((String) u.get("id"));
         counters.decrement("UsersEntity", (String) u.get("status"));
         if (role != null) jdbc.sql("DELETE FROM admin_users WHERE email = :e").param("e", email).update();
         jdbc.sql("DELETE FROM users WHERE id = :id").param("id", u.get("id")).update();
@@ -170,19 +172,17 @@ public class AccountAdminService {
 
     public Map<String, Object> sessions(String email) {
         Map<String, Object> u = user(email);
-        List<Map<String, Object>> rows = jdbc.sql("SELECT * FROM sessions WHERE user_id = :id ORDER BY updated_at DESC")
-                .param("id", u.get("id")).query().listOfRows();
-        List<Map<String, Object>> list = rows.stream().map(s -> {
+        List<Map<String, Object>> list = sessionStore.list((String) u.get("id")).stream().map(s -> {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", s.get("id"));
-            m.put("deviceId", s.get("device_id"));
-            m.put("deviceName", s.get("device_name"));
-            m.put("ipAddress", s.get("ip_address"));
-            m.put("location", s.get("location"));
-            m.put("lastActiveAt", AdminJson.seconds(s.get("last_active_at")));
-            m.put("expiresAt", AdminJson.seconds(s.get("expires_at")));
-            m.put("createdAt", AdminJson.seconds(s.get("created_at")));
-            m.put("updatedAt", AdminJson.seconds(s.get("updated_at")));
+            m.put("id", s.id());
+            m.put("deviceId", s.deviceId());
+            m.put("deviceName", s.deviceName());
+            m.put("ipAddress", s.ipAddress());
+            m.put("location", s.location());
+            m.put("lastActiveAt", AdminJson.seconds(s.lastActiveAt()));
+            m.put("expiresAt", AdminJson.seconds(s.expiresAt()));
+            m.put("createdAt", AdminJson.seconds(s.createdAt()));
+            m.put("updatedAt", AdminJson.seconds(s.updatedAt()));
             return m;
         }).toList();
         Map<String, Object> out = new LinkedHashMap<>();
@@ -194,14 +194,14 @@ public class AccountAdminService {
 
     public Map<String, Object> revokeSession(String email, String sessionId) {
         Map<String, Object> u = user(email);
-        int n = jdbc.sql("DELETE FROM sessions WHERE user_id = :u AND id = :s").param("u", u.get("id")).param("s", sessionId).update();
+        int n = sessionStore.deleteById((String) u.get("id"), sessionId);
         if (n == 0) throw AdminApiException.notFound("Session not found");
         return Map.of("message", "Session " + sessionId + " revoked successfully");
     }
 
     public Map<String, Object> revokeAll(String email) {
         Map<String, Object> u = user(email);
-        int n = jdbc.sql("DELETE FROM sessions WHERE user_id = :u").param("u", u.get("id")).update();
+        int n = sessionStore.deleteAll((String) u.get("id"));
         return Map.of("message", "Revoked " + n + " session(s) for " + u.get("email"));
     }
 

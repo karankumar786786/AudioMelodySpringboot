@@ -21,6 +21,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.recombee.api_client.RecombeeClient;
 
+import java.time.LocalDateTime;
+import me.one_org.melody.Services.Authentication.OtpStore;
+import me.one_org.melody.Services.Authentication.UserSessionStore;
+import me.one_org.melody.Support.TestValkey;
 import me.one_org.melody.Admin.Auth.AdminPrincipal;
 import me.one_org.melody.Admin.Common.AdminApiException;
 import me.one_org.melody.Admin.Common.Counters;
@@ -48,10 +52,18 @@ class AccountAdminServiceIT {
         client = JdbcClient.create(ds);
     }
 
+    UserSessionStore sessions;
+
+    private void session(String id, String deviceId) {
+        LocalDateTime now = LocalDateTime.now();
+        sessions.save(new UserSessionStore.UserSession(id, "u-fan", deviceId, OtpStore.hash("rt-" + id), null, null, null,
+                now, now.plusDays(1), now, now));
+    }
+
     @BeforeEach
     @SuppressWarnings("unchecked")
     void seed() {
-        for (String t : List.of("sessions", "user_playlists", "admin_users", "users")) jdbc.update("DELETE FROM " + t);
+        for (String t : List.of("user_playlists", "admin_users", "users")) jdbc.update("DELETE FROM " + t);
         jdbc.update("UPDATE pagination_metadata SET total_count = 3, active_count = 3, blocked_count = 0 WHERE entity_name = 'UsersEntity'");
         jdbc.update("""
                 INSERT INTO users (id, user_name, email, status, created_at) VALUES
@@ -59,9 +71,12 @@ class AccountAdminServiceIT {
                   ('u-ad','Ad','ad@x.com','ACTIVE', now() - interval '2 day'),
                   ('u-fan','Fan','fan@x.com','ACTIVE', now() - interval '1 day')""");
         jdbc.update("INSERT INTO admin_users (id, email, name, role, status) VALUES ('u-boss','boss@x.com','Boss','SUPER_ADMIN','ACTIVE'),('u-ad','ad@x.com','Ad','ADMIN','ACTIVE')");
-        jdbc.update("INSERT INTO sessions (id, user_id, device_id, refresh_token, expires_at) VALUES ('s1','u-fan','d1','r1', now() + interval '1 day'),('s2','u-fan','d2','r2', now() + interval '1 day')");
+        TestValkey.flush();
+        sessions = new UserSessionStore(TestValkey.kv());
+        session("s1", "d1");
+        session("s2", "d2");
         jdbc.update("INSERT INTO user_playlists (id, name, user_id) VALUES ('p1','Mine','u-fan')");
-        accounts = new AccountAdminService(client, new Counters(client, mock(ObjectProvider.class)), mock(RecombeeClient.class));
+        accounts = new AccountAdminService(client, new Counters(client, mock(ObjectProvider.class)), mock(RecombeeClient.class), sessions);
     }
 
     @Test
@@ -81,7 +96,7 @@ class AccountAdminServiceIT {
         assertThatThrownBy(() -> accounts.block("ad@x.com", ADMIN)).isInstanceOf(AdminApiException.class);
         accounts.block("fan@x.com", ADMIN);
         assertThat(jdbc.queryForObject("SELECT status FROM users WHERE id = 'u-fan'", String.class)).isEqualTo("BLOCKED");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM sessions", Long.class)).isZero();
+        assertThat(sessions.list("u-fan")).isEmpty();
         assertThat(jdbc.queryForObject("SELECT blocked_count FROM pagination_metadata WHERE entity_name = 'UsersEntity'", Long.class)).isEqualTo(1L);
         accounts.unblock("fan@x.com", ADMIN);
 
@@ -90,7 +105,7 @@ class AccountAdminServiceIT {
         accounts.demote("fan@x.com");
         assertThatThrownBy(() -> accounts.demote("boss@x.com")).isInstanceOf(AdminApiException.class);
 
-        jdbc.update("INSERT INTO sessions (id, user_id, device_id, refresh_token, expires_at) VALUES ('s3','u-fan','d3','r3', now() + interval '1 day')");
+        session("s3", "d3");
         assertThat((List<?>) accounts.sessions("fan@x.com").get("sessions")).hasSize(1);
         assertThatThrownBy(() -> accounts.revokeSession("fan@x.com", "nope")).isInstanceOf(AdminApiException.class);
         assertThat(accounts.revokeAll("fan@x.com").get("message")).isEqualTo("Revoked 1 session(s) for fan@x.com");

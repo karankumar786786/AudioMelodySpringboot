@@ -21,11 +21,12 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import me.one_org.melody.Support.TestValkey;
 import me.one_org.melody.Dto.Queue.MailQueueDto;
 import me.one_org.melody.Queue.MailQueue;
 
 /**
- * Asli Postgres (saari migrations, V21 bhi): admin login ka poora flow - pehla admin SUPER_ADMIN, OTP attempts,
+ * Asli Postgres (admin_users) + asli Valkey (sessions / OTP): admin login ka poora flow - pehla admin SUPER_ADMIN, OTP attempts,
  * session, refresh rotation, logout, revoke rules, blocked admin. MailQueue mock se bheja gaya OTP padhte hain.
  */
 @Testcontainers(disabledWithoutDocker = true)
@@ -53,12 +54,10 @@ class AdminAuthServiceIT {
 
     @BeforeEach
     void setUp() {
-        jdbc.update("DELETE FROM admin_otps");
-        jdbc.update("DELETE FROM admin_refresh_sessions");
-        jdbc.update("DELETE FROM admin_sessions");
         jdbc.update("DELETE FROM admin_users");
+        TestValkey.flush();
         mail = mock(MailQueue.class);
-        auth = new AdminAuthService(client, mail);
+        auth = new AdminAuthService(client, mail, TestValkey.kv());
     }
 
     /** Is email pe bheja gaya sabse naya OTP. */
@@ -92,9 +91,16 @@ class AdminAuthServiceIT {
 
         assertThatThrownBy(() -> auth.register("Dup", "two@x.com"))
                 .isInstanceOfSatisfying(AdminAuthException.class, e -> assertThat(e.status()).isEqualTo(HttpStatus.CONFLICT));
-        // Token DB me plain nahi hai
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_sessions WHERE token_hash = ?", Long.class,
-                first.sessionId())).isZero();
+        // Token Redis me plain nahi hai (na key me, na value me), aur har key pe TTL hai
+        var redis = TestValkey.template();
+        var keys = redis.keys("state:admin:*");
+        assertThat(keys).isNotEmpty().noneMatch(k -> k.contains(first.sessionId()) || k.contains(first.refreshSessionId()));
+        for (String k : keys) {
+            assertThat(redis.getExpire(k)).as(k).isPositive();
+            if ("string".equals(redis.type(k).code())) {
+                assertThat(redis.opsForValue().get(k)).doesNotContain(first.sessionId());
+            }
+        }
     }
 
     @Test
