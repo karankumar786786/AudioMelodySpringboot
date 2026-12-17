@@ -1,6 +1,6 @@
 # AudioMelody Infrastructure (Terraform)
 
-Multi-environment AWS infrastructure for the AudioMelody platform in region **`ap-south-1`** (Mumbai).
+Terraform for where One Melody runs: Render (backends), Vercel (websites) and Neon Object Storage (files).
 
 ---
 
@@ -9,12 +9,11 @@ Multi-environment AWS infrastructure for the AudioMelody platform in region **`a
 ```
 infra/
 ├── environments/
-│   ├── neon/           # Neon project "one-melody": Object Storage buckets (temp + production) and the S3 key pair
-│   └── production/     # AWS: VPC, EC2s (core & processing), EIPs, security group, server IAM roles
-└── modules/
-    ├── compute/        # Reusable VPC, Subnets, Security Group, Key Pair, EC2, Elastic IPs
-    └── server_roles/   # One IAM role + instance profile per EC2 server
+│   ├── hosting/        # Render (coreEngine + audioProcessing) and Vercel (web + admin) deploys
+│   └── neon/           # Neon project "one-melody": Object Storage buckets (temp + production) and the S3 key pair
 ```
+
+The old AWS setup (VPC, two EC2 servers, IAM roles) was removed when the apps moved to Render.
 
 File storage is **Neon Object Storage** (S3-compatible), not AWS S3. The database stays on Aiven
 Postgres for both dev and prod; the Postgres that Neon creates with the project is unused.
@@ -22,6 +21,54 @@ Postgres for both dev and prod; the Postgres that Neon creates with the project 
 ---
 
 ## 🚀 Environments
+
+### 0. `hosting` Environment
+Deploys the four apps from the `main-simple` branch:
+
+| App | Where | Built from |
+|---|---|---|
+| coreEngine (app API + admin API) | Render web service `one-melody-core` | `coreEngine/Dockerfile` |
+| audioProcessing | Render web service `one-melody-processing` | `audioProcessing/Dockerfile` |
+| web player | Vercel project `audio-melody-springboot` (imported) | `audioFrontend/` |
+| admin | Vercel project `audio-melody-springboot-ewzq` (imported) | `adminFrontend/` |
+
+- **Render** services get only the Infisical machine identity (`INFISICAL_*`). `entrypoint.sh`
+  fetches everything else from Infisical `prod` when the container starts, so no secrets are
+  copied into Render. Pushes to the branch redeploy only the service whose folder changed.
+- **Vercel** env vars are read from Infisical `prod` `/web` and `/admin` and written to the
+  projects (`NEXT_PUBLIC_*` as plain, the rest as sensitive). Changing them triggers a new
+  production deploy, because `NEXT_PUBLIC_*` values are baked in at build time.
+- The plan defaults to Render **free**: 512 MB RAM, and the service sleeps after 15 minutes
+  without HTTP traffic, which also stops the Kafka consumers and the outbox relay until the next
+  request wakes it. Set `render_plan = "starter"` (or larger) to keep it always on.
+- **Free-plan limits:**
+  - A free Render workspace allows only **2 custom domains** in total. Both go to core
+    (`api-one-melody` and `api-admin-one-melody`), because the login cookies
+    (`COOKIE_DOMAIN=.one-org.me`) need the API on `one-org.me`. Processing uses
+    `https://one-melody-processing.onrender.com` (that's `AUDIO_PROCESSING_URL` in `prod/core`
+    and the Inngest app URL).
+  - The Render provider sends a maintenance-mode setting on every **update**, which Render
+    rejects for free services. Creating works; for an in-place change, make it in the Render
+    dashboard or API and then run `terraform apply -refresh-only`. On a paid plan normal
+    applies work.
+- Point a CNAME for each core domain at `one-melody-core.onrender.com`.
+- `RENDER_OWNER_ID` is the **workspace** ID (`tea-...`, from `GET /v1/owners`), not the user ID.
+
+One-time setup:
+1. Connect GitHub to Render (Render dashboard -> Account -> Git) so it can read the repo.
+2. Create the Infisical machine identity (see `infra/SECRETS.md`, "Production containers").
+3. Put the keys in Infisical `prod` `/terraform`:
+   `RENDER_API_KEY`, `RENDER_OWNER_ID`, `VERCEL_API_TOKEN`,
+   `TF_VAR_infisical_client_id`, `TF_VAR_infisical_client_secret`.
+
+```bash
+cd infra/environments/hosting
+terraform init
+infisical run --env=prod --path=/terraform -- terraform plan
+infisical run --env=prod --path=/terraform -- terraform apply
+```
+
+State is local (`terraform.tfstate`, gitignored); it holds the Vercel env values and the identity secret.
 
 ### 1. `neon` Environment
 Creates the Neon project `one-melody` in `aws-ap-southeast-1` with:
@@ -45,19 +92,3 @@ Neon needs path-style S3 requests and an endpoint override, so every client sets
 Neon stores lifecycle rules but does not run them, so nothing auto-expires the temp bucket (AWS
 used to expire it after 7 days). Raw uploads are removed only when a job is cancelled or a song or
 short is deleted; successful uploads stay until cleaned up by hand.
-
-### 2. `production` Environment
-Provisions the entire production stack:
-- **Networking**: VPC (`10.0.0.0/16`), Internet Gateway, 2 multi-AZ public subnets (`ap-south-1a`, `ap-south-1b`), route tables.
-- **Security**: Security group opening SSH (22), HTTP (80), HTTPS (443), and Spring Boot app (8080).
-- **Key Pair**: 1 shared key pair (`audiomelody-ec2-key.pem` & `.pub`).
-- **Compute**: 2 EC2 instances launched with comma-separated types (`core` and `processing`).
-- **Elastic IPs**: 2 EIPs attached to `core` and `processing`.
-- **Remote State**: `s3://oneorgmeterraformbackup/production/terraform.tfstate`
-- **Commands**:
-  ```bash
-  cd infra/environments/production
-  terraform init
-  terraform plan
-  terraform apply
-  ```

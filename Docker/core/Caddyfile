@@ -1,3 +1,0 @@
-api-one-melody.one-org.me, api.one-org.me {
-    reverse_proxy core:9090
-}

@@ -31,6 +31,7 @@ registry). There are three topics, listed in [`topics.yaml`](topics.yaml) and cr
 1. Create the Aiven Kafka service with the schema registry enabled, and the three topics above.
 2. Put `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL=SASL_SSL`, `KAFKA_SASL_MECHANISM=SCRAM-SHA-256`,
    `KAFKA_SASL_JAAS_CONFIG`, `SCHEMA_REGISTRY_URL`, `SCHEMA_REGISTRY_AUTH_SOURCE=USER_INFO` and
-   `SCHEMA_REGISTRY_USER_INFO` in `coreEngine/.env` (dev) or the `onemelody/prod/kafka` secret (prod).
-3. Download the service's CA certificate to `coreEngine/certs/ca.pem` (dev) or `Docker/core/certs/ca.pem`
-   (prod deploy copies it to the server); both are gitignored.
+   `SCHEMA_REGISTRY_USER_INFO` in Infisical `dev` / `prod` `/core`.
+3. Download the service's CA certificate to `coreEngine/certs/ca.pem` (dev, gitignored). For prod, store it
+   base64-encoded in Infisical `prod` `/terraform` as `TF_VAR_kafka_ca_pem_b64`; Terraform mounts it on
+   the Render core service at `/etc/secrets/ca.pem`.

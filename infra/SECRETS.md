@@ -15,8 +15,13 @@ the project ID and domain (not secrets).
 | `/admin` | adminFrontend | | |
 | `/mobile` | audioApp (Expo) | | |
 
-The websites on Vercel and the EAS mobile builds still use their own env settings; copy from
-`prod/web`, `prod/admin` and `prod/mobile` when you change them (or use Infisical's Vercel integration).
+The Vercel env vars for the websites come from `prod/web` and `prod/admin` through Terraform
+(`infra/environments/hosting`): change the value in Infisical, then run `terraform apply` there.
+The EAS mobile builds still use their own env settings; copy from `prod/mobile` when you change them.
+
+`prod/terraform` holds the keys Terraform runs with: `NEON_API_KEY`, `RENDER_API_KEY`,
+`RENDER_OWNER_ID`, `VERCEL_API_TOKEN`, and the machine identity as `TF_VAR_infisical_client_id` /
+`TF_VAR_infisical_client_secret`.
 
 ## Local development
 
@@ -56,20 +61,16 @@ One-time, before deploying:
 1. In Infisical: *Access control -> Identities -> Create* (org role **No access**), add
    **Universal Auth**, create a client secret. In the One Melody project, add the identity with a
    role that can only **read** secrets in `prod`.
-2. On each server, put the identity in `~/app/.env` (only you can read it; never in git):
-   ```bash
-   ssh ubuntu@<server> 'umask 077; cat > ~/app/.env'   # then paste the two lines, Ctrl-D
-   ```
-   ```
-   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID=...
-   INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=...
-   ```
-   `deploy.sh` refuses to deploy while it is missing. Docker compose reads it for `${...}`.
+2. Store its client ID and secret in `prod` `/terraform` as `TF_VAR_infisical_client_id` and
+   `TF_VAR_infisical_client_secret`. Terraform (`infra/environments/hosting`) passes them to the
+   Render services as `INFISICAL_UNIVERSAL_AUTH_CLIENT_ID` / `_SECRET`.
 
-## Re-importing from .env files
+The identity in use is `one-melody-prod`. Infisical's free plan has no custom roles, so it has the
+built-in **Viewer** role (read-only, but it can read `dev` too).
 
-`infra/scripts/env-to-infisical.sh` uploads the old local `.env` files (dev) and the
-`Docker/*/*.env` files (prod). It prints key counts, never values, and is safe to re-run.
+The Kafka CA certificate is not a secret but the container still needs it as a file: it is in
+`prod` `/terraform` as `TF_VAR_kafka_ca_pem_b64` (base64 PEM), and Render mounts it at
+`/etc/secrets/ca.pem` on the core service.
 
 ## Kafka: dev and prod share one cluster
 
