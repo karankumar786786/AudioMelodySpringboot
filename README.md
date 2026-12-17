@@ -6,7 +6,7 @@
 built on a Java 21 / Spring Boot 4.1 core API, an Inngest + FFmpeg / Shaka Packager media
 transcoding pipeline, an Avro-backed Kafka event pipeline, cross-platform web, mobile, and
 admin clients, and custom-domain transactional email delivery—provisioned via Terraform and
-deployed across Render, Vercel, Aiven, Neon Object Storage, Upstash, Infisical, and Resend.
+deployed across Render, Vercel, Aiven, Neon Object Storage, Infisical, and Resend.
 
 [**Live Web Player**](https://one-melody.one-org.me) · [System Overview](#-system-overview) · [Architecture](#-architecture) · [Service Architectures](#-service-architectures) · [Infrastructure & Deployment](#-infrastructure-secrets--deployment) · [Engineering Deep Dives](#-engineering-deep-dives) · [Local Setup](#-local-setup)
 
@@ -41,7 +41,7 @@ The architecture solves three core distributed-systems challenges:
 | **API Surface** | 202 controller handler methods (217 HTTP route mappings): 104 listener/auth/shorts, 97 admin, 16 webhooks + 5 Actuator endpoints |
 | **Event Contracts** | 16 Avro schemas compiled into shared module `communication/`, enforced by CI `BACKWARD` compatibility snapshot tests |
 | **Verification** | JUnit 5, Spring Boot integration & Testcontainers (PostgreSQL, Redpanda), Bun test, Jest, Playwright E2E |
-| **Production Stack** | Render (`one-melody-core`, `one-melody-processing`), Vercel (`audioFrontend`, `adminFrontend`), Aiven (PostgreSQL & Kafka), Upstash Redis (cache), Neon Object Storage, ImageKit CDN, Inngest Cloud, Infisical, Resend |
+| **Production Stack** | Render (`one-melody-core`, `one-melody-processing`), Vercel (`audioFrontend`, `adminFrontend`), Aiven (PostgreSQL, Kafka & Valkey), Neon Object Storage, ImageKit CDN, Inngest Cloud, Infisical, Resend |
 
 ---
 
@@ -107,7 +107,7 @@ flowchart LR
 
   pg[("Aiven PostgreSQL\nPrimary DB + Outbox")]
   kafka[("Aiven Kafka\n3 Topics · Avro")]
-  redis[("Upstash Redis\nCache Only")]
+  redis[("Aiven Valkey\n(Redis)")]
   s3[("Neon Object Storage\nHLS / DASH + Temp")]
   ik[("ImageKit CDN\nArt + Canvas")]
   inngest["Inngest Cloud\nWorkflow Engine"]
@@ -153,7 +153,7 @@ flowchart LR
 **End-to-End Request Lifecycle:**
 1. Render's edge terminates TLS and forwards API traffic to `coreEngine` (`one-melody-core`).
 2. Spring Security authenticates either an admin session / service API key (`/admin/**`, `/webhook/**`) or a listener Bearer JWT / `HttpOnly` cookie (`/api/**`).
-3. Read-heavy endpoints consult Upstash Redis (`v4:` versioned keys) first and fall back transparently to Aiven PostgreSQL (`HikariCP` + Hibernate/JDBC).
+3. Read-heavy endpoints consult Redis (Aiven Valkey, `v4:` versioned keys) first and fall back transparently to Aiven PostgreSQL (`HikariCP` + Hibernate/JDBC).
 4. Clients never stream media bytes through the API; `coreEngine` returns storage keys so web and mobile players fetch HLS/DASH segments directly from Neon Object Storage and canvases/artwork from ImageKit.
 5. State mutations commit alongside `outbox_events` rows in PostgreSQL, while playback telemetry publishes asynchronously to Aiven Kafka for batched consumer processing.
 
@@ -244,7 +244,7 @@ flowchart TB
   c_wh --> s_store
   c_wh --> s_health
 
-  s_cat --> cache[("Upstash Redis\nCache Only")]
+  s_cat --> cache[("Aiven Valkey\n(Redis)")]
   s_cat --> pg
   s_cat --> outbox
   c_int --> tel
@@ -565,7 +565,7 @@ sequenceDiagram
 | **Backend** | Java 21, Spring Boot 4.1.2 (Web, Security, Data JPA, JDBC, Kafka, Actuator), Bun 1.3, TypeScript, Express 5 |
 | **Streaming & Events** | Apache Kafka (Aiven), Confluent Schema Registry, Apache Avro, Spring Kafka, Transactional Outbox |
 | **Media & Workflows** | FFmpeg / FFprobe 7.1, Shaka Packager 3.9.3, HLS / DASH, Hardware Encoders (`VideoToolbox`, `NVENC`, `QSV`, `AMF`, `VA-API`), Inngest |
-| **Data & Search** | PostgreSQL (Aiven), Flyway (`V1`–`V25`), Redis (Upstash, cache-only), Neon Object Storage, ImageKit CDN, Algolia, Recombee |
+| **Data & Search** | PostgreSQL (Aiven), Flyway (`V1`–`V25`), Redis (Aiven Valkey), Neon Object Storage, ImageKit CDN, Algolia, Recombee |
 | **Email** | Resend HTTP API (verified custom domain), SMTP, AWS SES adapters |
 | **Web & Admin** | Next.js 16.2, React 19, Tailwind CSS 4, TanStack Query & Table, Redux Toolkit, React Hook Form, Zod, `hls.js`, `shaka-player` |
 | **Mobile** | React Native 0.88, Expo SDK 58, Expo Router, `expo-audio`, `expo-video`, AsyncStorage |
@@ -588,7 +588,7 @@ sequenceDiagram
 
 ## 🚀 Local Setup
 
-**Prerequisites:** Java 21, Bun 1.3+, Node 20+, Docker (for local Inngest dev server), FFmpeg, Shaka Packager (`packager`), and Infisical CLI access to dev cloud services (Aiven PostgreSQL & Kafka, Upstash Redis, Neon Object Storage).
+**Prerequisites:** Java 21, Bun 1.3+, Node 20+, Docker (for local Inngest dev server), FFmpeg, Shaka Packager (`packager`), and Infisical CLI access to dev cloud services (Aiven PostgreSQL, Kafka & Valkey, Neon Object Storage).
 
 ```bash
 # 1. Authenticate with Infisical Cloud EU (see infra/SECRETS.md)

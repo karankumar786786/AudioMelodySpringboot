@@ -19,7 +19,7 @@ import { patchPages, restore } from "@/lib/query/optimistic";
 
 /**
  * Jobs screen tab dikhne tak har 15 s refresh hoti hai. Har refresh me teen
- * calls hain aur har call Redis me admin session renew karti hai (Upstash har command ka paisa leta hai), isliye
+ * calls hain, isliye bekaar load na ho:
  * tab chhupa ho to polling rukti hai, aur tab wapas dikhne pe turant refetch ke saath chalu
  * hoti hai (TanStack ka focus manager `visibilitychange` sunta hai).
  */

@@ -1,7 +1,7 @@
 # Local development: sirf Inngest dev server. Apps host pe chalte hain.
 #   docker compose up -d        # Inngest dev server, http://localhost:8288
-# Postgres (Aiven), Kafka (Aiven) aur Redis (Upstash) dev me bhi seedhe cloud wale use hote hain,
-# isliye unke liye koi local container nahi (settings har service ke .env me).
+# Postgres, Kafka aur Redis (Aiven Valkey) dev me bhi seedhe Aiven wale use hote hain,
+# isliye unke liye koi local container nahi (settings Infisical se: dev_run.sh).
 services:
   inngest:
     image: inngest/inngest:latest
