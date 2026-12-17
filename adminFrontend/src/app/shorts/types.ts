@@ -65,7 +65,7 @@ export type ShortOwnerFilter = "ALL" | "ADMIN" | "LISTENER";
 
 const S3_BASE_URL =
   process.env.NEXT_PUBLIC_S3_BASE_URL ||
-  "https://audiomelodyspringboot.s3.ap-south-1.amazonaws.com";
+  "https://br-fancy-forest-bixci2t8.storage.c-5.ap-southeast-1.aws.neon.tech/one-melody-production";
 
 /** Shorts production bucket se aate hain (songs jaise). */
 export function shortMediaUrl(key: string | null | undefined): string {

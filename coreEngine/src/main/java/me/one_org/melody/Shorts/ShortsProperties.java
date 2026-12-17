@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record ShortsProperties(
         String tempBucket,
         String region,
+        String s3Endpoint,
         long maxUploadBytes,
         int maxUploadsPerDay,
         Duration uploadUrlTtl,
@@ -18,7 +19,8 @@ public record ShortsProperties(
 
     public ShortsProperties {
         if (tempBucket == null || tempBucket.isBlank()) tempBucket = "audiomelodyspringboottemp";
-        if (region == null || region.isBlank()) region = "ap-south-1";
+        if (region == null || region.isBlank()) region = "ap-southeast-1";
+        if (s3Endpoint == null) s3Endpoint = "";                       // khaali = asli AWS S3
         if (maxUploadBytes <= 0) maxUploadBytes = 100L * 1024 * 1024; // 100 MB
         if (maxUploadsPerDay <= 0) maxUploadsPerDay = 5;                // ek user ek din me max 5 uploads
         if (uploadUrlTtl == null) uploadUrlTtl = Duration.ofMinutes(15); // presigned URL kitni der chale

@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "audiomelodyspringboot.s3.ap-south-1.amazonaws.com",
+        hostname: "*.storage.c-5.ap-southeast-1.aws.neon.tech",
       },
       {
         protocol: "https",

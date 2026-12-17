@@ -5,7 +5,7 @@ import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PreDestroy;
-import software.amazon.awssdk.regions.Region;
+import me.one_org.melody.Admin.Common.S3Clients;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
@@ -15,8 +15,8 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
  * PRESIGNED URL = ek temporary link jisse app seedha S3 me file PUT kar sakta hai, bina AWS keys ke
  * aur bina hamare server se video guzre. Link thodi der (15 min) baad bekaar ho jaata hai.
  *
- * AWS credentials default chain se aate hain: production me EC2 ka instance role,
- * local me AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY. Presigner pehli baar use pe banta hai,
+ * Storage Neon Object Storage hai (S3Clients dekho); keys AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY env se.
+ * Presigner pehli baar use pe banta hai,
  * isliye AWS config ke bina bhi app start ho jaata hai.
  */
 @Component
@@ -34,7 +34,7 @@ public class S3ShortStorage implements ShortStorage {
         if (presigner == null) {
             synchronized (this) {
                 if (presigner == null) {
-                    presigner = S3Presigner.builder().region(Region.of(properties.region())).build();
+                    presigner = S3Clients.presigner(properties.region(), properties.s3Endpoint());
                 }
             }
         }

@@ -37,7 +37,7 @@ Every service folder has two scripts. Extra arguments are passed through.
 | mobile | `./audioApp/dev_run.sh` | `./audioApp/production_run.sh` |
 
 `bun run dev` (and `bun run start` in audioApp) call `dev_run.sh`, so both work.
-`production_run.sh` runs on your machine against the **real prod database, Kafka and S3**, so it
+`production_run.sh` runs on your machine against the **real prod database, Kafka and Neon storage**, so it
 asks you to type `prod` first (or set `CONFIRM_PROD=prod`). It is not used by the prod containers:
 they start through `entrypoint.sh` (below).
 

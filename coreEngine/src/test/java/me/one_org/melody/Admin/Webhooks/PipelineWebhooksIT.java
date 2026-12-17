@@ -98,7 +98,7 @@ class PipelineWebhooksIT {
     /** S3 bina network: deletes yaad rakho. */
     static class S3FilesStub extends S3Files {
         final List<String> deleted = new ArrayList<>();
-        S3FilesStub() { super("ap-south-1", "temp", "prod"); }
+        S3FilesStub() { super("ap-southeast-1", "", "temp", "prod"); }
         @Override public void deleteObject(String key, String bucket) { if (key != null) deleted.add(bucket + ":" + key); }
         @Override public void deletePrefix(String prefix, String bucket) { if (prefix != null) deleted.add(bucket + ":" + prefix + "/*"); }
     }

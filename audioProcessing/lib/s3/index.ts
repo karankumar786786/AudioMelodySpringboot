@@ -16,12 +16,18 @@ import * as fs from "node:fs";
 import { config } from "dotenv";
 config();
 
-const region = process.env.AWS_REGION || process.env.REGION || "us-east-1";
-const accessKeyId = process.env.AWS_ACCESS_KEY_ID || process.env.ACCESS_KEY_ID || "";
-const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || process.env.SECRET_KEY || "";
+// Storage Neon Object Storage hai (S3-compatible). AWS_ENDPOINT_URL_S3 = branch ka storage endpoint.
+// Khaali ho to SDK asli AWS S3 pe jaata hai.
+const region = process.env.AWS_REGION || "ap-southeast-1";
+const endpoint = process.env.AWS_ENDPOINT_URL_S3 || undefined;
+const accessKeyId = process.env.AWS_ACCESS_KEY_ID || "";
+const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "";
 
 export const s3Client = new S3Client({
     region,
+    endpoint,
+    // Neon sirf path-style samajhta hai (endpoint/bucket/key), bucket.host wala nahi
+    forcePathStyle: true,
     credentials: {
         accessKeyId,
         secretAccessKey,

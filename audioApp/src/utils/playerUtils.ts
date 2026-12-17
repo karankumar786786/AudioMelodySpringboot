@@ -4,7 +4,7 @@ import { getImageUrl, getVideoUrl } from "./imageUtils";
 
 export const S3_BASE_URL =
   process.env.EXPO_PUBLIC_S3_BASE_URL ||
-  "https://audiomelody-prod-storage-oneorg.s3.ap-south-1.amazonaws.com";
+  "https://br-fancy-forest-bixci2t8.storage.c-5.ap-southeast-1.aws.neon.tech/one-melody-production";
 
 /** Queue item ka unique id (prefix + time + random). */
 export function generateQueueId(prefix = "song"): string {

@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Delete;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
@@ -18,7 +17,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 
 /**
  * S3 ke admin kaam (Django s3_service.py jaisa): temp bucket me upload ka presigned URL, aur files hatana.
- * Credentials AWS default chain se (EC2 role / AWS_ACCESS_KEY_ID). Client pehli baar use pe banta hai.
+ * Storage Neon Object Storage hai (S3Clients dekho); keys AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY env se. Client pehli baar use pe banta hai.
  * Delete fail ho to sirf warning (Django jaisa) - cleanup kabhi asli kaam nahi rokta.
  */
 @Component
@@ -26,15 +25,18 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 public class S3Files {
 
     private final String region;
+    private final String endpoint;
     private final String tempBucket;
     private final String productionBucket;
     private volatile S3Client client;
     private volatile S3Presigner presigner;
 
-    public S3Files(@Value("${AWS_REGION:ap-south-1}") String region,
+    public S3Files(@Value("${AWS_REGION:ap-southeast-1}") String region,
+                   @Value("${AWS_ENDPOINT_URL_S3:}") String endpoint,
                    @Value("${S3_TEMP_BUCKET:audiomelodyspringboottemp}") String tempBucket,
                    @Value("${S3_PRODUCTION_BUCKET:audiomelodyspringboot}") String productionBucket) {
         this.region = region;
+        this.endpoint = endpoint;
         this.tempBucket = tempBucket;
         this.productionBucket = productionBucket;
     }
@@ -79,7 +81,7 @@ public class S3Files {
     private S3Client client() {
         if (client == null) {
             synchronized (this) {
-                if (client == null) client = S3Client.builder().region(Region.of(region)).build();
+                if (client == null) client = S3Clients.client(region, endpoint);
             }
         }
         return client;
@@ -88,7 +90,7 @@ public class S3Files {
     private S3Presigner presigner() {
         if (presigner == null) {
             synchronized (this) {
-                if (presigner == null) presigner = S3Presigner.builder().region(Region.of(region)).build();
+                if (presigner == null) presigner = S3Clients.presigner(region, endpoint);
             }
         }
         return presigner;
