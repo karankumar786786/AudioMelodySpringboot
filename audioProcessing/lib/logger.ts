@@ -1,23 +1,8 @@
 /**
- * Logger: har log line me time, level aur trace id jodo, aur saath me OpenTelemetry (Uptrace) ko bhi bhejo.
+ * Logger: har log line me time, level aur service ka naam jodo.
  * setupConsoleLogger() global console.* ko badal deta hai, taaki libraries ke logs bhi isi format me aayein.
  */
-import { trace } from "@opentelemetry/api";
-import { logs, SeverityNumber } from "@opentelemetry/api-logs";
-
-const SERVICE_NAME = process.env.OTEL_SERVICE_NAME || "audio-processing";
-
-/** Abhi chal rahe span ka traceId / spanId; koi span na ho to "0". Isse ek request ke saare logs jod sakte hain. */
-function getTraceContext(): { traceId: string; spanId: string } {
-  const activeSpan = trace.getActiveSpan();
-  if (activeSpan) {
-    const ctx = activeSpan.spanContext();
-    if (ctx && ctx.traceId) {
-      return { traceId: ctx.traceId, spanId: ctx.spanId };
-    }
-  }
-  return { traceId: "0", spanId: "0" };
-}
+const SERVICE_NAME = "audio-processing";
 
 /** Ek argument ko text banao: Error = stack trace, object = JSON (fail ho to String), baaki = String. */
 function stringifyArg(arg: any): string {
@@ -48,18 +33,13 @@ const originalConsole = {
   debug: console.debug.bind(console),
 };
 
-/** Ek log line likho: terminal pe "time [LEVEL] [service,trace,span] message" aur OTel ko bhi. */
-function logRecord(
-  level: "INFO" | "WARN" | "ERROR" | "DEBUG",
-  severityNumber: SeverityNumber,
-  args: any[]
-) {
+/** Ek log line likho: terminal pe "time [LEVEL] [service] message". */
+function logRecord(level: "INFO" | "WARN" | "ERROR" | "DEBUG", args: any[]) {
   const message = formatArgs(args);
-  const { traceId, spanId } = getTraceContext();
   const timestamp = new Date().toISOString();
 
-  // Terminal (stdout / stderr) pe likho - Docker logs yahin se padhta hai
-  const prefix = `${timestamp} [${level}] [${SERVICE_NAME},${traceId},${spanId}]`;
+  // Terminal (stdout / stderr) pe likho - Render / Docker logs yahin se padhte hain
+  const prefix = `${timestamp} [${level}] [${SERVICE_NAME}]`;
   if (level === "ERROR") {
     originalConsole.error(`${prefix} ${message}`);
   } else if (level === "WARN") {
@@ -67,37 +47,21 @@ function logRecord(
   } else {
     originalConsole.log(`${prefix} ${message}`);
   }
-
-  // OpenTelemetry logger ko bhejo (Uptrace tak jaata hai)
-  try {
-    const otelLogger = logs.getLogger(SERVICE_NAME);
-    otelLogger.emit({
-      severityNumber,
-      severityText: level,
-      body: message,
-      attributes: {
-        "service.name": SERVICE_NAME,
-        "log.level": level,
-      },
-    });
-  } catch {
-    // OTel SDK abhi tak shuru nahi hua ho to chup chap chhod do
-  }
 }
 
 /** Seedha use karne wala logger: logger.info(...), logger.warn(...), wagairah. */
 export const logger = {
   info(...args: any[]) {
-    logRecord("INFO", SeverityNumber.INFO, args);
+    logRecord("INFO", args);
   },
   warn(...args: any[]) {
-    logRecord("WARN", SeverityNumber.WARN, args);
+    logRecord("WARN", args);
   },
   error(...args: any[]) {
-    logRecord("ERROR", SeverityNumber.ERROR, args);
+    logRecord("ERROR", args);
   },
   debug(...args: any[]) {
-    logRecord("DEBUG", SeverityNumber.DEBUG, args);
+    logRecord("DEBUG", args);
   },
 };
 
@@ -105,7 +69,7 @@ let isPatched = false;
 
 /**
  * Global console.* methods ko logger se badal do, taaki saari libraries aur purana code bhi
- * apne aap formatted (OTel context wale) logs likhe. Do baar call karne par bhi ek hi baar patch hota hai.
+ * apne aap formatted logs likhe. Do baar call karne par bhi ek hi baar patch hota hai.
  */
 export function setupConsoleLogger() {
   if (isPatched) return;

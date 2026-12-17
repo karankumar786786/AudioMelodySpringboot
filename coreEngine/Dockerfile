@@ -2,7 +2,7 @@
 #   docker build -f coreEngine/Dockerfile .
 #
 # Image chhota rakhne ke liye: Alpine base + jlink se bana apna chhota Java runtime
-# (poora JRE nahi, sirf woh modules jo app aur OpenTelemetry agent ko chahiye).
+# (poora JRE nahi, sirf woh modules jo app ko chahiye).
 
 # ---------- 1. Builder: code compile karke JAR banata hai ----------
 FROM maven:3.9-eclipse-temurin-21 AS builder
@@ -31,7 +31,7 @@ WORKDIR /build
 COPY --from=builder /app/app.jar app.jar
 
 # jdeps JAR ki dependencies dekh ke modules batata hai. Kuch modules jdeps nahi pakad paata
-# (reflection / agent / TLS / Kafka SASL / DNS), isliye woh hamesha jodte hain.
+# (reflection / TLS / Kafka SASL / DNS), isliye woh hamesha jodte hain.
 # jdeps fail ho to sirf yahi list - isme Spring + JPA + Kafka + Redis + AWS SDK ke liye sab hai.
 RUN jar xf app.jar \
     && DETECTED="$(jdeps --ignore-missing-deps -q --recursive --multi-release 21 --print-module-deps \
@@ -69,10 +69,6 @@ COPY --from=infisical /infisical /usr/local/bin/infisical
 
 WORKDIR /app
 
-# OpenTelemetry Java agent (traces/metrics, code badle bina). ADD --chmod: alag chmod layer
-# me file dobara copy nahi hoti (pehle chmod ki wajah se agent image me do baar tha).
-ADD --chmod=644 https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
-
 # Builder stage se SIRF JAR (source code nahi)
 COPY --from=builder /app/app.jar app.jar
 COPY --chmod=755 coreEngine/entrypoint.sh /app/entrypoint.sh
@@ -88,4 +84,4 @@ HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=40s \
 
 # Infisical creds hon to secrets lao, phir JAR chalao
 ENTRYPOINT ["/app/entrypoint.sh"]
-CMD ["java", "-javaagent:/app/opentelemetry-javaagent.jar", "-jar", "app.jar"]
+CMD ["java", "-jar", "app.jar"]
