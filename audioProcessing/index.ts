@@ -182,7 +182,7 @@ app.listen(5010, () => {
   );
 
   // Admin API ko heartbeat, har 60 second: dashboard ko bas "pichhle kuch minute me zinda tha" chahiye,
-  // aur har heartbeat admin side pe ek Redis write hai (Upstash har command ka paisa leta hai).
+  // isse zyada baar bhejne ka koi fayda nahi.
   // Cancel ke liye Redis worker nahi chahiye: admin API aur POST /cancel Inngest ko audio/job.cancel
   // bhejte hain, aur har job function use cancelOn me sunta hai.
   startHeartbeatWorker(60000);

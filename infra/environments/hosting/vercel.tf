@@ -92,7 +92,7 @@ data "infisical_secrets" "admin" {
 
 locals {
   # NEXT_PUBLIC_* browser me jaate hi hain, unhe sensitive banane ka fayda nahi (aur Vercel UI me dikhte rahenge).
-  # Baaki (jaise Upstash token) sensitive: Vercel API se kabhi wapas nahi padhe ja sakte.
+  # Baaki (jaise Algolia admin key) sensitive: Vercel API se kabhi wapas nahi padhe ja sakte.
   vercel_env = {
     web   = data.infisical_secrets.web.secrets
     admin = data.infisical_secrets.admin.secrets

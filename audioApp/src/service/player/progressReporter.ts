@@ -8,7 +8,7 @@ import { ListenPlatform, ListenTracker, ServerQuality } from "./listenTracker";
 
 /** Phone pe har 5 second. */
 const LOCAL_SAVE_INTERVAL_MS = 5000;
-// Har save core API pe ek Redis write hai (Upstash har command ka paisa leta hai), isliye
+// Server pe save ek network call hai (battery + data), isliye
 // minute me ek baar; pause pe turant save, aur naya gaana ~5 second baad.
 const SERVER_SYNC_INTERVAL_MS = 60_000;
 /** 5% se kam suna to listen nahi ginte. */
