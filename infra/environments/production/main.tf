@@ -1,14 +1,3 @@
-module "s3" {
-  source = "../../modules/s3"
-
-  project_name                = var.project_name
-  environment                 = var.environment
-  temp_bucket_name            = var.temp_bucket_name
-  prod_bucket_name            = var.prod_bucket_name
-  temp_bucket_expiration_days = var.temp_bucket_expiration_days
-  is_public                   = var.is_public
-}
-
 module "server_roles" {
   source = "../../modules/server_roles"
 
@@ -24,16 +13,6 @@ moved {
 moved {
   from = module.server_roles.aws_iam_instance_profile.server
   to   = module.server_roles.aws_iam_instance_profile.server
-}
-
-module "lake" {
-  source = "../../modules/lake"
-
-  project_name = var.project_name
-  environment  = var.environment
-  bucket_name  = var.lake_bucket_name
-  # Processing server pe Redpanda Connect (lake me likhta hai) aur admin API (padhta + history archive karta hai) chalte hain.
-  reader_writer_role_names = [module.server_roles.role_names["processing"]]
 }
 
 module "compute" {

@@ -99,33 +99,3 @@ variable "allowed_app_cidr_blocks" {
   description = "List of CIDR blocks allowed for application port access"
   default     = ["0.0.0.0/0"]
 }
-
-variable "temp_bucket_name" {
-  type        = string
-  description = "Globally unique name for the temporary S3 bucket"
-  default     = "audiomelody-temp-storage-oneorg"
-}
-
-variable "prod_bucket_name" {
-  type        = string
-  description = "Globally unique name for the production S3 bucket"
-  default     = "audiomelody-prod-storage-oneorg"
-}
-
-variable "temp_bucket_expiration_days" {
-  type        = number
-  description = "Number of days before temporary S3 objects expire"
-  default     = 7
-}
-
-variable "is_public" {
-  type        = bool
-  description = "Whether to configure both buckets for complete public access"
-  default     = true
-}
-
-variable "lake_bucket_name" {
-  description = "S3 data lake bucket for raw listening events (Parquet)"
-  type        = string
-  default     = "onemelody-lake-production"
-}

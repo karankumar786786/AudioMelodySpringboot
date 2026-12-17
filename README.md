@@ -14,7 +14,7 @@ event pipeline, running in production on AWS.
 ![Bun](https://img.shields.io/badge/Bun-1.3-black?logo=bun)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![React Native](https://img.shields.io/badge/React%20Native-Expo%2058-000020?logo=expo)
-![AWS](https://img.shields.io/badge/AWS-EC2%20·%20S3%20·%20Terraform-FF9900?logo=amazonaws)
+![AWS](https://img.shields.io/badge/AWS-EC2%20·%20Terraform-FF9900?logo=amazonaws)
 
 </div>
 
@@ -40,7 +40,7 @@ That meant answering questions like these:
 | **Services** | 2 backend services (core API, media pipeline) and 3 client apps |
 | **APIs** | ~95 listener endpoints and 100+ admin routes |
 | **Tests** | 400+ automated tests: unit, integration, Postgres and Kafka container tests, Playwright |
-| **Runs on** | 2 AWS EC2 servers (Terraform), Aiven Postgres + Kafka, Upstash Redis (cache), S3 + ImageKit, Vercel |
+| **Runs on** | 2 AWS EC2 servers (Terraform), Aiven Postgres + Kafka, Aiven Valkey (cache), Neon Object Storage + ImageKit, Vercel |
 
 ---
 
@@ -134,7 +134,7 @@ flowchart LR
   pg[(Postgres · Aiven)]
   kafka[(Kafka · Aiven<br/>3 topics · Avro)]
   redis[(Redis · Upstash<br/>cache only)]
-  s3[(S3 + ImageKit CDN)]
+  s3[(Neon Object Storage + ImageKit CDN)]
   inngest[Inngest<br/>workflow engine]
   ext[Algolia search<br/>Recombee recs<br/>email provider]
 
@@ -182,7 +182,7 @@ Three shared pieces sit underneath all of them:
 - **`migration/`**: the only place the schema changes. The core API runs Hibernate in
   *validate* mode and its JDBC code never creates tables, so a missing migration stops the
   core API at boot instead of corrupting data.
-- **`infra/`**: Terraform for the VPC, both EC2 servers, S3 and IAM; plus the Kafka topic
+- **`infra/`**: Terraform for the VPC, both EC2 servers and IAM (`environments/production`), and the Neon storage project and buckets (`environments/neon`); plus the Kafka topic
   list, alert rules and the secrets guide.
 
 ### Core API · `coreEngine/`

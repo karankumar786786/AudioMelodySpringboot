@@ -61,26 +61,6 @@ output "processing_instance" {
   }
 }
 
-output "temp_s3_bucket" {
-  description = "Temporary S3 Bucket Name"
-  value       = module.s3.temp_bucket_id
-}
-
-output "temp_s3_bucket_arn" {
-  description = "Temporary S3 Bucket ARN"
-  value       = module.s3.temp_bucket_arn
-}
-
-output "prod_s3_bucket" {
-  description = "Production S3 Bucket Name"
-  value       = module.s3.prod_bucket_id
-}
-
-output "prod_s3_bucket_arn" {
-  description = "Production S3 Bucket ARN"
-  value       = module.s3.prod_bucket_arn
-}
-
 output "server_instance_profiles" {
   description = "IAM instance profile attached to each EC2 server"
   value       = module.server_roles.instance_profile_names
@@ -94,9 +74,4 @@ output "kafka" {
     schema_registry_url = "http://${module.compute.ec2_processing_private_ip}:8081"
     volume_id           = module.compute.kafka_volume_id
   }
-}
-
-output "lake_bucket" {
-  description = "S3 data lake bucket (raw events as Parquet)"
-  value       = module.lake.bucket_name
 }

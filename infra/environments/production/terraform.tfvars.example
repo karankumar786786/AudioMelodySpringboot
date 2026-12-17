@@ -25,7 +25,3 @@ allowed_http_cidr_blocks    = ["0.0.0.0/0"]
 app_port                    = 8080
 allowed_app_cidr_blocks     = ["0.0.0.0/0"]
 
-# S3 Buckets (Temp and Prod)
-temp_bucket_name            = "audiomelody-temp-storage-oneorg"
-prod_bucket_name            = "audiomelody-prod-storage-oneorg"
-temp_bucket_expiration_days = 7

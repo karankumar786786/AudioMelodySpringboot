@@ -48,7 +48,7 @@ class ShortsServiceTest {
         events = mock(ShortEvents.class);
         rateLimiter = mock(RateLimiterService.class);
         service = new ShortsService(repo, storage, events, rateLimiter,
-                new ShortsProperties(null, null, 0, 0, null, 0, null, null));
+                new ShortsProperties(null, null, null, 0, 0, null, 0, null, null));
         when(repo.bannedUntil(anyString())).thenReturn(Optional.empty());
         when(storage.presignUpload(anyString(), anyString(), anyLong(), any())).thenReturn("https://s3/put");
     }

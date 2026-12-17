@@ -9,43 +9,42 @@ Multi-environment AWS infrastructure for the AudioMelody platform in region **`a
 ```
 infra/
 ├── environments/
-│   ├── alive/          # "alive" environment: Provisions only the 2 S3 buckets (temp & prod)
-│   │   ├── backend.tf
-│   │   ├── main.tf
-│   │   ├── outputs.tf
-│   │   ├── provider.tf
-│   │   ├── terraform.tfvars
-│   │   ├── terraform.tfvars.example
-│   │   ├── variables.tf
-│   │   └── version.tf
-│   └── production/     # "production" environment: Provisions VPC, EC2s (core & processing), EIPs, Security Group, and S3
-│       ├── backend.tf
-│       ├── main.tf
-│       ├── outputs.tf
-│       ├── provider.tf
-│       ├── terraform.tfvars
-│       ├── terraform.tfvars.example
-│       ├── variables.tf
-│       └── version.tf
+│   ├── neon/           # Neon project "one-melody": Object Storage buckets (temp + production) and the S3 key pair
+│   └── production/     # AWS: VPC, EC2s (core & processing), EIPs, security group, server IAM roles
 └── modules/
-    ├── s3/             # Reusable S3 module (temp with auto-expiry, prod with versioning)
-    └── compute/        # Reusable VPC, Subnets, Security Group, Key Pair, EC2, Elastic IPs
+    ├── compute/        # Reusable VPC, Subnets, Security Group, Key Pair, EC2, Elastic IPs
+    └── server_roles/   # One IAM role + instance profile per EC2 server
 ```
+
+File storage is **Neon Object Storage** (S3-compatible), not AWS S3. The database stays on Aiven
+Postgres for both dev and prod; the Postgres that Neon creates with the project is unused.
 
 ---
 
 ## 🚀 Environments
 
-### 1. `alive` Environment
-Provisions **only the 2 S3 buckets** (`temp` and `prod`).
-- **Remote State**: `s3://oneorgmeterraformbackup/alive/terraform.tfstate`
-- **Commands**:
-  ```bash
-  cd infra/environments/alive
-  terraform init
-  terraform plan
-  terraform apply
-  ```
+### 1. `neon` Environment
+Creates the Neon project `one-melody` in `aws-ap-southeast-1` with:
+- `one-melody-temp`: private bucket for raw uploads (presigned PUT from admin and the app).
+- `one-melody-production`: `public_read` bucket for processed audio, video and HLS/DASH files.
+  The access level can't be changed later; a new bucket is needed to change it.
+- `one-melody-services`: a `storage:read` + `storage:write` credential (the S3 key pair for core and processing).
+
+State is local (`terraform.tfstate`, gitignored, and it holds the S3 secret key). The Neon API key
+is in Infisical at `prod` `/terraform` as `NEON_API_KEY`:
+
+```bash
+cd infra/environments/neon
+terraform init
+infisical run --env=prod --path=/terraform -- terraform apply
+terraform output -raw secret_access_key   # AWS_SECRET_ACCESS_KEY, goes to Infisical
+```
+
+Neon needs path-style S3 requests and an endpoint override, so every client sets
+`AWS_ENDPOINT_URL_S3` plus `forcePathStyle` (`coreEngine` `S3Clients`, `audioProcessing/lib/s3`).
+Neon stores lifecycle rules but does not run them, so nothing auto-expires the temp bucket (AWS
+used to expire it after 7 days). Raw uploads are removed only when a job is cancelled or a song or
+short is deleted; successful uploads stay until cleaned up by hand.
 
 ### 2. `production` Environment
 Provisions the entire production stack:
@@ -54,7 +53,6 @@ Provisions the entire production stack:
 - **Key Pair**: 1 shared key pair (`audiomelody-ec2-key.pem` & `.pub`).
 - **Compute**: 2 EC2 instances launched with comma-separated types (`core` and `processing`).
 - **Elastic IPs**: 2 EIPs attached to `core` and `processing`.
-- **Storage**: The 2 S3 buckets (`temp` and `prod`).
 - **Remote State**: `s3://oneorgmeterraformbackup/production/terraform.tfstate`
 - **Commands**:
   ```bash

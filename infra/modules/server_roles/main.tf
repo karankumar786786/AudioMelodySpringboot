@@ -1,4 +1,4 @@
-# Har EC2 server ka ek IAM role + instance profile (S3 / lake access ke liye; kahin access keys nahi).
+# Har EC2 server ka ek IAM role + instance profile (abhi koi policy nahi; files Neon Object Storage me hain).
 # Secrets ab Infisical me hain (infra/SECRETS.md) - AWS Secrets Manager hata diya gaya.
 
 data "aws_iam_policy_document" "ec2_assume" {
