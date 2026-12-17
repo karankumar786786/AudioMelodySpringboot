@@ -16,14 +16,14 @@ import me.one_org.melody.Dto.Controllers.Authentication.RefreshTokenResponseDto;
 import me.one_org.melody.Dto.Controllers.Authentication.VerifyOtpResponse;
 import me.one_org.melody.Dto.Internal.JwtPayloadDto;
 import me.one_org.melody.Dto.Internal.OtpDataDto;
-import me.one_org.melody.Entity.Session;
 import me.one_org.melody.Entity.User;
 import me.one_org.melody.Enums.PurposeEnum;
 import me.one_org.melody.Enums.RoleEnum;
 import me.one_org.melody.Enums.StatusEnum;
 import me.one_org.melody.Exceptions.UnauthorizedException;
 import me.one_org.melody.Queue.MailQueue;
-import me.one_org.melody.Repository.SessionRepository;
+import me.one_org.melody.Services.Authentication.UserSessionStore.UserSession;
+import me.one_org.melody.Support.InMemoryStateKv;
 import me.one_org.melody.Repository.UsersRepository;
 import me.one_org.melody.Services.General.PaginationMetaDataService;
 import me.one_org.melody.Utils.HmacUtil;
@@ -44,9 +44,6 @@ class AuthenticationServiceSessionTest {
 
     @Mock
     private UsersRepository usersRepository;
-
-    @Mock
-    private SessionRepository sessionRepository;
 
     @Mock
     private JwtUtil jwtUtil;
@@ -71,19 +68,28 @@ class AuthenticationServiceSessionTest {
 
     private AuthenticationService authenticationService;
 
+    /** Asli session / rotated stores, Redis ki jagah memory wala StateKv. */
+    private UserSessionStore sessions;
+
     @BeforeEach
     void setUp() {
-        // Rotated refresh tokens ka in-memory nakli store (asli Postgres wala RotatedTokenStore hai)
-        java.util.Map<String, String> rotated = new java.util.HashMap<>();
-        RotatedTokenStore rotatedTokens = new RotatedTokenStore(null) {
-            @Override public void record(String oldToken, String sessionId, java.time.Duration grace) { rotated.put(oldToken, sessionId); }
-            @Override public boolean inGrace(String token, String sessionId) { return sessionId.equals(rotated.get(token)); }
-            @Override public void remove(String token) { rotated.remove(token); }
-        };
+        InMemoryStateKv kv = new InMemoryStateKv();
+        sessions = new UserSessionStore(kv);
+        RotatedTokenStore rotatedTokens = new RotatedTokenStore(kv);
         authenticationService = new AuthenticationService(
-                usersRepository, sessionRepository, jwtUtil, hmacUtil, otpUtil,
+                usersRepository, sessions, jwtUtil, hmacUtil, otpUtil,
                 cache, paginationMetaDataService, mailQueue, eventPublisher, null, null, rotatedTokens
         );
+    }
+
+    private UserSession saved(String id, String deviceId, String refreshToken, LocalDateTime expiresAt) {
+        LocalDateTime now = LocalDateTime.now();
+        UserSession s = new UserSession(id, "user-100", deviceId, OtpStore.hash(refreshToken), null, null, null,
+                now, expiresAt, now, now);
+        if (expiresAt.isAfter(now)) {
+            sessions.save(s);
+        }
+        return s;
     }
 
     @Test
@@ -107,17 +113,14 @@ class AuthenticationServiceSessionTest {
         when(usersRepository.findByEmail(email)).thenReturn(Optional.of(user));
         when(jwtUtil.generateAccessToken(any(Authentication.class))).thenReturn("access-token-5min");
         when(jwtUtil.generateRefreshToken(any(Authentication.class))).thenReturn("refresh-token-7days");
-        when(sessionRepository.findByUserIdAndDeviceId("user-100", deviceId)).thenReturn(Optional.empty());
-
         VerifyOtpResponse response = authenticationService.verifyOtp(tempToken, otp, deviceId);
 
         assertThat(response.accessToken()).isEqualTo("access-token-5min");
         assertThat(response.refreshToken()).isEqualTo("refresh-token-7days");
-        verify(sessionRepository).save(argThat(sess ->
-                sess.getUser().getId().equals("user-100") &&
-                sess.getDeviceId().equals(deviceId) &&
-                sess.getRefreshToken().equals("refresh-token-7days")
-        ));
+        UserSession sess = sessions.find("user-100", deviceId).orElseThrow();
+        assertThat(sess.holds("refresh-token-7days")).isTrue();
+        // Raw token kabhi save nahi hota, sirf hash
+        assertThat(sess.tokenHash()).isNotEqualTo("refresh-token-7days");
     }
 
     @Test
@@ -137,14 +140,7 @@ class AuthenticationServiceSessionTest {
                 .build();
         when(usersRepository.findById("user-100")).thenReturn(Optional.of(user));
 
-        Session session = Session.builder()
-                .id("sess-1")
-                .user(user)
-                .deviceId(deviceId)
-                .refreshToken(oldRefreshToken)
-                .expiresAt(LocalDateTime.now().plusDays(5))
-                .build();
-        when(sessionRepository.findByUserIdAndDeviceId("user-100", deviceId)).thenReturn(Optional.of(session));
+        saved("sess-1", deviceId, oldRefreshToken, LocalDateTime.now().plusDays(5));
 
         when(jwtUtil.generateAccessToken(any(Authentication.class))).thenReturn("new-access-token-5min");
         when(jwtUtil.generateRefreshToken(any(Authentication.class))).thenReturn("new-refresh-token-7days");
@@ -153,8 +149,10 @@ class AuthenticationServiceSessionTest {
 
         assertThat(response.accessToken()).isEqualTo("new-access-token-5min");
         assertThat(response.refreshToken()).isEqualTo("new-refresh-token-7days");
-        assertThat(session.getRefreshToken()).isEqualTo("new-refresh-token-7days");
-        verify(sessionRepository).save(session);
+        UserSession after = sessions.find("user-100", deviceId).orElseThrow();
+        assertThat(after.id()).isEqualTo("sess-1");
+        assertThat(after.holds("new-refresh-token-7days")).isTrue();
+        assertThat(after.expiresAt()).isAfter(LocalDateTime.now().plusDays(6));
     }
 
     @Test
@@ -175,21 +173,14 @@ class AuthenticationServiceSessionTest {
         when(usersRepository.findById("user-100")).thenReturn(Optional.of(user));
 
         // Session ka token pehle hi "rt-current-rotated" ho chuka hai
-        Session session = Session.builder()
-                .id("sess-1")
-                .user(user)
-                .deviceId(deviceId)
-                .refreshToken("rt-current-rotated")
-                .expiresAt(LocalDateTime.now().plusDays(5))
-                .build();
-        when(sessionRepository.findByUserIdAndDeviceId("user-100", deviceId)).thenReturn(Optional.of(session));
+        saved("sess-1", deviceId, "rt-current-rotated", LocalDateTime.now().plusDays(5));
 
         assertThatThrownBy(() -> authenticationService.refreshToken(reusedRefreshToken, deviceId))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessageContaining("Invalid or reused refresh token");
 
         // Check: session band ho gaya (token chori ka khatra)
-        verify(sessionRepository).delete(session);
+        assertThat(sessions.find("user-100", deviceId)).isEmpty();
     }
 
     @Test
@@ -209,31 +200,31 @@ class AuthenticationServiceSessionTest {
                 .build();
         when(usersRepository.findById("user-100")).thenReturn(Optional.of(user));
 
-        Session session = Session.builder()
-                .id("sess-100")
-                .user(user)
-                .deviceId(deviceId)
-                .refreshToken(originalToken)
-                .expiresAt(LocalDateTime.now().plusDays(7))
-                .build();
-        when(sessionRepository.findByUserIdAndDeviceId("user-100", deviceId)).thenReturn(Optional.of(session));
+        saved("sess-100", deviceId, originalToken, LocalDateTime.now().plusDays(7));
 
         when(jwtUtil.generateAccessToken(any(Authentication.class))).thenReturn("acc-1", "acc-2");
-        when(jwtUtil.generateRefreshToken(any(Authentication.class))).thenReturn("rt-rotated-2");
+        when(jwtUtil.generateRefreshToken(any(Authentication.class))).thenReturn("rt-rotated-2", "rt-rotated-3");
 
         // 1. Pehla refresh: rt-original-1 -> rt-rotated-2
         RefreshTokenResponseDto firstResponse = authenticationService.refreshToken(originalToken, deviceId);
         assertThat(firstResponse.accessToken()).isEqualTo("acc-1");
         assertThat(firstResponse.refreshToken()).isEqualTo("rt-rotated-2");
-        assertThat(session.getRefreshToken()).isEqualTo("rt-rotated-2");
+        assertThat(sessions.find("user-100", deviceId).orElseThrow().holds("rt-rotated-2")).isTrue();
 
-        // 2. Network me response kho gaya, to app dobara rt-original-1 bhejta hai
+        // 2. Network me response kho gaya, to app dobara rt-original-1 bhejta hai: grace me hai, phir se rotate
         RefreshTokenResponseDto retryResponse = authenticationService.refreshToken(originalToken, deviceId);
         assertThat(retryResponse.accessToken()).isEqualTo("acc-2");
-        assertThat(retryResponse.refreshToken()).isEqualTo("rt-rotated-2");
+        assertThat(retryResponse.refreshToken()).isEqualTo("rt-rotated-3");
 
         // Session delete NAHI hua kyunki grace time ke andar tha
-        verify(sessionRepository, never()).delete(session);
+        UserSession after = sessions.find("user-100", deviceId).orElseThrow();
+        assertThat(after.id()).isEqualTo("sess-100");
+        assertThat(after.holds("rt-rotated-3")).isTrue();
+
+        // Jo rt-rotated-2 shayad doosre tab ke paas pahunch gaya tha, wo bhi abhi grace me chalta hai
+        when(jwtUtil.validateAndGetPayload("rt-rotated-2")).thenReturn(payload);
+        when(jwtUtil.generateRefreshToken(any(Authentication.class))).thenReturn("rt-rotated-4");
+        assertThat(authenticationService.refreshToken("rt-rotated-2", deviceId).refreshToken()).isEqualTo("rt-rotated-4");
     }
 
     @Test
@@ -253,20 +244,12 @@ class AuthenticationServiceSessionTest {
                 .build();
         when(usersRepository.findById("user-100")).thenReturn(Optional.of(user));
 
-        Session session = Session.builder()
-                .id("sess-1")
-                .user(user)
-                .deviceId(deviceId)
-                .refreshToken(token)
-                .expiresAt(LocalDateTime.now().minusHours(1)) // Expire ho chuka
-                .build();
-        when(sessionRepository.findByUserIdAndDeviceId("user-100", deviceId)).thenReturn(Optional.of(session));
+        // Redis TTL se expire hua session milta hi nahi
+        saved("sess-1", deviceId, token, LocalDateTime.now().minusHours(1));
 
         assertThatThrownBy(() -> authenticationService.refreshToken(token, deviceId))
                 .isInstanceOf(UnauthorizedException.class)
-                .hasMessageContaining("Session has expired");
-
-        verify(sessionRepository).delete(session);
+                .hasMessageContaining("Session not found");
     }
 
     @Test
@@ -279,9 +262,13 @@ class AuthenticationServiceSessionTest {
         JwtPayloadDto payload = new JwtPayloadDto("user-100", "JohnDoe", "john@example.com", RoleEnum.USER);
         when(jwtUtil.validateAndGetPayload(accessToken)).thenReturn(payload);
 
+        saved("sess-1", deviceId, refreshToken, LocalDateTime.now().plusDays(7));
+        saved("sess-2", "other-device", "rt-other", LocalDateTime.now().plusDays(7));
+
         authenticationService.logout(accessToken, refreshToken, deviceId);
 
-        verify(sessionRepository).deleteByRefreshToken(refreshToken);
-        verify(sessionRepository).deleteByUserIdAndDeviceId("user-100", deviceId);
+        assertThat(sessions.find("user-100", deviceId)).isEmpty();
+        assertThat(sessions.findByRefreshToken(refreshToken)).isEmpty();
+        assertThat(sessions.list("user-100")).extracting(UserSession::deviceId).containsExactly("other-device");
     }
 }

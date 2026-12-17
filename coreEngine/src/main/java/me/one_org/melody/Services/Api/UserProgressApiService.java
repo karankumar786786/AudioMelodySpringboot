@@ -3,7 +3,6 @@ package me.one_org.melody.Services.Api;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
@@ -11,12 +10,12 @@ import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Dto.Controllers.Api.UpdateProgressRequestDto;
 import me.one_org.melody.Dto.Controllers.Api.UserProgressDto;
 import me.one_org.melody.Repository.SongsRepository;
+import me.one_org.melody.Services.General.StateKv;
 
 /**
- * Playback progress (resume, "jahan chhoda tha"): har user ki sirf aakhri value, table user_progress (V22).
- * Pehle Redis me thi - ab Redis sirf cache hai, aur ye user ka data hai. App ise lagbhag har minute bhejta hai,
- * to ek chhota UPSERT. 30 din se purani progress "nahi hai" maani jaati hai.
- * Save / clear fail ho to sirf warning - playback kabhi nahi rukta.
+ * Playback progress (resume, "jahan chhoda tha"): har user ki sirf aakhri value, Redis key "state:progress:{userId}",
+ * TTL 30 din (har save pe phir se 30 din). App ise lagbhag har minute bhejta hai - Postgres me har minute ka UPSERT
+ * bekaar tha, ye thodi der wali state hai. Save / clear / read fail ho to sirf warning - playback kabhi nahi rukta.
  */
 @Service
 @Slf4j
@@ -24,12 +23,20 @@ public class UserProgressApiService {
 
     static final Duration PROGRESS_TTL = Duration.ofDays(30);
 
-    private final JdbcClient jdbc;
+    /** Redis me jo rakha jaata hai (song ki details nahi - wo padhte waqt DB se). */
+    record Saved(String songId, double currentTime, double duration, double progressPercent, String contextType,
+                 String contextId, LocalDateTime updatedAt) {}
+
+    private final StateKv kv;
     private final SongsRepository songsRepository;
 
-    public UserProgressApiService(JdbcClient jdbc, SongsRepository songsRepository) {
-        this.jdbc = jdbc;
+    public UserProgressApiService(StateKv kv, SongsRepository songsRepository) {
+        this.kv = kv;
         this.songsRepository = songsRepository;
+    }
+
+    private static String key(String userId) {
+        return "progress:" + userId.trim();
     }
 
     /** Progress save karo (song, kitne second, kis playlist se). */
@@ -42,19 +49,9 @@ public class UserProgressApiService {
         double progressPercent = duration > 0 ? Math.min(100.0, (currentTime / duration) * 100.0) : 0.0;
         LocalDateTime now = LocalDateTime.now();
         try {
-            jdbc.sql("""
-                    INSERT INTO user_progress (user_id, song_id, current_time_sec, duration_sec, progress_percent,
-                                               context_type, context_id, updated_at)
-                    VALUES (:u, :s, :t, :d, :p, :ct, :ci, :now)
-                    ON CONFLICT (user_id) DO UPDATE SET song_id = EXCLUDED.song_id, current_time_sec = EXCLUDED.current_time_sec,
-                        duration_sec = EXCLUDED.duration_sec, progress_percent = EXCLUDED.progress_percent,
-                        context_type = EXCLUDED.context_type, context_id = EXCLUDED.context_id, updated_at = EXCLUDED.updated_at
-                    """)
-                    .param("u", userId.trim()).param("s", request.songId()).param("t", currentTime).param("d", duration)
-                    .param("p", progressPercent)
-                    .param("ct", request.contextType() != null ? request.contextType() : "default")
-                    .param("ci", request.contextId() != null ? request.contextId() : "")
-                    .param("now", now).update();
+            kv.put(key(userId), new Saved(request.songId(), currentTime, duration, progressPercent,
+                    request.contextType() != null ? request.contextType() : "default",
+                    request.contextId() != null ? request.contextId() : "", now), PROGRESS_TTL);
         } catch (Exception e) {
             log.warn("Failed to save user progress for user [{}]: {}", userId, e.getMessage());
         }
@@ -68,15 +65,11 @@ public class UserProgressApiService {
             return null;
         }
         try {
-            return jdbc.sql("SELECT * FROM user_progress WHERE user_id = :u AND updated_at > :since")
-                    .param("u", userId.trim()).param("since", LocalDateTime.now().minus(PROGRESS_TTL))
-                    .query((rs, i) -> {
-                        String songId = rs.getString("song_id");
-                        SongDto song = songsRepository.findById(songId).map(SongDto::fromEntity).orElse(null);
-                        return new UserProgressDto(songId, rs.getDouble("current_time_sec"), rs.getDouble("duration_sec"),
-                                rs.getDouble("progress_percent"), rs.getString("context_type"), rs.getString("context_id"),
-                                rs.getTimestamp("updated_at").toLocalDateTime(), song);
-                    }).optional().orElse(null);
+            return kv.get(key(userId), Saved.class).map(p -> {
+                SongDto song = songsRepository.findById(p.songId()).map(SongDto::fromEntity).orElse(null);
+                return new UserProgressDto(p.songId(), p.currentTime(), p.duration(), p.progressPercent(),
+                        p.contextType(), p.contextId(), p.updatedAt(), song);
+            }).orElse(null);
         } catch (Exception e) {
             log.warn("Failed to read user progress for user [{}]: {}", userId, e.getMessage());
             return null;
@@ -89,7 +82,7 @@ public class UserProgressApiService {
             return;
         }
         try {
-            jdbc.sql("DELETE FROM user_progress WHERE user_id = :u").param("u", userId.trim()).update();
+            kv.delete(key(userId));
         } catch (Exception e) {
             log.warn("Failed to clear user progress for user [{}]: {}", userId, e.getMessage());
         }

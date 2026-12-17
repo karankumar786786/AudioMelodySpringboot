@@ -50,8 +50,8 @@ The architecture solves three core distributed-systems challenges:
 - **Adaptive Transcoding & Packaging Pipeline:** Transforms uploaded media into 3 AAC audio tiers (`128 / 240 / 320 kbps` HLS + DASH), an H.264 video ladder (`360p–1080p`), and portrait canvas loops (`720×1280`), with automatic hardware encoder probing (`VideoToolbox`, `NVENC`, `QSV`, `AMF`, `VA-API`) and Inngest durable execution.
 - **Transactional Outbox & Avro Contracts:** Writes domain state mutations and `outbox_events` atomically inside a single PostgreSQL transaction, relays batches via `FOR UPDATE SKIP LOCKED` on post-commit wake-up signals, and verifies `BACKWARD` Avro schema compatibility in CI.
 - **Hybrid Recommendation & Ranking Engine:** Combines Recombee collaborative-filtering candidates with a deterministic Java re-ranking scorer weighted by extracted acoustic features (BPM, energy, valence, danceability, loudness), genre preferences, and artist/album diversity caps.
-- **~90% Reduction in Redis Command Volume:** Removed continuous worker polling, migrated OTPs, JWT blacklists, and playback progress to PostgreSQL, moved rate limiters and pipeline heartbeats into memory, and converted Upstash Redis strictly into a read-through cache (~50k → ~4k commands/day).
-- **Segregated Multi-Client Security:** Isolates `/admin/**` and `/webhook/**` on an `@Order(1)` Spring Security chain with Postgres-backed sessions and constant-time service API keys, while listener clients use Bearer JWTs (mobile) or `HttpOnly` cookies paired with CORS-preflighted `X-Melody-Client` headers (web).
+- **Right Store for Each Kind of State:** Removed continuous worker polling (~50k → ~4k Redis commands/day), kept PostgreSQL for durable records, and put short-lived state (OTPs, user and admin sessions, JWT blacklist, playback progress) in Aiven Valkey with per-key TTLs, so it expires on its own with no cleanup jobs.
+- **Segregated Multi-Client Security:** Isolates `/admin/**` and `/webhook/**` on an `@Order(1)` Spring Security chain with Redis-backed sessions and constant-time service API keys, while listener clients use Bearer JWTs (mobile) or `HttpOnly` cookies paired with CORS-preflighted `X-Melody-Client` headers (web).
 - **Custom-Domain Email Delivery via Resend:** Processes OTP and release notification events asynchronously from Kafka (`notification.email.v1`) via Resend's HTTP API on a verified domain, guarded by Caffeine idempotency caching, exponential backoff, and smart dropping of expired OTPs (`mail.dropped`).
 - **Offline-Resilient Playback Clients:** Delivers gapless audio preloading, unit-tested crossfade math, progressive Server-Sent Events (SSE) home streaming with persisted local hydration, and UUID v7-backed batch telemetry queues.
 
@@ -528,20 +528,21 @@ sequenceDiagram
 
 ### 3. Cost & Resource Optimization (~90% Redis Command Reduction)
 
-**Problem:** Under usage-billed Upstash Redis, continuous background list polling and frequent status refreshes generated ~500k commands in two weeks (~50k/day) with minimal live traffic.
+**Problem:** Under the earlier usage-billed Redis plan, continuous background list polling and frequent status refreshes generated ~500k commands in two weeks (~50k/day) with minimal live traffic.
 
 **Root Causes & Fixes:**
 - **Eliminated Polling Workers:** Replaced 4 s mail worker loops with in-process Kafka consumers (`EmailConsumer`) and removed the redundant cancellation polling worker (handled natively by Inngest `cancelOn`).
-- **Migrated State to PostgreSQL / Memory:** Moved OTPs, JWT blacklists, and playback progress to PostgreSQL; moved rate limiters and pipeline heartbeats (`SystemHealthService` `AtomicReference`) into memory; and restricted admin job polling to visible browser tabs.
-- **Poll-Free Database Hygiene:** Switched `OutboxRelay` to post-commit `OutboxWakeup.Signal` triggers with a 6-hour safety sweep, disabled periodic Hikari keepalives and Actuator DB checks, and scheduled auth table cleanup hourly.
+- **Memory for Per-Instance State:** Moved rate limiters and pipeline heartbeats (`SystemHealthService` `AtomicReference`) into memory, and restricted admin job polling to visible browser tabs.
+- **TTL Keys for Short-Lived State:** OTPs, user and admin sessions, the JWT blacklist, rotated refresh tokens and playback progress live in Aiven Valkey under `state:` keys (`StateKv`), each with its own TTL. Redis expires them, so the hourly auth-table cleanup jobs and their Postgres tables are gone.
+- **Poll-Free Database Hygiene:** Switched `OutboxRelay` to post-commit `OutboxWakeup.Signal` triggers with a 6-hour safety sweep, and disabled periodic Hikari keepalives and Actuator DB checks.
 
-**Outcome:** Reduced Redis command volume by **~90% (~50k → ~4k commands/day)**, leaving Upstash strictly as a read-through application cache.
+**Outcome:** Reduced Redis command volume by **~90% (~50k → ~4k commands/day)**. PostgreSQL holds durable records only; Valkey holds the cache (`v4:`) and short-lived state (`state:`).
 
 ### 4. Passwordless Multi-Client Security
 
 - **Rate-Limited Email OTP:** Issues 10-minute verification codes (5-attempt cap, 60 s resend cooldown) protected by per-IP rate limiters, exchanging verified codes for short-lived sessions.
 - **Dual Transport Strategy:** Mobile apps send `Authorization: Bearer` JWTs; web apps rely on **`HttpOnly` cookies** paired with CORS-preflighted `X-Melody-Client` headers, preventing XSS token access and cross-site form submissions without separate CSRF tokens.
-- **Session Management & Hashed Secrets:** Per-device sessions are trackable and revocable in PostgreSQL; refresh tokens rotate on use; logout blacklists active JTIs in PostgreSQL; OTPs, admin tokens, and refresh tokens are stored as SHA-256 hashes and verified in constant time.
+- **Session Management & Hashed Secrets:** Per-device sessions are trackable and revocable in Redis (7-day TTL, extended on each refresh); refresh tokens rotate on use with a grace window for lost responses; logout blacklists active JTIs in Redis until the token would have expired anyway. OTPs, admin tokens and refresh tokens are stored only as SHA-256 hashes and verified in constant time. If Redis is down, auth fails closed.
 - **Admin Isolation:** `/admin/**` and `/webhook/**` execute behind an `@Order(1)` Spring Security chain backed by separate admin OTP sessions or service API keys.
 
 ### 5. Native-Grade Playback & Offline Resilience

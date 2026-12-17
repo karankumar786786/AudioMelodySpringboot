@@ -22,7 +22,6 @@ import me.one_org.melody.Dto.Controllers.Authentication.VerifyOtpResponse;
 import me.one_org.melody.Dto.Internal.JwtPayloadDto;
 import me.one_org.melody.Dto.Internal.OtpDataDto;
 import me.one_org.melody.Dto.Queue.MailQueueDto;
-import me.one_org.melody.Entity.Session;
 import me.one_org.melody.Entity.User;
 import me.one_org.melody.Enums.PurposeEnum;
 import me.one_org.melody.Exceptions.BadRequestException;
@@ -30,9 +29,9 @@ import me.one_org.melody.Exceptions.ConflictException;
 import me.one_org.melody.Exceptions.ResourceNotFoundException;
 import me.one_org.melody.Exceptions.UnauthorizedException;
 import me.one_org.melody.Queue.MailQueue;
-import me.one_org.melody.Repository.SessionRepository;
 import me.one_org.melody.Repository.UsersRepository;
 import me.one_org.melody.Security.CustomUserDetails;
+import me.one_org.melody.Services.Authentication.UserSessionStore.UserSession;
 import me.one_org.melody.Services.General.PaginationMetaDataService;
 import me.one_org.melody.Utils.HmacUtil;
 import me.one_org.melody.Utils.JwtUtil;
@@ -41,13 +40,13 @@ import me.one_org.melody.Utils.OtpUtil;
 /**
  * Login ka poora logic (OTP se, password nahi):
  *
- * 1. register / login: OTP banao, Postgres (user_otps) me 10 minute ke liye rakho (sirf hash), email queue me daalo,
+ * 1. register / login: OTP banao, Redis me 10 minute ke liye rakho (sirf hash), email queue me daalo,
  *    aur tempToken (email chhupa hua signed token) lautao.
  * 2. verifyOtp: tempToken se email nikalo, OTP match karo (5 galat try = OTP khatam).
- *    Naya user ho to users table me banao. Phir access + refresh token, aur is device ka session save.
+ *    Naya user ho to users table me banao. Phir access + refresh token, aur is device ka session Redis me (sirf token ka hash).
  * 3. refreshToken: refresh token session se match karo, naye tokens do ("rotation" - purana bekaar).
  *    Network glitch me app purana token dobara bheje to 7 din ki grace me maan lete hain.
- * 4. logout: access token blacklist (Postgres revoked_tokens), session hatao.
+ * 4. logout: access token blacklist (Redis, token ke bache time tak), session hatao.
  *
  * Rate limits (IP ke hisaab se, server ki memory me): register 10/min, login 15/min, verify 20/min, resend 5/min,
  * aur resend ke beech 60 second cooldown.
@@ -60,7 +59,7 @@ import me.one_org.melody.Utils.OtpUtil;
 public class AuthenticationService {
 
     private final UsersRepository usersRepository;
-    private final SessionRepository sessionRepository;
+    private final UserSessionStore sessions;
     private final JwtUtil jwtUtil;
     private final HmacUtil hmacUtil;
     private final OtpUtil otpUtil;
@@ -76,7 +75,7 @@ public class AuthenticationService {
 
     /** Main constructor (Spring isko use karta hai). */
     @Autowired
-    public AuthenticationService(UsersRepository usersRepository, SessionRepository sessionRepository,
+    public AuthenticationService(UsersRepository usersRepository, UserSessionStore sessions,
             JwtUtil jwtUtil, HmacUtil hmacUtil, OtpUtil otpUtil,
             OtpStore cache, PaginationMetaDataService paginationMetaDataService, MailQueue mailQueue,
             ApplicationEventPublisher eventPublisher,
@@ -84,7 +83,7 @@ public class AuthenticationService {
             TokenBlacklistService tokenBlacklistService,
             @Autowired(required = false) RotatedTokenStore rotatedTokens) {
         this.usersRepository = usersRepository;
-        this.sessionRepository = sessionRepository;
+        this.sessions = sessions;
         this.jwtUtil = jwtUtil;
         this.hmacUtil = hmacUtil;
         this.otpUtil = otpUtil;
@@ -97,22 +96,22 @@ public class AuthenticationService {
         this.rotatedTokens = rotatedTokens;
     }
 
-    public AuthenticationService(UsersRepository usersRepository, SessionRepository sessionRepository,
+    public AuthenticationService(UsersRepository usersRepository, UserSessionStore sessions,
             JwtUtil jwtUtil, HmacUtil hmacUtil, OtpUtil otpUtil,
             OtpStore cache, PaginationMetaDataService paginationMetaDataService, MailQueue mailQueue,
             ApplicationEventPublisher eventPublisher,
             RateLimiterService rateLimiterService,
             TokenBlacklistService tokenBlacklistService) {
-        this(usersRepository, sessionRepository, jwtUtil, hmacUtil, otpUtil,
+        this(usersRepository, sessions, jwtUtil, hmacUtil, otpUtil,
              cache, paginationMetaDataService, mailQueue, eventPublisher,
              rateLimiterService, tokenBlacklistService, null);
     }
 
-    public AuthenticationService(UsersRepository usersRepository, SessionRepository sessionRepository,
+    public AuthenticationService(UsersRepository usersRepository, UserSessionStore sessions,
             JwtUtil jwtUtil, HmacUtil hmacUtil, OtpUtil otpUtil,
             OtpStore cache, PaginationMetaDataService paginationMetaDataService, MailQueue mailQueue,
             ApplicationEventPublisher eventPublisher) {
-        this(usersRepository, sessionRepository, jwtUtil, hmacUtil, otpUtil,
+        this(usersRepository, sessions, jwtUtil, hmacUtil, otpUtil,
              cache, paginationMetaDataService, mailQueue, eventPublisher, null, null, null);
     }
 
@@ -245,26 +244,16 @@ public class AuthenticationService {
         }
         LocalDateTime expiresAt = LocalDateTime.now().plusDays(7);
 
-        Session session = sessionRepository.findByUserIdAndDeviceId(user.getId(), deviceId)
-                .orElseGet(() -> Session.builder()
-                        .id(UUID.randomUUID().toString())
-                        .user(user)
-                        .deviceId(deviceId)
-                        .build());
-
-        session.setRefreshToken(refreshToken);
-        session.setExpiresAt(expiresAt);
-        if (deviceName != null && !deviceName.isBlank()) {
-            session.setDeviceName(deviceName);
-        }
-        if (clientIp != null && !clientIp.isBlank()) {
-            session.setIpAddress(clientIp);
-        }
-        if (location != null && !location.isBlank()) {
-            session.setLocation(location);
-        }
-        session.setLastActiveAt(LocalDateTime.now());
-        sessionRepository.save(session);
+        // Same device pe dobara login = wahi session naye token ke saath (id aur createdAt wahi rehte hain)
+        LocalDateTime now = LocalDateTime.now();
+        UserSession old = sessions.find(user.getId(), deviceId).orElse(null);
+        sessions.save(new UserSession(
+                old != null ? old.id() : UUID.randomUUID().toString(),
+                user.getId(), deviceId, OtpStore.hash(refreshToken),
+                pick(deviceName, old == null ? null : old.deviceName()),
+                pick(clientIp, old == null ? null : old.ipAddress()),
+                pick(location, old == null ? null : old.location()),
+                now, expiresAt, old != null ? old.createdAt() : now, now));
 
         return new VerifyOtpResponse(accessToken, refreshToken, isNewUser);
     }
@@ -358,27 +347,25 @@ public class AuthenticationService {
                 throw new UnauthorizedException("User account is inactive or blocked");
             }
 
-            Session session = sessionRepository.findByUserIdAndDeviceId(user.getId(), deviceId)
+            UserSession session = sessions.find(user.getId(), deviceId)
                     .orElseThrow(() -> new UnauthorizedException("Session not found for device"));
 
             // Refresh token session wale se match hona chahiye - purana (rotated) token dobara na chale
-            if (!session.getRefreshToken().equals(refreshToken)) {
+            if (!session.holds(refreshToken)) {
                 // Shayad ye token abhi abhi rotate hua tha aur app ko naya wala mila hi nahi (network drop) - 7 din ki grace me hai to maan lo
-                if (isTokenInGracePeriod(refreshToken, session.getId())) {
-                    log.info("Refresh token grace period hit for user [{}] device [{}]", user.getId(), deviceId);
-                    CustomUserDetails userDetails = new CustomUserDetails(user);
-                    Authentication auth = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                    String newAccessToken = jwtUtil.generateAccessToken(auth);
-                    return new RefreshTokenResponseDto(newAccessToken, session.getRefreshToken());
+                // Naya token hamare paas hai hi nahi (sirf hash), to wapas nahi de sakte: phir se rotate karo,
+                // aur abhi wala (jo shayad doosre tab ke paas hai) bhi grace me daal do
+                if (!isTokenInGracePeriod(refreshToken, session.id())) {
+                    sessions.delete(user.getId(), deviceId);
+                    throw new UnauthorizedException("Invalid or reused refresh token");
                 }
-
-                sessionRepository.delete(session);
-                throw new UnauthorizedException("Invalid or reused refresh token");
+                log.info("Refresh token grace period hit for user [{}] device [{}]", user.getId(), deviceId);
+                recordRotatedHash(session.tokenHash(), session.id());
             }
 
             // Session expire to nahi hua?
-            if (session.getExpiresAt().isBefore(LocalDateTime.now())) {
-                sessionRepository.delete(session);
+            if (session.expiresAt().isBefore(LocalDateTime.now())) {
+                sessions.delete(user.getId(), deviceId);
                 throw new UnauthorizedException("Session has expired");
             }
 
@@ -390,15 +377,12 @@ public class AuthenticationService {
             String newRefreshToken = jwtUtil.generateRefreshToken(auth);
 
             // Purana token 7 din grace list me rakho, taaki network glitch me retry aaye to bhi user logout na ho
-            recordRotatedToken(session.getRefreshToken(), session.getId());
+            recordRotatedToken(refreshToken, session.id());
 
-            session.setRefreshToken(newRefreshToken);
-            session.setExpiresAt(LocalDateTime.now().plusDays(7));
-            if (clientIp != null && !clientIp.isBlank()) {
-                session.setIpAddress(clientIp);
-            }
-            session.setLastActiveAt(LocalDateTime.now());
-            sessionRepository.save(session);
+            LocalDateTime now = LocalDateTime.now();
+            sessions.save(new UserSession(session.id(), session.userId(), session.deviceId(),
+                    OtpStore.hash(newRefreshToken), session.deviceName(), pick(clientIp, session.ipAddress()),
+                    session.location(), now, now.plusDays(7), session.createdAt(), now));
 
             return new RefreshTokenResponseDto(newAccessToken, newRefreshToken);
         } catch (UnauthorizedException e) {
@@ -450,27 +434,41 @@ public class AuthenticationService {
 
         if (allDevices) {
             if (userId != null && !userId.isBlank()) {
-                sessionRepository.deleteByUserId(userId);
+                sessions.deleteAll(userId);
             } else if (refreshToken != null && !refreshToken.isBlank()) {
-                sessionRepository.findByRefreshToken(refreshToken)
-                        .ifPresent(s -> sessionRepository.deleteByUserId(s.getUser().getId()));
+                sessions.findByRefreshToken(refreshToken).ifPresent(s -> sessions.deleteAll(s.userId()));
             }
         } else {
             if (refreshToken != null && !refreshToken.isBlank()) {
                 invalidateRotatedToken(refreshToken);
-                sessionRepository.deleteByRefreshToken(refreshToken);
+                sessions.findByRefreshToken(refreshToken).ifPresent(s -> sessions.delete(s.userId(), s.deviceId()));
             }
             if (userId != null && !userId.isBlank()) {
-                sessionRepository.deleteByUserIdAndDeviceId(userId, deviceId);
+                sessions.delete(userId, deviceId);
             }
         }
     }
 
-    /** Purane (rotate hue) refresh token ko grace list me rakho (Postgres, sirf hash). */
+    /** Nayi value ho to wo, warna purani. */
+    private static String pick(String fresh, String old) {
+        return fresh != null && !fresh.isBlank() ? fresh : old;
+    }
+
+    /** Purane (rotate hue) refresh token ko grace list me rakho (Redis, sirf hash). */
     private void recordRotatedToken(String oldToken, String sessionId) {
         if (oldToken == null || sessionId == null || rotatedTokens == null) return;
         try {
             rotatedTokens.record(oldToken, sessionId, ROTATION_GRACE_DURATION);
+        } catch (Exception e) {
+            log.warn("Could not record rotated refresh token: {}", e.getMessage());
+        }
+    }
+
+    /** Jiska sirf hash pata hai us token ko grace list me rakho. */
+    private void recordRotatedHash(String tokenHash, String sessionId) {
+        if (tokenHash == null || sessionId == null || rotatedTokens == null) return;
+        try {
+            rotatedTokens.recordHash(tokenHash, sessionId, ROTATION_GRACE_DURATION);
         } catch (Exception e) {
             log.warn("Could not record rotated refresh token: {}", e.getMessage());
         }

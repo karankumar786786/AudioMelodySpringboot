@@ -15,14 +15,13 @@ import me.one_org.melody.Dto.Controllers.Authentication.LoginRequestDto;
 import me.one_org.melody.Dto.Controllers.Authentication.RegisterRequestDto;
 import me.one_org.melody.Dto.Controllers.Authentication.VerifyOtpResponse;
 import me.one_org.melody.Dto.Internal.OtpDataDto;
-import me.one_org.melody.Entity.Session;
 import me.one_org.melody.Entity.User;
 import me.one_org.melody.Enums.PurposeEnum;
 import me.one_org.melody.Exceptions.BadRequestException;
 import me.one_org.melody.Exceptions.ConflictException;
 import me.one_org.melody.Exceptions.ResourceNotFoundException;
 import me.one_org.melody.Queue.MailQueue;
-import me.one_org.melody.Repository.SessionRepository;
+import me.one_org.melody.Support.InMemoryStateKv;
 import me.one_org.melody.Repository.UsersRepository;
 import me.one_org.melody.Services.General.PaginationMetaDataService;
 import me.one_org.melody.Utils.HmacUtil;
@@ -45,8 +44,6 @@ class AuthenticationServiceFlowTest {
     @Mock
     private UsersRepository usersRepository;
     @Mock
-    private SessionRepository sessionRepository;
-    @Mock
     private HmacUtil hmacUtil;
     @Mock
     private OtpUtil otpUtil;
@@ -62,11 +59,13 @@ class AuthenticationServiceFlowTest {
     private ApplicationEventPublisher eventPublisher;
 
     private AuthenticationService authenticationService;
+    private UserSessionStore sessions;
 
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
+        sessions = new UserSessionStore(new InMemoryStateKv());
         authenticationService = new AuthenticationService(
-                usersRepository, sessionRepository, jwtUtil, hmacUtil, otpUtil,
+                usersRepository, sessions, jwtUtil, hmacUtil, otpUtil,
                 cache, paginationMetaDataService, mailQueue, eventPublisher
         );
     }
@@ -164,7 +163,6 @@ class AuthenticationServiceFlowTest {
         OtpDataDto otpData = new OtpDataDto(OtpStore.hash("123456"), "valid-temp", "newbie@melody.com", "newbie", PurposeEnum.REGISTER);
         when(cache.get("newbie@melody.com")).thenReturn(Optional.of(otpData));
         when(usersRepository.findByEmail("newbie@melody.com")).thenReturn(Optional.empty());
-        when(sessionRepository.findByUserIdAndDeviceId(any(), eq("dev-1"))).thenReturn(Optional.empty());
         when(jwtUtil.generateAccessToken(any(Authentication.class))).thenReturn("access-jwt");
         when(jwtUtil.generateRefreshToken(any(Authentication.class))).thenReturn("refresh-jwt");
 
@@ -174,7 +172,7 @@ class AuthenticationServiceFlowTest {
         assertThat(response.accessToken()).isEqualTo("access-jwt");
         assertThat(response.refreshToken()).isEqualTo("refresh-jwt");
         verify(usersRepository).save(any(User.class));
-        verify(sessionRepository).save(any(Session.class));
+        assertThat(sessions.list(sessions.findByRefreshToken("refresh-jwt").orElseThrow().userId())).hasSize(1);
         verify(eventPublisher).publishEvent(any(me.one_org.melody.Events.TelemetryEvents.UserRegisteredEvent.class));
         verify(cache).delete("newbie@melody.com");
     }
@@ -185,9 +183,15 @@ class AuthenticationServiceFlowTest {
         when(jwtUtil.validateAndGetPayload("mock-access-token"))
                 .thenReturn(new me.one_org.melody.Dto.Internal.JwtPayloadDto("user-123", "test@melody.com", "test", me.one_org.melody.Enums.RoleEnum.USER));
 
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        for (String d : java.util.List.of("dev-1", "dev-2")) {
+            sessions.save(new UserSessionStore.UserSession("s-" + d, "user-123", d, OtpStore.hash("rt-" + d), null, null,
+                    null, now, now.plusDays(7), now, now));
+        }
+
         authenticationService.logout("mock-access-token", "mock-refresh-token", "dev-1", true);
 
-        verify(sessionRepository).deleteByUserId("user-123");
+        assertThat(sessions.list("user-123")).isEmpty();
     }
 
     @Test
