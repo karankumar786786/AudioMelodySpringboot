@@ -5,10 +5,8 @@
  * - /api/jobs/:jobId/cancel aur /cleanup: admin API job rokne / saaf karne ke liye (X-API-KEY zaroori).
  * - /health: CPU / memory telemetry + admin API ka pichhla jawab.
  *
- * Start pe: OpenTelemetry, console logger, shutdown cleanup, purani temp files ki safai aur heartbeat.
+ * Start pe: console logger, shutdown cleanup, purani temp files ki safai aur heartbeat.
  */
-// OpenTelemetry sabse pehle import - taaki baaki libraries ke traces bhi pakde jaayein
-import "./lib/otel";
 import { setupConsoleLogger } from "./lib/logger";
 setupConsoleLogger();
 import express from "express";

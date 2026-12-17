@@ -41,8 +41,6 @@ resource "render_web_service" "core" {
     INFISICAL_PATH = { value = "/core" }
     # 512 MB free instance: heap ko container RAM ka 70% tak jaane do, SerialGC kam memory leta hai
     JAVA_TOOL_OPTIONS = { value = "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -XX:TieredStopAtLevel=1" }
-    # Render pe OpenTelemetry collector nahi hai - agent band (memory bhi bachti hai)
-    OTEL_JAVAAGENT_ENABLED = { value = "false" }
     # Aiven Kafka apne CA se sign hai: Render secret file /etc/secrets/ca.pem pe milti hai
     KAFKA_SSL_TRUSTSTORE_TYPE     = { value = "PEM" }
     KAFKA_SSL_TRUSTSTORE_LOCATION = { value = "/etc/secrets/ca.pem" }
@@ -76,8 +74,7 @@ resource "render_web_service" "processing" {
   }
 
   env_vars = merge(local.infisical_env, {
-    INFISICAL_PATH    = { value = "/processing" }
-    OTEL_SDK_DISABLED = { value = "true" }
+    INFISICAL_PATH = { value = "/processing" }
   })
 
   custom_domains = length(var.processing_domains) > 0 ? [for d in var.processing_domains : { name = d }] : null

@@ -306,7 +306,7 @@ jobs:
         run: |
           docker run --rm --entrypoint infisical check/core:pr --version
           # App DB ke bina boot fail karega - par jlink me koi Java module kam ho to class errors dikhenge
-          docker run --rm check/core:pr timeout 60 java -javaagent:/app/opentelemetry-javaagent.jar -jar app.jar > boot.log 2>&1 || true
+          docker run --rm check/core:pr timeout 60 java -jar app.jar > boot.log 2>&1 || true
           tail -40 boot.log
           if grep -E "NoClassDefFoundError: (java|javax|jdk|sun)/|ClassNotFoundException: (java|javax|jdk|sun)\.|Module .* not found|UnsatisfiedLinkError" boot.log; then
             echo "::error::Java runtime is missing a module or native library"; exit 1

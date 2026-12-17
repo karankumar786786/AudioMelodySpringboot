@@ -1,11 +1,10 @@
 # Production alerting (Uptrace)
 
-> **Not active right now.** These rules were written for the old EC2 servers, where an
-> OpenTelemetry collector ran next to each service. On Render there is no collector, so the
-> Java agent and the Node SDK are turned off (`OTEL_JAVAAGENT_ENABLED=false`,
-> `OTEL_SDK_DISABLED=true` in `infra/environments/hosting/render.tf`). To bring alerting back,
-> point `OTEL_EXPORTER_OTLP_ENDPOINT` in Infisical at Uptrace's OTLP endpoint and remove those two
-> switches.
+> **Not active right now.** OpenTelemetry was removed from both services (the Java agent from
+> the core image, the Node SDK and the job counters from processing). These rules are kept for
+> when it is added back. To do that: add the agent / SDK again, point
+> `OTEL_EXPORTER_OTLP_ENDPOINT` (and `UPTRACE_DSN`) in Infisical at Uptrace, and bring back the
+> `audio_processing.steps` / `audio_processing.runs` counters that the job alerts use.
 
 Alert rules for the two production EC2 servers, kept as code in [`alerts.yml`](alerts.yml)
 (Uptrace YAML monitor format).

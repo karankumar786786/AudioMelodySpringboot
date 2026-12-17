@@ -61,7 +61,6 @@ That meant answering questions like these:
   made Redis cache-only and folded eight services into two, so one person can run it.
 - **Production-grade operations:**
   - deploys to Render and Vercel only after CI passes;
-  - OpenTelemetry tracing and alerting;
   - Terraform-managed infrastructure;
   - secrets in Infisical (dev and prod environments), fetched at start-up.
 - **Polished clients:**
@@ -550,8 +549,9 @@ The same thinking applies to Postgres:
   running. Vercel deploys the two websites.
 - **Infrastructure as code:** Terraform defines the Render services, the Vercel projects and
   their env vars, and the Neon storage buckets. Secrets live in Infisical.
-- **Observability:** OpenTelemetry traces, metrics and logs from every service, with
-  alerts on 5xx rate, p95 latency, failed jobs, the pipeline heartbeat and mail failures.
+- **Observability:** for now, plain logs in Render and the pipeline heartbeat on the admin
+  dashboard. OpenTelemetry tracing and alerting will be added back later (the alert rules are
+  kept in `infra/observability/`).
 
 ---
 
@@ -566,7 +566,7 @@ The same thinking applies to Postgres:
 | **Frontend** | Next.js 16, React 19, Tailwind CSS 4, TanStack Query and Table, React Hook Form, Zod |
 | **Mobile** | React Native, Expo SDK 58, expo-audio, AsyncStorage |
 | **Infrastructure** | Render, Vercel, Neon Object Storage, Aiven, Infisical, Terraform, Docker |
-| **Quality and ops** | JUnit 5, Testcontainers (Postgres, Redpanda), Bun test, Jest, Playwright, GitHub Actions, OpenTelemetry |
+| **Quality and ops** | JUnit 5, Testcontainers (Postgres, Redpanda), Bun test, Jest, Playwright, GitHub Actions |
 
 ---
 
