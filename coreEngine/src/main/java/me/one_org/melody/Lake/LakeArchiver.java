@@ -30,7 +30,7 @@ import me.one_org.melody.Aspects.NoLogging;
 import me.oneorg.melody.events.Topics;
 
 /**
- * activity.v1 ke saare events bucket me (data lake) - Postgres ko chhue bina. docs/activity-lake-plan.md step 1.
+ * activity.v1 ke saare events bucket me (data lake) - Postgres ko chhue bina. assets/docs/activity-lake-plan.md step 1.
  *
  * <p>Apna consumer group (melody-archive): activity.v1 ka akela consumer. Postgres me ginti ab Lake/HourlyAggregator
  * karta hai, har ghante isi bucket se. Events memory me jama hote hain; flush tab jab 5 minute ho jaayein, maxEvents ho jaayein, ghanta badle
