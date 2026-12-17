@@ -8,18 +8,6 @@ spring:
       - optional:file:.env[.properties]
       - optional:file:coreEngine/.env[.properties]
 
-  mail:
-    host: ${MAIL_HOST:localhost}
-    port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:user}
-    password: ${MAIL_PASSWORD:pass}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-
   application:
     name: ${APPLICATION_NAME:melody}
     api-key: ${APPLICATION_API_KEY:default_api_key}

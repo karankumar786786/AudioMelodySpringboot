@@ -230,24 +230,20 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: audioApp/package-lock.json
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
 
       - name: Install Dependencies
         working-directory: ./audioApp
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Type Check
         working-directory: ./audioApp
-        run: npx tsc --noEmit
+        run: bunx tsc --noEmit
 
       - name: Unit Tests
         working-directory: ./audioApp
-        run: npm test -- --ci
+        run: bun run test --ci
 
   # =========================================================================
   # 4b. PR pe Docker image build (push nahi): size job summary me, aur smoke test
