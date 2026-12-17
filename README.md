@@ -14,7 +14,7 @@ event pipeline, running in production on AWS.
 ![Bun](https://img.shields.io/badge/Bun-1.3-black?logo=bun)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![React Native](https://img.shields.io/badge/React%20Native-Expo%2058-000020?logo=expo)
-![AWS](https://img.shields.io/badge/AWS-EC2%20·%20Terraform-FF9900?logo=amazonaws)
+![Render](https://img.shields.io/badge/Render-Docker%20·%20Terraform-46E3B7?logo=render)
 
 </div>
 
@@ -40,7 +40,7 @@ That meant answering questions like these:
 | **Services** | 2 backend services (core API, media pipeline) and 3 client apps |
 | **APIs** | ~95 listener endpoints and 100+ admin routes |
 | **Tests** | 400+ automated tests: unit, integration, Postgres and Kafka container tests, Playwright |
-| **Runs on** | 2 AWS EC2 servers (Terraform), Aiven Postgres + Kafka, Aiven Valkey (cache), Neon Object Storage + ImageKit, Vercel |
+| **Runs on** | 2 Render services and 2 Vercel sites (Terraform), Aiven Postgres + Kafka, Upstash Redis (cache), Neon Object Storage + ImageKit |
 
 ---
 
@@ -60,7 +60,7 @@ That meant answering questions like these:
 - **Cost-aware, solo-friendly engineering:** cut background Redis traffic by about 90%, then
   made Redis cache-only and folded eight services into two, so one person can run it.
 - **Production-grade operations:**
-  - images promoted to a `:stable` tag, with one-step rollback;
+  - deploys to Render and Vercel only after CI passes;
   - OpenTelemetry tracing and alerting;
   - Terraform-managed infrastructure;
   - secrets in Infisical (dev and prod environments), fetched at start-up.
@@ -121,13 +121,13 @@ flowchart LR
     adminui[Admin dashboard<br/>Next.js]
   end
 
-  subgraph core_server [Core server · EC2]
-    caddy1[Caddy · auto TLS]
+  subgraph core_server [Core service · Render]
+    caddy1[Render edge · TLS]
     core[Core API<br/>Spring Boot<br/>app + admin API · Kafka consumers]
   end
 
-  subgraph processing_server [Processing server · EC2]
-    caddy2[Caddy · auto TLS]
+  subgraph processing_server [Processing service · Render]
+    caddy2[Render edge · TLS]
     proc[Media pipeline<br/>Bun + FFmpeg]
   end
 
@@ -147,13 +147,13 @@ flowchart LR
   app & web -- HLS segments --> s3
 ```
 
-**Why two servers?** Listener traffic is latency-sensitive; transcoding is CPU-heavy. The
-core server runs the one API (listeners and admins) and its Kafka consumers. The processing
-server only runs the media pipeline, so a big upload can never slow down someone's playback.
+**Why two services?** Listener traffic is latency-sensitive; transcoding is CPU-heavy. The
+core service runs the one API (listeners and admins) and its Kafka consumers. The processing
+service only runs the media pipeline, so a big upload can never slow down someone's playback.
 Postgres and Kafka are managed (Aiven), and dev uses the same cluster.
 
 **A request, end to end:**
-1. Caddy terminates TLS and proxies to the core API.
+1. Render's edge terminates TLS and forwards to the core API.
 2. Spring Security validates the JWT: a bearer token for the app, an HttpOnly cookie for the web.
 3. The core API answers from the Redis cache where it can, otherwise from Postgres.
 4. Media never passes through the API: clients stream HLS straight from the CDN.
@@ -182,14 +182,14 @@ Three shared pieces sit underneath all of them:
 - **`migration/`**: the only place the schema changes. The core API runs Hibernate in
   *validate* mode and its JDBC code never creates tables, so a missing migration stops the
   core API at boot instead of corrupting data.
-- **`infra/`**: Terraform for the VPC, both EC2 servers and IAM (`environments/production`), and the Neon storage project and buckets (`environments/neon`); plus the Kafka topic
+- **`infra/`**: Terraform for the Render services and Vercel projects (`environments/hosting`) and the Neon storage project and buckets (`environments/neon`); plus the Kafka topic
   list, alert rules and the secrets guide.
 
 ### Core API · `coreEngine/`
 
 ```mermaid
 flowchart TB
-  client["Web player · Mobile app"] --> caddy["Caddy · TLS"]
+  client["Web player · Mobile app"] --> caddy["Render edge · TLS"]
   caddy --> sec["Spring Security<br/>bearer · cookie + X-Melody-Client · ?token for SSE"]
   sec --> rl["Rate limiters<br/>auth · telemetry · shorts"]
   rl --> ctrl["Controllers<br/>songs · home · search · recs · playlists · auth · telemetry · shorts"]
@@ -545,11 +545,11 @@ The same thinking applies to Postgres:
 
 - **CI tests only what changed:** a path filter detects which services a change touches
   and runs only their test suites.
-- **Promoted releases:** images are built per commit, and production runs only a
-  **promoted `:stable`** tag. Watchtower deploys it within 30 seconds, and
-  `:stable-previous` allows a one-step rollback.
-- **Infrastructure as code:** Terraform defines the VPC, EC2, S3, private network rules
-  and per-server IAM roles. Secrets live in Infisical.
+- **Deploys gated on CI:** Render builds the backends from their Dockerfiles and deploys a
+  commit only after its GitHub checks pass; a failed build leaves the previous version
+  running. Vercel deploys the two websites.
+- **Infrastructure as code:** Terraform defines the Render services, the Vercel projects and
+  their env vars, and the Neon storage buckets. Secrets live in Infisical.
 - **Observability:** OpenTelemetry traces, metrics and logs from every service, with
   alerts on 5xx rate, p95 latency, failed jobs, the pipeline heartbeat and mail failures.
 
@@ -565,7 +565,7 @@ The same thinking applies to Postgres:
 | **Data** | PostgreSQL (Aiven), Flyway, Redis (Upstash, cache), Algolia, Recombee |
 | **Frontend** | Next.js 16, React 19, Tailwind CSS 4, TanStack Query and Table, React Hook Form, Zod |
 | **Mobile** | React Native, Expo SDK 58, expo-audio, AsyncStorage |
-| **Infrastructure** | AWS (EC2, S3, VPC, IAM), Infisical, Aiven, Terraform, Docker Compose, Caddy, Watchtower, Vercel |
+| **Infrastructure** | Render, Vercel, Neon Object Storage, Aiven, Infisical, Terraform, Docker |
 | **Quality and ops** | JUnit 5, Testcontainers (Postgres, Redpanda), Bun test, Jest, Playwright, GitHub Actions, OpenTelemetry |
 
 ---
@@ -637,7 +637,6 @@ audioFrontend/       Web player (Next.js)
 adminFrontend/       Admin dashboard (Next.js)
 audioApp/            Mobile app (Expo / React Native)
 migration/           Flyway migrations
-Docker/              Production compose files, deploy scripts, release guide
 infra/               Terraform, Kafka topics and runbook, alerts, secrets guide
 docs/architecture/    Generator for the interactive architecture map
 assets/              Older hand-drawn architecture diagram (before the simplification)
@@ -651,7 +650,6 @@ assets/              Older hand-drawn architecture diagram (before the simplific
 | Secrets (Infisical) setup and key rotation | [`infra/SECRETS.md`](infra/SECRETS.md) |
 | Terraform environments and modules | [`infra/README.md`](infra/README.md) |
 | Alerts and the signals behind them | [`infra/observability/README.md`](infra/observability/README.md) |
-| Image tags, promotion and rollback | [`Docker/RELEASES.md`](Docker/RELEASES.md) |
 | Interactive architecture map (every function, endpoint, table and topic) | [`docs/architecture/README.md`](docs/architecture/README.md) |
 
 ---
