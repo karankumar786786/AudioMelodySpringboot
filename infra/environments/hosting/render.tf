@@ -51,6 +51,14 @@ resource "render_web_service" "core" {
   }
 
   custom_domains = [for d in var.core_domains : { name = d }]
+
+  # Free plan pe provider har update me maintenance_mode bhejta hai aur Render mana kar deta hai
+  # (render-oss/terraform-provider-render#80, fix PR #105 abhi merge nahi hua). Isliye create ke
+  # baad Terraform is service ko update nahi karta: badlaav Render dashboard ya API se karo.
+  # Paid plan pe jao ya provider fix aaye to ye lifecycle hata dena.
+  lifecycle {
+    ignore_changes = all
+  }
 }
 
 resource "render_web_service" "processing" {
@@ -78,4 +86,12 @@ resource "render_web_service" "processing" {
   })
 
   custom_domains = length(var.processing_domains) > 0 ? [for d in var.processing_domains : { name = d }] : null
+
+  # Free plan pe provider har update me maintenance_mode bhejta hai aur Render mana kar deta hai
+  # (render-oss/terraform-provider-render#80, fix PR #105 abhi merge nahi hua). Isliye create ke
+  # baad Terraform is service ko update nahi karta: badlaav Render dashboard ya API se karo.
+  # Paid plan pe jao ya provider fix aaye to ye lifecycle hata dena.
+  lifecycle {
+    ignore_changes = all
+  }
 }
