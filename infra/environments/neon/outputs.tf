@@ -20,6 +20,10 @@ output "production_bucket" {
   value = neon_bucket.production.name
 }
 
+output "lake_bucket" {
+  value = neon_bucket.lake.name
+}
+
 output "public_base_url" {
   description = "NEXT_PUBLIC_S3_BASE_URL: production bucket ka public URL"
   value       = "${neon_bucket.production.s3_endpoint}/${neon_bucket.production.name}"

@@ -22,6 +22,14 @@ resource "neon_bucket" "production" {
   access_level = "public_read"
 }
 
+# Data lake: activity.v1 ke raw events (listening history). Private - kabhi public nahi,
+# sirf service key se padha/likha jaata hai. docs/activity-lake-plan.md
+resource "neon_bucket" "lake" {
+  project_id = neon_project.this.id
+  branch_id  = neon_project.this.branch.id
+  name       = var.lake_bucket_name
+}
+
 # Services ka S3 key pair (core + processing dono yahi use karte hain).
 resource "neon_service_credential" "services" {
   project_id = neon_project.this.id

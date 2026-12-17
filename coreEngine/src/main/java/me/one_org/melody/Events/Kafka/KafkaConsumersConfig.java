@@ -49,7 +49,7 @@ public class KafkaConsumersConfig {
     }
 
     /** Consumer settings: group id, Avro (specific classes) Schema Registry se, auto-commit band. */
-    Map<String, Object> consumerProps(String groupId) {
+    public Map<String, Object> consumerProps(String groupId) {
         Map<String, Object> props = new HashMap<>(kafkaProperties.buildConsumerProperties());
         props.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");

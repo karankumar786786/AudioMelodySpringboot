@@ -27,3 +27,9 @@ variable "production_bucket_name" {
   description = "Public-read bucket that serves processed audio, video and HLS files"
   default     = "one-melody-production"
 }
+
+variable "lake_bucket_name" {
+  type        = string
+  description = "Private bucket for the activity data lake (raw listening events)"
+  default     = "one-melody-lake"
+}

@@ -82,7 +82,9 @@ TARGET
 ### 0. Prep (no code)
 - Check `activity.v1` retention on Aiven and set it to **at least 7 days**. That's how long the archiver
   can be down without losing data.
-- Pick the prefix: `lake/activity/` in `one-melody-production` (prod) and `one-melody-temp` (dev).
+- Files go under `lake/activity/` in their own **private** bucket, `one-melody-lake` (Terraform,
+  `infra/environments/neon`). Not the production bucket: that one is `public_read`, and these files are
+  user listening history. Dev shares Kafka with prod, so dev runs with `LAKE_ARCHIVER_ENABLED=false`.
 
 ### 1. Archiver, running alongside (no behaviour change)
 - New `Lake/LakeArchiver.java`: `@KafkaListener` on `activity.v1`, group `melody-archive`. It buffers
