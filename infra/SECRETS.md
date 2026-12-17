@@ -71,12 +71,17 @@ One-time, before deploying:
 `infra/scripts/env-to-infisical.sh` uploads the old local `.env` files (dev) and the
 `Docker/*/*.env` files (prod). It prints key counts, never values, and is safe to re-run.
 
-## Not in Infisical yet
+## Kafka: dev and prod share one cluster
 
-- `prod/core` has no Kafka settings (`KAFKA_*`, `SCHEMA_REGISTRY_*`): they were only in AWS Secrets
-  Manager. Add them from the Aiven console before the next deploy.
+`dev/core` and `prod/core` point at the same Aiven Kafka cluster and Schema Registry, with the same
+consumer groups (`melody-activity`, `melody-mail`). If a prod server and a laptop run at the same
+time, Kafka splits the messages between them, so some activity or emails get handled by the wrong
+environment. Before going live, give prod its own cluster or different group IDs.
+
+The Kafka truststore keys are not in `prod/core` on purpose: the prod compose file sets
+`KAFKA_SSL_TRUSTSTORE_TYPE` and `KAFKA_SSL_TRUSTSTORE_LOCATION` to the path inside the container.
 
 ## Rotate these
 
-The Aiven Postgres, Kafka and Valkey passwords were shared in a chat session. Rotate them in Aiven,
+The Aiven Postgres, Kafka (`avnadmin`) and Valkey passwords were shared in a chat session. Rotate them in Aiven,
 then update `/core` (and `/processing` for Valkey) in the environment that uses them.
