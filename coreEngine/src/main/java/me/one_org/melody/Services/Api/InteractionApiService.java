@@ -17,7 +17,6 @@ import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Events.TelemetryEvents;
 import me.one_org.melody.Repository.SongsRepository;
 import me.one_org.melody.Repository.UsersRepository;
-import me.one_org.melody.Services.General.PaginationMetaDataService;
 
 /**
  * Favourites: jodna, hatana aur page by page list. Badlaav ka event (SongFavouriteEvent) outbox
@@ -35,15 +34,12 @@ public class InteractionApiService {
 
     private final UsersRepository usersRepository;
     private final SongsRepository songsRepository;
-    private final PaginationMetaDataService paginationMetaDataService;
     private final ApplicationEventPublisher eventPublisher;
 
     public InteractionApiService(UsersRepository usersRepository, SongsRepository songsRepository,
-                                  PaginationMetaDataService paginationMetaDataService,
                                   ApplicationEventPublisher eventPublisher) {
         this.usersRepository = usersRepository;
         this.songsRepository = songsRepository;
-        this.paginationMetaDataService = paginationMetaDataService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -67,7 +63,6 @@ public class InteractionApiService {
 
         int inserted = usersRepository.addFavouriteSong(userId, songId);
         if (inserted > 0) {
-            paginationMetaDataService.incrementStatus("UserFavourites_" + userId, null);
             eventPublisher.publishEvent(new TelemetryEvents.SongFavouriteEvent(userId, songId, true));
         }
     }
@@ -79,7 +74,6 @@ public class InteractionApiService {
 
         int deleted = usersRepository.removeFavouriteSong(userId, songId);
         if (deleted > 0) {
-            paginationMetaDataService.decrementStatus("UserFavourites_" + userId, null);
             eventPublisher.publishEvent(new TelemetryEvents.SongFavouriteEvent(userId, songId, false));
         } else if (!usersRepository.existsById(userId)) {
             throw new ResourceNotFoundException("User not found");

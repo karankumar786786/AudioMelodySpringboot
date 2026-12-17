@@ -10,7 +10,6 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import me.one_org.melody.Repository.SongsRepository;
 import me.one_org.melody.Repository.UsersRepository;
-import me.one_org.melody.Services.General.PaginationMetaDataService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -28,8 +27,6 @@ class InteractionApiServiceTest {
     @Mock
     private SongsRepository songsRepository;
 
-    @Mock
-    private PaginationMetaDataService paginationMetaDataService;
 
     @Mock
     private ApplicationEventPublisher eventPublisher;

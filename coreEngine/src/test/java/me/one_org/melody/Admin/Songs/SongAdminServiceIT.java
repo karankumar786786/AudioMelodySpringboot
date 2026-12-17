@@ -23,6 +23,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import me.one_org.melody.Services.General.PaginationMetaDataService;
 import me.one_org.melody.Admin.Common.AdminApiException;
 import me.one_org.melody.Admin.Common.Counters;
 import me.one_org.melody.Admin.Common.EngineSync;
@@ -65,9 +66,6 @@ class SongAdminServiceIT {
         jdbc.update("DELETE FROM jobs");
         jdbc.update("DELETE FROM delete_jobs");
         jdbc.update("DELETE FROM artists");
-        jdbc.update("DELETE FROM pagination_metadata WHERE entity_name LIKE 'ArtistSongs_%'");
-        jdbc.update("UPDATE pagination_metadata SET total_count = 3, active_count = 2, blocked_count = 0, deleted_count = 0"
-                + " WHERE entity_name = 'SongsEntity'");
         jdbc.update("""
                 INSERT INTO songs (id, title, artist_name, duration, song_key, image_key, language, lrclib_id, status,
                                    genre, album, country, is_featured, job_id, created_at)
@@ -80,12 +78,12 @@ class SongAdminServiceIT {
                 + "('a1','Arijit','c','ACTIVE'),('a2','Badshah','c','ACTIVE')");
 
         events.clear();
-        Counters counters = new Counters(client, mock(ObjectProvider.class));
-        Pipeline pipeline = new Pipeline((name, data, id) -> events.add(new Sent(name, data, id)), client, counters);
+        Counters counters = new Counters(new PaginationMetaDataService(client));
+        Pipeline pipeline = new Pipeline((name, data, id) -> events.add(new Sent(name, data, id)), client);
         engines = mock(EngineSync.class);
         imageKit = mock(ImageKit.class);
         service = new SongAdminService(client, counters, engines, imageKit, pipeline,
-                new UploadJobs(client, counters, pipeline));
+                new UploadJobs(client, pipeline));
     }
 
     private SongAdminService.Filters filters(String search, String status, String genre, String exact, String sort) {
@@ -143,8 +141,11 @@ class SongAdminServiceIT {
         verify(imageKit).delete("img1");
         verify(engines).song("s1");
         assertThat(counter("SongsEntity", "active_count")).isEqualTo(1L);
-        assertThat(counter("SongsEntity", "blocked_count")).isEqualTo(1L);
-        assertThat(counter("ArtistSongs_a2", "blocked_count")).isEqualTo(1L);
+        // s3 pehle se BLOCKED tha, ab s1 bhi
+        assertThat(counter("SongsEntity", "blocked_count")).isEqualTo(2L);
+        // Artist ke songs = sirf ACTIVE: s1 ab Badshah ka hai par BLOCKED, isliye Arijit 0 aur Badshah sirf s2
+        assertThat(counter("ArtistSongs_a1", "active_count")).isZero();
+        assertThat(counter("ArtistSongs_a2", "active_count")).isEqualTo(1L);
     }
 
     @Test
@@ -202,7 +203,14 @@ class SongAdminServiceIT {
         assertThatThrownBy(() -> service.get("nope")).isInstanceOf(AdminApiException.class);
     }
 
+    /** Counts ab seedha source tables se gine jaate hain (alag counter table nahi rahi). */
     private long counter(String entity, String column) {
-        return jdbc.queryForObject("SELECT " + column + " FROM pagination_metadata WHERE entity_name = ?", Long.class, entity);
+        String key = switch (column) {
+            case "total_count" -> "totalCount";
+            case "active_count" -> "activeCount";
+            case "blocked_count" -> "blockedCount";
+            default -> "deletedCount";
+        };
+        return (long) Counters.json(new PaginationMetaDataService(JdbcClient.create(jdbc)).getMetaData(entity)).get(key);
     }
 }

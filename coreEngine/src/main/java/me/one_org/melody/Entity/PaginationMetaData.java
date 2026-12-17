@@ -1,43 +1,27 @@
 package me.one_org.melody.Entity;
 
 import java.time.LocalDateTime;
-import org.hibernate.annotations.UpdateTimestamp;
-import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Data;
 
 /**
- * Table: pagination_metadata
- * Har table ke total / active / blocked / deleted rows ka count pehle se gina hua.
- * Pagination me "kul kitne pages" batane ke liye har baar COUNT(*) query nahi chalani padti.
- *
- * Entity = Java class jo database ki ek table se juda hai; har object = table ki ek row.
- * Table Flyway migrations (migration/ module) banate hain, ye class sirf usko map karti hai.
+ * Kisi list ke total / active / blocked / deleted counts. Ab koi table nahi: PaginationMetaDataService
+ * source table pe COUNT chala ke banata hai aur Redis me cache karta hai. updatedAt = kab gina gaya.
  */
-@Entity
-@Table(name = "pagination_metadata")
 @Data
 public class PaginationMetaData {
-    @Id
     private String id;
 
-    @Column(name = "entity_name", nullable = false, unique = true)
     private String entityName;
 
-    @Column(name = "total_count", nullable = false)
     private long totalCount;
 
-    @Column(name = "active_count", nullable = false)
     private long activeCount;
 
-    @Column(name = "blocked_count", nullable = false)
     private long blockedCount;
 
-    @Column(name = "deleted_count", nullable = false)
     private long deletedCount;
 
-    @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
     public PaginationMetaData() {

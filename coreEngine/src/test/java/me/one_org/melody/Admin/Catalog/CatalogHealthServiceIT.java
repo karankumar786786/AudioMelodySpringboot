@@ -24,6 +24,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import me.one_org.melody.Services.General.PaginationMetaDataService;
 import me.one_org.melody.Admin.Common.AdminApiException;
 import me.one_org.melody.Admin.Common.Counters;
 import me.one_org.melody.Admin.Common.EngineSync;
@@ -74,10 +75,10 @@ class CatalogHealthServiceIT {
                        ('j-nl','NoLyrics','C','i','k','FAILED','TRANSCODING','nolyrics',true,true,2, now())
                 """);
         events.clear();
-        Counters counters = new Counters(client, mock(ObjectProvider.class));
-        Pipeline pipeline = new Pipeline((name, data, id) -> events.add(name + " " + id), client, counters);
+        Counters counters = new Counters(new PaginationMetaDataService(client));
+        Pipeline pipeline = new Pipeline((name, data, id) -> events.add(name + " " + id), client);
         engines = mock(EngineSync.class);
-        service = new CatalogHealthService(client, engines, new UploadJobs(client, counters, pipeline));
+        service = new CatalogHealthService(client, engines, new UploadJobs(client, pipeline));
     }
 
     @Test

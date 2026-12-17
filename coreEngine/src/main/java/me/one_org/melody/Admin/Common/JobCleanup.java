@@ -73,7 +73,6 @@ public class JobCleanup {
         imageKit.delete((String) job.get("video_key"));
 
         if (songId != null && !songId.isBlank()) removeSongRow(songId, full);
-        counters.decrement("JobsEntity", (String) job.get("status"));
         jdbc.sql("DELETE FROM jobs WHERE id = :id").param("id", jobId).update();
     }
 

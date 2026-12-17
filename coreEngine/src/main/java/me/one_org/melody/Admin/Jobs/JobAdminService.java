@@ -18,6 +18,7 @@ import me.one_org.melody.Admin.Common.JobCleanup;
 import me.one_org.melody.Admin.Common.JobProgress;
 import me.one_org.melody.Admin.Common.UploadJobs;
 import me.one_org.melody.Admin.Dashboard.PipelineQueueService;
+import me.one_org.melody.Services.General.PaginationMetaDataService;
 
 /** /admin/jobs/* - upload jobs ka summary, list, detail, retry, recover media, delete (Django jobs/views.py). */
 @Service
@@ -32,14 +33,16 @@ public class JobAdminService {
     private final UploadJobs uploads;
     private final JobCleanup cleanup;
     private final Counters counters;
+    private final PaginationMetaDataService pagination;
 
     public JobAdminService(JdbcClient jdbc, PipelineQueueService queues, UploadJobs uploads, JobCleanup cleanup,
-                           Counters counters) {
+                           Counters counters, PaginationMetaDataService pagination) {
         this.jdbc = jdbc;
         this.queues = queues;
         this.uploads = uploads;
         this.cleanup = cleanup;
         this.counters = counters;
+        this.pagination = pagination;
     }
 
     public Map<String, Object> summary() {
@@ -164,51 +167,44 @@ public class JobAdminService {
         return Map.of("success", true, "deletedCount", count);
     }
 
-    /** pagination_metadata ke saare counters DB se dobara gino (sirf Super Admin). */
+    /**
+     * Saare counts dobara gino (sirf Super Admin). Counts ab source tables se aate hain, to bas Redis cache
+     * saaf karo aur taaza ginti lautao. playlists.total_songs column bhi yahin theek hota hai.
+     */
     public Map<String, Object> syncMetadata() {
+        pagination.evictAll();
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("UsersEntity", recount("UsersEntity", "users", "ACTIVE", "BLOCKED", "DELETED"));
-        out.put("SongsEntity", recount("SongsEntity", "songs", "ACTIVE", "BLOCKED", "DELETED"));
-        out.put("ArtistsEntity", recount("ArtistsEntity", "artists", "ACTIVE", "BLOCKED", "DELETED"));
-        out.put("PlaylistsEntity", recount("PlaylistsEntity", "playlists", "ACTIVE", "BLOCKED", "DELETED"));
-        Map<String, Object> j = jdbc.sql("""
+        for (String entity : List.of("UsersEntity", "SongsEntity", "ArtistsEntity", "PlaylistsEntity")) {
+            out.put(entity, counters.meta(entity));
+        }
+        out.put("JobsEntity", jobCounts("""
                 SELECT count(*) AS t, count(*) FILTER (WHERE status IN ('PENDING', 'PROCESSING', 'QUEUED')) AS a,
                        count(*) FILTER (WHERE status = 'FAILED') AS b, count(*) FILTER (WHERE status = 'COMPLETED') AS d
-                  FROM jobs""").query().singleRow();
-        out.put("JobsEntity", counters.set("JobsEntity", num(j.get("t")), num(j.get("a")), num(j.get("b")), num(j.get("d"))));
-        Map<String, Object> dj = jdbc.sql("""
+                  FROM jobs""", "JobsEntity"));
+        out.put("DeleteJobsEntity", jobCounts("""
                 SELECT count(*) AS t, count(*) FILTER (WHERE status IN ('PENDING', 'IN_PROGRESS')) AS a,
                        count(*) FILTER (WHERE status = 'FAILED') AS b, count(*) FILTER (WHERE status = 'COMPLETED') AS d
-                  FROM delete_jobs""").query().singleRow();
-        out.put("DeleteJobsEntity", counters.set("DeleteJobsEntity", num(dj.get("t")), num(dj.get("a")), num(dj.get("b")), num(dj.get("d"))));
+                  FROM delete_jobs""", "DeleteJobsEntity"));
 
-        // Har playlist ke songs (aur playlists.total_songs theek)
-        for (Map<String, Object> pl : jdbc.sql("""
-                SELECT p.id, p.total_songs, (SELECT count(*) FROM playlist_songs ps WHERE ps.playlist_id = p.id) AS c
-                  FROM playlists p""").query().listOfRows()) {
-            long c = num(pl.get("c"));
-            if (pl.get("total_songs") == null || num(pl.get("total_songs")) != c) {
-                jdbc.sql("UPDATE playlists SET total_songs = :c WHERE id = :id").param("c", c).param("id", pl.get("id")).update();
-            }
-            counters.set("PlaylistSongs_" + pl.get("id"), c, c, 0, 0);
-        }
-        // Har artist ke ACTIVE songs (naam same ya naam andar)
-        for (Map<String, Object> a : jdbc.sql("""
-                SELECT a.id, (SELECT count(*) FROM songs s WHERE s.status = 'ACTIVE'
-                               AND (lower(s.artist_name) = lower(a.name)
-                                    OR s.artist_name ILIKE '%' || replace(replace(replace(a.name, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%')) AS c
-                  FROM artists a""").query().listOfRows()) {
-            long c = num(a.get("c"));
-            counters.set("ArtistSongs_" + a.get("id"), c, c, 0, 0);
-        }
+        // playlists.total_songs ko asli playlist_songs ginti se milao
+        jdbc.sql("""
+                UPDATE playlists p SET total_songs = c.n
+                  FROM (SELECT p2.id, (SELECT count(*) FROM playlist_songs ps WHERE ps.playlist_id = p2.id) AS n
+                          FROM playlists p2) c
+                 WHERE c.id = p.id AND p.total_songs IS DISTINCT FROM c.n""").update();
         return out;
     }
 
-    private Map<String, Object> recount(String entity, String table, String active, String blocked, String deleted) {
-        Map<String, Object> r = jdbc.sql("SELECT count(*) AS t, count(*) FILTER (WHERE status = '" + active + "') AS a,"
-                + " count(*) FILTER (WHERE status = '" + blocked + "') AS b, count(*) FILTER (WHERE status = '" + deleted
-                + "') AS d FROM " + table).query().singleRow();
-        return counters.set(entity, num(r.get("t")), num(r.get("a")), num(r.get("b")), num(r.get("d")));
+    private Map<String, Object> jobCounts(String sql, String entity) {
+        Map<String, Object> r = jdbc.sql(sql).query().singleRow();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", "meta_" + entity);
+        m.put("entityName", entity);
+        m.put("totalCount", num(r.get("t")));
+        m.put("activeCount", num(r.get("a")));
+        m.put("blockedCount", num(r.get("b")));
+        m.put("deletedCount", num(r.get("d")));
+        return m;
     }
 
     private Result dispatchFailed(String id, String message) {

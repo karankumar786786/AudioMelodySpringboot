@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import me.one_org.melody.Admin.Common.AdminApiException;
 import me.one_org.melody.Admin.Common.AdminJson;
 import me.one_org.melody.Admin.Common.Body;
-import me.one_org.melody.Admin.Common.Counters;
 import me.one_org.melody.Admin.Common.DeleteJobProgress;
 import me.one_org.melody.Admin.Common.Pipeline;
 
@@ -23,13 +22,11 @@ public class DeleteJobAdminService {
             "S3_DELETED", "COMPLETED", "FAILED");
 
     private final JdbcClient jdbc;
-    private final Counters counters;
     private final Pipeline pipeline;
     private final JobAdminService jobs;
 
-    public DeleteJobAdminService(JdbcClient jdbc, Counters counters, Pipeline pipeline, JobAdminService jobs) {
+    public DeleteJobAdminService(JdbcClient jdbc, Pipeline pipeline, JobAdminService jobs) {
         this.jdbc = jdbc;
-        this.counters = counters;
         this.pipeline = pipeline;
         this.jobs = jobs;
     }
@@ -114,7 +111,6 @@ public class DeleteJobAdminService {
     /** Sirf record aur counter hatao (asli entity ko kuch nahi hota). */
     public void delete(String id) {
         Map<String, Object> job = row(id);
-        counters.decrement("DeleteJobsEntity", (String) job.get("status"));
         jdbc.sql("DELETE FROM delete_jobs WHERE id = :id").param("id", id).update();
     }
 

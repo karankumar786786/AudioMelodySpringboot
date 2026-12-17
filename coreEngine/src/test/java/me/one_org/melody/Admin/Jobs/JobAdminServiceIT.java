@@ -22,6 +22,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import me.one_org.melody.Services.General.PaginationMetaDataService;
 import me.one_org.melody.Admin.Common.Counters;
 import me.one_org.melody.Admin.Common.EngineSync;
 import me.one_org.melody.Admin.Common.ImageKit;
@@ -77,8 +78,8 @@ class JobAdminServiceIT {
                 VALUES ('d1','SONG','sx','Old','FAILED','IMAGEKIT_DELETED',1,3, now(), now())
                 """);
         events.clear();
-        Counters counters = new Counters(client, mock(ObjectProvider.class));
-        Pipeline pipeline = new Pipeline((name, data, id) -> events.add(name + " " + id), client, counters);
+        Counters counters = new Counters(new PaginationMetaDataService(client));
+        Pipeline pipeline = new Pipeline((name, data, id) -> events.add(name + " " + id), client);
         engines = mock(EngineSync.class);
         S3Files s3 = new S3Files("ap-southeast-1", "", "temp", "prod") {
             @Override public void deleteObject(String key, String bucket) { }
@@ -87,8 +88,9 @@ class JobAdminServiceIT {
         PipelineQueueService queues = mock(PipelineQueueService.class);
         when(queues.summary()).thenReturn(Map.of("overallStatus", "HEALTHY"));
         JobCleanup cleanup = new JobCleanup(client, pipeline, engines, s3, mock(ImageKit.class), counters, "", "");
-        service = new JobAdminService(client, queues, new UploadJobs(client, counters, pipeline), cleanup, counters);
-        deleteJobs = new DeleteJobAdminService(client, counters, pipeline, service);
+        service = new JobAdminService(client, queues, new UploadJobs(client, pipeline), cleanup, counters,
+                new PaginationMetaDataService(client));
+        deleteJobs = new DeleteJobAdminService(client, pipeline, service);
     }
 
     @Test
@@ -134,8 +136,7 @@ class JobAdminServiceIT {
         assertThat((Map<String, Object>) out.get("JobsEntity")).containsEntry("totalCount", 3L).containsEntry("activeCount", 1L)
                 .containsEntry("blockedCount", 1L).containsEntry("deletedCount", 1L);
         assertThat((Map<String, Object>) out.get("SongsEntity")).containsEntry("activeCount", 2L);
-        assertThat(jdbc.queryForObject("SELECT active_count FROM pagination_metadata WHERE entity_name = 'ArtistSongs_a1'",
-                Long.class)).isEqualTo(1L);
+        assertThat(new PaginationMetaDataService(client).getMetaData("ArtistSongs_a1").getActiveCount()).isEqualTo(1L);
     }
 
     @Test

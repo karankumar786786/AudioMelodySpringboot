@@ -21,6 +21,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import me.one_org.melody.Services.General.PaginationMetaDataService;
 import me.one_org.melody.Admin.Common.AdminApiException;
 import me.one_org.melody.Admin.Common.Counters;
 import me.one_org.melody.Admin.Common.EngineSync;
@@ -71,8 +72,8 @@ class ArtistPlaylistAdminIT {
                 """);
         jdbc.update("INSERT INTO song_metadata (id, song_id, total_streams) VALUES ('m1','s1',100),('m2','s2',20)");
         events.clear();
-        Counters counters = new Counters(client, mock(ObjectProvider.class));
-        Pipeline pipeline = new Pipeline((name, data, id) -> events.add(name), client, counters);
+        Counters counters = new Counters(new PaginationMetaDataService(client));
+        Pipeline pipeline = new Pipeline((name, data, id) -> events.add(name), client);
         engines = mock(EngineSync.class);
         imageKit = mock(ImageKit.class);
         artists = new ArtistAdminService(client, counters, engines, imageKit, pipeline);
