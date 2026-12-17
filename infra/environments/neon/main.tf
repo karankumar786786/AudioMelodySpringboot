@@ -23,7 +23,7 @@ resource "neon_bucket" "production" {
 }
 
 # Data lake: activity.v1 ke raw events (listening history). Private - kabhi public nahi,
-# sirf service key se padha/likha jaata hai. docs/activity-lake-plan.md
+# sirf service key se padha/likha jaata hai. assets/docs/activity-lake-plan.md
 resource "neon_bucket" "lake" {
   project_id = neon_project.this.id
   branch_id  = neon_project.this.branch.id
