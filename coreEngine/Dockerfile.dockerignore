@@ -1,0 +1,8 @@
+# Build context repo ka root hai, par image ko sirf ye chahiye (baaki bhejna build slow karta hai)
+*
+!pom.xml
+!communication/pom.xml
+!communication/src
+!coreEngine/pom.xml
+!coreEngine/src
+!coreEngine/entrypoint.sh
