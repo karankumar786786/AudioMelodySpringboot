@@ -1,8 +1,3 @@
-output "secret_arns" {
-  description = "Secret name => ARN"
-  value       = { for k, s in aws_secretsmanager_secret.this : s.name => s.arn }
-}
-
 output "instance_profile_names" {
   description = "Server role (core, processing) => IAM instance profile name"
   value       = { for k, p in aws_iam_instance_profile.server : k => p.name }

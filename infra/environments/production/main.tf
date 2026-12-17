@@ -9,10 +9,21 @@ module "s3" {
   is_public                   = var.is_public
 }
 
-module "secrets" {
-  source = "../../modules/secrets"
+module "server_roles" {
+  source = "../../modules/server_roles"
 
   project_name = var.project_name
+}
+
+# Module ka naam badla (secrets -> server_roles): roles wahi rehte hain, dobara nahi bante
+moved {
+  from = module.server_roles.aws_iam_role.server
+  to   = module.server_roles.aws_iam_role.server
+}
+
+moved {
+  from = module.server_roles.aws_iam_instance_profile.server
+  to   = module.server_roles.aws_iam_instance_profile.server
 }
 
 module "lake" {
@@ -22,7 +33,7 @@ module "lake" {
   environment  = var.environment
   bucket_name  = var.lake_bucket_name
   # Processing server pe Redpanda Connect (lake me likhta hai) aur admin API (padhta + history archive karta hai) chalte hain.
-  reader_writer_role_names = [module.secrets.role_names["processing"]]
+  reader_writer_role_names = [module.server_roles.role_names["processing"]]
 }
 
 module "compute" {
@@ -45,5 +56,5 @@ module "compute" {
   allowed_http_cidr_blocks = var.allowed_http_cidr_blocks
   app_port                 = var.app_port
   allowed_app_cidr_blocks  = var.allowed_app_cidr_blocks
-  iam_instance_profiles    = module.secrets.instance_profile_names
+  iam_instance_profiles    = module.server_roles.instance_profile_names
 }

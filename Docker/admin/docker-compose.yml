@@ -7,9 +7,14 @@ services:
     pull_policy: always
     restart: unless-stopped
     environment:
-      # Non-secret settings plus SECRET_IDS. Secret keys are read from AWS Secrets Manager
-      # at start-up with the EC2 instance role (no keys on disk); see infra/SECRETS.md.
-      SECRET_IDS: onemelody/prod/processing
+      # Non-secret settings only. Secrets come from Infisical (prod, /processing) at start-up; see infra/SECRETS.md.
+      # The machine identity's client ID/secret come from ~/app/.env on the server (chmod 600, never in git).
+      INFISICAL_DOMAIN: https://eu.infisical.com
+      INFISICAL_PROJECT_ID: b8a8792b-fad7-4700-a23d-1e9babb1ca8a
+      INFISICAL_ENV: prod
+      INFISICAL_PATH: /processing
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_ID: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_ID:?set in ~/app/.env}
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET:?set in ~/app/.env}
       AWS_REGION: ap-south-1
       # Webhooks ab coreEngine (core server) pe jaate hain - Django admin API hat gaya
       APPLICATION_URL: https://api-one-melody.one-org.me/webhook/job
@@ -51,8 +56,7 @@ services:
     container_name: watchtower
     restart: unless-stopped
     environment:
-      # Non-secret settings only. Secrets (and anything not listed here) come from
-      # AWS Secrets Manager at start-up via the EC2 instance role; see infra/SECRETS.md.
+      # Watchtower settings only (no secrets).
       DOCKER_API_VERSION: "1.44"
       WATCHTOWER_POLL_INTERVAL: "3"
       WATCHTOWER_CLEANUP: "true"

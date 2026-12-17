@@ -58,7 +58,7 @@
   },
   "scripts": {
     "postinstall": "patch-package",
-    "start": "expo start",
+    "start": "./dev_run.sh",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",

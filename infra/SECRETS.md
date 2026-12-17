@@ -1,110 +1,82 @@
-# Runtime secrets (AWS Secrets Manager)
+# Secrets (Infisical)
 
-One Melody's servers no longer get env files with secrets. Each secret is a **JSON object of
-env-var keys** in AWS Secrets Manager (`ap-south-1`). Containers read their secrets at start-up
-with the EC2 **instance role**, so there are no AWS keys on the servers.
+All secrets live in one **Infisical** project, **One Melody** (`one-melody`), on Infisical Cloud
+**EU** (`eu.infisical.com`). There are no secret `.env` files and no AWS Secrets Manager: every
+service gets its secrets from `infisical run` when it starts. The repo root `.infisical.json` holds
+the project ID and domain (not secrets).
 
-- **Terraform** (`infra/modules/secrets`) creates the secret *containers* and the IAM roles.
-  It never holds values, so values never reach Terraform state. You put values in by hand (below).
-- **core (Spring)**: `SPRING_PROFILES_ACTIVE=aws` turns on
-  `spring.config.import=aws-secretsmanager:${SECRET_IDS}` (`;`-separated). Without the profile,
-  local `.env` loading works as before.
-- **process**: `entrypoint.sh` reads `SECRET_IDS` (`,` or `;`-separated), exports
-  the keys and `exec`s the app. If `SECRET_IDS` is unset it only runs the app, exactly as before.
-- **compose** (`Docker/*/docker-compose.yml`) sets only non-secret settings plus `SECRET_IDS`.
-  Keep each key in **one** place: in compose *or* in a secret. (For process a secret key
-  overrides compose; for core, compose overrides the secret.)
-- A secret that cannot be read stops the container instead of starting it with defaults.
+## Environments and folders
 
-## Secret names and who can read them
+| Folder | Used by | `dev` (local) | `prod` |
+|---|---|---|---|
+| `/core` | coreEngine and `migration/` | `INNGEST_EVENT_URL` = local Inngest dev server | `INNGEST_EVENT_KEY` (Inngest cloud) |
+| `/processing` | audioProcessing | `INNGEST_DEV=1` (local dev server, no keys) | `INNGEST_DEV=0`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` |
+| `/web` | audioFrontend | | |
+| `/admin` | adminFrontend | | |
+| `/mobile` | audioApp (Expo) | | |
 
-Names are `onemelody/{prod,staging,dev}/{db,redis,kafka,core,mail,admin,processing,streams}`.
-Only `prod` is wired to the servers today; `staging` and `dev` are empty placeholders.
+The websites on Vercel and the EAS mobile builds still use their own env settings; copy from
+`prod/web`, `prod/admin` and `prod/mobile` when you change them (or use Infisical's Vercel integration).
 
-| Server (instance profile) | Containers | May read (`prod`) |
+## Local development
+
+```bash
+brew install infisical/get-cli/infisical
+infisical login --domain=https://eu.infisical.com
+```
+
+Every service folder has two scripts. Extra arguments are passed through.
+
+| Service | Dev (`dev` secrets) | Prod (`prod` secrets) |
 |---|---|---|
-| core (`audiomelody-prod-core-server`) | core (app + admin API, Kafka consumers, mail) | db, redis, kafka, core, mail |
-| processing (`audiomelody-prod-processing-server`) | process (audioProcessing) | processing (the IAM policy still allows the retired ones; narrow it after cutover) |
+| coreEngine | `./coreEngine/dev_run.sh` | `./coreEngine/production_run.sh` |
+| migration | `./migration/dev_run.sh` | `./migration/production_run.sh` |
+| audioProcessing | `./audioProcessing/dev_run.sh` | `./audioProcessing/production_run.sh` |
+| web player | `./audioFrontend/dev_run.sh` | `./audioFrontend/production_run.sh` |
+| admin (:3001) | `./adminFrontend/dev_run.sh` | `./adminFrontend/production_run.sh` |
+| mobile | `./audioApp/dev_run.sh` | `./audioApp/production_run.sh` |
 
-| Container | `SECRET_IDS` |
-|---|---|
-| core | `onemelody/prod/db;onemelody/prod/redis;onemelody/prod/kafka;onemelody/prod/core;onemelody/prod/mail` |
-| process | `onemelody/prod/processing` |
+`bun run dev` (and `bun run start` in audioApp) call `dev_run.sh`, so both work.
+`production_run.sh` runs on your machine against the **real prod database, Kafka and S3**, so it
+asks you to type `prod` first (or set `CONFIRM_PROD=prod`). It is not used by the prod containers:
+they start through `entrypoint.sh` (below).
 
-The Django admin API, the mail worker and the streams service were folded into core, so
-`onemelody/prod/admin` and `onemelody/prod/streams` are no longer read. Delete them after the cutover.
+`--env` defaults to `dev`. To change a value, edit it in the Infisical UI (or
+`infisical secrets set KEY=value --env=dev --path=/core`) and restart the service. Infisical keeps
+every version of a secret, so a bad change can be rolled back.
 
-## Which keys go in which secret
+## Production containers
 
-Key names only, taken from the `Docker/**/*.env.example` files. Everything not listed here is a
-non-secret setting and lives in the compose file.
+`coreEngine/entrypoint.sh` and `audioProcessing/entrypoint.sh` log in to Infisical with a machine
+identity (Universal Auth) and start the app through `infisical run --env=prod --path=<folder>`.
+If the login fails the container stops instead of starting with defaults.
 
-| Secret | Keys | Copied from |
-|---|---|---|
-| `db` | `DB_URL` (jdbc form), `DB_USER`, `DB_PASSWORD` | `core/core.env` |
-| `redis` | `REDIS_HOST`, `REDIS_PASSWORD`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | `core/core.env` (same in every file) |
-| `kafka` | `KAFKA_BOOTSTRAP_SERVERS`, `SCHEMA_REGISTRY_URL`, `SCHEMA_REGISTRY_AUTH_SOURCE` (`USER_INFO`), `SCHEMA_REGISTRY_USER_INFO`, `KAFKA_SECURITY_PROTOCOL` (`SASL_SSL`), `KAFKA_SASL_MECHANISM` (`SCRAM-SHA-256`), `KAFKA_SASL_JAAS_CONFIG` | Aiven console; required. The CA certificate is a file, not a secret: `Docker/core/certs/ca.pem` |
-| `core` | `APPLICATION_API_KEY`, `JWT_SECRET`, `ADMIN_ID`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_SEARCH_API_KEY`, `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `AUDIO_PROCESSING_API_KEY`, `INNGEST_EVENT_KEY` | `core/core.env`; core now also sends the upload / delete Inngest events and signs ImageKit uploads |
-| `mail` | `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `MAIL_FROM`, `MAIL_PROVIDER`, `RESEND_API_KEY`, `SES_REGION`, `SES_CONFIGURATION_SET` | read by core's `EmailConsumer` (the old `QUEUE_*` keys are unused) |
-| `admin` | retired (was the Django admin API) | delete after cutover |
-| `processing` | `APPLICATION_API_KEY`, `AUDIO_PROCESSING_API_KEY`, `ACCESS_KEY_ID`, `SECRET_KEY`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `CONCURRENT_TRANSCODING_LIMIT`, `MAX_CONCURRENT_JOBS` | `admin/process.env` |
-| `streams` | retired (was the Kafka Streams service) | delete after cutover |
+One-time, before deploying:
 
-Core's old `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` are dropped on purpose: core never reads them.
-
-## One-time setup (you run these)
-
-All commands use **your own** AWS CLI credentials, from the repo root.
-
-1. **Create the containers and roles.** Review the plan first. It should show only creates plus
-   two in-place changes to `aws_instance.ec2` (attaching the instance profiles), and no replacements.
+1. In Infisical: *Access control -> Identities -> Create* (org role **No access**), add
+   **Universal Auth**, create a client secret. In the One Melody project, add the identity with a
+   role that can only **read** secrets in `prod`.
+2. On each server, put the identity in `~/app/.env` (only you can read it; never in git):
    ```bash
-   cd infra/environments/production
-   terraform plan
-   terraform apply
+   ssh ubuntu@<server> 'umask 077; cat > ~/app/.env'   # then paste the two lines, Ctrl-D
    ```
-2. **Rotate the leaked keys first** (see below), and put the new values in the env files.
-3. **Copy the values in** from your local, git-ignored `Docker/core/*.env` and `Docker/admin/*.env`.
-   The helper pipes each secret's JSON into `put-secret-value` on stdin, so values are never
-   printed or put on a command line. Check the key names first:
-   ```bash
-   python3 infra/scripts/put-secrets.py --dry-run
-   python3 infra/scripts/put-secrets.py
    ```
-   To set one secret by hand instead, write the JSON to a file only you can read, then:
-   ```bash
-   aws secretsmanager put-secret-value --region ap-south-1 --secret-id onemelody/prod/core --secret-string file://core.json --query VersionId --output text
+   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID=...
+   INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=...
    ```
-   Delete that file afterwards.
-4. **Check the roles can read them** (prints names, not values):
-   ```bash
-   aws secretsmanager list-secrets --region ap-south-1 --filters Key=name,Values=onemelody/prod/ --query 'SecretList[].Name'
-   ```
-5. **Deploy** as usual (`Docker/deploy.sh all`). Watch `docker compose logs` on each server for
-   `entrypoint: could not load secrets` or a Spring `ResourceNotFoundException`.
-6. **Remove the old env files from the servers** once everything is healthy. Deploy warns while they remain:
-   ```bash
-   ssh -i infra/environments/production/audiomelody-ec2-key.pem ubuntu@<ip> 'rm ~/app/core.env ~/app/mail.env ~/app/watchtower.env'
-   ```
-   On the processing server remove `admin.env`, `process.env`, `streams.env`, `watchtower.env`
-   and `.env` (old Redpanda addresses).
+   `deploy.sh` refuses to deploy while it is missing. Docker compose reads it for `${...}`.
+
+## Re-importing from .env files
+
+`infra/scripts/env-to-infisical.sh` uploads the old local `.env` files (dev) and the
+`Docker/*/*.env` files (prod). It prints key counts, never values, and is safe to re-run.
+
+## Not in Infisical yet
+
+- `prod/core` has no Kafka settings (`KAFKA_*`, `SCHEMA_REGISTRY_*`): they were only in AWS Secrets
+  Manager. Add them from the Aiven console before the next deploy.
 
 ## Rotate these
 
-The Inngest event key and signing key used to be hardcoded defaults in
-`adminBackend/admin/admin/settings.py`. They are in git history, so treat them as public:
-create new ones in the Inngest dashboard, then put the event key in `onemelody/prod/core` and both
-keys in `onemelody/prod/processing`.
-
-## Changing a value later
-
-Update the secret (`put-secret-value` or the console), then restart the container
-(`docker compose up -d --force-recreate <service>`). Secrets are read only at start-up.
-
-## Follow-ups
-
-- After the cutover: delete `onemelody/prod/admin` and `onemelody/prod/streams`, and narrow the
-  processing server's IAM policy to `processing` only.
-- The app still uses static AWS keys for S3 (process `ACCESS_KEY_ID`/`SECRET_KEY`; core uses the instance role).
-  If you grant the instance roles S3 access, those keys can be deleted and rotated away.
-- `MAIL_PROVIDER=ses` would use the core server's instance role, which has no SES permission yet.
+The Aiven Postgres, Kafka and Valkey passwords were shared in a chat session. Rotate them in Aiven,
+then update `/core` (and `/processing` for Valkey) in the environment that uses them.

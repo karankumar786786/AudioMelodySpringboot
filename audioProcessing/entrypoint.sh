@@ -1,22 +1,24 @@
 #!/bin/sh
-# Container ka entrypoint: pehle AWS Secrets Manager se secrets lao, phir app chalao (exec).
+# Container ka entrypoint: Infisical se secrets env me daalo, phir app chalao.
 #
-# SECRET_IDS: comma ya semicolon se alag secret naam, jaise
-#   SECRET_IDS=onemelody/prod/db,onemelody/prod/redis,onemelody/prod/admin
-# Har secret env-var keys ka ek JSON object hai. Keys order me export hoti hain, isliye baad wala
-# secret pehle wale ko override karta hai, aur secret ki key compose ke environment ko override karti hai.
-# Credentials EC2 instance role (IMDSv2) se aate hain; AWS keys ki zaroorat nahi.
-# SECRET_IDS khaali ho to ye sirf command chalata hai, bilkul pehle jaisa.
-# Values kabhi print nahi hoti: loader shell-quoted exports pipe me likhta hai, jise yahan eval karte hain.
+# INFISICAL_UNIVERSAL_AUTH_CLIENT_ID / _CLIENT_SECRET (server ki ~/app/.env se) set hon to
+# machine identity se login, phir `infisical run` INFISICAL_PATH folder ke secrets ke saath app chalata hai.
+# Ye set na hon to sirf app chalta hai (jaise local docker run, jahan env khud diya ho).
+# Login fail ho to container band - localhost defaults ke saath chalne se behtar. Values kabhi print nahi hoti.
 set -eu
 
-if [ -n "${SECRET_IDS:-}" ]; then
-  if ! exports="$(bun /app/dist/load-secrets.js)"; then
-    echo "entrypoint: could not load secrets from AWS Secrets Manager (SECRET_IDS=${SECRET_IDS})" >&2
+if [ -n "${INFISICAL_UNIVERSAL_AUTH_CLIENT_ID:-}" ]; then
+  : "${INFISICAL_PROJECT_ID:?INFISICAL_PROJECT_ID is required}"
+  : "${INFISICAL_PATH:?INFISICAL_PATH is required}"
+  if ! INFISICAL_TOKEN="$(infisical login --method=universal-auth --silent --plain)"; then
+    echo "entrypoint: Infisical login failed" >&2
     exit 1
   fi
-  eval "$exports"  # exports isi shell me chalao taaki variables app tak pahunchein
-  unset exports
+  # client secret app tak na jaaye; token env me (argument me nahi, taaki `ps` me na dikhe)
+  unset INFISICAL_UNIVERSAL_AUTH_CLIENT_ID INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+  export INFISICAL_TOKEN
+  exec infisical run --projectId="$INFISICAL_PROJECT_ID" --env="${INFISICAL_ENV:-prod}" \
+    --path="$INFISICAL_PATH" --silent -- "$@"
 fi
 
 # exec: shell ki jagah app hi PID 1 ban jaata hai, taaki docker stop ka signal seedha app ko mile
