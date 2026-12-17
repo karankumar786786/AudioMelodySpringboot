@@ -101,14 +101,6 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 30s
 
-# Spring Cloud AWS: sirf 'aws' profile (neeche) Secrets Manager se baat karta hai. Ye na ho to
-# startup pe AWS client banta hai aur jahan AWS region set nahi (local) wahan fail ho jaata.
----
-spring:
-  cloud:
-    aws:
-      secretsmanager:
-        enabled: false
 ---
 melody:
   # Outbox relay (outbox_events -> Kafka). Dev aur prod ek hi Aiven share karein to sirf ek jagah on rakho.
@@ -203,21 +195,3 @@ logging:
     "[org.hibernate.SQL]": WARN
   pattern:
     console: "%clr(%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}){faint} %clr(%5p) %clr([${spring.application.name:core-engine},%X{trace_id:-0},%X{span_id:-0}]){yellow} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n%wEx"
----
-# Production secrets: AWS Secrets Manager se, EC2 instance role ke through (disk pe koi key nahi).
-# SPRING_PROFILES_ACTIVE=aws se on hota hai. SECRET_IDS = ';' se alag JSON secrets ki list,
-# jinki keys (DB_URL, JWT_SECRET, ...) properties ban ke upar ke ${...} bhar deti hain.
-# Ye import zaroori hai: koi secret padh na paaye to app band ho jaata hai, taaki
-# galti se localhost defaults ke saath na chal jaaye. Profile ke bina .env file pehle jaisi chalti hai.
-spring:
-  config:
-    activate:
-      on-profile: aws
-    import:
-      - aws-secretsmanager:${SECRET_IDS:onemelody/prod/db;onemelody/prod/redis;onemelody/prod/kafka;onemelody/prod/core}
-  cloud:
-    aws:
-      secretsmanager:
-        enabled: true
-      region:
-        static: ${AWS_REGION:ap-south-1}

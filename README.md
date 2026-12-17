@@ -63,7 +63,7 @@ That meant answering questions like these:
   - images promoted to a `:stable` tag, with one-step rollback;
   - OpenTelemetry tracing and alerting;
   - Terraform-managed infrastructure;
-  - secrets loaded from AWS Secrets Manager through instance roles.
+  - secrets in Infisical (dev and prod environments), fetched at start-up.
 - **Polished clients:**
   - gapless playback and crossfade;
   - an offline-aware home screen that streams in section by section (Server-Sent Events);
@@ -549,7 +549,7 @@ The same thinking applies to Postgres:
   **promoted `:stable`** tag. Watchtower deploys it within 30 seconds, and
   `:stable-previous` allows a one-step rollback.
 - **Infrastructure as code:** Terraform defines the VPC, EC2, S3, private network rules
-  and Secrets Manager with per-server IAM roles.
+  and per-server IAM roles. Secrets live in Infisical.
 - **Observability:** OpenTelemetry traces, metrics and logs from every service, with
   alerts on 5xx rate, p95 latency, failed jobs, the pipeline heartbeat and mail failures.
 
@@ -565,7 +565,7 @@ The same thinking applies to Postgres:
 | **Data** | PostgreSQL (Aiven), Flyway, Redis (Upstash, cache), Algolia, Recombee |
 | **Frontend** | Next.js 16, React 19, Tailwind CSS 4, TanStack Query and Table, React Hook Form, Zod |
 | **Mobile** | React Native, Expo SDK 58, expo-audio, AsyncStorage |
-| **Infrastructure** | AWS (EC2, S3, VPC, IAM, Secrets Manager), Aiven, Terraform, Docker Compose, Caddy, Watchtower, Vercel |
+| **Infrastructure** | AWS (EC2, S3, VPC, IAM), Infisical, Aiven, Terraform, Docker Compose, Caddy, Watchtower, Vercel |
 | **Quality and ops** | JUnit 5, Testcontainers (Postgres, Redpanda), Bun test, Jest, Playwright, GitHub Actions, OpenTelemetry |
 
 ---
@@ -595,22 +595,24 @@ and Kafka:
 Redis (Upstash, cache only).
 
 ```bash
-# 1. Configure: copy each service's .env.example to .env and fill it in
+# 1. Secrets: no .env files. Install the Infisical CLI and log in (see infra/SECRETS.md)
+infisical login
 
 # 2. Create the database schema
-cd migration && ../mvnw spring-boot:run && cd ..
+./migration/dev_run.sh
 
 # 3. Start local infrastructure
 docker compose up -d                            # Inngest dev server, http://localhost:8288
-# Postgres, Kafka and Redis are the cloud ones (set in each service's .env); nothing else runs in Docker.
+# Postgres, Kafka and Redis are the cloud ones (their secrets are in Infisical); nothing else runs in Docker.
 
-# 4. Start the services (one terminal each)
+# 4. Start the services (one terminal each). Every service has dev_run.sh (dev secrets)
+#    and production_run.sh (prod secrets, asks you to type "prod" first).
 ./mvnw -q -am -pl coreEngine install -DskipTests            # once: builds the shared contracts module
-./mvnw -pl coreEngine spring-boot:run                        # core + admin API :9090
-cd audioProcessing && bun install && bun run dev             # media pipeline  :5010
-cd audioFrontend && bun install && bun run dev               # web player      :3000
-cd adminFrontend && bun install && bun run dev -- -p 3001    # admin dashboard :3001
-cd audioApp && npm install && npx expo start                 # mobile app
+./coreEngine/dev_run.sh                                     # core + admin API :9090
+cd audioProcessing && bun install && ./dev_run.sh           # media pipeline  :5010
+cd audioFrontend && bun install && ./dev_run.sh             # web player      :3000
+cd adminFrontend && bun install && ./dev_run.sh             # admin dashboard :3001
+cd audioApp && npm install && ./dev_run.sh                  # mobile app
 ```
 
 ```bash
@@ -646,7 +648,7 @@ assets/              Older hand-drawn architecture diagram (before the simplific
 | Topic | Document |
 |---|---|
 | Event pipeline: topics, outbox, consumers, fresh setup | [`infra/kafka/README.md`](infra/kafka/README.md) |
-| Secrets Manager setup and key rotation | [`infra/SECRETS.md`](infra/SECRETS.md) |
+| Secrets (Infisical) setup and key rotation | [`infra/SECRETS.md`](infra/SECRETS.md) |
 | Terraform environments and modules | [`infra/README.md`](infra/README.md) |
 | Alerts and the signals behind them | [`infra/observability/README.md`](infra/observability/README.md) |
 | Image tags, promotion and rollback | [`Docker/RELEASES.md`](Docker/RELEASES.md) |

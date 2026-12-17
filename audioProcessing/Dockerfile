@@ -15,9 +15,6 @@ COPY . .
 # TypeScript ko ./dist me ek production bundle me compile karo
 RUN bun run build
 
-# entrypoint.sh wala Secrets Manager loader (bundle - runtime pe node_modules nahi chahiye)
-RUN bun build load-secrets.ts --outfile ./dist/load-secrets.js --target bun
-
 
 # =========================================================
 # Stage 2: Chhota runtime image
@@ -31,6 +28,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     curl \
     ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Infisical CLI (entrypoint isse prod secrets laata hai) - Infisical ka official apt repo
+RUN apt-get update -o Acquire::Retries=3 \
+    && apt-get install -y --no-install-recommends curl ca-certificates \
+    && curl -1sLf 'https://artifacts-cli.infisical.com/setup.deb.sh' | bash \
+    && apt-get install -y --no-install-recommends infisical \
+    && infisical --version \
     && rm -rf /var/lib/apt/lists/*
 
 # Shaka Packager install (HLS / DASH chunks banata hai) - x86_64 aur arm64 dono ke liye
@@ -64,6 +69,6 @@ EXPOSE 5010
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
     CMD curl -f http://localhost:5010/health || exit 1
 
-# SECRET_IDS ho to secrets lao, phir compiled bundle chalao
+# Infisical creds hon to secrets lao, phir compiled bundle chalao
 ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["bun", "run", "start"]

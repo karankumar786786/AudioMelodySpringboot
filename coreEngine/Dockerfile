@@ -31,12 +31,21 @@ RUN apt-get update -o Acquire::Retries=3 --fix-missing \
     && apt-get install -y --no-install-recommends curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
+# Infisical CLI (entrypoint isse prod secrets laata hai) - Infisical ka official apt repo
+RUN apt-get update -o Acquire::Retries=3 \
+    && apt-get install -y --no-install-recommends curl ca-certificates \
+    && curl -1sLf 'https://artifacts-cli.infisical.com/setup.deb.sh' | bash \
+    && apt-get install -y --no-install-recommends infisical \
+    && infisical --version \
+    && rm -rf /var/lib/apt/lists/*
+
 # Security ke liye root user se nahi, normal user se chalao
 RUN addgroup --system app && adduser --system --ingroup app app
 
 # Builder stage se SIRF JAR aur OpenTelemetry agent copy karo (source code nahi)
 COPY --from=builder /app/coreEngine/target/*.jar app.jar
 COPY --from=builder /app/opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
+COPY --chmod=755 coreEngine/entrypoint.sh /app/entrypoint.sh
 RUN chmod 644 /app/opentelemetry-javaagent.jar
 
 USER app
@@ -48,4 +57,6 @@ EXPOSE 9090
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=40s \
   CMD curl -f http://localhost:9090/actuator/health || exit 1
 
-ENTRYPOINT ["java", "-javaagent:/app/opentelemetry-javaagent.jar", "-jar", "app.jar"]
+# Infisical creds hon to secrets lao, phir JAR chalao
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["java", "-javaagent:/app/opentelemetry-javaagent.jar", "-jar", "app.jar"]

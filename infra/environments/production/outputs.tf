@@ -81,14 +81,9 @@ output "prod_s3_bucket_arn" {
   value       = module.s3.prod_bucket_arn
 }
 
-output "secret_arns" {
-  description = "Secrets Manager secret name => ARN (containers only; values are set by hand, see infra/SECRETS.md)"
-  value       = module.secrets.secret_arns
-}
-
 output "server_instance_profiles" {
   description = "IAM instance profile attached to each EC2 server"
-  value       = module.secrets.instance_profile_names
+  value       = module.server_roles.instance_profile_names
 }
 
 output "kafka" {
