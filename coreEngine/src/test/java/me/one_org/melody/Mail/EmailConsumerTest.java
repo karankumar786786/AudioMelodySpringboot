@@ -2,7 +2,6 @@ package me.one_org.melody.Mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -29,8 +28,6 @@ class EmailConsumerTest {
 
     @SuppressWarnings("unchecked")
     private final KafkaTemplate<String, SpecificRecord> avro = mock(KafkaTemplate.class);
-    @SuppressWarnings("unchecked")
-    private final KafkaTemplate<byte[], byte[]> dlq = mock(KafkaTemplate.class);
 
     static class FakeProvider implements MailProvider {
         final List<String> sent = new ArrayList<>();
@@ -53,7 +50,7 @@ class EmailConsumerTest {
     @Test
     void sendsOnceEvenIfTheSameEventIsDelivered() throws Exception {
         FakeProvider provider = new FakeProvider();
-        EmailConsumer sender = new EmailConsumer(provider, avro, dlq);
+        EmailConsumer sender = new EmailConsumer(provider, avro);
         assertThat(sender.handle("k", email(0))).isEqualTo(EmailConsumer.Outcome.SENT);
         assertThat(sender.handle("k", email(0))).isEqualTo(EmailConsumer.Outcome.DUPLICATE);
         assertThat(provider.sent).containsExactly("a@b.com|LOGIN|123456");
@@ -63,7 +60,7 @@ class EmailConsumerTest {
     void schedulesARetryWithBackoffOnTheSameTopic() throws Exception {
         FakeProvider provider = new FakeProvider();
         provider.failWith = new RuntimeException("timeout");
-        EmailConsumer sender = new EmailConsumer(provider, avro, dlq);
+        EmailConsumer sender = new EmailConsumer(provider, avro);
 
         assertThat(sender.handle("k", email(0))).isEqualTo(EmailConsumer.Outcome.RETRY);
         @SuppressWarnings("unchecked")
@@ -82,17 +79,13 @@ class EmailConsumerTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void deadLettersAfterThreeAttemptsWithoutTheCode() throws Exception {
+    void dropsAfterThreeAttemptsWithoutDeadLettering() throws Exception {
         FakeProvider provider = new FakeProvider();
         provider.failWith = new RuntimeException("mailbox unavailable");
-        EmailConsumer sender = new EmailConsumer(provider, avro, dlq);
+        EmailConsumer sender = new EmailConsumer(provider, avro);
 
-        assertThat(sender.handle("k", email(2))).isEqualTo(EmailConsumer.Outcome.DLQ);
-        ArgumentCaptor<ProducerRecord<byte[], byte[]>> record = ArgumentCaptor.forClass(ProducerRecord.class);
-        verify(dlq).send(record.capture());
-        String body = new String(record.getValue().value());
-        assertThat(record.getValue().topic()).isEqualTo(Topics.DLQ);
-        assertThat(body).contains("max_retries").doesNotContain("123456");
+        // Teesri koshish bhi fail: na retry, na DLQ - code expire ho jaata hai, user dobara maangega
+        assertThat(sender.handle("k", email(2))).isEqualTo(EmailConsumer.Outcome.DROPPED);
         verify(avro, never()).send(any(ProducerRecord.class));
     }
 

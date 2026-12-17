@@ -33,7 +33,7 @@ in each collector config. Use them in notification-channel routing conditions.
 | `audio_processing_heartbeats_received` | counter | `status` | `coreEngine/…/Admin/Dashboard/SystemHealthService.java` |
 | `mail_sent` | counter | `provider` | `coreEngine/…/Mail/EmailConsumer.java` |
 | `mail_send_failures` | counter | `provider` | `coreEngine/…/Mail/EmailConsumer.java` |
-| `mail_dlq_pushed` | counter | `reason` = auth\|max_retries | `coreEngine/…/Mail/EmailConsumer.java` |
+| `mail_dropped` | counter | `reason` = auth\|max_retries | `coreEngine/…/Mail/EmailConsumer.java` |
 
 `failure` on the audio counters means Inngest exhausted its retries (`retries: 3`
 on `transcode-song`); a single failed attempt is `retry`.

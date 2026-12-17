@@ -81,7 +81,7 @@ export default function DashboardPage() {
         <div className="px-4 py-3 rounded-xl bg-danger/10 border border-danger/30 text-sm flex items-center gap-3">
           <AlertOctagon className="w-5 h-5 text-danger shrink-0" />
           <span className="flex-1 text-foreground">
-            {dlq} email{dlq > 1 ? "s" : ""} failed and are in the dead-letter
+            {dlq} message{dlq > 1 ? "s" : ""} failed and are in the dead-letter
             queue.
           </span>
           <Link href="/jobs" className="text-danger underline">

@@ -3,8 +3,6 @@ package me.one_org.melody.Mail;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -22,16 +20,16 @@ import lombok.extern.slf4j.Slf4j;
 import me.one_org.melody.Aspects.NoLogging;
 import me.oneorg.melody.events.EmailRequested;
 import me.oneorg.melody.events.Topics;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * notification.email.v1 ki har request pe email bhejta hai (pehle streams/ ka EmailSender + Bun mail worker).
  *
  * <p>3 koshish: fail hua to wahi email attempt+1 aur notBefore (5s, 10s, 20s baad) ke saath isi topic pe
  * dobara jaata hai - alag retry topic nahi (Aiven pe topics kam hain). Consumer notBefore tak (max 30s) rukta hai.
- * 3 ke baad, ya credentials reject hon to seedha, DLQ (body ke bina) - auth fail pe 30 second bhejna band.
- * Metrics (alerts ke liye): mail.sent, mail.send.failures, mail.dlq.pushed.
- * Body me OTP ho sakta hai: body kabhi log nahi hoti, DLQ me bhi nahi jaati.
+ * 3 ke baad, ya credentials reject hon to seedha, email chhod do (sirf error log) - DLQ nahi, kyunki OTP/link
+ * waise bhi kuch minute me expire ho jaata hai; user dobara maang lega. Auth fail pe 30 second bhejna band.
+ * Metrics (alerts ke liye): mail.sent, mail.send.failures, mail.dropped.
+ * Body me OTP ho sakta hai: body kabhi log nahi hoti.
  */
 @NoLogging
 @Component
@@ -44,17 +42,13 @@ public class EmailConsumer {
 
     private final MailProvider provider;
     private final KafkaTemplate<String, SpecificRecord> avro;
-    private final KafkaTemplate<byte[], byte[]> dlq;
-    private final JsonMapper json = JsonMapper.builder().build();
     /** Kaunse event_id:attempt bhej chuke - rebalance ke baad dobara aaye to email do baar na jaaye. */
     private final Cache<String, Boolean> sent = Caffeine.newBuilder().maximumSize(100_000)
             .expireAfterWrite(Duration.ofHours(24)).build();
 
-    public EmailConsumer(MailProvider provider, KafkaTemplate<String, SpecificRecord> avroKafkaTemplate,
-                         KafkaTemplate<byte[], byte[]> dlqKafkaTemplate) {
+    public EmailConsumer(MailProvider provider, KafkaTemplate<String, SpecificRecord> avroKafkaTemplate) {
         this.provider = provider;
         this.avro = avroKafkaTemplate;
-        this.dlq = dlqKafkaTemplate;
     }
 
     /** Retry ka wait: 5s, 10s, 20s ... max 30s. */
@@ -74,7 +68,7 @@ public class EmailConsumer {
         handle(record.key(), email);
     }
 
-    enum Outcome { SENT, DUPLICATE, RETRY, DLQ }
+    enum Outcome { SENT, DUPLICATE, RETRY, DROPPED }
 
     Outcome handle(String key, EmailRequested email) throws InterruptedException {
         String dedupeKey = email.getMeta().getEventId() + ":" + email.getAttempt();
@@ -89,16 +83,16 @@ public class EmailConsumer {
             Metrics.counter("mail.send.failures", "provider", provider.name()).increment();
             int attempt = email.getAttempt() + 1;
             if (provider.isAuthError(e)) {
-                deadLetter(key, email, attempt, e, "auth");
-                log.error("[AUTH FAILURE] {} rejected the credentials; email moved to {}, pausing {}s",
-                        provider.name(), Topics.DLQ, AUTH_FAILURE_PAUSE.toSeconds());
+                Metrics.counter("mail.dropped", "reason", "auth").increment();
+                log.error("[AUTH FAILURE] {} rejected the credentials; email to {} dropped, pausing {}s",
+                        provider.name(), maskedTo(email.getTo()), AUTH_FAILURE_PAUSE.toSeconds());
                 Thread.sleep(AUTH_FAILURE_PAUSE.toMillis());
-                return Outcome.DLQ;
+                return Outcome.DROPPED;
             }
             if (attempt >= MAX_ATTEMPTS) {
-                deadLetter(key, email, attempt, e, "max_retries");
-                log.error("[MAX RETRIES] Email to {} failed {} times; moved to {}", maskedTo(email.getTo()), attempt, Topics.DLQ);
-                return Outcome.DLQ;
+                Metrics.counter("mail.dropped", "reason", "max_retries").increment();
+                log.error("[MAX RETRIES] Email to {} failed {} times; dropped: {}", maskedTo(email.getTo()), attempt, e.getMessage());
+                return Outcome.DROPPED;
             }
             long delay = retryDelayMs(attempt);
             EmailRequested retry = EmailRequested.newBuilder(email)
@@ -111,25 +105,6 @@ public class EmailConsumer {
             log.warn("[RETRY {}/{}] Email to {} in {}s: {}", attempt, MAX_ATTEMPTS, maskedTo(email.getTo()), delay / 1000, e.getMessage());
             return Outcome.RETRY;
         }
-    }
-
-    /** Email ko DLQ me bhejo - body ke bina (OTP leak na ho). */
-    private void deadLetter(String key, EmailRequested email, int attempts, Exception e, String reason) {
-        Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("to", email.getTo());
-        entry.put("kind", email.getKind());
-        entry.put("subject", email.getSubject());
-        entry.put("retries", attempts);
-        String message = String.valueOf(e.getMessage());
-        entry.put("error", message.length() > 500 ? message.substring(0, 500) + "…" : message);
-        entry.put("reason", reason);
-        entry.put("failedAt", Instant.now().toString());
-        ProducerRecord<byte[], byte[]> record = new ProducerRecord<>(Topics.DLQ,
-                key == null ? null : key.getBytes(StandardCharsets.UTF_8),
-                json.writeValueAsBytes(entry));
-        record.headers().add("source-topic", Topics.EMAIL.getBytes(StandardCharsets.UTF_8));
-        dlq.send(record);
-        Metrics.counter("mail.dlq.pushed", "reason", reason).increment();
     }
 
     /** Log ke liye email chhupao: abc@x.com -> a***@x.com. */

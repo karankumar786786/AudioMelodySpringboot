@@ -61,7 +61,7 @@ public class PipelineQueueService {
         dlqQ.put("size", dlq);
         dlqQ.put("backpressureStatus", dlq > 0 ? "ALERT" : "HEALTHY");
         dlqQ.put("type", "DLQ");
-        dlqQ.put("description", "Messages that failed after retries (emails, activity events) - kept 7 days in Kafka");
+        dlqQ.put("description", "Activity events that failed after retries - kept 7 days in Kafka (failed emails are dropped, their codes expire)");
         dlqQ.put("safeThreshold", 0);
         dlqQ.put("highThreshold", 5);
 

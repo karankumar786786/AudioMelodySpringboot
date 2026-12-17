@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
-import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 
+import lombok.extern.slf4j.Slf4j;
 import me.one_org.melody.Events.Kafka.KafkaConsumersConfig;
 
 /**
@@ -18,6 +18,7 @@ import me.one_org.melody.Events.Kafka.KafkaConsumersConfig;
  * Pehle ye streams/ (notification profile) aur Bun mail worker me tha.
  */
 @Configuration
+@Slf4j
 @ConditionalOnProperty(name = "melody.kafka-consumers.enabled", havingValue = "true", matchIfMissing = true)
 public class MailConsumerConfig {
 
@@ -39,10 +40,14 @@ public class MailConsumerConfig {
         return MailProviders.fromEnv(values);
     }
 
-    /** notification.email.v1 ka listener (ek ek email). */
+    /**
+     * notification.email.v1 ka listener (ek ek email). Jo record padha hi na jaaye (kharab Avro) use DLQ nahi,
+     * sirf log karke chhod do - email ka code waise bhi expire ho jaata hai.
+     */
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, Object> emailFactory(
-            KafkaConsumersConfig config, DeadLetterPublishingRecoverer recoverer) {
-        return config.recordFactory("melody-mail", recoverer);
+    public ConcurrentKafkaListenerContainerFactory<String, Object> emailFactory(KafkaConsumersConfig config) {
+        return config.recordFactory("melody-mail", (record, ex) ->
+                log.error("Unreadable email record at {}-{}@{} dropped: {}",
+                        record.topic(), record.partition(), record.offset(), ex.getMessage()));
     }
 }
