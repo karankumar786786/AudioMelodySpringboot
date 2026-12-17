@@ -24,7 +24,7 @@
 #     http_server_request_duration (s)       OTel Java agent in coreEngine (http_route, http_response_status_code)
 #     audio_processing_runs / _steps         audioProcessing/lib/jobMetrics.ts
 #     audio_processing_heartbeats_received   coreEngine Admin/Dashboard/SystemHealthService (Micrometer)
-#     mail_sent / mail_send_failures / mail_dlq_pushed
+#     mail_sent / mail_send_failures / mail_dropped
 #                                            coreEngine Mail/EmailConsumer (Micrometer; needs
 #                                            OTEL_INSTRUMENTATION_MICROMETER_ENABLED=true)
 
@@ -118,11 +118,11 @@ monitors:
     num_eval_points: 3
     min_breach_points: 3
 
-  # ── 5. Mail: DLQ badh rahi hai ya sends fail ho rahe hain ───────────────────
-  - name: "Mail moved to DLQ"
+  # ── 5. Mail: emails chhode ja rahe hain ya sends fail ho rahe hain ───────────────────
+  - name: "Mail dropped after retries"
     type: threshold
     metrics:
-      - mail_dlq_pushed as $dlq
+      - mail_dropped as $dlq
     query:
       - sum($dlq) as dlq_pushed
       - group by reason

@@ -274,7 +274,7 @@ export function SystemStatusWidget({
                 </span>
                 <span className="text-[10px] text-zinc-400">
                   {queueStats?.mailQueueSize ?? 0} queued •{" "}
-                  {queueStats?.mailDlqSize ?? 0} failed
+                  {queueStats?.mailDlqSize ?? 0} in DLQ
                 </span>
               </div>
             </div>

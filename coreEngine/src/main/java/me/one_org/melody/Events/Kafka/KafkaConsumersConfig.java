@@ -14,6 +14,7 @@ import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.ConsumerRecordRecoverer;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
@@ -60,9 +61,9 @@ public class KafkaConsumersConfig {
         return props;
     }
 
-    /** Ek ek record wala listener (emails: har email apna alag kaam). */
+    /** Ek ek record wala listener (emails: har email apna alag kaam). Recoverer batata hai fail record ka kya karna hai. */
     public ConcurrentKafkaListenerContainerFactory<String, Object> recordFactory(
-            String groupId, DeadLetterPublishingRecoverer recoverer) {
+            String groupId, ConsumerRecordRecoverer recoverer) {
         ConcurrentKafkaListenerContainerFactory<String, Object> factory = new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(new DefaultKafkaConsumerFactory<>(consumerProps(groupId)));
         factory.setCommonErrorHandler(new DefaultErrorHandler(recoverer, new FixedBackOff(2000L, 2)));

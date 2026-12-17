@@ -235,14 +235,13 @@ export function QueueBackpressureWidget({
           <AlertOctagon className="w-5 h-5 text-rose-400 shrink-0 mt-0.5 animate-bounce" />
           <div className="flex-1 min-w-0">
             <h4 className="text-sm font-semibold text-rose-300">
-              {mailDlqSize} Failed Email{mailDlqSize > 1 ? "s" : ""} in
+              {mailDlqSize} Failed Message{mailDlqSize > 1 ? "s" : ""} in
               Dead-Letter Queue
             </h4>
             <p className="text-xs text-rose-300/80 mt-1 leading-relaxed">
-              Email deliveries failed after maximum retry attempts or
-              encountered SMTP provider lockouts (e.g. Gmail 454 rate-limits).
-              Inspect the core API logs (<code>EmailConsumer</code>) to
-              investigate recipient addresses or authenticate SMTP credentials.
+              Activity events failed after maximum retry attempts. Failed
+              emails are not kept here: they are dropped after 3 tries because
+              their codes expire. Inspect the core API logs to investigate.
             </p>
           </div>
         </div>
