@@ -10,7 +10,7 @@ Terraform for where One Melody runs: Render (backends), Vercel (websites) and Ne
 infra/
 ├── environments/
 │   ├── hosting/        # Render (coreEngine + audioProcessing) and Vercel (web + admin) deploys
-│   └── neon/           # Neon project "one-melody": Object Storage buckets (temp + production) and the S3 key pair
+│   └── neon/           # Neon project "one-melody": Object Storage buckets (temp, production, lake) and the S3 key pair
 ```
 
 The old AWS setup (VPC, two EC2 servers, IAM roles) was removed when the apps moved to Render.
@@ -78,6 +78,8 @@ Creates the Neon project `one-melody` in `aws-ap-southeast-1` with:
 - `one-melody-temp`: private bucket for raw uploads (presigned PUT from admin and the app).
 - `one-melody-production`: `public_read` bucket for processed audio, video and HLS/DASH files.
   The access level can't be changed later; a new bucket is needed to change it.
+- `one-melody-lake`: private bucket for the activity data lake (raw listening events from `activity.v1`).
+  It holds user listening history, so it must never be public.
 - `one-melody-services`: a `storage:read` + `storage:write` credential (the S3 key pair for core and processing).
 
 State is local (`terraform.tfstate`, gitignored, and it holds the S3 secret key). The Neon API key

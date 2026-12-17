@@ -107,6 +107,13 @@ melody:
   # Kafka consumers (mail, activity). Dev aur prod ek hi Aiven share karein to sirf ek jagah on rakho.
   kafka-consumers:
     enabled: ${KAFKA_CONSUMERS_ENABLED:true}
+  # Data lake: activity.v1 ke raw events private bucket me (S3_LAKE_BUCKET, docs/activity-lake-plan.md), is prefix ke neeche.
+  lake:
+    archiver:
+      enabled: ${LAKE_ARCHIVER_ENABLED:true}
+    prefix: ${LAKE_PREFIX:lake/activity}
+    flush-interval: ${LAKE_FLUSH_INTERVAL:PT5M}
+    max-events: ${LAKE_FLUSH_MAX_EVENTS:5000}
   outbox-relay:
     enabled: ${OUTBOX_RELAY_ENABLED:true}
     safety-sweep: ${OUTBOX_SAFETY_SWEEP:PT6H}
