@@ -4,11 +4,9 @@ on:
   push:
     branches:
       - main
-      - main-simple
   pull_request:
     branches:
       - main
-      - main-simple
   workflow_dispatch:
 
 # Cancel redundant in-progress workflow runs when new commits are pushed

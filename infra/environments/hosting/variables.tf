@@ -8,7 +8,7 @@ variable "repo" {
 variable "branch" {
   type        = string
   description = "Branch that production deploys follow"
-  default     = "main-simple"
+  default     = "main"
 }
 
 # ---------- Infisical ----------
