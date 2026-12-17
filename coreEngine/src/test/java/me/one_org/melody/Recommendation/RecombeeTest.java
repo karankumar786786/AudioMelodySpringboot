@@ -9,7 +9,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.recombee.api_client.RecombeeClient;
-import com.recombee.api_client.api_requests.AddRating;
 import com.recombee.api_client.api_requests.Request;
 import com.recombee.api_client.api_requests.SetItemValues;
 

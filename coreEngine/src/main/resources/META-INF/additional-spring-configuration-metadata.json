@@ -22,7 +22,7 @@
   {
     "name": "jwt.secret",
     "type": "java.lang.String",
-    "description": "A description for 'jwt.secret'"
+    "description": "HMAC key for signing access and refresh JWTs. Always set it in production."
   },
   {
     "name": "algolia.app-id",
@@ -178,5 +178,22 @@
     "name": "geoip.database-path",
     "type": "java.lang.String",
     "description": "A description for 'geoip.database-path'"
+  },
+  {
+    "name": "jwt.secret",
+    "type": "java.lang.String",
+    "description": "HMAC key for signing access and refresh JWTs. Always set it in production."
+  },
+  {
+    "name": "melody.outbox-relay.enabled",
+    "type": "java.lang.Boolean",
+    "description": "Run the outbox relay that publishes outbox rows to Kafka.",
+    "defaultValue": true
+  },
+  {
+    "name": "melody.kafka-consumers.enabled",
+    "type": "java.lang.Boolean",
+    "description": "Start the Kafka consumers (mail and the lake archiver).",
+    "defaultValue": true
   }
 ]}
