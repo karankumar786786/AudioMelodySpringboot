@@ -38,6 +38,9 @@ Deploys the four apps from the `main-simple` branch:
 - **Vercel** env vars are read from Infisical `prod` `/web` and `/admin` and written to the
   projects (`NEXT_PUBLIC_*` as plain, the rest as sensitive). Changing them triggers a new
   production deploy, because `NEXT_PUBLIC_*` values are baked in at build time.
+- Each Vercel project has an ignore rule (`git diff --quiet HEAD^ HEAD -- .`): Vercel builds a
+  commit only if it changed that site's folder. Other commits show as *Canceled*, not failed, so
+  backend-only pushes don't use up the free plan's daily build limit.
 - The plan defaults to Render **free**: 512 MB RAM, and the service sleeps after 15 minutes
   without HTTP traffic, which also stops the Kafka consumers and the outbox relay until the next
   request wakes it. Set `render_plan = "starter"` (or larger) to keep it always on.

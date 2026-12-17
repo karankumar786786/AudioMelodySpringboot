@@ -21,6 +21,9 @@ resource "vercel_project" "web" {
   name           = "audio-melody-springboot"
   framework      = "nextjs"
   root_directory = "audioFrontend"
+  # Build tabhi karo jab is commit me isi site ka folder badla ho (exit 0 = skip, 1 = build).
+  # Free plan ki daily build limit sirf backend wale commits pe khatam na ho.
+  ignore_command = "git diff --quiet HEAD^ HEAD -- ."
 
   # Ye settings Vercel me jaise hain waise hi (warna import ke baad Terraform inhe "unknown" maan ke chhedta)
   build_machine_type = "basic"
@@ -49,6 +52,9 @@ resource "vercel_project" "admin" {
   name           = "audio-melody-springboot-ewzq"
   framework      = "nextjs"
   root_directory = "adminFrontend"
+  # Build tabhi karo jab is commit me isi site ka folder badla ho (exit 0 = skip, 1 = build).
+  # Free plan ki daily build limit sirf backend wale commits pe khatam na ho.
+  ignore_command = "git diff --quiet HEAD^ HEAD -- ."
 
   # Ye settings Vercel me jaise hain waise hi (warna import ke baad Terraform inhe "unknown" maan ke chhedta)
   build_machine_type = "basic"
