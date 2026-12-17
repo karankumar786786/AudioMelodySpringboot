@@ -33,7 +33,7 @@ Naming convention:
   - `user_history` (Playback history; dropped in V27, history now lives on the device)
   - `user_search_history` (Search history)
   - `delete_jobs` (Multi-cloud cascade teardown jobs)
-  - `pagination_metadata` (Fast entity counters & pagination metadata)
+  - `pagination_metadata` (Entity counters; dropped in V29, counts are now COUNT queries cached in Redis)
 - **`V2__add_total_songs_to_playlists.sql`**:
   - `playlists.total_songs` counter column
   - `user_playlists.total_songs` counter column
@@ -44,8 +44,13 @@ Naming convention:
   - `artist_metadata` (Stores follower counts and timestamps)
   - `artist_follow_events` (Audit log for follow/unfollow events with user & artist tracking)
 - **`V5__add_sessions_and_song_metadata.sql`**:
-  - `sessions` (Multi-device refresh tokens and user sessions)
+  - `sessions` (Multi-device refresh tokens and user sessions; dropped in V28, sessions now live in Redis)
   - `song_metadata` (Stream tracking counters and timestamps)
+- **`V28__drop_auth_state_tables.sql`**:
+  - Drops `user_otps`, `admin_otps`, `revoked_tokens`, `rotated_refresh_tokens`, `admin_sessions`,
+    `admin_refresh_sessions`, `sessions` and `user_progress`. That state now lives in Redis (`state:*` keys).
+- **`V29__drop_pagination_metadata.sql`**:
+  - Drops `pagination_metadata`. Run it only after the core that no longer reads it is live.
 
 ---
 
