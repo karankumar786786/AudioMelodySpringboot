@@ -579,7 +579,7 @@ sequenceDiagram
 
 - **Path-Filtered CI ([`work.yml`](.github/workflows/work.yml)):** Detects modified subprojects via `dorny/paths-filter` and runs only affected builds and test suites.
 - **CI-Gated Deployments:** Render builds and promotes `one-melody-core` and `one-melody-processing` exclusively when GitHub checks pass (`checksPass`); failed checks leave running containers undisturbed.
-- **Observability Readiness:** Runtime diagnostics rely on Render service logs, Micrometer counters (`mail.*`, `audio.processing.heartbeats.received`, `lake.*`), and the admin health monitor; alert rule definitions are maintained in `infra/observability/`.
+- **Observability Readiness:** Runtime diagnostics rely on Render service logs, Micrometer counters (`mail.*`, `audio.processing.heartbeats.received`, `lake.*`), and the admin health monitor. Tracing and alerting were removed for now and will be added back later.
 
 ---
 
@@ -670,7 +670,6 @@ assets/design/             HTML/PNG design references across web, mobile, and ad
 | Event pipeline, data lake, topics, outbox, and Kafka runbook | [`infra/kafka/README.md`](infra/kafka/README.md) |
 | Infisical secrets layout, machine identities, and rotation | [`infra/SECRETS.md`](infra/SECRETS.md) |
 | Terraform environments (`hosting`, `neon`) and limits | [`infra/README.md`](infra/README.md) |
-| Alert definitions and metrics guide | [`infra/observability/README.md`](infra/observability/README.md) |
 | Interactive code-level architecture map generator | [`assets/docs/architecture/README.md`](assets/docs/architecture/README.md) |
 
 ---
