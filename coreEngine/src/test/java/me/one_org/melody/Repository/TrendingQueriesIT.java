@@ -51,7 +51,6 @@ class TrendingQueriesIT {
                   ('blocked', ?, 500, 500, 500, 0, 0)""", TODAY.minusDays(30), TODAY, TODAY);
     }
 
-    @SuppressWarnings("unchecked")
     static List<String> run(String method, Map<String, Object> params) throws Exception {
         Class<?>[] types = params.containsKey("since")
                 ? (params.containsKey("genre") ? new Class<?>[] {LocalDateTime.class, String.class, Pageable.class}

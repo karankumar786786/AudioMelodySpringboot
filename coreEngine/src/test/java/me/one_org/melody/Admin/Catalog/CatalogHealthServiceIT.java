@@ -102,7 +102,6 @@ class CatalogHealthServiceIT {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void resyncMarksJobsSaved() {
         when(engines.pushSongs(anyList(), anyBoolean(), anyBoolean()))
                 .thenReturn(new EngineSync.PushResult(1, null, Map.of()));

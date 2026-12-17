@@ -140,7 +140,6 @@ class JobAdminServiceIT {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void deleteJobsListRetryAndRemove() {
         assertThat(deleteJobs.summary()).containsEntry("failed", 1L);
         assertThat((List<?>) deleteJobs.list("FAILED", null, "song", null, 0, 20).get("content")).hasSize(1);
