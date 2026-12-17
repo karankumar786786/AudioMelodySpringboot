@@ -15,6 +15,24 @@ the project ID and domain (not secrets).
 | `/admin` | adminFrontend | | |
 | `/mobile` | audioApp (Expo) | | |
 
+### What each folder holds
+
+Only keys a service actually reads belong here. If you remove the code that reads a key, delete
+the key from both `dev` and `prod`. Each service's `.env.example` lists the same names with
+placeholder values.
+
+| Folder | Keys |
+|---|---|
+| `/core` | `APPLICATION_NAME`, `APPLICATION_API_KEY`, `PORT`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_SSL_ENABLED`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `S3_TEMP_BUCKET`, `S3_PRODUCTION_BUCKET`, `S3_LAKE_BUCKET`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_SEARCH_API_KEY`, `ALGOLIA_INDEX_NAME`, `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `RECOMBEE_DATABASE_REGION`, `MAIL_PROVIDER` (prod: `resend`), `MAIL_FROM`, `RESEND_API_KEY` (prod), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `JWT_SECRET`, `KAFKA_*`, `SCHEMA_REGISTRY_*`, `LAKE_ARCHIVER_ENABLED` (dev: off), `IMAGEKIT_PRIVATE_KEY`, `INNGEST_EVENT_URL` (dev) / `INNGEST_EVENT_KEY` (prod), `AUDIO_PROCESSING_URL`, `AUDIO_PROCESSING_API_KEY`, prod only: `COOKIE_*`, `CORS_ALLOWED_ORIGINS` |
+| `/processing` | `APPLICATION_URL`, `APPLICATION_DELETE_URL`, `APPLICATION_API_KEY`, `AUDIO_PROCESSING_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `TEMP_BUCKET_NAME`, `PRODUCTION_BUCKET_NAME`, `BASE_PATH`, `VIDEO_BASE_PATH`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_INDEX_NAME`, `IMAGEKIT_PRIVATE_KEY`, `INNGEST_DEV`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` (prod), `CONCURRENT_TRANSCODING_LIMIT` / `MAX_CONCURRENT_JOBS` |
+| `/web` | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_S3_BASE_URL`, `NEXT_PUBLIC_ALGOLIA_APP_ID`, `NEXT_PUBLIC_ALGOLIA_SEARCH_KEY`, `NEXT_PUBLIC_ALGOLIA_INDEX_NAME` |
+| `/admin` | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_S3_BASE_URL`, `NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY` |
+| `/mobile` | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_S3_BASE_URL`, `EXPO_PUBLIC_ALGOLIA_APP_ID`, `EXPO_PUBLIC_ALGOLIA_SEARCH_KEY`, `EXPO_PUBLIC_ALGOLIA_INDEX_NAME` |
+
+Redis holds two kinds of data, both with TTLs: the read-through cache (`v4:` keys) and short-lived
+state (`state:` keys: OTPs, user and admin sessions, the JWT blacklist, rotated refresh tokens and
+playback progress). Postgres holds durable records only.
+
 The Vercel env vars for the websites come from `prod/web` and `prod/admin` through Terraform
 (`infra/environments/hosting`): change the value in Infisical, then run `terraform apply` there.
 The EAS mobile builds still use their own env settings; copy from `prod/mobile` when you change them.
@@ -79,8 +97,9 @@ consumer groups (`melody-archive`, `melody-mail`). `LAKE_ARCHIVER_ENABLED` is of
 time, Kafka splits the messages between them, so some activity or emails get handled by the wrong
 environment. Before going live, give prod its own cluster or different group IDs.
 
-The Kafka truststore keys are not in `prod/core` on purpose: the prod compose file sets
-`KAFKA_SSL_TRUSTSTORE_TYPE` and `KAFKA_SSL_TRUSTSTORE_LOCATION` to the path inside the container.
+The Kafka truststore keys are not in `prod/core` on purpose: Terraform sets
+`KAFKA_SSL_TRUSTSTORE_TYPE` and `KAFKA_SSL_TRUSTSTORE_LOCATION` on the Render service
+(`infra/environments/hosting/render.tf`) to the mounted `/etc/secrets/ca.pem`.
 
 ## Rotate these
 
