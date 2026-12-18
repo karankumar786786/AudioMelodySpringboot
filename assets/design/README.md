@@ -17,7 +17,7 @@ highlights, Plus Jakarta Sans for listeners, Geist for the admin panel.
 | `05-playlist.png` | Road Trip system playlist with its loop video in the hero |
 | `06-artist.png` | Artist page: Alka Yagnik |
 | `07-now-playing-lyrics.png` | Synced lyrics (same style as the live site) with the More menu open |
-| `08-shorts.png` | Shorts player (sample clips: the shorts table is empty) |
+| `08-shorts.png` | Shorts player: details, like and share on the video (sample content) |
 | `09-full-video.png` | Full-screen video player |
 | `10-full-video-settings.png` | Full-screen video player with the settings menu open |
 | `11-home-scrolled.png` | Home scrolled down: search stays on top, shorts, artists, made for you |
@@ -39,14 +39,14 @@ highlights, Plus Jakarta Sans for listeners, Geist for the admin panel.
 
 | File | Screen |
 |---|---|
-| `01-home.png` | Home: mood chips, featured artist card, jump back in, shorts |
+| `01-home.png` | Home: logo and profile, featured artist card, jump back in, shorts |
 | `02-now-playing.png` | Player with the canvas video full-screen in the background |
 | `03-now-playing-details.png` | Player scrolled down: lyrics preview, about the artist, about the track |
 | `04-search.png` | Search with artists, recent songs, genres |
 | `05-artist.png` | Artist page |
 | `06-playlist.png` | Playlist with its loop video |
-| `07-shorts.png` | Shorts feed |
-| `08-home-scrolled.png` | Home scrolled down: chips stay on top, shorts, artists, made for you |
+| `07-shorts.png` | Shorts feed: details, like and share on the video (sample content) |
+| `08-home-scrolled.png` | Home scrolled down: logo bar stays on top, shorts, artists, made for you |
 
 ## source/
 
