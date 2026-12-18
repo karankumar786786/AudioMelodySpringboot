@@ -7,7 +7,6 @@ import {
   ChevronUp,
   Clapperboard,
   Heart,
-  Music2,
   Share2,
   Volume2,
   VolumeX,
@@ -15,10 +14,13 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { musicApi, type Short, type Song, shortsFeedQuery } from "@/lib/api";
-import { getImageUrl } from "@/lib/image-utils";
 import { playSong } from "@/lib/play-song";
 import { getMediaUrl } from "@/lib/player-utils";
 import { playerActions } from "@/store/player.store";
+import { ShortDetails } from "./ShortDetails";
+
+/** Video ki chaudai: screen me se navbar, player aur padding (208px) hata ke, 9:16. */
+const VIDEO_WIDTH = "w-[calc((100vh-208px)*9/16)] min-w-60 shrink-0";
 
 /** Ek short ka video (HLS: Safari me native, baaki me hls.js). */
 function ShortVideo({
@@ -232,7 +234,7 @@ export function ShortsClientView({ startId }: { startId?: string }) {
   const upNext = shorts.slice(index + 1, index + 4);
 
   return (
-    <div className="h-[calc(100vh-64px-88px)] px-4 sm:px-6 md:px-8 xl:px-10 pt-6 pb-6 flex gap-8 justify-center">
+    <div className="min-h-[calc(100vh-160px)] px-4 sm:px-6 md:px-8 xl:px-10 pt-6 pb-6 flex gap-8 justify-center">
       {/* Bayein: title + up next */}
       <aside className="hidden lg:flex w-60 shrink-0 flex-col gap-4">
         <h1 className="text-3xl font-bold text-white tracking-tight">Shorts</h1>
@@ -269,7 +271,9 @@ export function ShortsClientView({ startId }: { startId?: string }) {
       </aside>
 
       {isLoading ? (
-        <div className="h-full aspect-[9/16] rounded-3xl bg-zinc-900 animate-pulse" />
+        <div
+          className={`${VIDEO_WIDTH} self-start aspect-[9/16] rounded-3xl bg-zinc-900 animate-pulse`}
+        />
       ) : isError ? (
         <div className="self-center text-center">
           <p className="text-white font-semibold">Shorts could not load.</p>
@@ -293,84 +297,55 @@ export function ShortsClientView({ startId }: { startId?: string }) {
         </div>
       ) : (
         <>
-          {/* Beech: player */}
-          <div className="relative h-full aspect-[9/16] max-w-full rounded-3xl overflow-hidden bg-black shrink-0">
+          {/* Beech: player, aur uske upar details, like / share */}
+          <div
+            className={`${VIDEO_WIDTH} self-start relative aspect-[9/16] rounded-3xl overflow-hidden bg-black`}
+          >
             <ShortVideo
               key={current.id}
               short={current}
               muted={muted}
               onToggleMute={toggleMute}
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/85" />
-            <div className="absolute inset-x-0 bottom-0 p-5 space-y-2.5">
-              <p className="text-[15px] font-semibold text-white">
-                {current.owner?.type === "ADMIN" || !current.owner?.userName
-                  ? "One Melody"
-                  : `@${current.owner.userName}`}
-              </p>
-              {current.caption && (
-                <p className="text-sm text-white/90 line-clamp-2">
-                  {current.caption}
-                </p>
-              )}
-              {current.song && (
-                <button
-                  type="button"
-                  onClick={playLinkedSong}
-                  className="flex items-center gap-2 max-w-full pl-1.5 pr-3 py-1.5 rounded-full bg-black/50 backdrop-blur text-xs text-white"
-                >
-                  {current.song.imageKey ? (
-                    <img
-                      src={getImageUrl(current.song.imageKey, {
-                        width: 48,
-                        height: 48,
-                        aspectRatio: "1-1",
-                      })}
-                      alt=""
-                      className="w-6 h-6 rounded-full object-cover"
-                    />
-                  ) : (
-                    <Music2 size={14} />
-                  )}
-                  <span className="truncate">
-                    {current.song.title} · {current.song.artistName}
-                  </span>
-                </button>
-              )}
+            <ShortDetails
+              key={`details-${current.id}`}
+              short={current}
+              onPlaySong={playLinkedSong}
+            />
+            {/* Like / share video ke upar, dahine neeche */}
+            <div className="absolute right-3 bottom-4 flex flex-col items-center gap-4 text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.6)]">
+              <button
+                type="button"
+                onClick={toggleLike}
+                aria-label={likeState?.liked ? "Unlike" : "Like"}
+                className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform"
+              >
+                <span className="w-11 h-11 rounded-full bg-black/50 backdrop-blur flex items-center justify-center">
+                  <Heart
+                    size={22}
+                    fill={likeState?.liked ? "currentColor" : "none"}
+                  />
+                </span>
+                <span className="text-xs font-semibold">
+                  {(likeState?.count ?? 0).toLocaleString("en-IN")}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={share}
+                aria-label="Share"
+                className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform"
+              >
+                <span className="w-11 h-11 rounded-full bg-black/50 backdrop-blur flex items-center justify-center">
+                  <Share2 size={20} />
+                </span>
+                <span className="text-xs font-semibold">Share</span>
+              </button>
             </div>
           </div>
 
-          {/* Dahine: actions + upar / neeche */}
+          {/* Dahine: upar / neeche */}
           <div className="flex flex-col justify-end gap-5 pb-4">
-            <button
-              type="button"
-              onClick={toggleLike}
-              className="flex flex-col items-center gap-1.5 text-zinc-300"
-              aria-label={likeState?.liked ? "Unlike" : "Like"}
-            >
-              <span className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-                <Heart
-                  size={22}
-                  className="text-white"
-                  fill={likeState?.liked ? "currentColor" : "none"}
-                />
-              </span>
-              <span className="text-xs">
-                {(likeState?.count ?? 0).toLocaleString("en-IN")}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={share}
-              className="flex flex-col items-center gap-1.5 text-zinc-300"
-              aria-label="Share"
-            >
-              <span className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-                <Share2 size={20} className="text-white" />
-              </span>
-              <span className="text-xs">Share</span>
-            </button>
-            <div className="h-6" />
             <button
               type="button"
               onClick={() => go(-1)}
