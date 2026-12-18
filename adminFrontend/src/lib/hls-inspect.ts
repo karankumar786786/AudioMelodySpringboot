@@ -12,7 +12,7 @@
 
 export const S3_BASE_URL =
   process.env.NEXT_PUBLIC_S3_BASE_URL ||
-  "https://br-fancy-forest-bixci2t8.storage.c-5.ap-southeast-1.aws.neon.tech/one-melody-production";
+  "https://one-melody-one-org-prod.s3.ap-south-1.amazonaws.com";
 
 /** audioProcessing ke chunk ki lambai (second). */
 export const SEGMENT_SECONDS = 4;

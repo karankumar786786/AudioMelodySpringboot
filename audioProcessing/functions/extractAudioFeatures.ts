@@ -64,7 +64,7 @@ export const extractAudioFeaturesTask = inngest.createFunction(
             throw new Error("Missing songId and media keys for audio features extraction");
         }
 
-        const tempBucket = process.env.TEMP_BUCKET_NAME || "audiomelodyspringboottemp";
+        const tempBucket = process.env.TEMP_BUCKET_NAME || "one-melody-one-org-temp";
         const baseTmpDir = path.join(process.cwd(), "tmp");
 
         return await step.run("extract-spotify-audio-features", async () => {

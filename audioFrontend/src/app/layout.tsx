@@ -63,8 +63,8 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://ik.imagekit.io" />
         <link rel="preconnect" href="https://d2je6vsnsi1pie.cloudfront.net" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://d2je6vsnsi1pie.cloudfront.net" />
-        <link rel="preconnect" href="https://br-fancy-forest-bixci2t8.storage.c-5.ap-southeast-1.aws.neon.tech" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://br-fancy-forest-bixci2t8.storage.c-5.ap-southeast-1.aws.neon.tech" />
+        <link rel="preconnect" href="https://one-melody-one-org-prod.s3.ap-south-1.amazonaws.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://one-melody-one-org-prod.s3.ap-south-1.amazonaws.com" />
         <link rel="preconnect" href="https://api.one-org.me" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://api.one-org.me" />
       </head>

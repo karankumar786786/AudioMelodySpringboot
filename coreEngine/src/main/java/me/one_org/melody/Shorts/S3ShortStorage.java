@@ -15,7 +15,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
  * PRESIGNED URL = ek temporary link jisse app seedha S3 me file PUT kar sakta hai, bina AWS keys ke
  * aur bina hamare server se video guzre. Link thodi der (15 min) baad bekaar ho jaata hai.
  *
- * Storage Neon Object Storage hai (S3Clients dekho); keys AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY env se.
+ * Storage AWS S3 hai (S3Clients dekho); keys AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY env se.
  * Presigner pehli baar use pe banta hai,
  * isliye AWS config ke bina bhi app start ho jaata hai.
  */

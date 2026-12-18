@@ -70,8 +70,8 @@ export const processShort = inngest.createFunction(
         const { shortId, rawKey } = event.data as ProcessShortData;
         if (!shortId || !rawKey) throw new NonRetriableError("Missing shortId or rawKey");
 
-        const tempBucket = process.env.TEMP_BUCKET_NAME || "audiomelodyspringboottemp";
-        const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "audiomelodyspringboot";
+        const tempBucket = process.env.TEMP_BUCKET_NAME || "one-melody-one-org-temp";
+        const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "one-melody-one-org-prod";
         const baseTmpDir = path.join(process.cwd(), "tmp");
 
         const result = await step.run("transcode-short", async () => {

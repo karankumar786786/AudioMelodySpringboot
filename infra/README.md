@@ -1,6 +1,6 @@
 # AudioMelody Infrastructure (Terraform)
 
-Terraform for where One Melody runs: Render (backends), Vercel (websites) and Neon Object Storage (files).
+Terraform for where One Melody runs: Render (backends), Vercel (websites) and AWS S3 (files).
 
 ---
 
@@ -10,13 +10,11 @@ Terraform for where One Melody runs: Render (backends), Vercel (websites) and Ne
 infra/
 ├── environments/
 │   ├── hosting/        # Render (coreEngine + audioProcessing) and Vercel (web + admin) deploys
-│   └── neon/           # Neon project "one-melody": Object Storage buckets (temp, production, lake) and the S3 key pair
+│   └── s3/             # AWS S3 buckets in ap-south-1 (temp, prod, lake)
 ```
 
-The old AWS setup (VPC, two EC2 servers, IAM roles) was removed when the apps moved to Render.
-
-File storage is **Neon Object Storage** (S3-compatible), not AWS S3. The database stays on Aiven
-Postgres for both dev and prod; the Postgres that Neon creates with the project is unused.
+The old AWS compute setup (VPC, two EC2 servers, IAM roles) was removed when the apps moved to Render.
+File storage uses **AWS S3** in `ap-south-1`; the database stays on Aiven Postgres for both dev and prod.
 
 ---
 
@@ -73,27 +71,18 @@ infisical run --env=prod --path=/terraform -- terraform apply
 
 State is local (`terraform.tfstate`, gitignored); it holds the Vercel env values and the identity secret.
 
-### 1. `neon` Environment
-Creates the Neon project `one-melody` in `aws-ap-southeast-1` with:
-- `one-melody-temp`: private bucket for raw uploads (presigned PUT from admin and the app).
-- `one-melody-production`: `public_read` bucket for processed audio, video and HLS/DASH files.
-  The access level can't be changed later; a new bucket is needed to change it.
-- `one-melody-lake`: private bucket for the activity data lake (raw listening events from `activity.v1`).
-  It holds user listening history, so it must never be public.
-- `one-melody-services`: a `storage:read` + `storage:write` credential (the S3 key pair for core and processing).
+### 1. `s3` Environment
+Creates the three AWS S3 buckets in `ap-south-1`:
+- `one-melody-one-org-temp`: private bucket for raw uploads (presigned PUT from admin and the app), with CORS and a 7-day lifecycle expiration rule.
+- `one-melody-one-org-prod`: public-read bucket (via bucket policy, `BucketOwnerEnforced`) for processed audio, video and HLS/DASH files, with versioning and `GET`/`HEAD` CORS.
+- `one-melody-one-org-lake`: private bucket for the activity data lake (raw listening events from `activity.v1`), transitioning `lake/` objects to `GLACIER_IR` after 365 days.
 
-State is local (`terraform.tfstate`, gitignored, and it holds the S3 secret key). The Neon API key
-is in Infisical at `prod` `/terraform` as `NEON_API_KEY`:
+Credentials come from the configured AWS CLI profile or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`:
 
 ```bash
-cd infra/environments/neon
+cd infra/environments/s3
 terraform init
-infisical run --env=prod --path=/terraform -- terraform apply
-terraform output -raw secret_access_key   # AWS_SECRET_ACCESS_KEY, goes to Infisical
+terraform apply
 ```
 
-Neon needs path-style S3 requests and an endpoint override, so every client sets
-`AWS_ENDPOINT_URL_S3` plus `forcePathStyle` (`coreEngine` `S3Clients`, `audioProcessing/lib/s3`).
-Neon stores lifecycle rules but does not run them, so nothing auto-expires the temp bucket (AWS
-used to expire it after 7 days). Raw uploads are removed only when a job is cancelled or a song or
-short is deleted; successful uploads stay until cleaned up by hand.
+State is local (`terraform.tfstate`, gitignored). Services (`coreEngine` `S3Clients`, `audioProcessing/lib/s3`) use virtual-hosted AWS S3 URLs by default; `AWS_ENDPOINT_URL_S3` is only needed if pointing at a local S3-compatible mock.

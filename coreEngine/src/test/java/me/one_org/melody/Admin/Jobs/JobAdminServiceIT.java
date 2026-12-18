@@ -81,7 +81,7 @@ class JobAdminServiceIT {
         Counters counters = new Counters(new PaginationMetaDataService(client));
         Pipeline pipeline = new Pipeline((name, data, id) -> events.add(name + " " + id), client);
         engines = mock(EngineSync.class);
-        S3Files s3 = new S3Files("ap-southeast-1", "", "temp", "prod") {
+        S3Files s3 = new S3Files("ap-south-1", "", "temp", "prod") {
             @Override public void deleteObject(String key, String bucket) { }
             @Override public void deletePrefix(String prefix, String bucket) { }
         };

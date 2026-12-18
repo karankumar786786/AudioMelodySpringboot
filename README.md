@@ -40,16 +40,16 @@ The architecture solves three core distributed-systems challenges:
 | **Architecture** | 2 decoupled backend services (`coreEngine`, `audioProcessing`) + 3 client applications (`audioFrontend`, `adminFrontend`, `audioApp`) |
 | **Codebase Scope** | Java 21 & TypeScript monorepo; 1,100+ commits; 27 versioned Flyway migrations (`V1`–`V27`) |
 | **API Surface** | 28 controllers, 201 handler methods (216 HTTP route mappings): 99 listener/auth/shorts, 87 admin, 15 webhooks + 5 Actuator endpoints |
-| **Event & Lake Pipeline** | 16 Avro schemas compiled into `communication/`, CI-enforced `BACKWARD` compatibility, 3 Aiven Kafka topics, and `one-melody-lake` hourly rollups |
+| **Event & Lake Pipeline** | 16 Avro schemas compiled into `communication/`, CI-enforced `BACKWARD` compatibility, 3 Aiven Kafka topics, and `one-melody-one-org-lake` hourly rollups |
 | **Verification** | JUnit 5, Spring Boot integration & Testcontainers (PostgreSQL, Redpanda, Valkey), Bun test, Jest, Playwright E2E |
-| **Production Stack** | Render (`one-melody-core`, `one-melody-processing`), Vercel (`audioFrontend`, `adminFrontend`), Aiven (PostgreSQL, Kafka, Valkey), Neon Object Storage (3 buckets), ImageKit CDN, Inngest Cloud, Infisical, Resend |
+| **Production Stack** | Render (`one-melody-core`, `one-melody-processing`), Vercel (`audioFrontend`, `adminFrontend`), Aiven (PostgreSQL, Kafka, Valkey), AWS S3 (`ap-south-1`, 3 buckets), ImageKit CDN, Inngest Cloud, Infisical, Resend |
 
 ---
 
 ## ✨ Key Engineering Highlights
 
 - **Adaptive Transcoding & Packaging Pipeline:** Transforms uploaded media into 3 AAC audio tiers (`128 / 240 / 320 kbps` HLS + DASH), an H.264 video ladder (`360p–1080p`), and portrait canvas loops (`720×1280`), with automatic hardware encoder probing (`VideoToolbox`, `NVENC`, `QSV`, `AMF`, `VA-API`) and Inngest durable execution.
-- **Data Lake + Hourly Watermarked Rollups:** `LakeArchiver` streams `activity.v1` events as gzipped JSON Lines into a private Neon Object Storage bucket (`one-melody-lake`), committing Kafka offsets only after upload succeeds; an hourly Inngest cron triggers `HourlyAggregator` to update `song_metadata.total_streams`, analytics tables, and `user_taste` in one advisory-locked PostgreSQL transaction.
+- **Data Lake + Hourly Watermarked Rollups:** `LakeArchiver` streams `activity.v1` events as gzipped JSON Lines into a private AWS S3 bucket (`one-melody-one-org-lake`), committing Kafka offsets only after upload succeeds; an hourly Inngest cron triggers `HourlyAggregator` to update `song_metadata.total_streams`, analytics tables, and `user_taste` in one advisory-locked PostgreSQL transaction.
 - **Transactional Outbox & Avro Contracts:** Writes domain mutations and `outbox_events` atomically in PostgreSQL, relays batches via `FOR UPDATE SKIP LOCKED` on post-commit wake-up signals, and validates `BACKWARD` Avro schema compatibility in CI prior to merge.
 - **Hybrid Recommendation & Taste Engine:** Combines Recombee collaborative-filtering candidates with `user_taste` profiles (time-decayed genre weights, recent seeds) and a deterministic Java re-ranking scorer weighted by acoustic features (BPM, energy, valence, danceability, loudness) and artist/album diversity caps.
 - **Right Store for Each Kind of State (~90% Redis Command Reduction):** Eliminated continuous polling loops (~50k → ~4k commands/day), kept PostgreSQL strictly for durable records, stored short-lived ephemeral state (OTPs, listener & admin sessions, refresh token rotation grace windows, JWT blacklist, playback progress) in **Aiven Valkey** under `state:` TTL keys with zero cleanup jobs, and pushed recently played history onto client devices.
@@ -161,8 +161,8 @@ flowchart LR
 1. Render's edge terminates TLS and forwards API traffic to `coreEngine` (`one-melody-core`).
 2. Spring Security validates either an admin Valkey session / service API key (`/admin/**`, `/webhook/**`) or a listener Bearer JWT / `HttpOnly` cookie (`/api/**`), verifying revocation against Aiven Valkey (`state:revoked:*`).
 3. Hot catalog reads check Aiven Valkey (`v4:` read-through cache) first and fall back transparently to Aiven PostgreSQL (`HikariCP` + Hibernate/JDBC), while OTPs, sessions, and playback resume state read/write directly under Valkey `state:` TTL keys.
-4. Clients never stream media bytes through the API; `coreEngine` returns storage keys so web and mobile players fetch HLS/DASH segments directly from Neon Object Storage (`one-melody-production`) and canvases/artwork from ImageKit CDN.
-5. State mutations commit alongside `outbox_events` in PostgreSQL, while playback telemetry publishes to Aiven Kafka (`activity.v1`), archives to `one-melody-lake`, and rolls up into PostgreSQL + Recombee/Algolia every hour.
+4. Clients never stream media bytes through the API; `coreEngine` returns storage keys so web and mobile players fetch HLS/DASH segments directly from AWS S3 (`one-melody-one-org-prod`) and canvases/artwork from ImageKit CDN.
+5. State mutations commit alongside `outbox_events` in PostgreSQL, while playback telemetry publishes to Aiven Kafka (`activity.v1`), archives to `one-melody-one-org-lake`, and rolls up into PostgreSQL + Recombee/Algolia every hour.
 
 | Module | Stack | Role |
 |---|---|---|
@@ -173,7 +173,7 @@ flowchart LR
 | **Web Player** (`audioFrontend/`) | Next.js 16, React 19, Tailwind CSS 4, TanStack Query, Redux Toolkit, `hls.js`, `shaka-player` | Browser streaming application, device-local recently played, and public share pages |
 | **Admin Dashboard** (`adminFrontend/`) | Next.js 16, React 19, TanStack Query/Table, React Hook Form, Zod | Operations, ingestion monitoring, catalog health, and moderation console |
 | **Mobile App** (`audioApp/`) | React Native 0.88, Expo SDK 58, Expo Router, `expo-audio`, `expo-video`, `AsyncStorage` | Native iOS and Android streaming client |
-| **Infrastructure** (`infra/`) | Terraform (`render`, `vercel`, `neon`, `infisical`), Infisical CLI | Declarative provisioning, secret wiring, Kafka topic spec, and observability rules |
+| **Infrastructure** (`infra/`) | Terraform (`render`, `vercel`, `aws`, `infisical`), Infisical CLI | Declarative provisioning, secret wiring, Kafka topic spec, and observability rules |
 
 ---
 
@@ -182,7 +182,7 @@ flowchart LR
 Three foundational modules govern shared contracts and infrastructure across every service:
 - **`communication/`:** Centralizes Avro schemas and logical-to-physical Kafka topic mappings ([`Topics.java`](communication/src/main/java/me/oneorg/melody/events/Topics.java)), preventing producer/consumer schema drift.
 - **`migration/`:** Owns all PostgreSQL DDL through 27 Flyway migrations (`V1`–`V27`). `coreEngine` runs Hibernate with `ddl-auto: validate` so schema mismatches fail fast at startup.
-- **`infra/`:** Provisions Render services, Vercel projects/env vars (`environments/hosting/`), and 3 Neon Object Storage buckets/credentials (`environments/neon/`) via Terraform.
+- **`infra/`:** Provisions Render services, Vercel projects/env vars (`environments/hosting/`), and 3 AWS S3 buckets (`environments/s3/`) via Terraform.
 
 ### Core API · `coreEngine/`
 
@@ -272,7 +272,7 @@ flowchart TB
   kafka --> mail
   kafka --> lake
   mail --> resend["Resend Custom Domain"]
-  lake -->|"one-melody-lake"| neonlake[("Neon Lake Bucket")]
+  lake -->|"one-melody-one-org-lake"| s3lake[("S3 Lake Bucket")]
   lake --> pg
   lake --> recombee
   lake --> algolia
@@ -314,7 +314,7 @@ flowchart LR
   orch --> f["extract-features\nBPM · Loudness · Energy"]
   a --> shaka["Shaka Packager\nHLS + DASH"]
   v --> shaka
-  shaka --> s3[("Neon Prod Bucket\naudios/ & videos/")]
+  shaka --> s3[("S3 Prod Bucket\naudios/ & videos/")]
   c --> ik[("ImageKit CDN\ncanvas MP4")]
   a --> done["POST /webhook/job/id/transcoded"]
   v --> done
@@ -333,7 +333,7 @@ flowchart LR
 
 </details>
 
-**Responsibilities:** Express 5 service (`:5010`) exposing `/api/inngest` (17 registered Inngest functions), `/health`, and API-key-protected `/api/jobs/:jobId/cancel` and `/cleanup` endpoints to transcode songs/shorts, execute distributed deletion workflows (Algolia → Recombee → ImageKit → Neon Object Storage), and trigger the hourly `lake-hourly` cron (`TZ=UTC 5 * * * *`) against `coreEngine`.
+**Responsibilities:** Express 5 service (`:5010`) exposing `/api/inngest` (17 registered Inngest functions), `/health`, and API-key-protected `/api/jobs/:jobId/cancel` and `/cleanup` endpoints to transcode songs/shorts, execute distributed deletion workflows (Algolia → Recombee → ImageKit → AWS S3), and trigger the hourly `lake-hourly` cron (`TZ=UTC 5 * * * *`) against `coreEngine`.
 
 **Architectural Decisions:**
 - **Durable Step Execution:** Inngest checkpoints every stage so container restarts resume from the last completed step rather than restarting encoding.
@@ -358,7 +358,7 @@ flowchart LR
   mail --> prov["Resend Custom Domain\nSMTP · SES · Log"]
   mail -.->|"3 retries exhausted / 401"| drop["mail.dropped\nNo DLQ for Expired OTPs"]
   act --> arch["LakeArchiver (melody-archive)\n5m / 5000 / Hour Flush"]
-  arch -->|"commit offset after upload"| lake[("one-melody-lake\nJSONL.gz per Hour")]
+  arch -->|"commit offset after upload"| lake[("one-melody-one-org-lake\nJSONL.gz per Hour")]
   cron["Inngest lake-hourly\n:05 UTC Cron"] --> agg["HourlyAggregator\nAdvisory Lock · lake_watermark"]
   lake --> agg
   agg --> stats[("One Hourly Postgres Tx\nstreams · user_taste · song_timeline · daily")]
@@ -372,7 +372,7 @@ flowchart LR
 
 **Architectural Decisions:**
 - **3-Topic Consolidation:** Consolidated earlier standalone Kafka Streams and Bun mail-worker services into `activity.v1`, `notification.email.v1`, and `pipeline.dlq.v1` using Avro `TopicRecordNameStrategy`.
-- **Lake First, Hourly Postgres Rollups:** `LakeArchiver` (`melody-archive` consumer group) is the sole `activity.v1` consumer. It buffers partition batches and writes gzipped JSON Lines (`p{partition}-{firstOffset}.jsonl.gz`) to `one-melody-lake`, committing offsets only after upload succeeds (`AckMode.MANUAL`) and seeking back on failure. `HourlyAggregator` acquires a Postgres advisory lock, seeds `lake_watermark` from legacy offsets if needed, deduplicates retried `event_id`s within a run, and commits stream counts, analytics tables, `user_taste`, and the new watermark in one hourly transaction before syncing Recombee and Algolia.
+- **Lake First, Hourly Postgres Rollups:** `LakeArchiver` (`melody-archive` consumer group) is the sole `activity.v1` consumer. It buffers partition batches and writes gzipped JSON Lines (`p{partition}-{firstOffset}.jsonl.gz`) to `one-melody-one-org-lake`, committing offsets only after upload succeeds (`AckMode.MANUAL`) and seeking back on failure. `HourlyAggregator` acquires a Postgres advisory lock, seeds `lake_watermark` from legacy offsets if needed, deduplicates retried `event_id`s within a run, and commits stream counts, analytics tables, `user_taste`, and the new watermark in one hourly transaction before syncing Recombee and Algolia.
 - **Post-Commit Outbox Wake-Up:** `OutboxRelay` triggers via `OutboxWakeup.Signal` immediately after database commits rather than polling Postgres.
 - **Resend Custom-Domain Delivery:** `EmailConsumer` dispatches via [`MailProviders.java`](coreEngine/src/main/java/me/one_org/melody/Mail/MailProviders.java) (`resend` primary, `smtp`, `ses`, `log`), masks logged recipients (`a***@domain`), never logs OTP bodies, retries 3 times (`5 s`, `10 s`, `20 s`), and drops stale failed OTPs (`mail.dropped`) instead of clogging `pipeline.dlq.v1`.
 
@@ -421,7 +421,7 @@ flowchart TB
   forms --> rq
   rq --> api["adminFetch\nValkey-Backed Session Cookie"]
   api --> admin["Core API /admin/**"]
-  forms -->|"presigned PUT"| s3[("Neon Temp Bucket")]
+  forms -->|"presigned PUT"| s3[("S3 Temp Bucket")]
   pages -->|"jobs page, visible tab only"| poll["Visibility-Aware Polling"]
   poll --> api
 ```
@@ -430,7 +430,7 @@ flowchart TB
 
 **Responsibilities:** Operations dashboard for catalog management, upload job DAG/waterfall visibility, catalog health remediation, shorts moderation, and account/session administration.
 
-**Architectural Decisions:** Uses server-filtered TanStack Tables, Zod schema validation with typed confirmation prompts for destructive operations, direct presigned PUT uploads to `one-melody-temp`, Valkey-backed admin session cookies, and visibility-aware job polling.
+**Architectural Decisions:** Uses server-filtered TanStack Tables, Zod schema validation with typed confirmation prompts for destructive operations, direct presigned PUT uploads to `one-melody-one-org-temp`, Valkey-backed admin session cookies, and visibility-aware job polling.
 
 ### Mobile App · `audioApp/`
 
@@ -446,7 +446,7 @@ flowchart TB
   store --> player["Player Service\nTransition · Crossfade · Sleep Timer"]
   player --> local["PlayerStore (AsyncStorage)\nLast Song · Position · 50 Recently Played"]
   player --> pool["Pooled expo-audio\nGapless Next-Track Preload"]
-  pool --> cdn[("Neon Object Storage\nHLS Streams")]
+  pool --> cdn[("AWS S3\nHLS Streams")]
   player --> lock["Lock-Screen Media Controls"]
   player --> tracker["Listen Tracker"]
   tracker --> tq["Device Telemetry Queue\nUUID v7 Local Persistence"]
@@ -470,11 +470,11 @@ All cloud compute, frontends, object storage, and secret bindings are defined de
 - **Terraform Compute & Hosting (`infra/environments/hosting/`):**
   - **Render (`render.tf`):** Provisions `one-melody-core` (`coreEngine/Dockerfile`) and `one-melody-processing` (`audioProcessing/Dockerfile`) in the `singapore` region with `auto_deploy_trigger = "checksPass"` (redeploying only after GitHub Actions pass) and path-filtered builds. `one-melody-core` binds custom domains (`api-one-melody.one-org.me`, `api-admin-one-melody.one-org.me`) for shared `.one-org.me` `HttpOnly` auth cookies and mounts the Aiven Kafka CA at `/etc/secrets/ca.pem`.
   - **Vercel (`vercel.tf`):** Manages `audioFrontend` and `adminFrontend`, syncing environment variables from Infisical `prod` (`/web`, `/admin`) and gating builds with `ignore_command = "git diff --quiet HEAD^ HEAD -- ."`.
-- **Terraform Object Storage (`infra/environments/neon/`):**
-  - Provisions Neon project `one-melody` (`aws-ap-southeast-1`) with **3 buckets** and scoped `one-melody-services` S3 credentials accessed via path-style endpoints (`AWS_ENDPOINT_URL_S3` + `forcePathStyle = true`):
-    1. `one-melody-temp` (private): staged presigned PUT raw uploads.
-    2. `one-melody-production` (`public_read`): public HLS/DASH audio & video stream segments.
-    3. `one-melody-lake` (private): raw activity data lake storing hourly gzipped JSON Lines event archives.
+- **Terraform Object Storage (`infra/environments/s3/`):**
+  - Provisions 3 AWS S3 buckets in `ap-south-1` accessed via virtual-hosted endpoints (`AWS_ENDPOINT_URL_S3` blank for native AWS S3):
+    1. `one-melody-one-org-temp` (private): staged presigned PUT raw uploads with a 7-day expiration lifecycle rule.
+    2. `one-melody-one-org-prod` (public-read via bucket policy): public HLS/DASH audio & video stream segments.
+    3. `one-melody-one-org-lake` (private): raw activity data lake storing hourly gzipped JSON Lines event archives (transitioned to Glacier Instant Retrieval after 365 days).
 - **Centralized Secrets (`Infisical Cloud EU`):**
   - Holds all `dev` and `prod` configuration across `/core`, `/processing`, `/web`, `/admin`, `/mobile`, and `/terraform`.
   - Production containers authenticate at boot using Universal Auth machine identities in `entrypoint.sh` (failing closed if auth fails), while local runs use `dev_run.sh` and `production_run.sh` wrappers.
@@ -530,15 +530,15 @@ sequenceDiagram
 
 | Task | Output | Processing Details | Storage Target |
 |---|---|---|---|
-| **Audio** | Adaptive audio streams | 3 AAC renditions (`128 / 240 / 320 kbps`, 44.1 kHz stereo) packaged by **Shaka Packager** into HLS (`master.m3u8`) and DASH (`master.mpd`) with 4 s segments | `one-melody-production/audios/<songId>/` → `songs.song_key` |
-| **Music Video** | Adaptive video streams | H.264 ladder (`1080p / 720p / 480p / 360p`, capped at `720p` default and never upscaled) + shared AAC track packaged via Shaka | `one-melody-production/videos/<songId>/` → `songs.full_video_key` |
+| **Audio** | Adaptive audio streams | 3 AAC renditions (`128 / 240 / 320 kbps`, 44.1 kHz stereo) packaged by **Shaka Packager** into HLS (`master.m3u8`) and DASH (`master.mpd`) with 4 s segments | `one-melody-one-org-prod/audios/<songId>/` → `songs.song_key` |
+| **Music Video** | Adaptive video streams | H.264 ladder (`1080p / 720p / 480p / 360p`, capped at `720p` default and never upscaled) + shared AAC track packaged via Shaka | `one-melody-one-org-prod/videos/<songId>/` → `songs.full_video_key` |
 | **Canvas** | Silent looping visual | Trims admin-defined range (15 s default), strips audio, crops to portrait `720×1280` (`800 kbps`, `+faststart`) | ImageKit `/songs/videos/<songId>_canvas.mp4` → `songs.video_key` |
 | **Audio Features** | Tempo, loudness, energy, valence, danceability | Decodes first 60 s to mono PCM, extracts BPM via `music-tempo`, measures EBU R128 loudness via FFmpeg, and derives heuristic scores (non-fatal) | `songs` columns + Recombee item properties |
 
 **Design Rationale:**
 - **Early Validation:** `ffprobe` checks existence, streams, and duration upfront; malformed media triggers `NonRetriableError` immediately.
 - **Hardware Acceleration & Throttling:** Probes for VideoToolbox, NVENC, QSV, AMF, or VA-API before falling back to `libx264`, while `CONCURRENT_TRANSCODING_LIMIT` protects memory/CPU headroom.
-- **Pre-Publish Indexing & Cleanup:** Items index into Recombee and Algolia before `/finalize` marks the song active; every step subscribes to `audio/job.cancel`, and dedicated deletion chains remove assets across Algolia, Recombee, ImageKit, and Neon Object Storage.
+- **Pre-Publish Indexing & Cleanup:** Items index into Recombee and Algolia before `/finalize` marks the song active; every step subscribes to `audio/job.cancel`, and dedicated deletion chains remove assets across Algolia, Recombee, ImageKit, and AWS S3.
 
 ### 2. Lake-Backed Play Counting & Real-Time Event Pipeline
 
@@ -546,7 +546,7 @@ sequenceDiagram
 
 **Approach:** Decouple ingestion from PostgreSQL aggregation via Kafka and a private object-storage lake:
 - **Transactional Outbox:** State changes (favourites, playlist edits, artist follows, signups) commit `outbox_events` in the same PostgreSQL transaction; `OutboxRelay` claims batches via `FOR UPDATE SKIP LOCKED` and marks rows `sent` only upon broker acknowledgement.
-- **Archive First, Roll Up Hourly:** `LakeArchiver` writes `activity.v1` events to `one-melody-lake` (`jsonl.gz`) and commits offsets only after upload succeeds. Once an hour (`lake-hourly`), `HourlyAggregator` takes a PostgreSQL advisory lock, reads offsets above `lake_watermark`, deduplicates retried `event_id`s within the run, and atomically updates `song_metadata.total_streams`, `song_timeline`, `song_listen_daily`, `song_quality_daily`, `user_taste`, and the watermark before batch-syncing Recombee and Algolia.
+- **Archive First, Roll Up Hourly:** `LakeArchiver` writes `activity.v1` events to `one-melody-one-org-lake` (`jsonl.gz`) and commits offsets only after upload succeeds. Once an hour (`lake-hourly`), `HourlyAggregator` takes a PostgreSQL advisory lock, reads offsets above `lake_watermark`, deduplicates retried `event_id`s within the run, and atomically updates `song_metadata.total_streams`, `song_timeline`, `song_listen_daily`, `song_quality_daily`, `user_taste`, and the watermark before batch-syncing Recombee and Algolia.
 - **Device-Local Listening History:** `V27` dropped `user_history`; recently played tracks live on client devices (`localStorage` on web, `AsyncStorage` on mobile), while server recommendations read compact `user_taste` rows and trending ranks from `song_listen_daily`.
 - **Schema Governance:** Avro contracts in `communication/` are validated in CI against committed snapshots using `SchemaCompatibility` (`BACKWARD` rule).
 
@@ -657,7 +657,7 @@ audioFrontend/             Next.js 16 listener web player
 adminFrontend/             Next.js 16 admin operations dashboard
 audioApp/                  Expo SDK 58 / React Native mobile client
 migration/                 Flyway PostgreSQL schema migrations (V1-V27)
-infra/                     Terraform (hosting, neon), Kafka topic registry, secrets & alert docs
+infra/                     Terraform (hosting, s3), Kafka topic registry, secrets & alert docs
 assets/docs/architecture/  AST-based interactive architecture map generator
 assets/diagrams/           Rendered SVG architecture diagrams used in documentation
 assets/design/             HTML/PNG design references across web, mobile, and admin UIs
@@ -669,14 +669,14 @@ assets/design/             HTML/PNG design references across web, mobile, and ad
 |---|---|
 | Event pipeline, data lake, topics, outbox, and Kafka runbook | [`infra/kafka/README.md`](infra/kafka/README.md) |
 | Infisical secrets layout, machine identities, and rotation | [`infra/SECRETS.md`](infra/SECRETS.md) |
-| Terraform environments (`hosting`, `neon`) and limits | [`infra/README.md`](infra/README.md) |
+| Terraform environments (`hosting`, `s3`) and limits | [`infra/README.md`](infra/README.md) |
 | Interactive code-level architecture map generator | [`assets/docs/architecture/README.md`](assets/docs/architecture/README.md) |
 
 ---
 
 ## 📚 Key Engineering Outcomes & Design Principles
 
-- **Storage Tiering by Access Pattern:** Routing ephemeral TTL state (`state:`) and caches (`v4:`) to Aiven Valkey, raw clickstream logs to a private Neon Object Storage lake (`one-melody-lake`), recently played history to client storage, and hourly aggregated totals to Aiven PostgreSQL keeps every datastore focused on what it handles best.
+- **Storage Tiering by Access Pattern:** Routing ephemeral TTL state (`state:`) and caches (`v4:`) to Aiven Valkey, raw clickstream logs to a private AWS S3 lake (`one-melody-one-org-lake`), recently played history to client storage, and hourly aggregated totals to Aiven PostgreSQL keeps every datastore focused on what it handles best.
 - **Failure-First Event & Lake Design:** Designing around duplicate deliveries, interrupted transcodes, and upload failures—using transactional outbox rows, manual Kafka offset commits after S3 upload, watermarked hourly rollups, and Inngest checkpoints—ensures safe retries and consistent analytics.
 - **Schema & Deployment Safety:** Enforcing Avro `BACKWARD` compatibility tests, Hibernate `validate` mode, path-filtered CI checks, and `checksPass`-gated Render deployments prevents breaking contracts or unstable builds from reaching production.
 - **Infrastructure-Backed Testing:** Testcontainers (`PostgreSQL`, `Redpanda`, `Valkey`) and real `ffmpeg`/`packager` binaries catch cold-start producer blocking, TTL edge cases, circular bean regressions, and transcoding issues missed by unit mocks.
@@ -684,9 +684,9 @@ assets/design/             HTML/PNG design references across web, mobile, and ad
 ## 🗺 Roadmap
 
 - [x] Consolidate async side effects onto 3 Aiven Kafka topics with in-process consumers
-- [x] Migrate hosting and storage to Terraform-managed Render, Vercel, Neon Object Storage, and Infisical
+- [x] Migrate hosting and object storage to Terraform-managed Render, Vercel, AWS S3, and Infisical
 - [x] Enable verified custom-domain transactional email delivery via Resend
-- [x] Move raw listening events to Neon Object Storage (`one-melody-lake`) with hourly Postgres aggregation and device-local history
+- [x] Move raw listening events to a private S3 data lake (`one-melody-one-org-lake`) with hourly Postgres aggregation and device-local history
 - [x] Migrate ephemeral OTP, session, JWT blacklist, and playback progress state to Aiven Valkey TTL keys
 - [ ] Re-enable OpenTelemetry distributed tracing and wire Uptrace notification channels
 - [ ] Automate Flyway schema migrations inside a gated staging deployment step

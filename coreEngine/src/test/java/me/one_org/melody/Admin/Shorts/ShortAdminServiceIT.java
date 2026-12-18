@@ -57,7 +57,7 @@ class ShortAdminServiceIT {
                 VALUES ('s1','Tune','X',1,'k','i','hi','0','ACTIVE','j1')""");
         events.clear();
         Pipeline pipeline = new Pipeline((name, data, id) -> events.add(name), client);
-        S3Files s3 = new S3Files("ap-southeast-1", "", "temp", "prod") {
+        S3Files s3 = new S3Files("ap-south-1", "", "temp", "prod") {
             @Override public String presignTempUpload(String key) { return "https://s3/" + key; }
         };
         shorts = new ShortAdminService(client, s3, pipeline);

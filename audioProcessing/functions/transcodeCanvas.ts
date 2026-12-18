@@ -66,7 +66,7 @@ export const transcodeCanvasTask = inngest.createFunction(
             return { canvasVideoKey: null };
         }
 
-        const tempBucket = process.env.TEMP_BUCKET_NAME || "audiomelodyspringboottemp";
+        const tempBucket = process.env.TEMP_BUCKET_NAME || "one-melody-one-org-temp";
         const baseTmpDir = path.join(process.cwd(), "tmp");
 
         return await step.run("process-canvas-snippet", async () => {

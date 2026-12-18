@@ -43,7 +43,7 @@ variable "kafka_ca_pem_b64" {
 
 variable "render_region" {
   type        = string
-  description = "Render region. singapore is closest to the Neon bucket (ap-southeast-1)"
+  description = "Render region. singapore is close to AWS S3 ap-south-1"
   default     = "singapore"
 }
 

@@ -1,7 +1,7 @@
 # Event pipeline (Kafka)
 
 ```
- app ──POST /interaction/batch──▶ coreEngine ──Avro──▶ activity.v1 ──▶ coreEngine LakeArchiver ──▶ one-melody-lake bucket
+ app ──POST /interaction/batch──▶ coreEngine ──Avro──▶ activity.v1 ──▶ coreEngine LakeArchiver ──▶ one-melody-one-org-lake bucket
                                   │                                        (gzipped JSON Lines per partition / hour)
                                   │      Inngest lake-hourly (cron :05) ──▶ POST /webhook/lake/aggregate ──▶ HourlyAggregator
                                   │                                      ├─ total_streams, song_listen_daily / song_quality_daily / song_timeline

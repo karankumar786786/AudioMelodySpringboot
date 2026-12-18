@@ -18,8 +18,8 @@ public record ShortsProperties(
         String inngestEventKey) {
 
     public ShortsProperties {
-        if (tempBucket == null || tempBucket.isBlank()) tempBucket = "audiomelodyspringboottemp";
-        if (region == null || region.isBlank()) region = "ap-southeast-1";
+        if (tempBucket == null || tempBucket.isBlank()) tempBucket = "one-melody-one-org-temp";
+        if (region == null || region.isBlank()) region = "ap-south-1";
         if (s3Endpoint == null) s3Endpoint = "";                       // khaali = asli AWS S3
         if (maxUploadBytes <= 0) maxUploadBytes = 100L * 1024 * 1024; // 100 MB
         if (maxUploadsPerDay <= 0) maxUploadsPerDay = 5;                // ek user ek din me max 5 uploads

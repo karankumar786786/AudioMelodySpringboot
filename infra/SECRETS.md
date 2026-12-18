@@ -23,8 +23,8 @@ placeholder values.
 
 | Folder | Keys |
 |---|---|
-| `/core` | `APPLICATION_NAME`, `APPLICATION_API_KEY`, `PORT`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_SSL_ENABLED`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `S3_TEMP_BUCKET`, `S3_PRODUCTION_BUCKET`, `S3_LAKE_BUCKET`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_SEARCH_API_KEY`, `ALGOLIA_INDEX_NAME`, `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `RECOMBEE_DATABASE_REGION`, `MAIL_PROVIDER` (prod: `resend`), `MAIL_FROM`, `RESEND_API_KEY` (prod), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `JWT_SECRET`, `KAFKA_*`, `SCHEMA_REGISTRY_*`, `LAKE_ARCHIVER_ENABLED` (dev: off), `IMAGEKIT_PRIVATE_KEY`, `INNGEST_EVENT_URL` (dev) / `INNGEST_EVENT_KEY` (prod), `AUDIO_PROCESSING_URL`, `AUDIO_PROCESSING_API_KEY`, prod only: `COOKIE_*`, `CORS_ALLOWED_ORIGINS` |
-| `/processing` | `APPLICATION_URL`, `APPLICATION_DELETE_URL`, `APPLICATION_API_KEY`, `AUDIO_PROCESSING_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `TEMP_BUCKET_NAME`, `PRODUCTION_BUCKET_NAME`, `BASE_PATH`, `VIDEO_BASE_PATH`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_INDEX_NAME`, `IMAGEKIT_PRIVATE_KEY`, `INNGEST_DEV`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` (prod), `CONCURRENT_TRANSCODING_LIMIT` / `MAX_CONCURRENT_JOBS` |
+| `/core` | `APPLICATION_NAME`, `APPLICATION_API_KEY`, `PORT`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_SSL_ENABLED`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `S3_TEMP_BUCKET`, `S3_PRODUCTION_BUCKET`, `S3_LAKE_BUCKET`, optional: `AWS_ENDPOINT_URL_S3`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_SEARCH_API_KEY`, `ALGOLIA_INDEX_NAME`, `RECOMBEE_DATABASE_ID`, `RECOMBEE_DATABASE_SECRET`, `RECOMBEE_DATABASE_REGION`, `MAIL_PROVIDER` (prod: `resend`), `MAIL_FROM`, `RESEND_API_KEY` (prod), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `JWT_SECRET`, `KAFKA_*`, `SCHEMA_REGISTRY_*`, `LAKE_ARCHIVER_ENABLED` (dev: off), `IMAGEKIT_PRIVATE_KEY`, `INNGEST_EVENT_URL` (dev) / `INNGEST_EVENT_KEY` (prod), `AUDIO_PROCESSING_URL`, `AUDIO_PROCESSING_API_KEY`, prod only: `COOKIE_*`, `CORS_ALLOWED_ORIGINS` |
+| `/processing` | `APPLICATION_URL`, `APPLICATION_DELETE_URL`, `APPLICATION_API_KEY`, `AUDIO_PROCESSING_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `TEMP_BUCKET_NAME`, `PRODUCTION_BUCKET_NAME`, optional: `AWS_ENDPOINT_URL_S3`, `BASE_PATH`, `VIDEO_BASE_PATH`, `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`, `ALGOLIA_INDEX_NAME`, `IMAGEKIT_PRIVATE_KEY`, `INNGEST_DEV`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` (prod), `CONCURRENT_TRANSCODING_LIMIT` / `MAX_CONCURRENT_JOBS` |
 | `/web` | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_S3_BASE_URL`, `NEXT_PUBLIC_ALGOLIA_APP_ID`, `NEXT_PUBLIC_ALGOLIA_SEARCH_KEY`, `NEXT_PUBLIC_ALGOLIA_INDEX_NAME` |
 | `/admin` | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_S3_BASE_URL`, `NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY` |
 | `/mobile` | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_S3_BASE_URL`, `EXPO_PUBLIC_ALGOLIA_APP_ID`, `EXPO_PUBLIC_ALGOLIA_SEARCH_KEY`, `EXPO_PUBLIC_ALGOLIA_INDEX_NAME` |
@@ -37,7 +37,7 @@ The Vercel env vars for the websites come from `prod/web` and `prod/admin` throu
 (`infra/environments/hosting`): change the value in Infisical, then run `terraform apply` there.
 The EAS mobile builds still use their own env settings; copy from `prod/mobile` when you change them.
 
-`prod/terraform` holds the keys Terraform runs with: `NEON_API_KEY`, `RENDER_API_KEY`,
+`prod/terraform` holds the keys Terraform runs with: `RENDER_API_KEY`,
 `RENDER_OWNER_ID`, `VERCEL_API_TOKEN`, and the machine identity as `TF_VAR_infisical_client_id` /
 `TF_VAR_infisical_client_secret`.
 
@@ -60,7 +60,7 @@ Every service folder has two scripts. Extra arguments are passed through.
 | mobile | `./audioApp/dev_run.sh` | `./audioApp/production_run.sh` |
 
 `bun run dev` (and `bun run start` in audioApp) call `dev_run.sh`, so both work.
-`production_run.sh` runs on your machine against the **real prod database, Kafka and Neon storage**, so it
+`production_run.sh` runs on your machine against the **real prod database, Kafka and AWS S3 storage**, so it
 asks you to type `prod` first (or set `CONFIRM_PROD=prod`). It is not used by the prod containers:
 they start through `entrypoint.sh` (below).
 

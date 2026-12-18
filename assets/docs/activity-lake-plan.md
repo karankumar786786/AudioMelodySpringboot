@@ -117,8 +117,8 @@ differs from the plan below:
 ### 0. Prep (no code)
 - Check `activity.v1` retention on Aiven and set it to **at least 7 days**. That's how long the archiver
   can be down without losing data.
-- Files go under `lake/activity/` in their own **private** bucket, `one-melody-lake` (Terraform,
-  `infra/environments/neon`). Not the production bucket: that one is `public_read`, and these files are
+- Files go under `lake/activity/` in their own **private** bucket, `one-melody-one-org-lake` (Terraform,
+  `infra/environments/s3`). Not the production bucket: that one is public-read, and these files are
   user listening history. Dev shares Kafka with prod, so dev runs with `LAKE_ARCHIVER_ENABLED=false`.
 
 ### 1. Archiver, running alongside (no behaviour change)

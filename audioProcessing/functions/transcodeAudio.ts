@@ -55,8 +55,8 @@ export const transcodeAudioTask = inngest.createFunction(
             throw new Error("Missing songId and media keys for audio transcoding");
         }
 
-        const tempBucket = process.env.TEMP_BUCKET_NAME || "audiomelodyspringboottemp";
-        const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "audiomelodyspringboot";
+        const tempBucket = process.env.TEMP_BUCKET_NAME || "one-melody-one-org-temp";
+        const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "one-melody-one-org-prod";
         const basePath = process.env.BASE_PATH || "audios";
         const baseTmpDir = path.join(process.cwd(), "tmp");
 

@@ -52,8 +52,8 @@ export const transcodeVideoTask = inngest.createFunction(
             throw new Error("Missing tempVideoKey or songId for video transcoding");
         }
 
-        const tempBucket = process.env.TEMP_BUCKET_NAME || "audiomelodyspringboottemp";
-        const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "audiomelodyspringboot";
+        const tempBucket = process.env.TEMP_BUCKET_NAME || "one-melody-one-org-temp";
+        const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "one-melody-one-org-prod";
         const videoBasePath = process.env.VIDEO_BASE_PATH || "videos";
         const baseTmpDir = path.join(process.cwd(), "tmp");
 

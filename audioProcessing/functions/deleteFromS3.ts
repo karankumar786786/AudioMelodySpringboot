@@ -41,7 +41,7 @@ export const deleteFromS3 = inngest.createFunction(
 
         // S3 files yahan (media pipeline) hi hatate hain; admin API ko sirf stage batate hain
         await step.run("delete-s3-assets", async () => {
-            const productionBucket = process.env.PRODUCTION_BUCKET_NAME || "audiomelodyspringboot";
+            const productionBucket = process.env.PRODUCTION_BUCKET_NAME || "one-melody-one-org-prod";
 
             if (data.songKey) {
                 console.log(`[DELETE-S3] Purging audio S3 assets under prefix "${data.songKey}"...`);

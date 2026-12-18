@@ -81,7 +81,7 @@ Every table in prod is still read by some code today (checked 2026-12-17), so no
 | V28 | `user_otps`, `admin_otps`, `revoked_tokens`, `rotated_refresh_tokens`, `sessions`, `admin_sessions`, `admin_refresh_sessions`, `user_progress` |
 | V29 | `pagination_metadata` |
 
-Same pattern as V27: back up each table to `one-melody-lake/archive/<table>/` first (except the token tables, which only hold hashes that expire anyway), check that no new rows arrived since the backup, then drop.
+Same pattern as V27: back up each table to `one-melody-one-org-lake/archive/<table>/` first (except the token tables, which only hold hashes that expire anyway), check that no new rows arrived since the backup, then drop.
 
 Already done: `user_history` (V27, backed up to `archive/user_history/`).
 

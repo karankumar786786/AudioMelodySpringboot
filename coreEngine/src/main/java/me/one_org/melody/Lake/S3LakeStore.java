@@ -12,7 +12,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 
 /**
- * Lake files apne private bucket me (one-melody-lake, Neon Object Storage). Production bucket public_read hai,
+ * Lake files apne private S3 bucket me (one-melody-one-org-lake). Production bucket public-read hai,
  * wahan listening history daalna = sabke liye khula. Client pehli baar use pe banta hai.
  */
 @Component
@@ -23,9 +23,9 @@ public class S3LakeStore implements LakeStore {
     private final String bucket;
     private volatile S3Client client;
 
-    public S3LakeStore(@Value("${AWS_REGION:ap-southeast-1}") String region,
+    public S3LakeStore(@Value("${AWS_REGION:ap-south-1}") String region,
                        @Value("${AWS_ENDPOINT_URL_S3:}") String endpoint,
-                       @Value("${S3_LAKE_BUCKET:one-melody-lake}") String bucket) {
+                       @Value("${S3_LAKE_BUCKET:one-melody-one-org-lake}") String bucket) {
         this.region = region;
         this.endpoint = endpoint;
         this.bucket = bucket;

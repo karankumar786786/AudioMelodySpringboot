@@ -16,9 +16,8 @@ import * as fs from "node:fs";
 import { config } from "dotenv";
 config();
 
-// Storage Neon Object Storage hai (S3-compatible). AWS_ENDPOINT_URL_S3 = branch ka storage endpoint.
-// Khaali ho to SDK asli AWS S3 pe jaata hai.
-const region = process.env.AWS_REGION || "ap-southeast-1";
+// Default AWS S3 hai; AWS_ENDPOINT_URL_S3 diya ho (local mock / custom S3) to path-style + endpoint override.
+const region = process.env.AWS_REGION || "ap-south-1";
 const endpoint = process.env.AWS_ENDPOINT_URL_S3 || undefined;
 const accessKeyId = process.env.AWS_ACCESS_KEY_ID || "";
 const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "";
@@ -26,8 +25,7 @@ const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "";
 export const s3Client = new S3Client({
     region,
     endpoint,
-    // Neon sirf path-style samajhta hai (endpoint/bucket/key), bucket.host wala nahi
-    forcePathStyle: true,
+    forcePathStyle: Boolean(endpoint),
     credentials: {
         accessKeyId,
         secretAccessKey,
@@ -117,8 +115,8 @@ export async function purgeJobCloudArtifacts(params: {
     songKey?: string;
     fullVideoKey?: string;
 }): Promise<void> {
-    const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "audiomelodyspringboot";
-    const tempBucket = process.env.TEMP_BUCKET_NAME || "audiomelodyspringboottemp";
+    const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "one-melody-one-org-prod";
+    const tempBucket = process.env.TEMP_BUCKET_NAME || "one-melody-one-org-temp";
 
     console.log(`[S3 PURGE] Purging cloud artifacts for job ${params.jobId} (songId: ${params.songId})...`);
 

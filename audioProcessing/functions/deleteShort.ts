@@ -22,8 +22,8 @@ export const deleteShort = inngest.createFunction(
     async ({ event, step }) => {
         const { shortId, rawKey } = event.data as DeleteShortData;
         if (!shortId) return { skipped: true };
-        const tempBucket = process.env.TEMP_BUCKET_NAME || "audiomelodyspringboottemp";
-        const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "audiomelodyspringboot";
+        const tempBucket = process.env.TEMP_BUCKET_NAME || "one-melody-one-org-temp";
+        const prodBucket = process.env.PRODUCTION_BUCKET_NAME || "one-melody-one-org-prod";
 
         await step.run("delete-published-files", async () => {
             await deletePrefix(prodBucket, `${SHORTS_BASE_PATH}/${shortId}/`);
