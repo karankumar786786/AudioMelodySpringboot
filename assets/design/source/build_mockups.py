@@ -403,11 +403,10 @@ def m_home(scroll=0):
         return f'''<div class="col" style="gap:10px"><div class="row" style="padding:0 16px"><span class="h2 grow" style="font-size:20px">{title}</span>{right}</div>
         <div style="padding-left:16px;overflow:hidden">{body}</div></div>'''
 
-    # Upar ek hi line: avatar + mood chips. Alag mood section ki zarurat nahi
-    chips = ''.join(f'<div class="row" style="height:34px;padding:0 15px;flex:none;border-radius:999px;font-weight:600;font-size:13px;{"background:#fff;color:var(--on)" if i==0 else "background:var(--elev)"}">{m}</div>' for i,m in enumerate(['All','Chill','Workout','Focus','Happy','Sad']))
+    # Upar ek hi line: logo + naam, dahine avatar
     glass = 'background:rgba(11,10,16,.86);backdrop-filter:blur(24px);border-bottom:1px solid var(--b1)' if scroll else 'background:var(--base)'
     top = f'''<div style="position:absolute;inset:0 0 auto 0;z-index:3;{glass}">{status()}
-      <div class="row" style="padding:2px 0 10px 16px;gap:8px;overflow:hidden"><div class="circle" style="width:34px;height:34px;flex:none;background:var(--lav);color:var(--on);font-weight:700;font-size:15px;margin-right:2px">K</div>{chips}</div></div>'''
+      <div class="row" style="padding:2px 16px 10px;gap:10px"><img src="media/logo.png" style="width:34px;height:34px;border-radius:10px;flex:none"><span class="grow" style="font-weight:700;font-size:20px;letter-spacing:-.02em">One Melody</span><div class="circle" style="width:34px;height:34px;flex:none;background:var(--lav);color:var(--on);font-weight:700;font-size:15px">K</div></div></div>'''
 
     # Ek bada picture card
     hero = f'''<div class="col" style="margin:0 16px;height:220px;border-radius:16px;padding:14px;justify-content:flex-end;background:linear-gradient(180deg,rgba(11,10,16,0) 30%,rgba(11,10,16,.92)),url('media/artist1.jpg') 50% 18%/cover">
@@ -518,15 +517,25 @@ def m_playlist():
       <div class="col">{rows}</div></div>{mini()}{mnav(3)}'''
     return phone(inner)
 
+def short_video(style, radius=0, pad=16, bottom=16, rail_gap=16):
+    """Ek Short, Instagram Reels jaisa: details neeche bayein, like / share neeche dahine, dono video ke upar.
+    Web aur mobile dono yahi use karte hain, taaki design ek jaisa rahe."""
+    sh = 'text-shadow:0 1px 3px rgba(0,0,0,.6)'
+    rail = ''.join(f'<div class="col" style="align-items:center;gap:4px"><span class="circle" style="width:44px;height:44px;background:rgba(0,0,0,.5);backdrop-filter:blur(8px)">{ic(i,22,"#fff")}</span><span style="font-weight:600;font-size:12px;line-height:16px;{sh}">{l}</span></div>' for i,l in [('heartf','12,480'),('share','Share')])
+    return f'''<div class="row" style="{style};border-radius:{radius}px;overflow:hidden;align-items:flex-end;gap:14px;padding:{pad}px {pad-4}px {bottom}px {pad}px;
+      background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 18%,rgba(0,0,0,0) 58%,rgba(0,0,0,.5) 78%,rgba(0,0,0,.88)),url('media/artist1.jpg') 72% center/cover">
+      <div class="col grow" style="min-width:0;gap:8px;{sh}">
+        <div class="row" style="gap:10px"><img src="media/logo.png" style="width:38px;height:38px;border-radius:50%;background:#000;flex:none">
+          <div class="col" style="min-width:0"><span style="font-weight:700;font-size:15px;line-height:20px">One Melody</span><span class="row" style="gap:5px;font-size:13px;line-height:18px;color:rgba(255,255,255,.88)">{ic("music",13,"#fff")}<span class="trunc">Mast Magan · Arijit Singh</span></span></div></div>
+        <span style="font-size:14px;line-height:20px">Live from the studio with just a guitar and one mic. Wait for the last… <span style="color:rgba(255,255,255,.65)">more</span></span>
+        <span style="font-size:12px;line-height:16px;color:rgba(255,255,255,.75)">1,28,450 views · 15 Dec 2026</span></div>
+      <div class="col" style="gap:{rail_gap}px;align-items:center;flex:none">{rail}</div></div>'''
+
 def m_shorts():
-    rail = ''.join(f'<div class="col" style="align-items:center;gap:4px">{ic(i,30,c)}<span class="small">{l}</span></div>' for i,l,c in [('heartf','44.5K','var(--ember)'),('queue','Add','var(--t1)'),('share','Share','var(--t1)'),('more','','var(--t1)')])
-    inner = f'''{status()}<div class="row" style="gap:20px;justify-content:center"><span class="h3 t2">Following</span><span class="h3" style="border-bottom:2px solid var(--t1);padding-bottom:2px">For you</span></div>
-      <div class="pcontent row" style="align-items:flex-end;padding:0 14px 16px 18px;gap:12px">
-        <div class="col grow" style="gap:8px"><div class="row" style="gap:10px"><div class="cover" style="{img('song5.jpg')};width:36px;height:36px;border-radius:50%;border:2px solid var(--t1)"></div><span class="h3">Silsila · 1981</span><span class="chip out" style="padding:3px 10px">Follow</span></div>
-          <span class="h2">Dekha Ek Khwab</span><span class="small t2">Kishore Kumar, Lata Mangeshkar</span>
-          <span class="row small" style="gap:8px;align-self:flex-start;padding:6px 12px 6px 10px;border-radius:999px;background:rgba(0,0,0,.45)">{ic("disc",16,"var(--ember)")}Play full song</span></div>
-        <div class="col" style="gap:22px;align-items:center">{rail}</div></div>{mnav(2)}'''
-    return phone(inner, "background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,0) 30%,rgba(0,0,0,.1) 65%,rgba(0,0,0,.85)),url('media/canvas2.gif') center/cover")
+    # Video poori screen par; details aur like / share uske upar, nav ke theek upar
+    return phone(f'''{short_video("position:absolute;inset:0 0 88px 0;z-index:0", 0, 16, 18, 18)}
+      <div style="position:relative;z-index:1">{status()}</div><div class="grow"></div>
+      <div style="position:relative;z-index:1"><div style="height:2px;background:rgba(255,255,255,.25)"><div style="width:38%;height:2px;background:#fff"></div></div>{mnav(2)}</div>''')
 
 MOBILE = [('mobile-home','Home',m_home),('mobile-home-scrolled','Home · scrolled',m_home_scrolled),('mobile-now-playing','Now playing',m_now),('mobile-now-details','Now playing · scrolled',m_now_details),('mobile-search','Search',m_search),
           ('mobile-artist','Artist',m_artist),('mobile-playlist','Playlist',m_playlist),('mobile-shorts','Shorts',m_shorts)]
@@ -601,22 +610,15 @@ def web_library():
     return web('Your library', main, 'gap:20px')
 
 def web_shorts():
-    rail = ''.join(f'<div class="col" style="align-items:center;gap:6px"><span class="circle" style="width:48px;height:48px;background:var(--elev)">{ic(i,22,"var(--t1)")}</span><span class="small t2">{l}</span></div>' for i,l in [('heart','Like'),('queue','Save'),('share','Share'),('more','More')])
-    nxt = ''.join(f'<div class="cover" style="{img(k)};width:72px;height:128px;border-radius:12px;opacity:{o}"></div>' for k,o in [('canvas1.gif',1),('song5.jpg',.6),('song11.jpg',.4)])
-    main = f'''<div class="row" style="height:100%;gap:28px;justify-content:center;align-items:center">
-        <div class="col" style="width:240px;gap:14px;align-self:flex-start;padding-top:6px"><span class="h1">Shorts</span>
-          <div class="row" style="gap:8px"><span class="chip on">For you</span><span class="chip">Following</span></div>
-          <span class="small t3" style="line-height:19px">Short vertical clips linked to a song. Tap the sound to play the full track.</span>
-          <span class="row small" style="gap:8px;margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(245,181,68,.12);color:var(--warn);line-height:18px">Sample feed: the shorts table is empty in Neon, so song canvases stand in.</span>
+    nxt = ''.join(f'<div class="cover" style="{img(k)};width:72px;height:128px;border-radius:12px;opacity:{o}"></div>' for k,o in [('artist2.jpg',1),('artist4.jpg',.6),('song11.jpg',.4)])
+    btn = lambda up: f'<span class="circle" style="width:48px;height:48px;background:var(--elev)">{ic("down",22,"var(--t1)").replace("<svg","<svg style=\'transform:rotate(180deg)\'",1) if up else ic("down",22,"var(--t1)")}</span>'
+    main = f'''<div class="row" style="height:100%;gap:32px;justify-content:center;align-items:stretch">
+        <div class="col" style="width:240px;gap:14px;padding-top:6px"><span class="h1">Shorts</span>
+          <span class="small t3" style="line-height:19px">Short vertical clips linked to a song. Tap the sound to play the full track. Post shorts from the mobile app.</span>
           <div class="col" style="gap:8px;margin-top:6px"><span class="cap t3">Up next</span><div class="row" style="gap:8px">{nxt}</div></div></div>
-        <div class="col" style="width:392px;height:100%;border-radius:22px;overflow:hidden;justify-content:flex-end;padding:20px;gap:8px;flex:none;
-          background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 25%,transparent 60%,rgba(0,0,0,.85)),url('media/canvas2.gif') center/cover">
-          <div class="row" style="gap:10px"><img src="media/logo.png" style="width:34px;height:34px;border-radius:50%;border:2px solid #fff"><span class="h3">One Melody</span><span class="chip out" style="padding:3px 10px;font-size:12px">Follow</span></div>
-          <span class="body">Silsila vibes on a Tuesday night</span>
-          <span class="row small" style="gap:8px;align-self:flex-start;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(0,0,0,.5)">{cover("song5.jpg",22,11)}Dekha Ek Khwab · Kishore Kumar, Lata Mangeshkar</span>
-          <div class="track" style="height:3px;margin-top:6px;background:rgba(255,255,255,.25)"><i style="width:38%;background:#fff"></i></div></div>
-        <div class="col" style="gap:20px;align-items:center">{rail}</div>
-        <div class="col" style="gap:10px;margin-left:10px"><span class="circle" style="width:44px;height:44px;background:var(--elev)">{ic("down",22,"var(--t1)").replace("<svg","<svg style='transform:rotate(180deg)'",1)}</span><span class="circle" style="width:44px;height:44px;background:var(--elev)">{ic("down",22,"var(--t1)")}</span></div>
+        <div style="position:relative;height:100%;aspect-ratio:9/16;flex:none">{short_video("height:100%", 24)}
+          <span class="circle" style="position:absolute;top:16px;right:16px;width:40px;height:40px;background:rgba(0,0,0,.5)">{ic("volume",20,"#fff")}</span></div>
+        <div class="col" style="gap:14px;justify-content:flex-end;padding-bottom:16px">{btn(True)}{btn(False)}</div>
       </div>'''
     return web('Shorts', main, 'padding:24px 32px', right=False)
 
