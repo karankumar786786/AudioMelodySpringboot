@@ -1,10 +1,10 @@
 /** Shorts feed (pages, infinite scroll) aur like ka hook. */
 import { InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Short, ShortSort, ShortsPage, shortsService } from "@/service/shortsService";
+import { Short, ShortsPage, shortsService } from "@/service/shortsService";
 
 /** Feed kahan se: feed / song / mine / liked. */
 export type ShortsSource =
-  | { kind: "feed"; sort?: ShortSort }
+  | { kind: "feed" }
   | { kind: "song"; songId: string }
   | { kind: "mine" }
   | { kind: "liked" };
@@ -22,7 +22,7 @@ function fetchPage(source: ShortsSource, cursor: string | null): Promise<ShortsP
     case "liked":
       return shortsService.liked(cursor);
     default:
-      return shortsService.feed({ sort: source.sort ?? "foryou", cursor });
+      return shortsService.feed({ cursor });
   }
 }
 

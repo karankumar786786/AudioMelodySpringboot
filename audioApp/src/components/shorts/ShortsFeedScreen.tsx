@@ -31,7 +31,6 @@ import {
   createViewTracker,
   ReportReason,
   Short,
-  ShortSort,
   shortMediaUrl,
   shortsService,
 } from "@/service/shortsService";
@@ -39,13 +38,6 @@ import { ShortsSource, useShortsFeed, useToggleShortLike } from "@/hooks/useShor
 import { ShortVideo } from "./ShortVideo";
 import { configureAudioPriority, getImageUrl, hapticFeedback, normalizeSong } from "@/utils";
 import { fonts } from "@/theme";
-
-/** Feed ki sort tabs. */
-const SORTS: { key: ShortSort; label: string }[] = [
-  { key: "foryou", label: "For you" },
-  { key: "latest", label: "Latest" },
-  { key: "popular", label: "Popular" },
-];
 
 /** Report ki wajahein. */
 const REPORT_REASONS: { key: ReportReason; label: string }[] = [
@@ -77,8 +69,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight, width } = useWindowDimensions();
   const isFocused = useIsFocused();
-  const [sort, setSort] = useState<ShortSort>("foryou");
-  const source: ShortsSource = songId ? { kind: "song", songId } : { kind: "feed", sort };
+  const source: ShortsSource = songId ? { kind: "song", songId } : { kind: "feed" };
   const feed = useShortsFeed(source);
   const toggleLike = useToggleShortLike();
   const shorts = useMemo(() => feed.data?.pages.flatMap((p) => p.items) ?? [], [feed.data]);
@@ -132,11 +123,6 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
       void views.flush();
     };
   }, [views]);
-
-  // Sort badle to upar se shuru.
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [sort]);
 
   const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const first = viewableItems.find((v) => v.isViewable);
@@ -355,17 +341,7 @@ export function ShortsFeedScreen({ songId, isTab = false }: Props) {
         ) : (
           <View style={styles.iconButton} />
         )}
-        {songId ? (
-          <Text style={styles.topTitle}>Shorts with this song</Text>
-        ) : (
-          <View style={styles.sorts}>
-            {SORTS.map((s) => (
-              <TouchableOpacity key={s.key} onPress={() => setSort(s.key)} accessibilityRole="tab" accessibilityState={{ selected: sort === s.key }}>
-                <Text style={[styles.sortText, sort === s.key && styles.sortActive]}>{s.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+        {songId ? <Text style={styles.topTitle}>Shorts with this song</Text> : null}
         <TouchableOpacity onPress={() => router.push("/(authenticated)/shorts-upload" as any)} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Post a short">
           <Ionicons name="add-circle-outline" size={28} color="#fff" />
         </TouchableOpacity>
@@ -384,9 +360,6 @@ const styles = StyleSheet.create({
   topBar: { position: "absolute", left: 12, right: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   topTitle: { color: "#fff", fontFamily: fonts.bold, fontSize: 16 },
-  sorts: { flexDirection: "row", gap: 18 },
-  sortText: { color: "rgba(255,255,255,0.6)", fontSize: 15, fontFamily: fonts.semibold },
-  sortActive: { color: "#fff", fontFamily: fonts.extrabold },
   centerIcon: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   bottomShade: { position: "absolute", left: 0, right: 0, bottom: 0 },
   rail: { position: "absolute", right: 10, alignItems: "center", gap: 22 },
