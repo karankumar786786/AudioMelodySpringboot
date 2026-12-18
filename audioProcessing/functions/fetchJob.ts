@@ -58,6 +58,10 @@ export const fetchJob = inngest.createFunction(
             }
         });
         console.log("Fetched job details:", jobDetails);
+        if (jobDetails.status === "COMPLETED") {
+            console.log(`[FETCH-JOB] Skipping already COMPLETED job ${jobId}`);
+            return { status: "skipped_already_completed", jobId };
+        }
 
         await step.sendEvent("trigger-transcode", {
             name: "audio/song.transcode",

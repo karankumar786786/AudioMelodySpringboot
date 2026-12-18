@@ -176,6 +176,19 @@ class PipelineWebhooksIT {
     }
 
     @Test
+    void failedDoesNotOverwriteCompletedJob() {
+        String id = newJob();
+        jobs.transcoded(id, Map.of("songKey", "audios/song-1", "duration", 100));
+        jobs.finalizeJob(id);
+
+        jobs.failed(id, Map.of("reason", "NoSuchKey: late duplicate retry"));
+
+        Map<String, Object> job = jdbc.queryForMap("SELECT * FROM jobs WHERE id = ?", id);
+        assertThat(job).containsEntry("status", "COMPLETED").containsEntry("current_stage", "COMPLETED");
+        assertThat(job.get("failure_reason")).isNull();
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void deleteChainHardDeletesTheSong() {
         String id = newJob();

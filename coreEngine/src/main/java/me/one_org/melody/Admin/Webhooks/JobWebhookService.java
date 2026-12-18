@@ -23,8 +23,10 @@ import me.one_org.melody.Enums.StatusEnum;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * audioProcessing ke upload callbacks (/webhook/job/*), Django webhooks/views.py jaisa:
- * transcoding-started -> transcoded -> save-recommendation -> save-search -> finalize (ya failed).
+ * audioProcessing ke upload callbacks (/webhook/job/*), Django
+ * webhooks/views.py jaisa:
+ * transcoding-started -> transcoded -> save-recommendation -> save-search ->
+ * finalize (ya failed).
  * Timestamps naive UTC me (DB TIMESTAMP columns).
  */
 @Service
@@ -47,7 +49,7 @@ public class JobWebhookService {
     private final JsonMapper json = JsonMapper.builder().build();
 
     public JobWebhookService(JdbcClient jdbc, Counters counters, EngineSync engines, S3Files s3, ImageKit imageKit,
-                             NewReleaseMail releaseMail) {
+            NewReleaseMail releaseMail) {
         this.jdbc = jdbc;
         this.counters = counters;
         this.engines = engines;
@@ -87,7 +89,8 @@ public class JobWebhookService {
         m.put("isAudioReprocess", Boolean.TRUE.equals(j.get("is_audio_reprocess")));
         m.put("status", j.get("status"));
         m.put("currentStage", j.get("current_stage"));
-        for (String f : FEATURES) m.put(f, j.get(f));
+        for (String f : FEATURES)
+            m.put(f, j.get(f));
         m.put("audioFeatures", AdminJson.jsonb(j.get("audio_features")));
         m.put("createdAt", AdminJson.iso(j.get("created_at")));
         return m;
@@ -101,20 +104,28 @@ public class JobWebhookService {
                        transcoding_attempt = coalesce(transcoding_attempt, 0) + 1,
                        transcoding_started_at = :now, status = 'PROCESSING', current_stage = 'TRANSCODING'
                  WHERE id = :id
-                """).param("pid", processingId == null || String.valueOf(processingId).isEmpty() ? null : String.valueOf(processingId))
+                """)
+                .param("pid",
+                        processingId == null || String.valueOf(processingId).isEmpty() ? null
+                                : String.valueOf(processingId))
                 .param("now", now()).param("id", id).update();
     }
 
     /** HLS ban gaya: keys, duration, features save; agla stage. */
     public void transcoded(String id, Map<String, Object> data) {
         Map<String, Object> j = job(id);
-        if (data == null || data.isEmpty()) throw AdminApiException.badRequest("Body required");
+        if (data == null || data.isEmpty())
+            throw AdminApiException.badRequest("Body required");
         LocalDateTime now = now();
         Map<String, Object> set = new LinkedHashMap<>();
-        if (data.containsKey("songKey")) set.put("song_key", data.get("songKey"));
-        if (data.containsKey("duration")) set.put("duration", toInt(data.get("duration")));
-        if (data.containsKey("fullVideoKey")) set.put("full_video_key", data.get("fullVideoKey"));
-        if (data.containsKey("videoKey")) set.put("video_key", data.get("videoKey"));
+        if (data.containsKey("songKey"))
+            set.put("song_key", data.get("songKey"));
+        if (data.containsKey("duration"))
+            set.put("duration", toInt(data.get("duration")));
+        if (data.containsKey("fullVideoKey"))
+            set.put("full_video_key", data.get("fullVideoKey"));
+        if (data.containsKey("videoKey"))
+            set.put("video_key", data.get("videoKey"));
 
         Object features = data.get("audioFeatures");
         if (features instanceof Map<?, ?> f && !f.isEmpty()) {
@@ -123,15 +134,18 @@ public class JobWebhookService {
         } else if (data.containsKey("tempo")) {
             putFeatures(set, data);
             Map<String, Object> all = new LinkedHashMap<>();
-            for (String name : FEATURES) all.put(name, data.containsKey(name) ? data.get(name) : j.get(name));
+            for (String name : FEATURES)
+                all.put(name, data.containsKey(name) ? data.get(name) : j.get(name));
             set.put("audio_features", all);
         }
         set.put("transcoded", true);
         set.put("transcoded_at", now);
         LocalDateTime started = AdminJson.local(j.get("transcoding_started_at"));
-        if (started != null) set.put("transcoding_duration_ms", ms(now, started));
+        if (started != null)
+            set.put("transcoding_duration_ms", ms(now, started));
         if (!"COMPLETED".equals(j.get("status"))) {
-            boolean reprocess = Boolean.TRUE.equals(j.get("is_video_reprocess")) || Boolean.TRUE.equals(j.get("is_audio_reprocess"));
+            boolean reprocess = Boolean.TRUE.equals(j.get("is_video_reprocess"))
+                    || Boolean.TRUE.equals(j.get("is_audio_reprocess"));
             set.put("current_stage", reprocess ? "FINALIZING" : "RECOMMENDATION_INDEXING");
         }
         update(id, set);
@@ -164,8 +178,10 @@ public class JobWebhookService {
         set.put("saved_in_recommendation", true);
         set.put("recommendation_saved_at", now);
         LocalDateTime prev = first(AdminJson.local(j.get("transcoded_at")), AdminJson.local(j.get("created_at")));
-        if (prev != null) set.put("recommendation_duration_ms", ms(now, prev));
-        if (!"COMPLETED".equals(j.get("status"))) set.put("current_stage", "SEARCH_INDEXING");
+        if (prev != null)
+            set.put("recommendation_duration_ms", ms(now, prev));
+        if (!"COMPLETED".equals(j.get("status")))
+            set.put("current_stage", "SEARCH_INDEXING");
         update(id, set);
         engines.pushRecommendation(songFromJob(job(id)));
     }
@@ -176,10 +192,13 @@ public class JobWebhookService {
         Map<String, Object> set = new LinkedHashMap<>();
         set.put("saved_in_search", true);
         set.put("search_saved_at", now);
-        LocalDateTime prev = first(AdminJson.local(j.get("recommendation_saved_at")), AdminJson.local(j.get("transcoded_at")),
+        LocalDateTime prev = first(AdminJson.local(j.get("recommendation_saved_at")),
+                AdminJson.local(j.get("transcoded_at")),
                 AdminJson.local(j.get("created_at")));
-        if (prev != null) set.put("search_duration_ms", ms(now, prev));
-        if (!"COMPLETED".equals(j.get("status"))) set.put("current_stage", "FINALIZING");
+        if (prev != null)
+            set.put("search_duration_ms", ms(now, prev));
+        if (!"COMPLETED".equals(j.get("status")))
+            set.put("current_stage", "FINALIZING");
         update(id, set);
         engines.pushSearch(songFromJob(job(id)));
         Map<String, Object> out = new LinkedHashMap<>();
@@ -188,7 +207,10 @@ public class JobWebhookService {
         return out;
     }
 
-    /** Aakhri step: song banao / badlo, job COMPLETED. Idempotent. null = normal 200 (khaali body). */
+    /**
+     * Aakhri step: song banao / badlo, job COMPLETED. Idempotent. null = normal 200
+     * (khaali body).
+     */
     public Map<String, Object> finalizeJob(String id) {
         Map<String, Object> j = job(id);
         if ("COMPLETED".equals(j.get("status"))) {
@@ -203,9 +225,11 @@ public class JobWebhookService {
         set.put("completed_at", now);
         LocalDateTime prev = first(AdminJson.local(j.get("search_saved_at")), AdminJson.local(j.get("transcoded_at")),
                 AdminJson.local(j.get("created_at")));
-        if (prev != null) set.put("finalize_duration_ms", ms(now, prev));
+        if (prev != null)
+            set.put("finalize_duration_ms", ms(now, prev));
         LocalDateTime created = AdminJson.local(j.get("created_at"));
-        if (created != null) set.put("total_duration_ms", ms(now, created));
+        if (created != null)
+            set.put("total_duration_ms", ms(now, created));
 
         s3.deleteObject((String) j.get("temp_song_key"), s3.tempBucket());
         s3.deleteObject((String) j.get("temp_video_key"), s3.tempBucket());
@@ -221,13 +245,15 @@ public class JobWebhookService {
                 Map<String, Object> s = new LinkedHashMap<>();
                 if (audio) {
                     String old = (String) song.get("song_key");
-                    if (old != null && !old.isEmpty() && !old.equals(j.get("song_key"))) s3.deletePrefix(old, s3.productionBucket());
+                    if (old != null && !old.isEmpty() && !old.equals(j.get("song_key")))
+                        s3.deletePrefix(old, s3.productionBucket());
                     s.put("song_key", j.get("song_key"));
                     s.put("duration", truthyInt(j.get("duration")) ? j.get("duration") : song.get("duration"));
                 }
                 if (video) {
                     String oldVid = (String) song.get("video_key");
-                    if (oldVid != null && !oldVid.isEmpty() && !oldVid.equals(j.get("video_key"))) imageKit.delete(oldVid);
+                    if (oldVid != null && !oldVid.isEmpty() && !oldVid.equals(j.get("video_key")))
+                        imageKit.delete(oldVid);
                     String oldFull = (String) song.get("full_video_key");
                     if (oldFull != null && !oldFull.isEmpty() && !oldFull.equals(j.get("full_video_key"))) {
                         s3.deletePrefix(oldFull, s3.productionBucket());
@@ -242,13 +268,14 @@ public class JobWebhookService {
         } else {
             Map<String, Object> song = songRow(songId);
             if (song == null) {
-                jdbc.sql("""
-                        INSERT INTO songs (id, title, artist_name, duration, song_key, image_key, video_key, full_video_key,
-                                           preview_start_time, preview_end_time, language, lrclib_id, genre, album, country,
-                                           job_id, status, is_featured, tempo, energy, valence, danceability, created_at)
-                        VALUES (:id, :title, :artist, :duration, :songKey, :image, :video, :full, :pStart, :pEnd, :lang, :lrc,
-                                :genre, :album, :country, :jobId, 'ACTIVE', false, :tempo, :energy, :valence, :dance, :now)
-                        """)
+                jdbc.sql(
+                        """
+                                INSERT INTO songs (id, title, artist_name, duration, song_key, image_key, video_key, full_video_key,
+                                                   preview_start_time, preview_end_time, language, lrclib_id, genre, album, country,
+                                                   job_id, status, is_featured, tempo, energy, valence, danceability, created_at)
+                                VALUES (:id, :title, :artist, :duration, :songKey, :image, :video, :full, :pStart, :pEnd, :lang, :lrc,
+                                        :genre, :album, :country, :jobId, 'ACTIVE', false, :tempo, :energy, :valence, :dance, :now)
+                                """)
                         .param("id", songId).param("title", j.get("title")).param("artist", j.get("artist_name"))
                         .param("duration", truthyInt(j.get("duration")) ? j.get("duration") : 0)
                         .param("songKey", orEmpty(j.get("song_key"))).param("image", orEmpty(j.get("image_key")))
@@ -262,16 +289,22 @@ public class JobWebhookService {
                         .update();
                 created_ = true;
             } else {
-                // Pehle se hai (retry): job ki values jo khaali nahi hain wo lagao, status ACTIVE
+                // Pehle se hai (retry): job ki values jo khaali nahi hain wo lagao, status
+                // ACTIVE
                 Map<String, Object> s = new LinkedHashMap<>();
-                for (String[] f : new String[][] {{"title", "title"}, {"artist_name", "artist_name"}, {"song_key", "song_key"},
-                        {"image_key", "image_key"}, {"video_key", "video_key"}, {"full_video_key", "full_video_key"},
-                        {"genre", "genre"}, {"album", "album"}, {"country", "country"}, {"language", "language"},
-                        {"lrclib_id", "lrclib_id"}}) {
-                    if (!blank(j.get(f[0]))) s.put(f[1], j.get(f[0]));
+                for (String[] f : new String[][] { { "title", "title" }, { "artist_name", "artist_name" },
+                        { "song_key", "song_key" },
+                        { "image_key", "image_key" }, { "video_key", "video_key" },
+                        { "full_video_key", "full_video_key" },
+                        { "genre", "genre" }, { "album", "album" }, { "country", "country" },
+                        { "language", "language" },
+                        { "lrclib_id", "lrclib_id" } }) {
+                    if (!blank(j.get(f[0])))
+                        s.put(f[1], j.get(f[0]));
                 }
                 for (String f : List.of("duration", "preview_start_time", "preview_end_time")) {
-                    if (truthyInt(j.get(f))) s.put(f, j.get(f));
+                    if (truthyInt(j.get(f)))
+                        s.put(f, j.get(f));
                 }
                 s.put("status", "ACTIVE");
                 songFeatures(s, j);
@@ -287,7 +320,8 @@ public class JobWebhookService {
                 String artist = (String) j.get("artist_name");
                 if (artist != null && !artist.isBlank()) {
                     jdbc.sql("SELECT id FROM artists WHERE lower(name) = lower(:n) LIMIT 1").param("n", artist.trim())
-                            .query(String.class).optional().ifPresent(a -> counters.increment("ArtistSongs_" + a, "ACTIVE"));
+                            .query(String.class).optional()
+                            .ifPresent(a -> counters.increment("ArtistSongs_" + a, "ACTIVE"));
                 }
                 try {
                     releaseMail.songReleased((String) j.get("title"), artist);
@@ -305,21 +339,29 @@ public class JobWebhookService {
 
     public void failed(String id, Map<String, Object> body) {
         Map<String, Object> j = job(id);
-        LocalDateTime now = now();
         Object reason = body == null || body.isEmpty() ? null : body.getOrDefault("reason", "Transcoding job failed");
+        if ("COMPLETED".equals(j.get("status"))) {
+            log.warn("Ignoring late failure callback for already COMPLETED job {}: {}", id, reason);
+            return;
+        }
+        LocalDateTime now = now();
         Map<String, Object> set = new LinkedHashMap<>();
         set.put("status", "FAILED");
         set.put("current_stage", "FAILED");
         set.put("failed_at", now);
         set.put("failure_reason", reason == null ? "Transcoding job failed" : String.valueOf(reason));
         LocalDateTime created = AdminJson.local(j.get("created_at"));
-        if (created != null) set.put("total_duration_ms", ms(now, created));
+        if (created != null)
+            set.put("total_duration_ms", ms(now, created));
         update(id, set);
     }
 
     // ---- helpers ----
 
-    /** Job ki values se (abhi DB me nahi bana) song - save-recommendation / save-search ke liye. */
+    /**
+     * Job ki values se (abhi DB me nahi bana) song - save-recommendation /
+     * save-search ke liye.
+     */
     static Song songFromJob(Map<String, Object> j) {
         Song s = new Song();
         s.setId((String) j.get("song_id"));
@@ -349,31 +391,42 @@ public class JobWebhookService {
 
     private void copyFeaturesToSong(Map<String, Object> j, String songId) {
         Map<String, Object> song = songRow(songId);
-        if (song == null) return;
+        if (song == null)
+            return;
         Map<String, Object> s = new LinkedHashMap<>();
         for (String f : SONG_FEATURES) {
             Object v = j.get(f);
-            if (v != null && !v.equals(song.get(f))) s.put(f, v);
+            if (v != null && !v.equals(song.get(f)))
+                s.put(f, v);
         }
-        if (!s.isEmpty()) updateSong(songId, s);
+        if (!s.isEmpty())
+            updateSong(songId, s);
     }
 
-    /** Job ke (null nahi) features song pe; null kabhi song ki pehle wali value nahi mitata. */
+    /**
+     * Job ke (null nahi) features song pe; null kabhi song ki pehle wali value nahi
+     * mitata.
+     */
     private static void songFeatures(Map<String, Object> s, Map<String, Object> j) {
-        for (String f : SONG_FEATURES) if (j.get(f) != null) s.put(f, j.get(f));
+        for (String f : SONG_FEATURES)
+            if (j.get(f) != null)
+                s.put(f, j.get(f));
     }
 
     private void putFeatures(Map<String, Object> set, Map<String, Object> source) {
         for (String f : FEATURES) {
-            if (!source.containsKey(f)) continue;
+            if (!source.containsKey(f))
+                continue;
             Object v = source.get(f);
-            set.put(quote(f), v == null ? null : INT_FEATURES.contains(f) ? Integer.valueOf(((Number) v).intValue())
-                    : Double.valueOf(((Number) v).doubleValue()));
+            set.put(quote(f), v == null ? null
+                    : INT_FEATURES.contains(f) ? Integer.valueOf(((Number) v).intValue())
+                            : Double.valueOf(((Number) v).doubleValue()));
         }
     }
 
     private void update(String id, Map<String, Object> set) {
-        if (set.isEmpty()) return;
+        if (set.isEmpty())
+            return;
         List<String> parts = new ArrayList<>();
         Map<String, Object> params = new LinkedHashMap<>();
         int i = 0;
@@ -387,11 +440,13 @@ public class JobWebhookService {
                 params.put(p, e.getValue());
             }
         }
-        jdbc.sql("UPDATE jobs SET " + String.join(", ", parts) + " WHERE id = :id").params(params).param("id", id).update();
+        jdbc.sql("UPDATE jobs SET " + String.join(", ", parts) + " WHERE id = :id").params(params).param("id", id)
+                .update();
     }
 
     private void updateSong(String songId, Map<String, Object> set) {
-        if (set.isEmpty()) return;
+        if (set.isEmpty())
+            return;
         List<String> parts = new ArrayList<>();
         Map<String, Object> params = new LinkedHashMap<>();
         int i = 0;
@@ -400,7 +455,8 @@ public class JobWebhookService {
             parts.add(e.getKey() + " = :" + p);
             params.put(p, e.getValue());
         }
-        jdbc.sql("UPDATE songs SET " + String.join(", ", parts) + " WHERE id = :id").params(params).param("id", songId).update();
+        jdbc.sql("UPDATE songs SET " + String.join(", ", parts) + " WHERE id = :id").params(params).param("id", songId)
+                .update();
     }
 
     private Map<String, Object> job(String id) {
@@ -409,10 +465,11 @@ public class JobWebhookService {
     }
 
     private Map<String, Object> songRow(String id) {
-        if (id == null) return null;
-        return jdbc.sql("SELECT * FROM songs WHERE id = :id").param("id", id).query().listOfRows().stream().findFirst().orElse(null);
+        if (id == null)
+            return null;
+        return jdbc.sql("SELECT * FROM songs WHERE id = :id").param("id", id).query().listOfRows().stream().findFirst()
+                .orElse(null);
     }
-
 
     /** "key" Postgres me reserved word nahi, par safe rehne ke liye quote. */
     private static String quote(String col) {
@@ -434,7 +491,9 @@ public class JobWebhookService {
 
     @SafeVarargs
     private static <T> T first(T... v) {
-        for (T t : v) if (t != null) return t;
+        for (T t : v)
+            if (t != null)
+                return t;
         return null;
     }
 
@@ -451,8 +510,10 @@ public class JobWebhookService {
     }
 
     private static Integer toInt(Object o) {
-        if (o == null) return null;
-        if (o instanceof Number n) return n.intValue();
+        if (o == null)
+            return null;
+        if (o instanceof Number n)
+            return n.intValue();
         return (int) Double.parseDouble(String.valueOf(o));
     }
 
