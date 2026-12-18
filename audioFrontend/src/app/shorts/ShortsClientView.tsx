@@ -1,7 +1,7 @@
 /** Shorts (browser side): ek vertical player, like / share, upar-neeche next short. Upload mobile app se. */
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   ChevronDown,
   ChevronUp,
@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { musicApi, type Short, type Song } from "@/lib/api";
+import { musicApi, type Short, type Song, shortsFeedQuery } from "@/lib/api";
 import { getImageUrl } from "@/lib/image-utils";
 import { playSong } from "@/lib/play-song";
 import { getMediaUrl } from "@/lib/player-utils";
@@ -95,7 +95,7 @@ function ShortVideo({
 }
 
 /** ShortsClientView component (kaam upar file header me). */
-export function ShortsClientView() {
+export function ShortsClientView({ startId }: { startId?: string }) {
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(true);
   const [likes, setLikes] = useState<
@@ -105,24 +105,27 @@ export function ShortsClientView() {
 
   const {
     data,
-    isLoading,
+    isLoading: isFeedLoading,
     isError,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
     refetch,
-  } = useInfiniteQuery({
-    queryKey: ["shorts", "feed"],
-    queryFn: ({ pageParam }) =>
-      musicApi.shorts.feed(pageParam as string | null, 10),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => last?.nextCursor ?? undefined,
+  } = useInfiniteQuery(shortsFeedQuery);
+  // Link wala short alag se lao (feed me ho ya na ho); na mile to seedhi feed
+  const { data: startShort, isLoading: isStartLoading } = useQuery({
+    queryKey: ["shorts", "one", startId],
+    queryFn: () => musicApi.shorts.getById(startId as string),
+    enabled: Boolean(startId),
+    retry: false,
     staleTime: 1000 * 60,
   });
-  const shorts: Short[] = useMemo(
-    () => data?.pages.flatMap((p) => p?.items || []) ?? [],
-    [data],
-  );
+  const isLoading = isFeedLoading || isStartLoading;
+  const shorts: Short[] = useMemo(() => {
+    const feed = data?.pages.flatMap((p) => p?.items || []) ?? [];
+    if (!startShort) return feed;
+    return [startShort, ...feed.filter((s) => s.id !== startShort.id)];
+  }, [data, startShort]);
   const current = shorts[index];
 
   // Aakhri ke paas pahunche to agla page
@@ -196,11 +199,12 @@ export function ShortsClientView() {
   };
 
   const share = async () => {
-    const url = typeof window !== "undefined" ? window.location.href : "";
+    if (!current) return;
+    const url = `${window.location.origin}/shorts?start=${encodeURIComponent(current.id)}`;
     try {
       if (navigator.share)
         await navigator.share({
-          title: current?.caption || "One Melody Short",
+          title: current.caption || "One Melody Short",
           url,
         });
       else {

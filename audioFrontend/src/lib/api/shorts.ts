@@ -50,6 +50,8 @@ export const shortsApi = {
     if (cursor) params.set("cursor", cursor);
     return request<ShortsPage>(`/api/shorts/feed?${params.toString()}`);
   },
+  getById: async (id: string) =>
+    request<Short>(`/api/shorts/${encodeURIComponent(id)}`),
   like: async (id: string) =>
     request<{ shortId: string; liked: boolean; likesCount: number }>(
       `/api/shorts/${encodeURIComponent(id)}/like`,
@@ -72,4 +74,14 @@ export const shortsApi = {
       // views best-effort hain
     }
   },
+};
+
+/** Feed ki query - home ki line aur Shorts page dono isi se, taaki cache ek hi rahe. */
+export const shortsFeedQuery = {
+  queryKey: ["shorts", "feed"],
+  queryFn: ({ pageParam }: { pageParam: string | null }) =>
+    shortsApi.feed(pageParam, 10),
+  initialPageParam: null as string | null,
+  getNextPageParam: (last: ShortsPage) => last?.nextCursor ?? undefined,
+  staleTime: 1000 * 60,
 };

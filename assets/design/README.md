@@ -10,7 +10,7 @@ highlights, Plus Jakarta Sans for listeners, Geist for the admin panel.
 
 | File | Screen |
 |---|---|
-| `01-home.png` | Home: hero banner, quick picks, most played, popular artists |
+| `01-home.png` | Home: featured artist card, jump back in, shorts |
 | `02-search.png` | Search results for "alka": top result, songs, artists |
 | `03-your-library.png` | Your library: liked songs, user playlists, saved playlists, followed artist |
 | `04-liked-songs.png` | Liked songs (12 songs) |
@@ -18,6 +18,9 @@ highlights, Plus Jakarta Sans for listeners, Geist for the admin panel.
 | `06-artist.png` | Artist page: Alka Yagnik |
 | `07-now-playing-lyrics.png` | Synced lyrics (same style as the live site) with the More menu open |
 | `08-shorts.png` | Shorts player (sample clips: the shorts table is empty) |
+| `09-full-video.png` | Full-screen video player |
+| `10-full-video-settings.png` | Full-screen video player with the settings menu open |
+| `11-home-scrolled.png` | Home scrolled down: search stays on top, shorts, artists, made for you |
 
 ## admin/ (admin panel, 1440 × 900)
 
@@ -36,13 +39,14 @@ highlights, Plus Jakarta Sans for listeners, Geist for the admin panel.
 
 | File | Screen |
 |---|---|
-| `01-home.png` | Home with mini player |
+| `01-home.png` | Home: mood chips, featured artist card, jump back in, shorts |
 | `02-now-playing.png` | Player with the canvas video full-screen in the background |
 | `03-now-playing-details.png` | Player scrolled down: lyrics preview, about the artist, about the track |
 | `04-search.png` | Search with artists, recent songs, genres |
 | `05-artist.png` | Artist page |
 | `06-playlist.png` | Playlist with its loop video |
 | `07-shorts.png` | Shorts feed |
+| `08-home-scrolled.png` | Home scrolled down: chips stay on top, shorts, artists, made for you |
 
 ## source/
 
