@@ -240,34 +240,34 @@ def trow(i, n, extra=None, on=False, k=None):
       <div class="col grow"><span class="body ttl trunc">{t}</span><span class="small t2 trunc">{a}</span></div>
       <span class="small t2 trunc" style="width:150px">{third}</span><span class="mono t3" style="width:36px;text-align:right">{d}</span></div>'''
 
-def web_home():
-    chips = ''.join(f'<span class="chip{" on" if i==0 else ""}" style="padding:6px 13px">{g}</span>' for i,g in enumerate(['All','Bollywood','Romantic','Indian Pop','Hip-Hop']))
-    q = [('Liked songs',None),('Road Trip','pl1.jpg'),("90's Hits",'pl6.jpg'),('Bus Playlist','pl2.jpg'),('Nostalgic','pl3.jpg'),('Party','pl5.jpg')]
-    def tile(t,k):
-        art = cover(k,52,0) if k else f'<div class="row" style="width:52px;height:52px;justify-content:center;background:linear-gradient(135deg,#3B3552,#9B8CFF)">{ic("heartf",20,"#fff")}</div>'
-        return f'<div class="row qp" style="height:52px;gap:12px;border-radius:10px">{art}<span class="body grow trunc" style="font-weight:600">{t}</span></div>'
-    rows = ''.join(f'<div class="row" style="gap:10px">{"".join(tile(t,k) for t,k in q[r*3:r*3+3])}</div>' for r in range(2))
-    def mini_card(n):
-        return f'<div class="col" style="flex:1;min-width:0;gap:8px">{cover(f"song{n}.jpg",136,12,"width:100%;height:auto;aspect-ratio:1")}<div class="col"><span class="body trunc" style="font-weight:600">{S[n][0]}</span><span class="small t3 trunc">{S[n][1]}</span></div></div>'
-    cards = ''.join(mini_card(n) for n in [2,3,4,5,6])
-    arts = ''.join(f'<div class="col" style="flex:1;align-items:center;gap:8px"><div class="cover" style="{img(k)};width:88px;height:88px;border-radius:50%;background-position:center 20%"></div><span class="small trunc" style="font-weight:600;max-width:110px">{n}</span></div>'
-                   for k,n in [('artist1.jpg','Arijit Singh'),('artist2.jpg','Atif Aslam'),('artist3.jpg','Sonu Nigam'),('artist4.jpg','Alka Yagnik'),('artist5.jpg','Kumar Sanu'),('artist7.jpg','Udit Narayan')])
-    hero = f'''<div class="row" style="height:212px;border-radius:20px;overflow:hidden;position:relative;flex:none;background:#221B2B">
-        <div style="position:absolute;inset:-40px;background:url('media/artist1.jpg') center/cover;filter:blur(40px) saturate(1.3);opacity:.55"></div>
-        <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,10,16,.92) 0%,rgba(11,10,16,.55) 55%,rgba(11,10,16,0) 100%)"></div>
-        <div class="col grow" style="position:relative;padding:24px 28px;gap:6px;justify-content:center">
-          <span class="cap t2">Most followed on One Melody</span>
-          <span class="display" style="font-size:44px;line-height:50px">Arijit Singh</span>
-          <span class="small t2">14,520,800 followers · 66 songs · Bollywood, Romantic</span>
-          <div class="row" style="gap:10px;margin-top:10px"><span class="row" style="gap:8px;padding:9px 18px;border-radius:999px;background:var(--t1);color:#0B0A10;font-weight:700;font-size:14px">{ic("play",14,"#0B0A10")}Play top songs</span><span class="chip out" style="padding:8px 16px">Follow</span></div></div>
-        <div class="cover" style="position:relative;{img('artist1.jpg')};width:212px;height:212px;background-position:center 20%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%)"></div>
-      </div>'''
-    main = f'''{topbar(360)}{hero}
-      <div class="row" style="gap:12px"><span class="h2 grow">Good evening, Karan</span>{chips}</div>
-      <div class="col" style="gap:10px;margin-top:-10px">{rows}</div>
-      <div class="col" style="gap:12px">{sechead("Most played on One Melody")}<div class="row" style="gap:14px;align-items:flex-start">{cards}</div></div>
-      <div class="col" style="gap:12px">{sechead("Popular artists")}<div class="row" style="gap:8px">{arts}</div></div>'''
-    return web('Home', main, 'gap:20px')
+def web_home(scroll=0):
+    """Web home, mobile home jaisa hi order. scroll = kitna px neeche; search upar tika rehta hai."""
+    def song(n):
+        return f'<div class="col" style="flex:1;min-width:0;gap:8px">{cover(f"song{n}.jpg",136,10,"width:100%;height:auto;aspect-ratio:1")}<div class="col"><span class="body trunc" style="font-weight:600">{S[n][0]}</span><span class="small t2 trunc">{S[n][1]}</span></div></div>'
+    def songs(ns): return '<div class="row" style="gap:14px;align-items:flex-start">' + ''.join(song(n) for n in ns) + '</div>'
+    def sec(t, body): return f'<div class="col" style="gap:12px;flex:none">{sechead(t)}{body}</div>'
+    # Shorts: lambe video card, click karo to Shorts page usi clip se khulta hai
+    def short(k,n,pos='center'):
+        return f'''<div class="col" style="flex:1;min-width:0;height:236px;border-radius:12px;padding:12px;justify-content:space-between;background:linear-gradient(180deg,rgba(11,10,16,.35),rgba(11,10,16,0) 28%,rgba(11,10,16,0) 50%,rgba(11,10,16,.92)),url('media/{k}') {pos}/cover">{ic("video",18,"#fff")}<div class="col"><span class="trunc" style="font-weight:600;font-size:14px;line-height:19px">{S[n][0]}</span><span class="trunc" style="font-size:12px;line-height:16px;color:rgba(255,255,255,.78)">{S[n][1]}</span></div></div>'''
+    shorts = '<div class="row" style="gap:14px">' + ''.join(short(*a) for a in [('short1.jpg',1),('short2.jpg',5),('song11.jpg',11),('song16.jpg',16),('song12.jpg',12)]) + '</div>'
+    arts = '<div class="row" style="gap:8px">' + ''.join(f'<div class="col" style="flex:1;align-items:center;gap:8px"><div class="cover" style="{img(k)};width:104px;height:104px;border-radius:50%;background-position:center 20%"></div><span class="small trunc" style="font-weight:600;max-width:120px">{n}</span></div>'
+                   for k,n in [('artist4.jpg','Alka Yagnik'),('artist3.jpg','Sonu Nigam'),('artist5.jpg','Kumar Sanu'),('artist7.jpg','Udit Narayan'),('artist2.jpg','Atif Aslam'),('artist1.jpg','Arijit Singh')]) + '</div>'
+    # Photo daayein apne size me; baayein usi photo ka kinara kheench kar bhara hai, taaki chehra zoom na ho
+    hero = f'''<div style="position:relative;height:256px;border-radius:18px;overflow:hidden;flex:none">
+        <div style="position:absolute;inset:0 399px 0 0;background:url('media/artist1.jpg') 0 -34px/24000px 482px"></div>
+        <div style="position:absolute;inset:0 0 0 auto;width:400px;background:url('media/artist1.jpg') 0 -34px/400px 482px"></div>
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,10,16,0) 30%,rgba(11,10,16,.9))"></div>
+        <div class="row" style="position:absolute;inset:auto 24px 22px 24px;gap:12px;align-items:flex-end"><div class="col grow"><span class="small" style="color:rgba(255,255,255,.82)">Most followed artist</span>
+          <span class="display" style="font-size:44px;line-height:52px">Arijit Singh</span></div>
+        <span class="row" style="height:40px;padding:0 18px;margin-bottom:6px;border-radius:999px;border:1px solid rgba(255,255,255,.35);font-weight:600;font-size:14px">Follow</span>{btn_circle(52,"play",22,"#fff")}</div></div>'''
+    line = 'border-bottom:1px solid var(--b1);' if scroll else ''
+    main = f'''<div class="col" style="flex:none;margin:0 -32px;padding:0 32px 14px;{line}">{topbar(360)}</div>
+      <div style="flex:1;min-height:0;overflow:hidden"><div class="col" style="gap:26px;margin-top:{(4 if not scroll else 0)-scroll}px">{hero}
+        {sec("Jump back in", songs([2,3,6,4,7]))}{sec("Shorts for you", shorts)}{sec("Artists you love", arts)}{sec("Made for you", songs([14,9,8,23,22]))}</div></div>'''
+    return web('Home', main, 'gap:0;padding-bottom:0')
+
+def web_home_scrolled():
+    return web_home(512)
 
 def web_artist():
     pop = ''.join(trow(i+1, n, fmt(S[n][4])+' plays') for i,n in enumerate([1,2,3,6,7]))
@@ -394,16 +394,50 @@ def mrow(k, t, a, right=''):
 def phone(inner, bg=''):
     return f'<div class="phone" style="{bg}">{inner}</div>'
 
-def m_home():
-    chips = ''.join(f'<span class="chip{" on" if i==0 else ""}">{g}</span>' for i,g in enumerate(['For you','Bollywood','Romantic','Indian Pop','Hip-Hop']))
-    q = [('Road Trip','pl1.jpg'),("90's Hits",'pl6.jpg'),('Bus Playlist','pl2.jpg'),('Party','pl5.jpg'),('Nostalgic','pl3.jpg'),('Barber','pl4.jpg')]
-    grid = ''.join(f'<div class="row" style="gap:8px">{"".join(f"<div class=\'row grow\' style=\'gap:10px;background:var(--elev);border-radius:10px;overflow:hidden;height:52px\'>{cover(k,52,0)}<span class=\'small\' style=\'font-weight:600\'>{t}</span></div>" for t,k in q[r*2:r*2+2])}</div>' for r in range(3))
-    cards = ''.join(card(f'song{n}.jpg', S[n][0], S[n][1], 150) for n in [1,2,3])
-    inner = f'''{status()}<div class="pcontent" style="padding:8px 0 0 18px;gap:20px">
-      <div class="row" style="padding-right:18px;gap:12px"><img src="media/logo.png" style="width:40px;height:40px;border-radius:12px;border:1px solid var(--b2)"><div class="col grow"><span class="cap em">Tuesday night</span><span class="h2">Good evening, Karan</span></div>{ic("bell",22,"var(--t2)")}</div>
-      <div class="row" style="gap:8px">{chips}</div><div class="col" style="gap:8px;padding-right:18px">{grid}</div>
-      <div class="col" style="gap:12px"><span class="h2">Most played this week</span><div class="row" style="gap:12px;align-items:flex-start">{cards}</div></div></div>{mini()}{mnav(0)}'''
-    return phone(inner)
+def m_home(scroll=0):
+    """Mobile home. scroll = kitna px neeche. Rang sirf artwork se aata hai, UI kaala/grey hi rehta hai."""
+    W = 'var(--t2)'
+    def play(d, i):
+        return f'<div class="circle" style="width:{d}px;height:{d}px;flex:none;background:#fff;color:var(--on);padding-left:2px"><svg width="{i}" height="{i}" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></div>'
+    def sec(title, body, right='<span class="small" style="color:var(--t2)">Show all</span>'):
+        return f'''<div class="col" style="gap:10px"><div class="row" style="padding:0 16px"><span class="h2 grow" style="font-size:20px">{title}</span>{right}</div>
+        <div style="padding-left:16px;overflow:hidden">{body}</div></div>'''
+
+    # Upar ek hi line: avatar + mood chips. Alag mood section ki zarurat nahi
+    chips = ''.join(f'<div class="row" style="height:34px;padding:0 15px;flex:none;border-radius:999px;font-weight:600;font-size:13px;{"background:#fff;color:var(--on)" if i==0 else "background:var(--elev)"}">{m}</div>' for i,m in enumerate(['All','Chill','Workout','Focus','Happy','Sad']))
+    glass = 'background:rgba(11,10,16,.86);backdrop-filter:blur(24px);border-bottom:1px solid var(--b1)' if scroll else 'background:var(--base)'
+    top = f'''<div style="position:absolute;inset:0 0 auto 0;z-index:3;{glass}">{status()}
+      <div class="row" style="padding:2px 0 10px 16px;gap:8px;overflow:hidden"><div class="circle" style="width:34px;height:34px;flex:none;background:var(--lav);color:var(--on);font-weight:700;font-size:15px;margin-right:2px">K</div>{chips}</div></div>'''
+
+    # Ek bada picture card
+    hero = f'''<div class="col" style="margin:0 16px;height:220px;border-radius:16px;padding:14px;justify-content:flex-end;background:linear-gradient(180deg,rgba(11,10,16,0) 30%,rgba(11,10,16,.92)),url('media/artist1.jpg') 50% 18%/cover">
+      <div class="row" style="gap:10px;align-items:flex-end"><div class="col grow"><span class="small" style="color:rgba(255,255,255,.8)">Most followed artist</span><span style="font-weight:800;font-size:30px;line-height:36px;letter-spacing:-.03em">Arijit Singh</span></div>
+      <div class="row" style="height:34px;padding:0 14px;margin-bottom:5px;border-radius:999px;border:1px solid rgba(255,255,255,.35);font-weight:600;font-size:13px">Follow</div>{play(44,20)}</div></div>'''
+
+    def song(n,w):
+        return f'''<div class="col" style="width:{w}px;flex:none">{cover(f"song{n}.jpg",w,8)}<span class="trunc" style="font-weight:600;font-size:13px;line-height:18px;margin-top:6px">{S[n][0]}</span><span class="trunc" style="font-size:12px;line-height:16px;color:{W}">{S[n][1]}</span></div>'''
+    jump = '<div class="row" style="gap:10px">' + ''.join(song(n,112) for n in [2,3,6,5]) + '</div>'
+    made = '<div class="row" style="gap:10px">' + ''.join(song(n,146) for n in [14,16,7]) + '</div>'
+
+    # Shorts: lambe video card, tap karo to Shorts tab usi clip se khulta hai
+    def short(k,n):
+        return f'''<div class="col" style="width:142px;height:232px;flex:none;border-radius:12px;padding:11px;justify-content:space-between;background:linear-gradient(180deg,rgba(11,10,16,.35),rgba(11,10,16,0) 28%,rgba(11,10,16,0) 52%,rgba(11,10,16,.9)),url('media/{k}') center/cover">{ic("video",18,"#fff")}<div class="col"><span class="trunc" style="font-weight:600;font-size:14px;line-height:19px">{S[n][0]}</span><span class="trunc" style="font-size:12px;line-height:16px;color:rgba(255,255,255,.78)">{S[n][1]}</span></div></div>'''
+    shorts = '<div class="row" style="gap:10px">' + ''.join(short(k,n) for k,n in [('short1.jpg',1),('short2.jpg',5),('song11.jpg',11)]) + '</div>'
+
+    arts = '<div class="row" style="gap:14px">' + ''.join(f'<div class="col" style="width:92px;flex:none;align-items:center;gap:7px">{cover(k,92,46)}<span class="trunc" style="max-width:92px;font-weight:600;font-size:13px">{n}</span></div>' for k,n in [('artist4.jpg','Alka Yagnik'),('artist3.jpg','Sonu Nigam'),('artist5.jpg','Kumar Sanu'),('artist7.jpg','Udit Narayan')]) + '</div>'
+
+    body = f'''<div class="col" style="margin-top:{98-scroll}px;gap:22px;padding-bottom:170px;flex:none">
+      {hero}
+      {sec("Jump back in", jump)}
+      {sec("Shorts for you", shorts)}
+      {sec("Artists you love", arts)}
+      {sec("Made for you", made)}</div>'''
+    bottom = f'''<div class="mhb" style="position:absolute;inset:auto 0 0 0;z-index:3;padding-top:24px;background:linear-gradient(180deg,rgba(11,10,16,0),var(--base) 58%)">
+      <style>.mhb .mini{{background:var(--hover);border:1px solid var(--b1)}}.mhb .mnav{{background:none;padding-top:2px}}</style>{mini()}{mnav(0)}</div>'''
+    return phone(f'{top}<div class="pcontent">{body}</div>{bottom}')
+
+def m_home_scrolled():
+    return m_home(446)
 
 def m_bg():
     # PlayerBackdrop: blurred artwork + dominant colour gradient
@@ -494,7 +528,7 @@ def m_shorts():
         <div class="col" style="gap:22px;align-items:center">{rail}</div></div>{mnav(2)}'''
     return phone(inner, "background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,0) 30%,rgba(0,0,0,.1) 65%,rgba(0,0,0,.85)),url('media/canvas2.gif') center/cover")
 
-MOBILE = [('mobile-home','Home',m_home),('mobile-now-playing','Now playing',m_now),('mobile-now-details','Now playing · scrolled',m_now_details),('mobile-search','Search',m_search),
+MOBILE = [('mobile-home','Home',m_home),('mobile-home-scrolled','Home · scrolled',m_home_scrolled),('mobile-now-playing','Now playing',m_now),('mobile-now-details','Now playing · scrolled',m_now_details),('mobile-search','Search',m_search),
           ('mobile-artist','Artist',m_artist),('mobile-playlist','Playlist',m_playlist),('mobile-shorts','Shorts',m_shorts)]
 
 
@@ -698,7 +732,7 @@ def admin_health():
     return admin('Catalog health', main)
 
 screens = {
- 'web-home': (web_home(),1440,900), 'web-artist': (web_artist(),1440,900),
+ 'web-home': (web_home(),1440,900), 'web-home-scrolled': (web_home_scrolled(),1440,900), 'web-artist': (web_artist(),1440,900),
  'web-playlist': (web_playlist(),1440,900), 'web-now-playing': (web_now(),1440,900),
  'admin-dashboard': (admin_dash(),1440,900), 'admin-songs': (admin_songs(),1440,900),
  'web-search': (web_search(),1440,900), 'web-library': (web_library(),1440,900), 'web-shorts': (web_shorts(),1440,900), 'web-liked': (web_liked(),1440,900),

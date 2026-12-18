@@ -7,7 +7,13 @@ export const metadata: Metadata = {
   description: "Short vertical clips linked to songs on One Melody.",
 };
 
-/** ShortsPage component (kaam upar file header me). */
-export default function ShortsPage() {
-  return <ShortsClientView />;
+/** ShortsPage component. ?start=<id> ho to wahi short sabse pehle (home ki line aur share link). */
+export default async function ShortsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const { start } = await searchParams;
+  const startId = typeof start === "string" ? start : undefined;
+  return <ShortsClientView key={startId} startId={startId} />;
 }
