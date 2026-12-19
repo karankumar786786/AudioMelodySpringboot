@@ -178,7 +178,7 @@ export function AppNavbar() {
                 type="button"
                 title="Keyboard shortcuts (?)"
                 aria-label="Keyboard shortcuts"
-                className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-zinc-300 hover:text-white transition-colors shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-zinc-400 opacity-75 hover:opacity-100 hover:text-white transition-all shrink-0 cursor-pointer"
               >
                 <Keyboard className="w-5 h-5 shrink-0" />
                 <span className="hidden md:inline whitespace-nowrap">
@@ -193,7 +193,7 @@ export function AppNavbar() {
             rel="noopener noreferrer"
             title="GitHub repository"
             aria-label="Star on GitHub"
-            className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-zinc-200 hover:text-white transition-colors shrink-0"
+            className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-zinc-400 opacity-75 hover:opacity-100 hover:text-white transition-all shrink-0"
           >
             <svg
               viewBox="0 0 24 24"

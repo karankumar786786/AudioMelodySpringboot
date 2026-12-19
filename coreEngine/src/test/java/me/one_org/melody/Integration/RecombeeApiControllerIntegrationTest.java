@@ -53,7 +53,7 @@ class RecombeeApiControllerIntegrationTest {
     @DisplayName("GET /api/recommendations/similar/{songId} should return similar songs")
     void shouldRecommendSimilar() throws Exception {
         SongDto song = new SongDto("s-sim-2", "Similar Song", "Artist Y", 200, "key", "img", null, null, null, null, false, "English", "Rock", "Album", "India", "lrc", null, 2500L, null);
-        when(recommendationApiService.recommendSimilar("s-seed", 5)).thenReturn(List.of(song));
+        when(recommendationApiService.recommendSimilar("s-seed", List.of(), 5)).thenReturn(List.of(song));
 
         mockMvc.perform(get("/api/recommendations/similar/s-seed")
                         .param("count", "5")
