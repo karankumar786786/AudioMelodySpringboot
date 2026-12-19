@@ -53,12 +53,16 @@ public class RecombeeApiController {
         return ResponseEntity.ok(recommendationApiService.recommendForUser(userId, count));
     }
 
-    /** GET /api/recommendations/similar/{songId} - is gaane jaise gaane. */
+    /** GET /api/recommendations/similar/{songId} - is gaane jaise gaane (sound-first + artist/album affinity). */
     @GetMapping("/similar/{songId}")
     public ResponseEntity<List<SongDto>> recommendSimilar(
             @PathVariable @NotBlank(message = "Song ID is required") String songId,
+            @RequestParam(required = false) String excludeIds,
             @RequestParam(defaultValue = "10") int count) {
-        return ResponseEntity.ok(recommendationApiService.recommendSimilar(songId, count));
+        List<String> excludedList = (excludeIds != null && !excludeIds.isBlank())
+                ? List.of(excludeIds.split(","))
+                : List.of();
+        return ResponseEntity.ok(recommendationApiService.recommendSimilar(songId, excludedList, count));
     }
 
     /** GET /api/recommendations/radio?seedSongId= - ek gaane se radio (queue bharne ke liye). */

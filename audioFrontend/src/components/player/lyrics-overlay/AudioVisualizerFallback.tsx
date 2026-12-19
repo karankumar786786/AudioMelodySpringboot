@@ -103,7 +103,10 @@ export const AudioVisualizerFallback: React.FC<AudioVisualizerFallbackProps> = (
       </div>
 
       {/* Info Badge */}
-      <div className="text-center space-y-1.5">
+      <div className="text-center space-y-2">
+        <p className="text-base sm:text-lg font-semibold text-white/90 tracking-tight">
+          Lyrics for this song is not available
+        </p>
         <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight drop-shadow-md">
           {currentSong?.title || "Audio Melody"}
         </h3>

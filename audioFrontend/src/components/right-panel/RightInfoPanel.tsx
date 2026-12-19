@@ -74,7 +74,7 @@ export function RightInfoPanel() {
     queryFn: async () => {
       if (!currentSong?.id) return [];
 
-      // Recombee aur Algolia ek saath
+      // Recombee/backend acoustic similar songs aur Algolia ek saath
       const [recombeeResult, algoliaResult] = await Promise.allSettled([
         musicApi.interactions.getSimilarSongs(currentSong.id, 10),
         musicApi.search.getSimilarSongs(currentSong, 10),

@@ -453,6 +453,134 @@ public class RecommendationRankingEngine {
         return weight * similarity;
     }
 
+    /**
+     * "Similar songs" shelf ke liye alag sound-first + artist/album affinity ranking
+     * (Radio queue se bilkul alag strategy - popularity ya Recombee radio order bias nahi).
+     */
+    public List<SongDto> rankSimilarSongs(
+            Song seedSong,
+            AudioProfile seedAudio,
+            List<Song> dbCandidates,
+            Set<String> excludedIds,
+            int targetCount) {
+        if (seedSong == null || dbCandidates == null || dbCandidates.isEmpty()) {
+            return List.of();
+        }
+
+        Set<String> excludes = new HashSet<>();
+        if (excludedIds != null) {
+            for (String ex : excludedIds) {
+                if (ex != null && !ex.isBlank()) excludes.add(ex.trim());
+            }
+        }
+        if (seedSong.getId() != null) {
+            excludes.add(seedSong.getId().trim());
+        }
+
+        Map<String, SongDto> candidatePool = new LinkedHashMap<>();
+        for (Song s : dbCandidates) {
+            if (s != null && s.getId() != null && !excludes.contains(s.getId())) {
+                if (s.getStatus() == null || s.getStatus() == StatusEnum.ACTIVE) {
+                    candidatePool.putIfAbsent(s.getId(), SongDto.fromEntity(s));
+                }
+            }
+        }
+        if (candidatePool.isEmpty()) {
+            return List.of();
+        }
+
+        List<ScoredCandidate> scored = new ArrayList<>(candidatePool.size());
+        for (SongDto candidate : candidatePool.values()) {
+            double score = scoreSimilarCandidate(candidate, seedSong, seedAudio);
+            scored.add(new ScoredCandidate(candidate, score));
+        }
+        scored.sort((a, b) -> Double.compare(b.score(), a.score()));
+
+        List<SongDto> selected = new ArrayList<>(Math.min(targetCount, scored.size()));
+        List<ScoredCandidate> deferred = new ArrayList<>();
+        Map<String, Integer> artistCount = new HashMap<>();
+        Map<String, Integer> albumCount = new HashMap<>();
+
+        for (ScoredCandidate sc : scored) {
+            if (selected.size() >= targetCount) break;
+            String artistKey = getPrimaryArtistKey(sc.song().artistName());
+            String albumKey = getNormalizedKey(sc.song().album());
+            int aCount = artistCount.getOrDefault(artistKey, 0);
+            int alCount = albumKey != null ? albumCount.getOrDefault(albumKey, 0) : 0;
+
+            if (aCount < DEFAULT_MAX_PER_ARTIST && (albumKey == null || alCount < DEFAULT_MAX_PER_ALBUM)) {
+                selected.add(sc.song());
+                artistCount.put(artistKey, aCount + 1);
+                if (albumKey != null) albumCount.put(albumKey, alCount + 1);
+            } else {
+                deferred.add(sc);
+            }
+        }
+        for (ScoredCandidate sc : deferred) {
+            if (selected.size() >= targetCount) break;
+            selected.add(sc.song());
+        }
+        return selected;
+    }
+
+    /** Sound-first similarity score: audio features (45) + artist (25) + genre (20) + album (15) + language (10). */
+    double scoreSimilarCandidate(SongDto candidate, Song seedSong, AudioProfile seedAudio) {
+        double score = 0.0;
+
+        // 1. Acoustic similarity (3x weight -> max 45 pts)
+        if (seedAudio != null && seedAudio.hasAny()) {
+            score += 3.0 * scoreAudioFeatures(candidate, seedAudio);
+        }
+
+        // 2. Artist / collaborator overlap (max 25 pts)
+        Set<String> seedArtists = parseArtistSet(seedSong.getArtistName());
+        Set<String> candArtists = parseArtistSet(candidate.artistName());
+        if (!seedArtists.isEmpty() && !candArtists.isEmpty()) {
+            if (!Collections.disjoint(seedArtists, candArtists)) {
+                score += 25.0;
+            } else {
+                boolean submatch = false;
+                for (String sa : seedArtists) {
+                    for (String ca : candArtists) {
+                        if (sa.contains(ca) || ca.contains(sa)) {
+                            submatch = true;
+                            break;
+                        }
+                    }
+                    if (submatch) break;
+                }
+                if (submatch) score += 12.0;
+            }
+        }
+
+        // 3. Genre overlap (max 20 pts)
+        Set<String> seedGenres = parseGenreSet(seedSong.getGenre());
+        Set<String> candGenres = parseGenreSet(candidate.genre());
+        if (!seedGenres.isEmpty() && !candGenres.isEmpty()) {
+            if (seedGenres.equals(candGenres)) {
+                score += 20.0;
+            } else if (!Collections.disjoint(seedGenres, candGenres)) {
+                score += 14.0;
+            }
+        }
+
+        // 4. Same album (15 pts)
+        String seedAlbum = getNormalizedKey(seedSong.getAlbum());
+        String candAlbum = getNormalizedKey(candidate.album());
+        if (seedAlbum != null && candAlbum != null && seedAlbum.equals(candAlbum)) {
+            score += 15.0;
+        }
+
+        // 5. Same language (10 pts)
+        String seedLang = getNormalizedKey(seedSong.getLanguage());
+        String candLang = getNormalizedKey(candidate.language());
+        if (seedLang != null && candLang != null && seedLang.equals(candLang)) {
+            score += 10.0;
+        }
+
+        return score;
+    }
+
     /** Main (pehle) artist ka saaf naam - diversity limit isi pe lagti hai. */
     public static String getPrimaryArtistKey(String artistName) {
         if (artistName == null || artistName.isBlank()) return "unknown";

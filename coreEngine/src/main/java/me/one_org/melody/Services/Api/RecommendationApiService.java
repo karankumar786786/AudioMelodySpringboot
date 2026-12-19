@@ -105,9 +105,44 @@ public class RecommendationApiService {
         this(recombee, songsRepository, tastes, usersRepository, rankingEngine, null, null);
     }
 
-    /** Is gaane jaise gaane (radio hi, bina exclude list ke). */
+    /** Is gaane jaise gaane: sound-first + artist/album affinity (Radio queue se alag algorithm). */
     public List<SongDto> recommendSimilar(String songId, int count) {
-        return recommendRadio(songId, List.of(), count);
+        return recommendSimilar(songId, List.of(), count);
+    }
+
+    /** Is gaane jaise gaane (optional excludeIds ke saath). */
+    public List<SongDto> recommendSimilar(String songId, List<String> excludeIds, int count) {
+        Song seedSong = null;
+        if (songsRepository != null && songId != null && !songId.isBlank()) {
+            seedSong = songsRepository.findById(songId).orElse(null);
+        }
+
+        if (seedSong == null) {
+            return fallbackCatalog(count);
+        }
+
+        List<Song> dbCandidates = getDatabaseCandidates(seedSong, songId);
+        Set<String> excludes = new HashSet<>();
+        if (excludeIds != null) {
+            excludes.addAll(excludeIds);
+        }
+        if (songId != null) {
+            excludes.add(songId);
+        }
+
+        List<SongDto> similar = rankingEngine.rankSimilarSongs(
+                seedSong,
+                seedAudioProfile(seedSong),
+                dbCandidates,
+                excludes,
+                count
+        );
+
+        if (!similar.isEmpty()) {
+            return similar;
+        }
+
+        return fallbackCatalog(count);
     }
 
     /** Seed gaane se radio queue: Recombee + DB candidates -> rank + variety -> fallback. */

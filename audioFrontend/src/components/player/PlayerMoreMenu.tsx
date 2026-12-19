@@ -20,7 +20,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { BorderBeam } from "@/components/ui/border-beam";
 
 /** PlayerMoreMenu ke props. */
 interface PlayerMoreMenuProps {
@@ -90,8 +89,6 @@ export const PlayerMoreMenu: React.FC<PlayerMoreMenuProps> = ({
         sideOffset={10}
         className="w-72 divide-y divide-white/10 p-2 shadow-2xl relative overflow-hidden"
       >
-        <BorderBeam size={140} duration={8} colorFrom="#ffffff" colorTo="#a1a1aa" />
-
         {/* Section 1: equalizer aur sleep timer */}
         <div className="py-1.5 space-y-0.5">
           <PlayerTooltip content="Open 10-band graphic equalizer & spectrum visualizer" shortcut="E" className="w-full">

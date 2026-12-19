@@ -265,7 +265,7 @@ export default function LyricsScreen() {
               <Ionicons name="musical-notes-outline" size={44} color="#7D7790" />
               <Text style={styles.emptyTitle}>No lyrics found</Text>
               <Text style={styles.emptySubtitle}>
-                Synced lyrics aren’t available for this song yet.
+                Lyrics for this song is not available.
               </Text>
             </View>
           ) : transcriptions.length > 0 ? (

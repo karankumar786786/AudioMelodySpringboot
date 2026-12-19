@@ -26,10 +26,6 @@ const EqualizerModal = dynamic(
   () => import("../EqualizerModal").then((m) => m.EqualizerModal),
   { ssr: false },
 );
-const KeyboardShortcutsModal = dynamic(
-  () => import("../KeyboardShortcutsModal").then((m) => m.KeyboardShortcutsModal),
-  { ssr: false },
-);
 const CommandPaletteModal = dynamic(
   () => import("@/components/CommandPaletteModal").then((m) => m.CommandPaletteModal),
   { ssr: false },
@@ -112,14 +108,6 @@ export const PlayerModalsPortal: React.FC<PlayerModalsPortalProps> = ({
       {/* Sleep timer modal */}
       {activeModal === "sleepTimer" && (
         <SleepTimerModal
-          isOpen={true}
-          onClose={() => dispatch(closeModal())}
-        />
-      )}
-
-      {/* Shortcuts modal */}
-      {activeModal === "shortcuts" && (
-        <KeyboardShortcutsModal
           isOpen={true}
           onClose={() => dispatch(closeModal())}
         />

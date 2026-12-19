@@ -158,53 +158,69 @@ export function HomeClientView() {
   const effectiveIsPlaylistsLoading =
     isPlaylistsLoading || (streamActive && !playlists?.data?.data);
 
-  // Jump Back In: history, na ho to fallback
+  // Jump Back In / Made For You: dono shelves alag-alag gaane dikhayein (duplicate nahi)
   const hasRecentHistory = Boolean(
     effectiveRecentlyPlayed && effectiveRecentlyPlayed.length > 0,
   );
-  const jumpBackInSongs = useMemo(() => {
-    if (hasRecentHistory) {
-      return effectiveRecentlyPlayed.slice(0, 10);
+  const recsRaw = recommendations?.data?.data || recommendations?.data || [];
+  const recsList: Song[] = Array.isArray(recsRaw) ? recsRaw : [];
+  const hasRecommendations = recsList.length > 0;
+
+  const uniqueById = (items: Song[]) => {
+    const seen = new Set<string>();
+    const out: Song[] = [];
+    for (const s of items) {
+      if (!s?.id || seen.has(s.id)) continue;
+      seen.add(s.id);
+      out.push(s);
     }
-    const fallback =
-      featuredSongs && featuredSongs.length > 0
-        ? featuredSongs
-        : trending?.data?.data || [];
-    return fallback.slice(0, 10);
-  }, [
-    hasRecentHistory,
-    effectiveRecentlyPlayed,
-    featuredSongs,
-    trending?.data?.data,
-  ]);
+    return out;
+  };
+
+  // 1. Made For You: personal recommendations, na ho to featured, warna trending
+  const madeForYouSongs = useMemo(() => {
+    const trendList: Song[] = trending?.data?.data || [];
+    const featList: Song[] = featuredSongs || [];
+    const primary = hasRecommendations
+      ? recsList
+      : featList.length > 0
+        ? featList
+        : trendList;
+    return uniqueById(primary).slice(0, 10);
+  }, [hasRecommendations, recsList, featuredSongs, trending?.data?.data]);
 
   const jumpBackInTitle = hasRecentHistory
     ? "Jump back in"
     : "Featured for you";
 
-  // Made For You: personal gaane, na ho to alag fallback
-  const recsRaw = recommendations?.data?.data || recommendations?.data || [];
-  const recsList: Song[] = Array.isArray(recsRaw) ? recsRaw : [];
-  const hasRecommendations = recsList.length > 0;
+  // 2. Jump Back In / Featured for you: Made For You me dikh chuke gaane hata kar alag list
+  const jumpBackInSongs = useMemo(() => {
+    const usedIds = new Set(madeForYouSongs.map((s) => s.id));
+    const trendList: Song[] = trending?.data?.data || [];
+    const featList: Song[] = featuredSongs || [];
 
-  const madeForYouSongs = useMemo(() => {
-    if (hasRecommendations) {
-      return recsList.slice(0, 10);
+    if (hasRecentHistory) {
+      const distinctHistory = uniqueById(effectiveRecentlyPlayed).filter(
+        (s) => !usedIds.has(s.id),
+      );
+      if (distinctHistory.length > 0) {
+        return distinctHistory.slice(0, 10);
+      }
     }
-    // History hai to featured gaane Made For You me jaa sakte hain
-    if (hasRecentHistory && featuredSongs && featuredSongs.length > 0) {
-      return featuredSongs.slice(0, 10);
+
+    // Fallback pool (trending pehle taaki featured se alag aaye)
+    const fallbackPool = uniqueById([...trendList, ...featList]).filter(
+      (s) => !usedIds.has(s.id),
+    );
+    if (fallbackPool.length > 0) {
+      return fallbackPool.slice(0, 10);
     }
-    // Warna trending ke pehle 6 (kaafi hon to)
-    const trendList = trending?.data?.data || [];
-    if (trendList.length > 6) {
-      return trendList.slice(0, 6);
-    }
-    return [];
+
+    return hasRecentHistory ? uniqueById(effectiveRecentlyPlayed).slice(0, 10) : [];
   }, [
-    hasRecommendations,
-    recsList,
     hasRecentHistory,
+    effectiveRecentlyPlayed,
+    madeForYouSongs,
     featuredSongs,
     trending?.data?.data,
   ]);

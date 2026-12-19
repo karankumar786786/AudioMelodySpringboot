@@ -15,7 +15,7 @@ export function FeaturedPlaylistsSection({
 }) {
   if (!isLoading && playlists.length === 0) return null;
   return (
-    <HomeShelf title="Featured playlists" href="/playlists">
+    <HomeShelf title="Playlists for you" href="/playlists">
       {isLoading
         ? [1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="flex-none w-37.5 sm:w-45 space-y-3">

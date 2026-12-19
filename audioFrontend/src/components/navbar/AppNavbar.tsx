@@ -3,6 +3,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useStore } from "@tanstack/react-store";
+import { Keyboard } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,15 +17,20 @@ import {
 } from "@/lib/api";
 import { mapToPlayerSong } from "@/lib/player-utils";
 import { previewPlayer } from "@/lib/preview-player";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { playerActions, playerStore } from "@/store/player.store";
+import { closeModal, toggleModal } from "@/store/slices/uiSlice";
 import { ConnectedDevicesModal } from "../ConnectedDevicesModal";
 import { EditProfileModal } from "../EditProfileModal";
+import { KeyboardShortcutsModal } from "../player/KeyboardShortcutsModal";
 import { NavbarBrand } from "./NavbarBrand";
 import { NavbarProfileMenu } from "./NavbarProfileMenu";
 import { NavbarSearch } from "./NavbarSearch";
 
 /** AppNavbar component (kaam upar file header me). */
 export function AppNavbar() {
+  const dispatch = useAppDispatch();
+  const activeModal = useAppSelector((s) => s.ui.activeModal);
   const systemUser = useStore(playerStore, (s) => s.systemUser);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -161,7 +167,19 @@ export function AppNavbar() {
           onUserPlaylistClick={handleUserPlaylistClick}
         />
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => dispatch(toggleModal("shortcuts"))}
+            title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-zinc-300 hover:text-white transition-colors shrink-0 cursor-pointer"
+          >
+            <Keyboard className="w-5 h-5 shrink-0" />
+            <span className="hidden md:inline whitespace-nowrap">
+              Shortcuts
+            </span>
+          </button>
           <a
             href="https://github.com/karankumar786786/AudioMelodySpringboot"
             target="_blank"
@@ -198,6 +216,12 @@ export function AppNavbar() {
       <EditProfileModal
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}
+      />
+
+      {/* Keyboard shortcuts modal */}
+      <KeyboardShortcutsModal
+        isOpen={activeModal === "shortcuts"}
+        onClose={() => dispatch(closeModal())}
       />
     </header>
   );
