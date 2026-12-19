@@ -86,7 +86,7 @@ export function HomeHeroBanner() {
       <div className="relative flex-1 min-w-0 flex items-end gap-3 p-5 sm:px-6">
         <div className="flex-1 min-w-0">
           <span className="text-[13px] text-white/80">
-            Most followed artist
+            Today's Melody Artist
           </span>
           <Link
             href={`/artists/${artist.id}`}
