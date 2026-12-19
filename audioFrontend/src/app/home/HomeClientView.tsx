@@ -59,7 +59,7 @@ export function HomeClientView() {
           );
         } else if (section === "playlists") {
           queryClient.setQueryData(
-            ["home-playlists"],
+            ["home-playlists", systemUser?.id],
             formatPaginated(payload),
           );
         } else if (section === "recommendations" && systemUser?.id) {
@@ -111,10 +111,10 @@ export function HomeClientView() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 3b. Featured (system) playlists - stream ke "playlists" section se, warna fallback
+  // 3b. Home playlists (user ke hisaab se personalized, max 8)
   const { data: playlists, isLoading: isPlaylistsLoading } = useQuery({
-    queryKey: ["home-playlists"],
-    queryFn: () => musicApi.playlists.list(1, 15),
+    queryKey: ["home-playlists", systemUser?.id],
+    queryFn: () => musicApi.playlists.home(8),
     enabled: useFallback,
     staleTime: 5 * 60 * 1000,
   });

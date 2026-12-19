@@ -31,6 +31,22 @@ public interface PlaylistsRepository extends JpaRepository<Playlist, String> {
         return findAllPaginatedQuery(PageRequest.of(page, size));
     }
 
+    /** User ke listening history + favourite songs ke match score se ranked ACTIVE playlist ids. */
+    @Query(value = """
+        SELECT p.id
+        FROM playlists p
+        LEFT JOIN playlist_songs ps ON ps.playlist_id = p.id
+        LEFT JOIN user_history uh ON uh.song_id = ps.song_id AND uh.user_id = :userId
+        LEFT JOIN user_favourite_songs ufs ON ufs.song_id = ps.song_id AND ufs.user_id = :userId
+        WHERE p.status = 'ACTIVE' AND p.total_songs > 0
+        GROUP BY p.id, p.total_songs, p.created_at
+        HAVING (COUNT(DISTINCT uh.song_id) > 0 OR COUNT(DISTINCT ufs.song_id) > 0)
+        ORDER BY (COUNT(DISTINCT ufs.song_id) * 5 + COUNT(DISTINCT uh.song_id) * 3) DESC,
+                 p.total_songs DESC,
+                 p.created_at DESC
+        """, nativeQuery = true)
+    List<String> findPersonalizedPlaylistIds(@Param("userId") String userId, Pageable pageable);
+
     /** Ek playlist ke songs (streams count ke saath), naye pehle. */
     @Query("SELECT s FROM Playlist p JOIN p.songs s LEFT JOIN FETCH s.songMetadata WHERE p.id = :playlistId ORDER BY s.createdAt DESC")
     List<Song> findSongsByPlaylistIdPaginatedQuery(@Param("playlistId") String playlistId, Pageable pageable);

@@ -136,12 +136,12 @@ public class HomeApiController {
                     }
                 }
 
-                // 5. Playlists (pehli 15)
+                // 5. Home playlists (user ke hisaab se personalized, max 8)
                 if (!isClosed.get()) {
                     try {
-                        List<PlaylistDto> playlists = playlistApiService.getPlaylistsPaginated(0, 15);
+                        List<PlaylistDto> playlists = playlistApiService.getHomePlaylistsForUser(userId, 8);
                         PaginationMetaDataDto meta = playlistApiService.getPaginationMetaData();
-                        sendEvent(emitter, isClosed, "playlists", new PaginatedResponseDto<>(playlists, 0, 15, meta));
+                        sendEvent(emitter, isClosed, "playlists", new PaginatedResponseDto<>(playlists, 0, 8, meta));
                     } catch (Exception e) {
                         log.warn("[HomeStream] Failed to fetch playlists: {}", e.getMessage());
                     }

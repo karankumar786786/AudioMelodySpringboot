@@ -7,6 +7,11 @@ export const playlistsApi = {
     const res = await request(`/api/playlists?page=${page - 1}&size=${size}`);
     return formatPaginated<Playlist>(res);
   },
+  /** Home shelf ke liye user ke personalized playlists (limited). */
+  home: async (limit = 8) => {
+    const res = await request(`/api/playlists/home?limit=${limit}`);
+    return formatPaginated<Playlist>(res);
+  },
   getById: async (id: string) => {
     const data = await request<Playlist>(`/api/playlists/${id}`);
     return { data };

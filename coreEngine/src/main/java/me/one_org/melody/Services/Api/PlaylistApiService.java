@@ -1,16 +1,25 @@
 package me.one_org.melody.Services.Api;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import me.one_org.melody.Dto.Controllers.Api.ArtistDto;
 import me.one_org.melody.Dto.Controllers.Api.PaginationMetaDataDto;
 import me.one_org.melody.Dto.Controllers.Api.PlaylistDto;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Entity.PaginationMetaData;
 import me.one_org.melody.Entity.Playlist;
+import me.one_org.melody.Enums.StatusEnum;
 import me.one_org.melody.Exceptions.ResourceNotFoundException;
 import me.one_org.melody.Repository.PlaylistsRepository;
 import me.one_org.melody.Services.General.PaginationMetaDataService;
@@ -30,10 +39,17 @@ public class PlaylistApiService {
 
     private final PlaylistsRepository playlistsRepository;
     private final PaginationMetaDataService paginationMetaDataService;
+    private final ArtistApiService artistApiService;
+    private final UserGenrePreferenceService userGenrePreferenceService;
 
-    public PlaylistApiService(PlaylistsRepository playlistsRepository, PaginationMetaDataService paginationMetaDataService) {
+    public PlaylistApiService(PlaylistsRepository playlistsRepository,
+                              PaginationMetaDataService paginationMetaDataService,
+                              ArtistApiService artistApiService,
+                              UserGenrePreferenceService userGenrePreferenceService) {
         this.playlistsRepository = playlistsRepository;
         this.paginationMetaDataService = paginationMetaDataService;
+        this.artistApiService = artistApiService;
+        this.userGenrePreferenceService = userGenrePreferenceService;
     }
 
     /** Playlists page by page. */
@@ -48,6 +64,84 @@ public class PlaylistApiService {
         return playlistsRepository.findAllPaginated(page, size).stream()
                 .map(PlaylistDto::fromEntity)
                 .toList();
+    }
+
+    /** Home page ke limited playlists: pehle user ke history/favourites/followed artists/genres se match hone wale, baaki active playlists se fill (max 20). */
+    public List<PlaylistDto> getHomePlaylistsForUser(String userId, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 20));
+        List<Playlist> candidatePlaylists = playlistsRepository.findAllPaginated(0, Math.max(safeLimit * 5, 50)).stream()
+                .filter(p -> p.getStatus() == StatusEnum.ACTIVE && p.getTotalSongs() > 0)
+                .toList();
+
+        List<PlaylistDto> result = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
+
+        if (userId != null && !userId.isBlank()) {
+            Map<String, Playlist> byId = new HashMap<>();
+            for (Playlist p : candidatePlaylists) {
+                if (p.getId() != null) {
+                    byId.put(p.getId(), p);
+                }
+            }
+
+            // 1. History & favourites score (DB query)
+            List<String> historyFavIds = playlistsRepository.findPersonalizedPlaylistIds(
+                    userId, PageRequest.of(0, safeLimit * 2));
+            for (String pid : historyFavIds) {
+                if (result.size() >= safeLimit) break;
+                Playlist p = byId.get(pid);
+                if (p != null && seenIds.add(pid)) {
+                    result.add(PlaylistDto.fromEntity(p));
+                }
+            }
+
+            // 2. Followed artists ke naam match hone wali playlists
+            if (result.size() < safeLimit) {
+                List<String> followedNames = artistApiService.getFollowedArtists(userId).stream()
+                        .map(ArtistDto::name)
+                        .filter(n -> n != null && !n.isBlank())
+                        .map(n -> n.trim().toLowerCase(Locale.ROOT))
+                        .toList();
+                if (!followedNames.isEmpty()) {
+                    for (Playlist p : candidatePlaylists) {
+                        if (result.size() >= safeLimit) break;
+                        String pname = p.getName() != null ? p.getName().toLowerCase(Locale.ROOT) : "";
+                        boolean matched = followedNames.stream().anyMatch(pname::contains);
+                        if (matched && p.getId() != null && seenIds.add(p.getId())) {
+                            result.add(PlaylistDto.fromEntity(p));
+                        }
+                    }
+                }
+            }
+
+            // 3. Onboarding preferred genres match hone wali playlists
+            if (result.size() < safeLimit) {
+                List<String> genres = userGenrePreferenceService.getPreferences(userId).stream()
+                        .filter(g -> g != null && !g.isBlank())
+                        .map(g -> g.trim().toLowerCase(Locale.ROOT))
+                        .toList();
+                if (!genres.isEmpty()) {
+                    for (Playlist p : candidatePlaylists) {
+                        if (result.size() >= safeLimit) break;
+                        String pname = p.getName() != null ? p.getName().toLowerCase(Locale.ROOT) : "";
+                        boolean matched = genres.stream().anyMatch(pname::contains);
+                        if (matched && p.getId() != null && seenIds.add(p.getId())) {
+                            result.add(PlaylistDto.fromEntity(p));
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Fill remaining slots with active playlists
+        for (Playlist p : candidatePlaylists) {
+            if (result.size() >= safeLimit) break;
+            if (p.getId() != null && seenIds.add(p.getId())) {
+                result.add(PlaylistDto.fromEntity(p));
+            }
+        }
+
+        return result;
     }
 
     /** Playlists ke counts. */

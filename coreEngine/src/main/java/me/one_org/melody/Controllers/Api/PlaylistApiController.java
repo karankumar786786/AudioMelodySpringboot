@@ -11,6 +11,8 @@ import me.one_org.melody.Dto.Controllers.PaginatedResponseDto;
 import me.one_org.melody.Dto.Controllers.Api.PaginationMetaDataDto;
 import me.one_org.melody.Dto.Controllers.Api.PlaylistDto;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
+import me.one_org.melody.Security.CurrentUser;
+import me.one_org.melody.Security.CustomUserDetails;
 import me.one_org.melody.Services.Api.PlaylistApiService;
 
 /**
@@ -38,6 +40,18 @@ public class PlaylistApiController {
         List<PlaylistDto> playlists = playlistAppService.getPlaylistsPaginated(page, size);
         PaginationMetaDataDto metaData = playlistAppService.getPaginationMetaData();
         return ResponseEntity.ok(new PaginatedResponseDto<>(playlists, page, size, metaData));
+    }
+
+    /** GET /api/playlists/home?limit=8 - home shelf ke liye user ke personalized playlists (limited). */
+    @GetMapping("/home")
+    public ResponseEntity<PaginatedResponseDto<PlaylistDto>> getHomePlaylists(
+            @CurrentUser CustomUserDetails currentUser,
+            @RequestParam(defaultValue = "8") int limit) {
+        String userId = currentUser != null ? currentUser.getId() : null;
+        int safeLimit = Math.max(1, Math.min(limit, 20));
+        List<PlaylistDto> playlists = playlistAppService.getHomePlaylistsForUser(userId, safeLimit);
+        PaginationMetaDataDto metaData = playlistAppService.getPaginationMetaData();
+        return ResponseEntity.ok(new PaginatedResponseDto<>(playlists, 0, safeLimit, metaData));
     }
 
     /** GET /api/playlists/{id} - ek playlist. */

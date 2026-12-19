@@ -54,13 +54,13 @@ export const homeService: HomeService = {
     return response.data;
   },
 
-  /** Playlists ki list, pages me. */
+  /** Home ke liye user ke personalized playlists (limited). */
   async getFeaturedPlaylists(
-    page = 0,
-    size = 15,
+    _page = 0,
+    size = 8,
   ): Promise<PaginatedResponse<Playlist>> {
     const response = await api.get<PaginatedResponse<Playlist>>(
-      `/playlists?page=${page}&size=${size}`,
+      `/playlists/home?limit=${size}`,
     );
     return response.data;
   },
