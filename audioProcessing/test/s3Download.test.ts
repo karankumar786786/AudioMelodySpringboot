@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { PassThrough, Readable } from "node:stream";
 import { NonRetriableError } from "inngest";
-import { downloadObject } from "../lib/s3";
+import { downloadObject, putObjectWithTimeout } from "../lib/s3";
 
 const tempFiles: string[] = [];
 
@@ -199,5 +199,60 @@ describe("downloadObject", () => {
 
     expect(calls).toBe(2);
     expect(fs.readFileSync(dest)).toEqual(full);
+  });
+});
+
+describe("putObjectWithTimeout", () => {
+  test("aborts a hung upload, retries, and succeeds", async () => {
+    let calls = 0;
+    let firstAborted = false;
+    const client = {
+      send: async (_cmd: any, opts?: { abortSignal?: AbortSignal }) => {
+        calls++;
+        if (calls === 1) {
+          return await new Promise((_resolve, reject) => {
+            opts?.abortSignal?.addEventListener("abort", () => {
+              firstAborted = true;
+              reject(opts.abortSignal?.reason || new Error("aborted"));
+            });
+          });
+        }
+        return {};
+      },
+    } as any;
+
+    await putObjectWithTimeout(
+      { Bucket: "test-bucket", Key: "chunk.m4s", Body: Buffer.from("abc") },
+      { client, timeoutMs: 60, maxAttempts: 2, retryDelayMs: 10 },
+    );
+
+    expect(calls).toBe(2);
+    expect(firstAborted).toBe(true);
+  });
+
+  test("fails fast with NonRetriableError on AccessDenied (403)", async () => {
+    let calls = 0;
+    const client = {
+      send: async () => {
+        calls++;
+        const err: any = new Error("Access Denied");
+        err.name = "AccessDenied";
+        err.$metadata = { httpStatusCode: 403 };
+        throw err;
+      },
+    } as any;
+
+    let caught: unknown;
+    try {
+      await putObjectWithTimeout(
+        { Bucket: "test-bucket", Key: "chunk.m4s", Body: Buffer.from("abc") },
+        { client, timeoutMs: 200, maxAttempts: 3, retryDelayMs: 10 },
+      );
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(NonRetriableError);
+    expect(calls).toBe(1);
   });
 });

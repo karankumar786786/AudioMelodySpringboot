@@ -11,7 +11,8 @@ import * as path from "node:path";
 import * as fs from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client } from "@aws-sdk/client-s3";
+import { putObjectWithTimeout } from "../s3";
 import pLimit from "p-limit";
 
 const execFileAsync = promisify(execFile);
@@ -337,26 +338,17 @@ export class VideoTranscoder {
         const s3Key = `${this.basePath}/${videoName}/${relPath}`.replace(/\\/g, "/");
         const contentType = this.resolveContentType(filePath);
 
-        for (let i = 0; i < maxRetries; i++) {
-            try {
-                const body = fs.readFileSync(filePath);
-                await this.client.send(new PutObjectCommand({
-                    Bucket: bucketName,
-                    Key: s3Key,
-                    Body: body,
-                    ContentType: contentType,
-                    CacheControl: "no-transform",
-                }));
-                return;
-            } catch (err: any) {
-                if (i < maxRetries - 1) {
-                    await new Promise(r => setTimeout(r, 1000 * (i + 1)));
-                } else {
-                    console.error(`Final upload failure for ${filePath}: ${err.message ?? err}`);
-                    throw err;
-                }
-            }
-        }
+        const body = fs.readFileSync(filePath);
+        await putObjectWithTimeout(
+            {
+                Bucket: bucketName,
+                Key: s3Key,
+                Body: body,
+                ContentType: contentType,
+                CacheControl: "no-transform",
+            },
+            { client: this.client, maxAttempts: maxRetries },
+        );
     }
 
     /** Extension se Content-Type. Anjaana = octet-stream. */

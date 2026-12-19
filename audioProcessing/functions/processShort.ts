@@ -5,8 +5,7 @@
 import { NonRetriableError } from "inngest";
 import { inngest } from "../inngest";
 import { shortApi } from "../axios";
-import { s3Client, downloadObject } from "../lib/s3";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { s3Client, downloadObject, putObjectWithTimeout } from "../lib/s3";
 import { SHORT_QUALITY_PROFILES, VideoTranscoder } from "../lib/transcode/video";
 import { safeCleanPaths, registerActiveTmpPath } from "../lib/transcode/cleanup";
 import { validateMediaIntegrity } from "../lib/transcode/validator";
@@ -105,13 +104,13 @@ export const processShort = inngest.createFunction(
                         "-q:v", "4", thumbPath,
                     ]);
                     const thumbnailKey = `${SHORTS_BASE_PATH}/${shortId}/thumbnail.jpg`;
-                    await s3Client.send(new PutObjectCommand({
+                    await putObjectWithTimeout({
                         Bucket: prodBucket,
                         Key: thumbnailKey,
                         Body: fs.readFileSync(thumbPath),
                         ContentType: "image/jpeg",
                         CacheControl: "public, max-age=31536000, immutable", // 1 saal cache - file kabhi nahi badalti
-                    }));
+                    });
 
                     return {
                         hlsKey: `${SHORTS_BASE_PATH}/${shortId}/master.m3u8`,

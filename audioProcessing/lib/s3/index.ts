@@ -5,6 +5,8 @@
 import {
   S3Client,
   GetObjectCommand,
+  PutObjectCommand,
+  type PutObjectCommandInput,
   DeleteObjectCommand,
   ListObjectsV2Command,
   DeleteObjectsCommand,
@@ -217,6 +219,76 @@ export async function downloadObject(
         `[S3] Download attempt ${attempt}/${maxAttempts} failed for ${bucket}/${key}: ${err?.message || err}. Retrying in ${delayMs}ms...`,
       );
       await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastError;
+}
+
+const DEFAULT_UPLOAD_TIMEOUT_MS =
+  Number(process.env.S3_UPLOAD_TIMEOUT_MS) || 30_000;
+const DEFAULT_UPLOAD_MAX_ATTEMPTS =
+  Number(process.env.S3_UPLOAD_MAX_ATTEMPTS) || 10;
+const DEFAULT_UPLOAD_RETRY_DELAY_MS = 1_000;
+
+export interface UploadObjectOptions {
+  client?: Pick<S3Client, "send">;
+  timeoutMs?: number;
+  maxAttempts?: number;
+  retryDelayMs?: number;
+}
+
+/**
+ * S3 pe PutObject timeout + AbortController + retry ke saath chalao.
+ * Socket network switch ya stall ki wajah se atak jaaye to abort karke retry karta hai,
+ * taaki worker slots hamesha ke liye block na hon.
+ */
+export async function putObjectWithTimeout(
+  params: PutObjectCommandInput,
+  options: UploadObjectOptions = {},
+): Promise<void> {
+  const client = options.client ?? s3Client;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_UPLOAD_TIMEOUT_MS;
+  const maxAttempts = Math.max(
+    1,
+    options.maxAttempts ?? DEFAULT_UPLOAD_MAX_ATTEMPTS,
+  );
+  const retryDelayMs = options.retryDelayMs ?? DEFAULT_UPLOAD_RETRY_DELAY_MS;
+
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      const timeoutErr = new Error(
+        `S3 upload timed out after ${timeoutMs}ms (bucket=${params.Bucket}, key=${params.Key})`,
+      );
+      timeoutErr.name = "S3UploadTimeoutError";
+      controller.abort(timeoutErr);
+    }, timeoutMs);
+
+    try {
+      await client.send(new PutObjectCommand(params), {
+        abortSignal: controller.signal,
+      });
+      return;
+    } catch (err: any) {
+      lastError = err;
+      if (isNonRetriableS3Error(err)) {
+        throw new NonRetriableError(
+          err?.message ||
+            `Non-retriable S3 upload error for ${params.Bucket}/${params.Key}`,
+          { cause: err },
+        );
+      }
+      if (attempt >= maxAttempts) {
+        throw err;
+      }
+      const delayMs = retryDelayMs * attempt;
+      console.warn(
+        `[S3] Upload attempt ${attempt}/${maxAttempts} failed for ${params.Bucket}/${params.Key}: ${err?.message || err}. Retrying in ${delayMs}ms...`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    } finally {
+      clearTimeout(timer);
     }
   }
   throw lastError;
