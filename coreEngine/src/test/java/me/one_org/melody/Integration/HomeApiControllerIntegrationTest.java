@@ -22,6 +22,7 @@ import me.one_org.melody.Services.Api.ArtistApiService;
 import me.one_org.melody.Services.Api.PlaylistApiService;
 import me.one_org.melody.Services.Api.RecommendationApiService;
 import me.one_org.melody.Services.Api.SongsApiService;
+import me.one_org.melody.Services.Api.VideosApiService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -53,13 +54,17 @@ class HomeApiControllerIntegrationTest {
     @Mock
     private RecommendationApiService recommendationApiService;
 
+    @Mock
+    private VideosApiService videosApiService;
+
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new HomeApiController(
                 songsApiService,
                 artistApiService,
                 playlistApiService,
-                recommendationApiService
+                recommendationApiService,
+                videosApiService
         ))
         .setCustomArgumentResolvers(new me.one_org.melody.Utils.CurrentUserTestArgumentResolver())
         .build();

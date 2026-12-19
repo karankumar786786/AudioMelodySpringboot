@@ -2,7 +2,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   readRecentlyPlayed,
   subscribeRecentlyPlayed,
@@ -23,6 +23,7 @@ import { mapListToPlayerSongs } from "../../lib/player-utils";
 import { playerActions } from "../../store/player.store";
 import {
   FeaturedPlaylistsSection,
+  FullVideosSection,
   HomeHeroBanner,
   HomeSkeleton,
   ShortsSection,
@@ -36,6 +37,13 @@ export function HomeClientView() {
   const systemUser = useAppSelector((s) => s.auth.systemUser);
   const [streamActive, setStreamActive] = useState(true);
   const [useFallback, setUseFallback] = useState(false);
+  const videosScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollVideos = (distance: number) => {
+    if (videosScrollRef.current) {
+      videosScrollRef.current.scrollBy({ left: distance, behavior: "smooth" });
+    }
+  };
 
   // 0. Pehle: ek SSE stream - saare home sections ek connection pe ek-ek karke
   useEffect(() => {
@@ -62,6 +70,8 @@ export function HomeClientView() {
             ["home-playlists", systemUser?.id],
             formatPaginated(payload),
           );
+        } else if (section === "videos") {
+          queryClient.setQueryData(["home-videos", systemUser?.id], payload);
         } else if (section === "recommendations" && systemUser?.id) {
           queryClient.setQueryData(["recommendations", systemUser.id], payload);
         }
@@ -115,6 +125,14 @@ export function HomeClientView() {
   const { data: playlists, isLoading: isPlaylistsLoading } = useQuery({
     queryKey: ["home-playlists", systemUser?.id],
     queryFn: () => musicApi.playlists.home(8),
+    enabled: useFallback,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // 3c. Home videos (stream ke "videos" section se, warna personalized /api/videos/for-you)
+  const { data: homeVideos = [] } = useQuery({
+    queryKey: ["home-videos", systemUser?.id],
+    queryFn: () => musicApi.videos.getForYou(12),
     enabled: useFallback,
     staleTime: 5 * 60 * 1000,
   });
@@ -295,6 +313,12 @@ export function HomeClientView() {
         <FeaturedPlaylistsSection
           isLoading={effectiveIsPlaylistsLoading}
           playlists={playlistList}
+        />
+        <FullVideosSection
+          scrollRef={videosScrollRef}
+          onScroll={scrollVideos}
+          videos={Array.isArray(homeVideos) ? homeVideos : []}
+          title="Videos for you"
         />
       </div>
     </div>

@@ -98,13 +98,7 @@ export function VideoCard({ song, className, priority = false }: VideoCardProps)
         )}
 
         {/* Padhne ke liye gehra gradient */}
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/90 via-black/25 to-black/35 transition-opacity duration-300 group-hover:opacity-85" />
-
-        {/* Upar-left: "Music Video" badge */}
-        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md border border-white/20 shadow-md">
-          <Film className="h-3.5 w-3.5 text-white shrink-0" />
-          <span className="tracking-wider uppercase text-[9px] font-extrabold text-white">Video</span>
-        </div>
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent transition-opacity duration-300 group-hover:opacity-85" />
 
         {/* Neeche-right: duration badge */}
         {song.duration ? (

@@ -2,17 +2,18 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Film } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type React from "react";
 import { VideoCard } from "@/components/video-card";
 import type { Song } from "@/lib/api/types";
 
 /** FullVideosSection ke props. */
 interface FullVideosSectionProps {
-  sectionRef: React.RefObject<HTMLElement | null>;
+  sectionRef?: React.RefObject<HTMLElement | null>;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   onScroll: (distance: number) => void;
   videos: Song[];
+  title?: string;
 }
 
 export const FullVideosSection: React.FC<FullVideosSectionProps> = ({
@@ -20,24 +21,17 @@ export const FullVideosSection: React.FC<FullVideosSectionProps> = ({
   scrollRef,
   onScroll,
   videos,
+  title = "Videos for you",
 }) => {
   if (!videos || videos.length === 0) return null;
 
   return (
     <section ref={sectionRef} className="space-y-3 pt-2">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 border border-white/20 text-white shadow-sm">
-            <Film size={18} className="stroke-[2.2] text-white" />
-          </div>
-          <div className="flex items-baseline gap-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-              Full Music Videos
-            </h2>
-            <span className="hidden sm:inline-block text-[11px] font-semibold text-zinc-400 tracking-wide uppercase">
-              • High Definition
-            </span>
-          </div>
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            {title}
+          </h2>
         </div>
 
         {/* Scroll Chevrons */}

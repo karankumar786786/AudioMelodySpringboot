@@ -24,6 +24,7 @@ import me.one_org.melody.Services.Api.ArtistApiService;
 import me.one_org.melody.Services.Api.PlaylistApiService;
 import me.one_org.melody.Services.Api.RecommendationApiService;
 import me.one_org.melody.Services.Api.SongsApiService;
+import me.one_org.melody.Services.Api.VideosApiService;
 
 /**
  * Home screen ka data SSE (Server-Sent Events) se, ek hi HTTP connection pe, section by section.
@@ -48,6 +49,7 @@ public class HomeApiController {
     private final ArtistApiService artistApiService;
     private final PlaylistApiService playlistApiService;
     private final RecommendationApiService recommendationApiService;
+    private final VideosApiService videosApiService;
 
     // Java 21 ke virtual threads: bahut halke threads, har stream ke liye ek - hazaaron bhi chalein to dikkat nahi
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -56,11 +58,13 @@ public class HomeApiController {
             SongsApiService songsApiService,
             ArtistApiService artistApiService,
             PlaylistApiService playlistApiService,
-            RecommendationApiService recommendationApiService) {
+            RecommendationApiService recommendationApiService,
+            VideosApiService videosApiService) {
         this.songsApiService = songsApiService;
         this.artistApiService = artistApiService;
         this.playlistApiService = playlistApiService;
         this.recommendationApiService = recommendationApiService;
+        this.videosApiService = videosApiService;
     }
 
     /**
@@ -115,13 +119,13 @@ public class HomeApiController {
                     }
                 }
 
-                // 3. Music videos (15)
+                // 3. Videos for you (user ke personalized music videos, 12)
                 if (!isClosed.get()) {
                     try {
-                        List<SongDto> videos = songsApiService.getSongsWithVideo(15);
+                        List<SongDto> videos = videosApiService.getVideosForYou(userId, 12);
                         sendEvent(emitter, isClosed, "videos", videos);
                     } catch (Exception e) {
-                        log.warn("[HomeStream] Failed to fetch music videos: {}", e.getMessage());
+                        log.warn("[HomeStream] Failed to fetch videos for you: {}", e.getMessage());
                     }
                 }
 

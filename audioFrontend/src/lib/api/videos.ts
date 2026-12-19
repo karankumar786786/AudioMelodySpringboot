@@ -45,6 +45,24 @@ export const videosApi = {
     return Array.isArray(res) ? res : [];
   },
 
+  getForYou: async (limit = 12) => {
+    const res = await request<Song[]>(`/api/videos/for-you?limit=${limit}`);
+    return Array.isArray(res) ? res : [];
+  },
+
+  getSimilar: async (id: string, limit = 10, excludeIds?: string[]) => {
+    if (!id) return [];
+    const searchParams = new URLSearchParams();
+    searchParams.set("limit", String(limit));
+    if (excludeIds && excludeIds.length > 0) {
+      searchParams.set("excludeIds", excludeIds.join(","));
+    }
+    const res = await request<Song[]>(
+      `/api/videos/${encodeURIComponent(id)}/similar?${searchParams.toString()}`,
+    );
+    return Array.isArray(res) ? res : [];
+  },
+
   getRelated: async (id: string, limit = 10) => {
     if (!id) return [];
     const res = await request<Song[]>(`/api/videos/${encodeURIComponent(id)}/related?limit=${limit}`);

@@ -11,9 +11,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
 
+import me.one_org.melody.Dto.Controllers.Api.ArtistDto;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Dto.Controllers.PaginatedResponseDto;
 import me.one_org.melody.Entity.Song;
+import me.one_org.melody.Recommendation.RecommendationRankingEngine;
 import me.one_org.melody.Repository.SongsRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +31,15 @@ class VideosApiServiceTest {
 
     @Mock
     private SongsRepository songsRepository;
+
+    @Mock
+    private ArtistApiService artistApiService;
+
+    @Mock
+    private UserGenrePreferenceService userGenrePreferenceService;
+
+    @Mock
+    private RecommendationRankingEngine rankingEngine;
 
     @InjectMocks
     private VideosApiService videosApiService;
@@ -144,6 +155,48 @@ class VideosApiServiceTest {
         assertThat(result.content()).hasSize(1);
         assertThat(result.content().get(0).title()).isEqualTo("Artist Track");
         assertThat(result.paginationMetaData().totalCount()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("getVideosForYou prioritizes followed artists then preferred genres and caps per artist")
+    void getVideosForYouPersonalizedAndDiverse() {
+        Song vFollowed1 = Song.builder().id("v1").title("F1").artistName("Arijit Singh").genre("Bollywood").fullVideoKey("v/1").build();
+        Song vFollowed2 = Song.builder().id("v2").title("F2").artistName("Arijit Singh").genre("Bollywood").fullVideoKey("v/2").build();
+        Song vFollowed3 = Song.builder().id("v3").title("F3").artistName("Arijit Singh").genre("Bollywood").fullVideoKey("v/3").build();
+        Song vGenre = Song.builder().id("v4").title("G1").artistName("Honey Singh").genre("Pop, Hip-Hop").fullVideoKey("v/4").build();
+        Song vOther = Song.builder().id("v5").title("O1").artistName("Kumar Sanu").genre("Romantic").fullVideoKey("v/5").build();
+
+        when(songsRepository.findVideosPopular(isNull(), isNull(), any(PageRequest.class)))
+                .thenReturn(List.of(vOther, vGenre, vFollowed1, vFollowed2, vFollowed3));
+        when(artistApiService.getFollowedArtists("u-1"))
+                .thenReturn(List.of(new ArtistDto("a1", "Arijit Singh", null, null, me.one_org.melody.Enums.StatusEnum.ACTIVE, 100L, null)));
+        when(userGenrePreferenceService.getPreferences("u-1"))
+                .thenReturn(List.of("Hip-Hop"));
+
+        List<SongDto> result = videosApiService.getVideosForYou("u-1", 4);
+
+        // Max 2 Arijit videos first, then preferred genre (Honey Singh), then other popular (Kumar Sanu)
+        assertThat(result).extracting(SongDto::id).containsExactly("v1", "v2", "v4", "v5");
+    }
+
+    @Test
+    @DisplayName("getSimilarVideos delegates to rankingEngine.rankSimilarSongs excluding seed and excludeIds")
+    void getSimilarVideosUsesSoundFirstRanking() {
+        Song seed = Song.builder().id("seed").title("Seed").artistName("Arijit Singh").genre("Bollywood").fullVideoKey("v/s").build();
+        Song v1 = Song.builder().id("v1").title("V1").artistName("Arijit Singh").genre("Bollywood").fullVideoKey("v/1").build();
+        SongDto dto1 = SongDto.fromEntity(v1);
+
+        when(songsRepository.findById("seed")).thenReturn(Optional.of(seed));
+        when(songsRepository.findRelatedVideos(eq("seed"), eq("Arijit Singh"), eq("Bollywood"), eq(30)))
+                .thenReturn(List.of(v1));
+        when(songsRepository.findVideosPopular(isNull(), isNull(), any(PageRequest.class)))
+                .thenReturn(List.of());
+        when(rankingEngine.rankSimilarSongs(eq(seed), any(), anyList(), eq(java.util.Set.of("seed", "ex-1")), eq(5)))
+                .thenReturn(List.of(dto1));
+
+        List<SongDto> result = videosApiService.getSimilarVideos("seed", List.of("ex-1"), 5);
+
+        assertThat(result).extracting(SongDto::id).containsExactly("v1");
     }
 }
 

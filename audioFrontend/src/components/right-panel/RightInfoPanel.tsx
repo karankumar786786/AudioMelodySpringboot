@@ -14,6 +14,7 @@ import { PlaylistPickerModal } from "@/components/PlaylistPickerModal";
 import { RightInfoArtistSection } from "./RightInfoArtistSection";
 import { RightInfoMediaHeader } from "./RightInfoMediaHeader";
 import { RightInfoRelatedSongs } from "./RightInfoRelatedSongs";
+import { RightInfoRelatedVideos } from "./RightInfoRelatedVideos";
 import { RightInfoSongBioSection } from "./RightInfoSongBioSection";
 
 /** RightInfoPanel component (kaam upar file header me). */
@@ -28,6 +29,7 @@ export function RightInfoPanel() {
   const [isMounted, setIsMounted] = useState(false);
   const queryClient = useQueryClient();
   const relatedSongsRef = useRef<HTMLDivElement>(null);
+  const relatedVideosRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -42,6 +44,13 @@ export function RightInfoPanel() {
   const scrollRelated = (distance: number) => {
     if (relatedSongsRef.current) {
       relatedSongsRef.current.scrollBy({ left: distance, behavior: "smooth" });
+    }
+  };
+
+  /** Milte-julte videos ki line left / right scroll. */
+  const scrollRelatedVideos = (distance: number) => {
+    if (relatedVideosRef.current) {
+      relatedVideosRef.current.scrollBy({ left: distance, behavior: "smooth" });
     }
   };
 
@@ -222,7 +231,15 @@ export function RightInfoPanel() {
     staleTime: 1000 * 60 * 5,
   });
 
-  // 2. Artist follow status / followers
+  // 2. Similar music videos (dedicated backend /api/videos/{id}/similar - sound-first + artist/album affinity)
+  const { data: similarVideos = [], isLoading: isRelatedVideosLoading } = useQuery({
+    queryKey: ["similar-videos", currentSong?.id],
+    queryFn: () => musicApi.videos.getSimilar(currentSong!.id, 10),
+    enabled: !!currentSong?.id,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // 3. Artist follow status / followers
   const { data: artistFollowData } = useQuery({
     queryKey: ["artist-follow-status", currentSong?.artistName],
     queryFn: () => musicApi.artists.getFollowStatus(currentSong!.artistName),
@@ -342,6 +359,14 @@ export function RightInfoPanel() {
               isRelatedLoading={isRelatedLoading}
               scrollRelated={scrollRelated}
               relatedSongsRef={relatedSongsRef}
+            />
+
+            {/* 2b. MILTE-JULTE VIDEOS */}
+            <RightInfoRelatedVideos
+              videos={similarVideos}
+              isLoading={isRelatedVideosLoading}
+              scrollVideos={scrollRelatedVideos}
+              relatedVideosRef={relatedVideosRef}
             />
 
             {/* 3. ARTIST KE BAARE ME */}

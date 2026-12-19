@@ -1,17 +1,27 @@
 package me.one_org.melody.Services.Api;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import me.one_org.melody.Dto.Controllers.Api.ArtistDto;
 import me.one_org.melody.Dto.Controllers.Api.PaginationMetaDataDto;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Dto.Controllers.PaginatedResponseDto;
 import me.one_org.melody.Entity.Song;
+import me.one_org.melody.Recommendation.AudioProfile;
+import me.one_org.melody.Recommendation.RecommendationRankingEngine;
 import me.one_org.melody.Repository.SongsRepository;
 
 /**
@@ -28,9 +38,18 @@ import me.one_org.melody.Repository.SongsRepository;
 public class VideosApiService {
 
     private final SongsRepository songsRepository;
+    private final ArtistApiService artistApiService;
+    private final UserGenrePreferenceService userGenrePreferenceService;
+    private final RecommendationRankingEngine rankingEngine;
 
-    public VideosApiService(SongsRepository songsRepository) {
+    public VideosApiService(SongsRepository songsRepository,
+                            ArtistApiService artistApiService,
+                            UserGenrePreferenceService userGenrePreferenceService,
+                            RecommendationRankingEngine rankingEngine) {
         this.songsRepository = songsRepository;
+        this.artistApiService = artistApiService;
+        this.userGenrePreferenceService = userGenrePreferenceService;
+        this.rankingEngine = rankingEngine;
     }
 
     /** Videos page by page; sort = latest / popular / trending; genre, language optional. */
@@ -122,6 +141,126 @@ public class VideosApiService {
         return songsRepository.findRelatedVideos(songId, artistName, genre, safeLimit).stream()
                 .map(SongDto::fromEntity)
                 .toList();
+    }
+
+    /** Home page "Videos for you": user ke followed artists + preferred genres + popular videos (diverse, max 2 per artist). */
+    public List<SongDto> getVideosForYou(String userId, int limit) {
+        int safeLimit = Math.max(1, Math.min(30, limit));
+        List<Song> pool = songsRepository.findVideosPopular(null, null, PageRequest.of(0, 100));
+        if (pool.isEmpty()) {
+            return List.of();
+        }
+
+        List<SongDto> selected = new ArrayList<>(safeLimit);
+        Set<String> seenIds = new HashSet<>();
+        Map<String, Integer> artistCounts = new HashMap<>();
+
+        // Helper: add song if not seen and primary artist count < 2
+        if (userId != null && !userId.isBlank()) {
+            // 1. Followed artists ke videos
+            List<String> followedNames = artistApiService.getFollowedArtists(userId).stream()
+                    .map(ArtistDto::name)
+                    .filter(n -> n != null && !n.isBlank())
+                    .map(n -> n.trim().toLowerCase(Locale.ROOT))
+                    .toList();
+            if (!followedNames.isEmpty()) {
+                for (Song s : pool) {
+                    if (selected.size() >= safeLimit) break;
+                    String artist = s.getArtistName() != null ? s.getArtistName().toLowerCase(Locale.ROOT) : "";
+                    boolean matched = followedNames.stream().anyMatch(artist::contains);
+                    if (matched && tryAddDiverseVideo(s, selected, seenIds, artistCounts, 2)) {
+                        // added
+                    }
+                }
+            }
+
+            // 2. Onboarding preferred genres ke videos
+            if (selected.size() < safeLimit) {
+                List<String> genres = userGenrePreferenceService.getPreferences(userId).stream()
+                        .filter(g -> g != null && !g.isBlank())
+                        .map(g -> g.trim().toLowerCase(Locale.ROOT))
+                        .toList();
+                if (!genres.isEmpty()) {
+                    for (Song s : pool) {
+                        if (selected.size() >= safeLimit) break;
+                        String genre = s.getGenre() != null ? s.getGenre().toLowerCase(Locale.ROOT) : "";
+                        boolean matched = genres.stream().anyMatch(genre::contains);
+                        if (matched) {
+                            tryAddDiverseVideo(s, selected, seenIds, artistCounts, 2);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Remaining slots with diverse popular videos
+        for (Song s : pool) {
+            if (selected.size() >= safeLimit) break;
+            tryAddDiverseVideo(s, selected, seenIds, artistCounts, 2);
+        }
+
+        // 4. Fill any remaining slots relaxing artist limit
+        if (selected.size() < safeLimit) {
+            for (Song s : pool) {
+                if (selected.size() >= safeLimit) break;
+                if (s.getId() != null && seenIds.add(s.getId())) {
+                    selected.add(SongDto.fromEntity(s));
+                }
+            }
+        }
+
+        return selected;
+    }
+
+    /** Right panel "Similar Videos": sound-first + artist/album/genre affinity over music videos only. */
+    public List<SongDto> getSimilarVideos(String songId, List<String> excludeIds, int limit) {
+        int safeLimit = Math.max(1, Math.min(30, limit));
+        Song seedSong = (songId != null && !songId.isBlank())
+                ? songsRepository.findById(songId).orElse(null)
+                : null;
+
+        if (seedSong == null) {
+            return getVideosForYou(null, safeLimit);
+        }
+
+        Map<String, Song> candidateMap = new LinkedHashMap<>();
+        for (Song s : songsRepository.findRelatedVideos(songId, seedSong.getArtistName(), seedSong.getGenre(), 30)) {
+            if (s.getId() != null) candidateMap.putIfAbsent(s.getId(), s);
+        }
+        for (Song s : songsRepository.findVideosPopular(null, null, PageRequest.of(0, 60))) {
+            if (s.getId() != null) candidateMap.putIfAbsent(s.getId(), s);
+        }
+
+        Set<String> excludes = new HashSet<>();
+        if (excludeIds != null) {
+            excludes.addAll(excludeIds);
+        }
+        excludes.add(songId);
+
+        List<SongDto> ranked = rankingEngine.rankSimilarSongs(
+                seedSong,
+                AudioProfile.of(seedSong),
+                new ArrayList<>(candidateMap.values()),
+                excludes,
+                safeLimit
+        );
+
+        return !ranked.isEmpty() ? ranked : getRelatedVideos(songId, safeLimit);
+    }
+
+    private boolean tryAddDiverseVideo(Song s,
+                                       List<SongDto> selected,
+                                       Set<String> seenIds,
+                                       Map<String, Integer> artistCounts,
+                                       int maxPerArtist) {
+        if (s.getId() == null || seenIds.contains(s.getId())) return false;
+        String primaryArtist = RecommendationRankingEngine.getPrimaryArtistKey(s.getArtistName());
+        int count = artistCounts.getOrDefault(primaryArtist, 0);
+        if (count >= maxPerArtist) return false;
+        seenIds.add(s.getId());
+        artistCounts.put(primaryArtist, count + 1);
+        selected.add(SongDto.fromEntity(s));
+        return true;
     }
 
     /** Artist ke videos page by page. */

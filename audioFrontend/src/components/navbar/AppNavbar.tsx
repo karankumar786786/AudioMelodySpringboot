@@ -19,7 +19,7 @@ import { mapToPlayerSong } from "@/lib/player-utils";
 import { previewPlayer } from "@/lib/preview-player";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { playerActions, playerStore } from "@/store/player.store";
-import { closeModal, toggleModal } from "@/store/slices/uiSlice";
+import { closeModal, openModal } from "@/store/slices/uiSlice";
 import { ConnectedDevicesModal } from "../ConnectedDevicesModal";
 import { EditProfileModal } from "../EditProfileModal";
 import { KeyboardShortcutsModal } from "../player/KeyboardShortcutsModal";
@@ -168,18 +168,25 @@ export function AppNavbar() {
         />
 
         <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => dispatch(toggleModal("shortcuts"))}
-            title="Keyboard shortcuts (?)"
-            aria-label="Keyboard shortcuts"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-zinc-300 hover:text-white transition-colors shrink-0 cursor-pointer"
-          >
-            <Keyboard className="w-5 h-5 shrink-0" />
-            <span className="hidden md:inline whitespace-nowrap">
-              Shortcuts
-            </span>
-          </button>
+          <KeyboardShortcutsModal
+            isOpen={activeModal === "shortcuts"}
+            onOpenChange={(open) =>
+              open ? dispatch(openModal("shortcuts")) : dispatch(closeModal())
+            }
+            trigger={
+              <button
+                type="button"
+                title="Keyboard shortcuts (?)"
+                aria-label="Keyboard shortcuts"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-zinc-300 hover:text-white transition-colors shrink-0 cursor-pointer"
+              >
+                <Keyboard className="w-5 h-5 shrink-0" />
+                <span className="hidden md:inline whitespace-nowrap">
+                  Shortcuts
+                </span>
+              </button>
+            }
+          />
           <a
             href="https://github.com/karankumar786786/AudioMelodySpringboot"
             target="_blank"
@@ -216,12 +223,6 @@ export function AppNavbar() {
       <EditProfileModal
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}
-      />
-
-      {/* Keyboard shortcuts modal */}
-      <KeyboardShortcutsModal
-        isOpen={activeModal === "shortcuts"}
-        onClose={() => dispatch(closeModal())}
       />
     </header>
   );

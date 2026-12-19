@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.constraints.NotBlank;
 import me.one_org.melody.Dto.Controllers.PaginatedResponseDto;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
+import me.one_org.melody.Security.CurrentUser;
+import me.one_org.melody.Security.CustomUserDetails;
 import me.one_org.melody.Services.Api.VideosApiService;
 
 /**
@@ -70,6 +72,29 @@ public class VideosApiController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(10, TimeUnit.MINUTES).cachePublic())
                 .body(videosApiService.getPopularVideos(limit, genre, language));
+    }
+
+    /** GET /api/videos/for-you?limit=12 - home page ke liye user ke personalized music videos. */
+    @GetMapping("/for-you")
+    public ResponseEntity<List<SongDto>> getVideosForYou(
+            @CurrentUser CustomUserDetails currentUser,
+            @RequestParam(defaultValue = "12") int limit
+    ) {
+        String userId = currentUser != null ? currentUser.getId() : null;
+        return ResponseEntity.ok(videosApiService.getVideosForYou(userId, limit));
+    }
+
+    /** GET /api/videos/{id}/similar - right panel ke liye sound-first + artist/album affinity similar videos. */
+    @GetMapping("/{id}/similar")
+    public ResponseEntity<List<SongDto>> getSimilarVideos(
+            @PathVariable @NotBlank(message = "Song ID is required") String id,
+            @RequestParam(required = false) String excludeIds,
+            @RequestParam(defaultValue = "10") int limit
+    ) {
+        List<String> excludedList = (excludeIds != null && !excludeIds.isBlank())
+                ? List.of(excludeIds.split(","))
+                : List.of();
+        return ResponseEntity.ok(videosApiService.getSimilarVideos(id, excludedList, limit));
     }
 
     /** GET /api/videos/{id}/related - "Up next": is video se jude videos (artist, genre, phir popular). */

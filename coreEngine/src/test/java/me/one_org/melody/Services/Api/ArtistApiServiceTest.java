@@ -157,4 +157,41 @@ class ArtistApiServiceTest {
         assertThat(artistApiService.getFollowedArtists("u-2")).isEmpty();
         verify(artistsRepository, never()).findAllByIds(java.util.List.of());
     }
+
+    @Test
+    @DisplayName("getHomeArtistsForUser puts followed artists first, fills with popular, deduplicates and caps at limit")
+    void getHomeArtistsForUserPrioritizesFollowedAndCaps() {
+        Artist followed1 = Artist.builder().id("a-2").name("Arijit Singh").build();
+        Artist followed2 = Artist.builder().id("a-3").name("Shreya Ghoshal").build();
+        Artist pop1 = Artist.builder().id("a-1").name("Udit Narayan").build();
+        Artist pop2 = Artist.builder().id("a-2").name("Arijit Singh").build(); // duplicate of followed1
+        Artist pop3 = Artist.builder().id("a-4").name("Kumar Sanu").build();
+
+        when(artistFollowEventRepository.findFollowedArtistIds("u-1"))
+                .thenReturn(java.util.List.of("a-2", "a-3"));
+        when(artistsRepository.findAllByIds(java.util.List.of("a-2", "a-3")))
+                .thenReturn(java.util.List.of(followed1, followed2));
+        when(artistsRepository.findAllPaginated(0, 6))
+                .thenReturn(java.util.List.of(pop1, pop2, pop3));
+
+        java.util.List<me.one_org.melody.Dto.Controllers.Api.ArtistDto> result =
+                artistApiService.getHomeArtistsForUser("u-1", 3);
+
+        assertThat(result)
+                .extracting(me.one_org.melody.Dto.Controllers.Api.ArtistDto::id)
+                .containsExactly("a-2", "a-3", "a-1");
+    }
+
+    @Test
+    @DisplayName("getHomeArtistsForUser returns popular artists when user is anonymous")
+    void getHomeArtistsForUserAnonymous() {
+        Artist pop1 = Artist.builder().id("a-1").name("Udit Narayan").build();
+        Artist pop2 = Artist.builder().id("a-2").name("Alka Yagnik").build();
+        when(artistsRepository.findAllPaginated(0, 4))
+                .thenReturn(java.util.List.of(pop1, pop2));
+
+        assertThat(artistApiService.getHomeArtistsForUser(null, 2))
+                .extracting(me.one_org.melody.Dto.Controllers.Api.ArtistDto::id)
+                .containsExactly("a-1", "a-2");
+    }
 }

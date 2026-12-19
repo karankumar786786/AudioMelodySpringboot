@@ -1,22 +1,20 @@
-/** Keyboard shortcuts ki list ka modal. */
+/** Keyboard shortcuts ki list ka popover card. */
 "use client";
 
 import React from "react";
 import { Keyboard } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { BorderBeam } from "@/components/ui/border-beam";
 
 /** KeyboardShortcutsModal ke props. */
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;
-  onClose: () => void;
+  onOpenChange: (open: boolean) => void;
+  trigger: React.ReactNode;
 }
 
 /** ShortcutItem ka shape. */
@@ -75,52 +73,53 @@ const SHORTCUT_GROUPS: ShortcutCategory[] = [
 
 export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
   isOpen,
-  onClose,
+  onOpenChange,
+  trigger,
 }) => {
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg bg-card/95 border-white/10 backdrop-blur-2xl p-6 shadow-2xl">
-        <BorderBeam size={160} duration={8} colorFrom="#ffffff" colorTo="#a1a1aa" />
-
+    <Popover open={isOpen} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent
+        align="end"
+        side="bottom"
+        sideOffset={10}
+        className="w-80 sm:w-96 bg-zinc-950/95 border border-white/10 backdrop-blur-xl p-3 shadow-2xl rounded-xl"
+      >
         {/* Header */}
-        <DialogHeader className="text-left pb-4 border-b border-white/10">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/20 flex items-center justify-center text-primary">
-              <Keyboard size={18} />
-            </div>
-            <div>
-              <DialogTitle className="text-base font-bold text-white tracking-tight">
-                Keyboard Shortcuts
-              </DialogTitle>
-              <DialogDescription className="text-xs text-zinc-400">
-                Control your music playback effortlessly
-              </DialogDescription>
-            </div>
+        <div className="flex items-center gap-2 pb-2.5 mb-1 border-b border-white/10">
+          <Keyboard size={16} className="text-primary shrink-0" />
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-white tracking-tight leading-tight">
+              Keyboard Shortcuts
+            </h3>
+            <p className="text-[11px] text-zinc-400">
+              Control your music playback effortlessly
+            </p>
           </div>
-        </DialogHeader>
+        </div>
 
         {/* Shortcuts ki list (scroll) */}
-        <ScrollArea className="max-h-[60vh] pr-2">
-          <div className="space-y-5 py-2">
+        <ScrollArea className="max-h-[55vh] pr-2">
+          <div className="space-y-4 py-1.5">
             {SHORTCUT_GROUPS.map((group) => (
-              <div key={group.category} className="space-y-2">
-                <h4 className="text-xs font-bold text-primary uppercase tracking-wider">
+              <div key={group.category} className="space-y-1.5">
+                <h4 className="text-[10px] font-bold text-primary uppercase tracking-wider px-1">
                   {group.category}
                 </h4>
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {group.items.map((item) => (
                     <div
                       key={item.label}
-                      className="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors"
+                      className="flex items-center justify-between py-1 px-1.5 rounded-md hover:bg-white/5 transition-colors gap-2"
                     >
-                      <span className="text-xs font-medium text-zinc-300">
+                      <span className="text-xs font-medium text-zinc-300 truncate">
                         {item.label}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         {item.keys.map((k) => (
                           <kbd
                             key={k}
-                            className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[11px] font-mono font-semibold text-zinc-200 shadow-sm"
+                            className="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-[10px] font-mono font-semibold text-zinc-200"
                           >
                             {k}
                           </kbd>
@@ -133,7 +132,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
             ))}
           </div>
         </ScrollArea>
-      </DialogContent>
-    </Dialog>
+      </PopoverContent>
+    </Popover>
   );
 };

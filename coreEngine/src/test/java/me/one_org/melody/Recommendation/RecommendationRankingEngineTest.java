@@ -399,6 +399,37 @@ class RecommendationRankingEngineTest {
     }
 
     @Test
+    @DisplayName("rankSimilarSongs prioritizes acoustic closeness and artist/album over unrelated tracks and respects excludes")
+    void shouldRankSimilarSongsByAudioAndArtist() {
+        Song seed = buildSongEntity("seed", "Seed Track", "Arijit Singh", "Bollywood", "Album A", "Hindi");
+        AudioProfile seedAudio = new AudioProfile(95.0, 0.45, 0.35, 0.50);
+
+        Song soundMatch = buildSongEntity("match", "Sound Match", "Arijit Singh", "Bollywood", "Album A", "Hindi");
+        soundMatch.setTempo(96.0);
+        soundMatch.setEnergy(0.46);
+        soundMatch.setValence(0.36);
+        soundMatch.setDanceability(0.51);
+
+        Song farTrack = buildSongEntity("far", "EDM Bang", "DJ X", "Electronic", "Album Z", "English");
+        farTrack.setTempo(160.0);
+        farTrack.setEnergy(0.98);
+        farTrack.setValence(0.95);
+        farTrack.setDanceability(0.95);
+
+        Song excluded = buildSongEntity("ex", "Excluded Track", "Arijit Singh", "Bollywood", "Album A", "Hindi");
+
+        List<SongDto> ranked = engine.rankSimilarSongs(
+                seed,
+                seedAudio,
+                List.of(farTrack, excluded, soundMatch),
+                Set.of("ex"),
+                5
+        );
+
+        assertThat(ranked).extracting(SongDto::id).containsExactly("match", "far");
+    }
+
+    @Test
     @DisplayName("P6: Genre seed is null for empty preferences")
     void shouldReturnNullGenreSeedForEmptyPrefs() {
         assertThat(RecommendationRankingEngine.genreSeed(List.of())).isNull();
