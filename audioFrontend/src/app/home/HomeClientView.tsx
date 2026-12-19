@@ -262,17 +262,17 @@ export function HomeClientView() {
       <h1 className="sr-only">Home</h1>
       <div className="pt-4 space-y-7">
         <HomeHeroBanner />
-        <SongShelf
-          title={jumpBackInTitle}
-          href={hasRecentHistory ? "/history" : undefined}
-          songs={jumpBackInSongs}
-        />
+        <SongShelf title="Made for you" songs={madeForYouSongs} />
         <ShortsSection />
         <TopArtistsSection
           isLoading={effectiveIsArtistsLoading}
           artists={artistList}
         />
-        <SongShelf title="Made for you" songs={madeForYouSongs} />
+        <SongShelf
+          title={jumpBackInTitle}
+          href={hasRecentHistory ? "/history" : undefined}
+          songs={jumpBackInSongs}
+        />
         <FeaturedPlaylistsSection
           isLoading={effectiveIsPlaylistsLoading}
           playlists={playlistList}
