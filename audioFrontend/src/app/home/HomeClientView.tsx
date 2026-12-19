@@ -53,7 +53,10 @@ export function HomeClientView() {
         } else if (section === "trending") {
           queryClient.setQueryData(["trending-songs"], payload);
         } else if (section === "artists") {
-          queryClient.setQueryData(["home-artists"], formatPaginated(payload));
+          queryClient.setQueryData(
+            ["home-artists", systemUser?.id],
+            formatPaginated(payload),
+          );
         } else if (section === "playlists") {
           queryClient.setQueryData(
             ["home-playlists"],
@@ -96,14 +99,14 @@ export function HomeClientView() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 3. Top artists
+  // 3. Home artists (user ke followed + popular, max 8)
   const {
     data: artists,
     isLoading: isArtistsLoading,
     error: artistsError,
   } = useQuery({
-    queryKey: ["home-artists"],
-    queryFn: () => musicApi.artists.list(1, 15),
+    queryKey: ["home-artists", systemUser?.id],
+    queryFn: () => musicApi.artists.home(8),
     enabled: useFallback,
     staleTime: 5 * 60 * 1000,
   });

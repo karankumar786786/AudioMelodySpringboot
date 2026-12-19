@@ -8,6 +8,11 @@ export const artistsApi = {
     const res = await request(`/api/artists?page=${page - 1}&size=${size}`);
     return formatPaginated<Artist>(res);
   },
+  /** Home shelf ke liye user ke followed + popular artists (limited). */
+  home: async (limit = 8) => {
+    const res = await request(`/api/artists/home?limit=${limit}`);
+    return formatPaginated<Artist>(res);
+  },
   /** Home hero ka artist (admin ka chuna hua, warna top followed). 204 = koi artist nahi -> null. */
   featured: async () => {
     const data = await request<Artist | "">("/api/artists/featured");

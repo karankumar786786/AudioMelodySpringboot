@@ -99,14 +99,14 @@ export default function HomeScreen() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 5. Top artists
+  // 5. Home artists (user ke followed + popular, max 8)
   const {
     data: artistsData,
     isLoading: isArtistsLoading,
     refetch: refetchArtists,
   } = useQuery({
     queryKey: ["home-artists"],
-    queryFn: () => homeService.getTopArtists(0, 10),
+    queryFn: () => homeService.getTopArtists(0, 8),
     staleTime: 5 * 60 * 1000,
   });
 

@@ -125,12 +125,12 @@ public class HomeApiController {
                     }
                 }
 
-                // 4. Top artists (pehle 15)
+                // 4. Home artists (user ke followed + popular, max 8)
                 if (!isClosed.get()) {
                     try {
-                        List<ArtistDto> artists = artistApiService.getArtistsPaginated(0, 15);
+                        List<ArtistDto> artists = artistApiService.getHomeArtistsForUser(userId, 8);
                         PaginationMetaDataDto meta = artistApiService.getPaginationMetaData();
-                        sendEvent(emitter, isClosed, "artists", new PaginatedResponseDto<>(artists, 0, 15, meta));
+                        sendEvent(emitter, isClosed, "artists", new PaginatedResponseDto<>(artists, 0, 8, meta));
                     } catch (Exception e) {
                         log.warn("[HomeStream] Failed to fetch top artists: {}", e.getMessage());
                     }

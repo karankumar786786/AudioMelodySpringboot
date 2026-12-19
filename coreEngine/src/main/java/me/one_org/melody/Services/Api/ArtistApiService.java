@@ -92,6 +92,33 @@ public class ArtistApiService {
                 .toList();
     }
 
+    /** Home page ke limited artists: pehle user ke followed artists, baaki popular se fill (max 20). */
+    public List<ArtistDto> getHomeArtistsForUser(String userId, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 20));
+        List<ArtistDto> result = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
+
+        if (userId != null && !userId.isBlank()) {
+            for (ArtistDto followed : getFollowedArtists(userId)) {
+                if (result.size() >= safeLimit) break;
+                if (followed.id() != null && seenIds.add(followed.id())) {
+                    result.add(followed);
+                }
+            }
+        }
+
+        if (result.size() < safeLimit) {
+            for (Artist artist : artistsRepository.findAllPaginated(0, safeLimit * 2)) {
+                if (result.size() >= safeLimit) break;
+                if (artist.getId() != null && seenIds.add(artist.getId())) {
+                    result.add(ArtistDto.fromEntity(artist));
+                }
+            }
+        }
+
+        return result;
+    }
+
     /** Artists ke counts (pagination ke liye). */
     public PaginationMetaDataDto getPaginationMetaData() {
         PaginationMetaData meta = paginationMetaDataService.getMetaData("ArtistsEntity");

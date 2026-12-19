@@ -46,10 +46,10 @@ export const homeService: HomeService = {
     }
   },
 
-  /** Artists ki list, pages me. */
-  async getTopArtists(page = 0, size = 15): Promise<PaginatedResponse<Artist>> {
+  /** Home ke liye user ke followed + popular artists (limited). */
+  async getTopArtists(_page = 0, size = 8): Promise<PaginatedResponse<Artist>> {
     const response = await api.get<PaginatedResponse<Artist>>(
-      `/artists?page=${page}&size=${size}`,
+      `/artists/home?limit=${size}`,
     );
     return response.data;
   },

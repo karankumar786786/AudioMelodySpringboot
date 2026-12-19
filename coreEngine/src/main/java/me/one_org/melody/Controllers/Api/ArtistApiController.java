@@ -46,6 +46,18 @@ public class ArtistApiController {
         return ResponseEntity.ok(new PaginatedResponseDto<>(artists, page, size, metaData));
     }
 
+    /** GET /api/artists/home?limit=8 - home shelf ke liye user ke followed + popular artists (limited). */
+    @GetMapping("/home")
+    public ResponseEntity<PaginatedResponseDto<ArtistDto>> getHomeArtists(
+            @CurrentUser CustomUserDetails currentUser,
+            @RequestParam(defaultValue = "8") int limit) {
+        String userId = currentUser != null ? currentUser.getId() : null;
+        int safeLimit = Math.max(1, Math.min(limit, 20));
+        List<ArtistDto> artists = artistAppService.getHomeArtistsForUser(userId, safeLimit);
+        PaginationMetaDataDto metaData = artistAppService.getPaginationMetaData();
+        return ResponseEntity.ok(new PaginatedResponseDto<>(artists, 0, safeLimit, metaData));
+    }
+
     /** GET /api/artists/featured - home hero ka artist (admin ka chuna hua, warna top followed). Koi artist na ho to 204. */
     @GetMapping("/featured")
     public ResponseEntity<ArtistDto> getFeaturedArtist() {
