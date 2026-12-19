@@ -300,26 +300,26 @@ export function HomeClientView() {
       <div className="pt-4 space-y-7">
         <HomeHeroBanner />
         <SongShelf title="Made for you" songs={madeForYouSongs} />
-        <ShortsSection />
-        <TopArtistsSection
-          isLoading={effectiveIsArtistsLoading}
-          artists={artistList}
-        />
-        <SongShelf
-          title={jumpBackInTitle}
-          href={hasRecentHistory ? "/history" : undefined}
-          songs={jumpBackInSongs}
-        />
-        <FeaturedPlaylistsSection
-          isLoading={effectiveIsPlaylistsLoading}
-          playlists={playlistList}
-        />
         <FullVideosSection
           scrollRef={videosScrollRef}
           onScroll={scrollVideos}
           videos={Array.isArray(homeVideos) ? homeVideos : []}
           title="Videos for you"
         />
+        <TopArtistsSection
+          isLoading={effectiveIsArtistsLoading}
+          artists={artistList}
+        />
+        <FeaturedPlaylistsSection
+          isLoading={effectiveIsPlaylistsLoading}
+          playlists={playlistList}
+        />
+        <SongShelf
+          title={jumpBackInTitle}
+          href={hasRecentHistory ? "/history" : undefined}
+          songs={jumpBackInSongs}
+        />
+        <ShortsSection />
       </div>
     </div>
   );

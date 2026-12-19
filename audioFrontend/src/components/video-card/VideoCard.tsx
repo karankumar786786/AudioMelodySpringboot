@@ -71,11 +71,9 @@ export function VideoCard({ song, className, priority = false }: VideoCardProps)
   };
 
   return (
-    <motion.div
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.2 }}
+    <div
       className={cn(
-        "group relative flex flex-col cursor-pointer select-none rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/90 p-3.5 transition-all duration-300 border border-white/8 hover:border-white/25 hover:shadow-2xl hover:shadow-black/70",
+        "group relative flex flex-col cursor-pointer select-none rounded-2xl bg-zinc-900/40 hover:bg-zinc-800/70 p-3.5 transition-colors duration-200 border border-white/8 hover:border-white/15",
         className,
       )}
       onClick={handleWatchVideo}
@@ -147,7 +145,7 @@ export function VideoCard({ song, className, priority = false }: VideoCardProps)
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
