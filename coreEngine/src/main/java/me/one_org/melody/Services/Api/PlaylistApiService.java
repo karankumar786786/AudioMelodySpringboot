@@ -1,6 +1,7 @@
 package me.one_org.melody.Services.Api;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -69,9 +70,11 @@ public class PlaylistApiService {
     /** Home page ke limited playlists: pehle user ke history/favourites/followed artists/genres se match hone wale, baaki active playlists se fill (max 20). */
     public List<PlaylistDto> getHomePlaylistsForUser(String userId, int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 20));
-        List<Playlist> candidatePlaylists = playlistsRepository.findAllPaginated(0, Math.max(safeLimit * 5, 50)).stream()
-                .filter(p -> p.getStatus() == StatusEnum.ACTIVE && p.getTotalSongs() > 0)
-                .toList();
+        List<Playlist> candidatePlaylists = new ArrayList<>(
+                playlistsRepository.findAllPaginated(0, Math.max(safeLimit * 5, 50)).stream()
+                        .filter(p -> p.getStatus() == StatusEnum.ACTIVE && p.getTotalSongs() > 0)
+                        .toList()
+        );
 
         List<PlaylistDto> result = new ArrayList<>();
         Set<String> seenIds = new HashSet<>();
@@ -84,9 +87,11 @@ public class PlaylistApiService {
                 }
             }
 
-            // 1. History & favourites score (DB query)
-            List<String> historyFavIds = playlistsRepository.findPersonalizedPlaylistIds(
-                    userId, PageRequest.of(0, safeLimit * 2));
+            // 1. History/favourites score tier (har request pe tier ke andar shuffle taaki alag mix mile)
+            List<String> historyFavIds = new ArrayList<>(
+                    playlistsRepository.findPersonalizedPlaylistIds(userId, PageRequest.of(0, safeLimit * 3))
+            );
+            Collections.shuffle(historyFavIds);
             for (String pid : historyFavIds) {
                 if (result.size() >= safeLimit) break;
                 Playlist p = byId.get(pid);
@@ -95,7 +100,7 @@ public class PlaylistApiService {
                 }
             }
 
-            // 2. Followed artists ke naam match hone wali playlists
+            // 2. Followed artists ke naam match hone wali playlists (shuffled)
             if (result.size() < safeLimit) {
                 List<String> followedNames = artistApiService.getFollowedArtists(userId).stream()
                         .map(ArtistDto::name)
@@ -103,29 +108,41 @@ public class PlaylistApiService {
                         .map(n -> n.trim().toLowerCase(Locale.ROOT))
                         .toList();
                 if (!followedNames.isEmpty()) {
+                    List<Playlist> artistMatches = new ArrayList<>();
                     for (Playlist p : candidatePlaylists) {
-                        if (result.size() >= safeLimit) break;
                         String pname = p.getName() != null ? p.getName().toLowerCase(Locale.ROOT) : "";
-                        boolean matched = followedNames.stream().anyMatch(pname::contains);
-                        if (matched && p.getId() != null && seenIds.add(p.getId())) {
+                        if (followedNames.stream().anyMatch(pname::contains)) {
+                            artistMatches.add(p);
+                        }
+                    }
+                    Collections.shuffle(artistMatches);
+                    for (Playlist p : artistMatches) {
+                        if (result.size() >= safeLimit) break;
+                        if (p.getId() != null && seenIds.add(p.getId())) {
                             result.add(PlaylistDto.fromEntity(p));
                         }
                     }
                 }
             }
 
-            // 3. Onboarding preferred genres match hone wali playlists
+            // 3. Onboarding preferred genres match hone wali playlists (shuffled)
             if (result.size() < safeLimit) {
                 List<String> genres = userGenrePreferenceService.getPreferences(userId).stream()
                         .filter(g -> g != null && !g.isBlank())
                         .map(g -> g.trim().toLowerCase(Locale.ROOT))
                         .toList();
                 if (!genres.isEmpty()) {
+                    List<Playlist> genreMatches = new ArrayList<>();
                     for (Playlist p : candidatePlaylists) {
-                        if (result.size() >= safeLimit) break;
                         String pname = p.getName() != null ? p.getName().toLowerCase(Locale.ROOT) : "";
-                        boolean matched = genres.stream().anyMatch(pname::contains);
-                        if (matched && p.getId() != null && seenIds.add(p.getId())) {
+                        if (genres.stream().anyMatch(pname::contains)) {
+                            genreMatches.add(p);
+                        }
+                    }
+                    Collections.shuffle(genreMatches);
+                    for (Playlist p : genreMatches) {
+                        if (result.size() >= safeLimit) break;
+                        if (p.getId() != null && seenIds.add(p.getId())) {
                             result.add(PlaylistDto.fromEntity(p));
                         }
                     }
@@ -133,7 +150,8 @@ public class PlaylistApiService {
             }
         }
 
-        // 4. Fill remaining slots with active playlists
+        // 4. Fill remaining slots with shuffled active playlists
+        Collections.shuffle(candidatePlaylists);
         for (Playlist p : candidatePlaylists) {
             if (result.size() >= safeLimit) break;
             if (p.getId() != null && seenIds.add(p.getId())) {

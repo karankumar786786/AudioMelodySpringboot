@@ -2,6 +2,7 @@ package me.one_org.melody.Services.Api;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -143,10 +144,10 @@ public class VideosApiService {
                 .toList();
     }
 
-    /** Home page "Videos for you": user ke followed artists + preferred genres + popular videos (diverse, max 2 per artist). */
+    /** Home page "Videos you love": har request pe tier ke andar shuffle taaki fresh & personalized videos milein (max 2 per artist). */
     public List<SongDto> getVideosForYou(String userId, int limit) {
         int safeLimit = Math.max(1, Math.min(30, limit));
-        List<Song> pool = songsRepository.findVideosPopular(null, null, PageRequest.of(0, 100));
+        List<Song> pool = new ArrayList<>(songsRepository.findVideosPopular(null, null, PageRequest.of(0, 100)));
         if (pool.isEmpty()) {
             return List.of();
         }
@@ -155,45 +156,53 @@ public class VideosApiService {
         Set<String> seenIds = new HashSet<>();
         Map<String, Integer> artistCounts = new HashMap<>();
 
-        // Helper: add song if not seen and primary artist count < 2
         if (userId != null && !userId.isBlank()) {
-            // 1. Followed artists ke videos
+            // 1. Followed artists ke videos (tier ke andar shuffle)
             List<String> followedNames = artistApiService.getFollowedArtists(userId).stream()
                     .map(ArtistDto::name)
                     .filter(n -> n != null && !n.isBlank())
                     .map(n -> n.trim().toLowerCase(Locale.ROOT))
                     .toList();
             if (!followedNames.isEmpty()) {
+                List<Song> artistVideos = new ArrayList<>();
                 for (Song s : pool) {
-                    if (selected.size() >= safeLimit) break;
                     String artist = s.getArtistName() != null ? s.getArtistName().toLowerCase(Locale.ROOT) : "";
-                    boolean matched = followedNames.stream().anyMatch(artist::contains);
-                    if (matched && tryAddDiverseVideo(s, selected, seenIds, artistCounts, 2)) {
-                        // added
+                    if (followedNames.stream().anyMatch(artist::contains)) {
+                        artistVideos.add(s);
                     }
+                }
+                Collections.shuffle(artistVideos);
+                for (Song s : artistVideos) {
+                    if (selected.size() >= safeLimit) break;
+                    tryAddDiverseVideo(s, selected, seenIds, artistCounts, 2);
                 }
             }
 
-            // 2. Onboarding preferred genres ke videos
+            // 2. Onboarding preferred genres ke videos (tier ke andar shuffle)
             if (selected.size() < safeLimit) {
                 List<String> genres = userGenrePreferenceService.getPreferences(userId).stream()
                         .filter(g -> g != null && !g.isBlank())
                         .map(g -> g.trim().toLowerCase(Locale.ROOT))
                         .toList();
                 if (!genres.isEmpty()) {
+                    List<Song> genreVideos = new ArrayList<>();
                     for (Song s : pool) {
-                        if (selected.size() >= safeLimit) break;
                         String genre = s.getGenre() != null ? s.getGenre().toLowerCase(Locale.ROOT) : "";
-                        boolean matched = genres.stream().anyMatch(genre::contains);
-                        if (matched) {
-                            tryAddDiverseVideo(s, selected, seenIds, artistCounts, 2);
+                        if (genres.stream().anyMatch(genre::contains)) {
+                            genreVideos.add(s);
                         }
+                    }
+                    Collections.shuffle(genreVideos);
+                    for (Song s : genreVideos) {
+                        if (selected.size() >= safeLimit) break;
+                        tryAddDiverseVideo(s, selected, seenIds, artistCounts, 2);
                     }
                 }
             }
         }
 
-        // 3. Remaining slots with diverse popular videos
+        // 3. Remaining slots with shuffled diverse popular videos
+        Collections.shuffle(pool);
         for (Song s : pool) {
             if (selected.size() >= safeLimit) break;
             tryAddDiverseVideo(s, selected, seenIds, artistCounts, 2);

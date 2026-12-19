@@ -121,28 +121,28 @@ export function HomeClientView() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 3b. Home playlists (user ke hisaab se personalized, max 8)
+  // 3b. Home playlists (user ke hisaab se personalized, max 8; har load pe fresh mix)
   const { data: playlists, isLoading: isPlaylistsLoading } = useQuery({
     queryKey: ["home-playlists", systemUser?.id],
     queryFn: () => musicApi.playlists.home(8),
     enabled: useFallback,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
   });
 
-  // 3c. Home videos (stream ke "videos" section se, warna personalized /api/videos/for-you)
+  // 3c. Home videos (stream ke "videos" section se, warna personalized /api/videos/for-you; har load pe fresh mix)
   const { data: homeVideos = [] } = useQuery({
     queryKey: ["home-videos", systemUser?.id],
     queryFn: () => musicApi.videos.getForYou(12),
     enabled: useFallback,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
   });
 
-  // 4. Personal recommendations (Recombee)
+  // 4. Personal recommendations (Recombee; har load pe fresh mix)
   const { data: recommendations } = useQuery({
     queryKey: ["recommendations", systemUser?.id],
     queryFn: () => musicApi.interactions.getRecommendations(10),
     enabled: useFallback && !!systemUser?.id,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
   });
 
   // Recommendations aate hi queue me jodo

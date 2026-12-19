@@ -306,7 +306,7 @@ class RecommendationApiServiceTest {
         assertThat(result.get(0).id()).isEqualTo("s-rock-candidate");
         verify(mockSongsRepo).findActiveByGenre(eq("Rock"), any());
         verifyNoInteractions(mockUsersRepo);
-        verify(mockRankingEngine).rankAndDiversify(eq(songHighCompletion), any(), any(), any(), any(), eq(5));
+        verify(mockRankingEngine).rankAndDiversify(eq(songHighCompletion), any(), any(), any(), any(), eq(24));
     }
 
     @Test
@@ -391,7 +391,7 @@ class RecommendationApiServiceTest {
 
         @SuppressWarnings("unchecked")
         org.mockito.ArgumentCaptor<List<SongDto>> captor = org.mockito.ArgumentCaptor.forClass(List.class);
-        verify(mockRankingEngine).rankAndDiversify(eq(seed), eq(seedAudio), captor.capture(), any(), any(), eq(5));
+        verify(mockRankingEngine).rankAndDiversify(eq(seed), eq(seedAudio), captor.capture(), any(), any(), eq(24));
         assertThat(captor.getValue()).singleElement().satisfies(dto -> {
             assertThat(dto.tempo()).isEqualTo(120.0);
             assertThat(dto.energy()).isEqualTo(0.7);
@@ -452,7 +452,7 @@ class RecommendationApiServiceTest {
 
         @SuppressWarnings("unchecked")
         org.mockito.ArgumentCaptor<List<SongDto>> captor = org.mockito.ArgumentCaptor.forClass(List.class);
-        verify(mockRankingEngine).rankAndDiversify(isNull(), isNull(), captor.capture(), any(), any(), eq(5));
+        verify(mockRankingEngine).rankAndDiversify(isNull(), isNull(), captor.capture(), any(), any(), eq(24));
         assertThat(captor.getValue()).singleElement().satisfies(dto -> {
             assertThat(dto.tempo()).isEqualTo(128.0);
             assertThat(dto.energy()).isEqualTo(0.9);
@@ -480,5 +480,34 @@ class RecommendationApiServiceTest {
 
         assertThat(result).extracting(SongDto::id).containsExactly("cand-1");
         verify(recombee, never()).recommendRadioDetailed(anyString(), anyList(), anyInt());
+    }
+
+    @Test
+    @DisplayName("recommendForUser shuffles and trims a larger ranked pool so repeated requests vary")
+    void shouldVaryRecommendForUserAcrossRequests() throws Exception {
+        SongsRepository mockSongsRepo = mock(SongsRepository.class);
+        RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
+        RecommendationApiService service = new RecommendationApiService(
+                recombee, mockSongsRepo, null, null, mockRankingEngine);
+
+        List<SongDto> pool = java.util.stream.IntStream.rangeClosed(1, 15)
+                .mapToObj(i -> SongDto.fromEntity(
+                        Song.builder().id("s-" + i).title("Song " + i).status(StatusEnum.ACTIVE).build()))
+                .toList();
+        java.util.Set<String> poolIds = pool.stream().map(SongDto::id).collect(java.util.stream.Collectors.toSet());
+
+        when(recombee.recommendForUserWithAudio(eq("user-1"), anyInt())).thenReturn(Map.of());
+        when(mockSongsRepo.findActiveSongs(any())).thenReturn(List.of());
+        when(mockRankingEngine.rankAndDiversify(any(), any(), any(), any(), any(), eq(24))).thenReturn(pool);
+
+        java.util.Set<List<String>> seenOrders = new java.util.HashSet<>();
+        for (int i = 0; i < 15; i++) {
+            List<SongDto> res = service.recommendForUser("user-1", 5);
+            assertThat(res).hasSize(5);
+            assertThat(res).extracting(SongDto::id).allMatch(poolIds::contains);
+            seenOrders.add(res.stream().map(SongDto::id).toList());
+        }
+
+        assertThat(seenOrders.size()).isGreaterThan(1);
     }
 }

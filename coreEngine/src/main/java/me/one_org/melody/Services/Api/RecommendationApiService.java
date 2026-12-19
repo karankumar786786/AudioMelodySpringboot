@@ -376,18 +376,25 @@ public class RecommendationApiService {
             dbCandidates.addAll(songsRepository.findActiveSongs(PageRequest.of(0, 20)));
         }
 
-        // 3. Kai factors se rank karo aur dhyan rakho ki ek hi artist ke bahut gaane na hon
+        // 3. Kai factors se bada diverse pool rank karo, aur pool count se bada ho to shuffle karke alag mix do
+        int poolTarget = Math.max(count * 3, 24);
+        Collections.shuffle(dbCandidates);
         List<SongDto> diverseUserFeed = rankingEngine.rankAndDiversify(
                 vibeSeed,
                 seedAudioProfile(vibeSeed),
                 recombeeUserSongs,
                 dbCandidates,
                 Set.of(),
-                count
+                poolTarget
         );
 
         if (!diverseUserFeed.isEmpty()) {
             recServCounter.increment();
+            if (diverseUserFeed.size() > count) {
+                List<SongDto> rotated = new ArrayList<>(diverseUserFeed);
+                Collections.shuffle(rotated);
+                return rotated.subList(0, count);
+            }
             return diverseUserFeed;
         }
 

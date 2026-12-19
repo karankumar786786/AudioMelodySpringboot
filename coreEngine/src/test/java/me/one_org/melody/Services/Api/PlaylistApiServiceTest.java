@@ -107,6 +107,36 @@ class PlaylistApiServiceTest {
 
         List<PlaylistDto> result = playlistApiService.getHomePlaylistsForUser(null, 2);
 
-        assertThat(result).extracting(PlaylistDto::id).containsExactly("p-1", "p-3");
+        assertThat(result).extracting(PlaylistDto::id).containsExactlyInAnyOrder("p-1", "p-3");
+    }
+
+    @Test
+    @DisplayName("getHomePlaylistsForUser returns varied selections across repeated requests while keeping tier priority")
+    void getHomePlaylistsForUserVariesAcrossRequests() {
+        List<Playlist> all = java.util.stream.IntStream.rangeClosed(1, 15)
+                .mapToObj(i -> Playlist.builder()
+                        .id("p-" + i)
+                        .name("Playlist " + i)
+                        .status(StatusEnum.ACTIVE)
+                        .totalSongs(10 + i)
+                        .build())
+                .toList();
+
+        when(playlistsRepository.findAllPaginated(0, 50)).thenReturn(all);
+        when(playlistsRepository.findPersonalizedPlaylistIds(eq("u-1"), any()))
+                .thenReturn(List.of("p-1", "p-2", "p-3"));
+
+        java.util.Set<List<String>> seenOrders = new java.util.HashSet<>();
+        for (int i = 0; i < 15; i++) {
+            List<PlaylistDto> res = playlistApiService.getHomePlaylistsForUser("u-1", 5);
+            assertThat(res).hasSize(5);
+            // History/favourites tier (p-1, p-2, p-3) always occupies the first 3 slots
+            assertThat(res.subList(0, 3))
+                    .extracting(PlaylistDto::id)
+                    .containsExactlyInAnyOrder("p-1", "p-2", "p-3");
+            seenOrders.add(res.stream().map(PlaylistDto::id).toList());
+        }
+
+        assertThat(seenOrders.size()).isGreaterThan(1);
     }
 }

@@ -175,8 +175,11 @@ class VideosApiServiceTest {
 
         List<SongDto> result = videosApiService.getVideosForYou("u-1", 4);
 
-        // Max 2 Arijit videos first, then preferred genre (Honey Singh), then other popular (Kumar Sanu)
-        assertThat(result).extracting(SongDto::id).containsExactly("v1", "v2", "v4", "v5");
+        // Max 2 Arijit videos first (shuffled within tier), then preferred genre (Honey Singh), then other popular (Kumar Sanu)
+        assertThat(result).hasSize(4);
+        assertThat(result.subList(0, 2)).extracting(SongDto::id).allMatch(id -> java.util.Set.of("v1", "v2", "v3").contains(id));
+        assertThat(result.get(2).id()).isEqualTo("v4");
+        assertThat(result.get(3).id()).isEqualTo("v5");
     }
 
     @Test
@@ -197,6 +200,35 @@ class VideosApiServiceTest {
         List<SongDto> result = videosApiService.getSimilarVideos("seed", List.of("ex-1"), 5);
 
         assertThat(result).extracting(SongDto::id).containsExactly("v1");
+    }
+
+    @Test
+    @DisplayName("getVideosForYou returns varied selections across repeated requests while capping 2 per primary artist")
+    void getVideosForYouVariesAcrossRequests() {
+        List<Song> pool = java.util.stream.IntStream.rangeClosed(1, 16)
+                .mapToObj(i -> Song.builder()
+                        .id("v-" + i)
+                        .title("Video " + i)
+                        .artistName("Artist " + ((i - 1) / 2))
+                        .genre("Bollywood")
+                        .fullVideoKey("v/" + i)
+                        .build())
+                .toList();
+
+        when(songsRepository.findVideosPopular(isNull(), isNull(), any(PageRequest.class))).thenReturn(pool);
+
+        java.util.Set<List<String>> seenOrders = new java.util.HashSet<>();
+        for (int i = 0; i < 15; i++) {
+            List<SongDto> res = videosApiService.getVideosForYou(null, 6);
+            assertThat(res).hasSize(6);
+            java.util.Map<String, Long> artistCounts = res.stream()
+                    .collect(java.util.stream.Collectors.groupingBy(
+                            SongDto::artistName, java.util.stream.Collectors.counting()));
+            assertThat(artistCounts.values()).allMatch(c -> c <= 2);
+            seenOrders.add(res.stream().map(SongDto::id).toList());
+        }
+
+        assertThat(seenOrders.size()).isGreaterThan(1);
     }
 }
 
