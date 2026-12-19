@@ -31,11 +31,24 @@ import {
   TopArtistsSection,
 } from "./components";
 
+const HOME_CACHE_TTL_MS = 5 * 60 * 1000;
+
 /** HomeClientView component (kaam upar file header me). */
 export function HomeClientView() {
   const queryClient = useQueryClient();
   const systemUser = useAppSelector((s) => s.auth.systemUser);
-  const [streamActive, setStreamActive] = useState(true);
+  const hasCachedHome = () => {
+    const artistsState = queryClient.getQueryState(["home-artists", systemUser?.id]);
+    const playlistsState = queryClient.getQueryState(["home-playlists", systemUser?.id]);
+    const now = Date.now();
+    return Boolean(
+      artistsState?.data &&
+        playlistsState?.data &&
+        now - artistsState.dataUpdatedAt < HOME_CACHE_TTL_MS &&
+        now - playlistsState.dataUpdatedAt < HOME_CACHE_TTL_MS,
+    );
+  };
+  const [streamActive, setStreamActive] = useState(() => !hasCachedHome());
   const [useFallback, setUseFallback] = useState(false);
   const videosScrollRef = useRef<HTMLDivElement>(null);
 
@@ -46,7 +59,14 @@ export function HomeClientView() {
   };
 
   // 0. Pehle: ek SSE stream - saare home sections ek connection pe ek-ek karke
+  //    (agar cache abhi fresh hai to wapas aane pe dobara refetch nahi karna)
   useEffect(() => {
+    if (hasCachedHome()) {
+      setStreamActive(false);
+      return;
+    }
+
+    setStreamActive(true);
     const timer: NodeJS.Timeout | null = setTimeout(() => {
       // 3.5 second me stream poora na ho to alag queries (fallback)
       setUseFallback(true);
@@ -121,28 +141,31 @@ export function HomeClientView() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // 3b. Home playlists (user ke hisaab se personalized, max 8; har load pe fresh mix)
+  // 3b. Home playlists (user ke hisaab se personalized, max 8; reload pe fresh mix, navigation pe cache reuse)
   const { data: playlists, isLoading: isPlaylistsLoading } = useQuery({
     queryKey: ["home-playlists", systemUser?.id],
     queryFn: () => musicApi.playlists.home(8),
     enabled: useFallback,
-    staleTime: 0,
+    staleTime: HOME_CACHE_TTL_MS,
+    refetchOnWindowFocus: false,
   });
 
-  // 3c. Home videos (stream ke "videos" section se, warna personalized /api/videos/for-you; har load pe fresh mix)
+  // 3c. Home videos (stream ke "videos" section se, warna personalized /api/videos/for-you; reload pe fresh mix)
   const { data: homeVideos = [] } = useQuery({
     queryKey: ["home-videos", systemUser?.id],
     queryFn: () => musicApi.videos.getForYou(12),
     enabled: useFallback,
-    staleTime: 0,
+    staleTime: HOME_CACHE_TTL_MS,
+    refetchOnWindowFocus: false,
   });
 
-  // 4. Personal recommendations (Recombee; har load pe fresh mix)
+  // 4. Personal recommendations (Recombee; reload pe fresh mix, navigation pe cache reuse)
   const { data: recommendations } = useQuery({
     queryKey: ["recommendations", systemUser?.id],
     queryFn: () => musicApi.interactions.getRecommendations(10),
     enabled: useFallback && !!systemUser?.id,
-    staleTime: 0,
+    staleTime: HOME_CACHE_TTL_MS,
+    refetchOnWindowFocus: false,
   });
 
   // Recommendations aate hi queue me jodo
