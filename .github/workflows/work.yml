@@ -74,6 +74,12 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      - name: Cache Maven Wrapper Distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
       - name: Make Maven Wrapper Executable
         run: chmod +x mvnw
 
@@ -81,8 +87,26 @@ jobs:
       # Includes the schema compatibility check and the Testcontainers Redpanda test.
       - name: Run Spring Boot Unit & Integration Tests
         run: |
-          ./mvnw --version >/dev/null || (sleep 10 && ./mvnw --version >/dev/null)
-          ./mvnw -pl coreEngine -am test --batch-mode --no-transfer-progress
+          MVN_BIN="./mvnw"
+          ready=false
+          for attempt in 1 2 3; do
+            if ./mvnw --version >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            echo "Maven wrapper download failed (attempt ${attempt}/3); retrying..."
+            sleep $((attempt * 5))
+          done
+          if [ "$ready" != "true" ]; then
+            if command -v mvn >/dev/null 2>&1; then
+              echo "::warning::Maven wrapper failed to download; falling back to system mvn ($(mvn --version | head -n 1))."
+              MVN_BIN="mvn"
+            else
+              echo "Maven wrapper failed and no system mvn found."
+              exit 1
+            fi
+          fi
+          "$MVN_BIN" -pl coreEngine -am test --batch-mode --no-transfer-progress
 
       - name: Upload Core Engine Test Reports
         if: always()
