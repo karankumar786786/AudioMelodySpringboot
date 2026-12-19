@@ -209,5 +209,6 @@ export const SONG_DEFAULT_HIDDEN = [
   "artistName",
   "language",
   "country",
+  "status",
   "createdAt",
 ];

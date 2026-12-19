@@ -180,7 +180,7 @@ export function IngestionPanel({
         }
         exportFileName="ingestion-jobs"
         storageKey="ingestion-jobs"
-        defaultHiddenColumns={["failureReason"]}
+        defaultHiddenColumns={["failureReason", "createdAt"]}
         itemLabel="ingestion jobs"
       />
 

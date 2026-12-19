@@ -136,6 +136,7 @@ export function DeletionPanel({
         }
         exportFileName="delete-jobs"
         storageKey="delete-jobs"
+        defaultHiddenColumns={["createdAt"]}
         itemLabel="delete records"
       />
 
