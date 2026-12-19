@@ -297,16 +297,16 @@ public interface SongsRepository extends JpaRepository<Song, String> {
     @EntityGraph(attributePaths = {"songMetadata"})
     @Query("SELECT s FROM Song s WHERE (s.fullVideoKey IS NOT NULL AND TRIM(s.fullVideoKey) <> '') " +
            "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (:genre IS NULL OR LOWER(s.genre) = LOWER(:genre) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) " +
-           "AND (:language IS NULL OR LOWER(s.language) = LOWER(:language)) " +
+           "AND (CAST(:genre AS string) IS NULL OR LOWER(s.genre) = LOWER(CAST(:genre AS string)) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', CAST(:genre AS string), '%'))) " +
+           "AND (CAST(:language AS string) IS NULL OR LOWER(s.language) = LOWER(CAST(:language AS string))) " +
            "ORDER BY s.createdAt DESC")
     List<Song> findVideosLatest(@Param("genre") String genre, @Param("language") String language, Pageable pageable);
 
     /** Filter ke hisaab se kitne videos. */
     @Query("SELECT COUNT(s) FROM Song s WHERE (s.fullVideoKey IS NOT NULL AND TRIM(s.fullVideoKey) <> '') " +
            "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (:genre IS NULL OR LOWER(s.genre) = LOWER(:genre) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) " +
-           "AND (:language IS NULL OR LOWER(s.language) = LOWER(:language))")
+           "AND (CAST(:genre AS string) IS NULL OR LOWER(s.genre) = LOWER(CAST(:genre AS string)) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', CAST(:genre AS string), '%'))) " +
+           "AND (CAST(:language AS string) IS NULL OR LOWER(s.language) = LOWER(CAST(:language AS string)))")
     long countVideos(@Param("genre") String genre, @Param("language") String language);
 
     /** Sabse zyada streams wale videos; genre / language optional. */
@@ -314,8 +314,8 @@ public interface SongsRepository extends JpaRepository<Song, String> {
     @Query("SELECT s FROM Song s LEFT JOIN s.songMetadata sm " +
            "WHERE (s.fullVideoKey IS NOT NULL AND TRIM(s.fullVideoKey) <> '') " +
            "AND s.status = me.one_org.melody.Enums.StatusEnum.ACTIVE " +
-           "AND (:genre IS NULL OR LOWER(s.genre) = LOWER(:genre) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :genre, '%'))) " +
-           "AND (:language IS NULL OR LOWER(s.language) = LOWER(:language)) " +
+           "AND (CAST(:genre AS string) IS NULL OR LOWER(s.genre) = LOWER(CAST(:genre AS string)) OR LOWER(s.genre) LIKE LOWER(CONCAT('%', CAST(:genre AS string), '%'))) " +
+           "AND (CAST(:language AS string) IS NULL OR LOWER(s.language) = LOWER(CAST(:language AS string))) " +
            "ORDER BY COALESCE(sm.totalStreams, 0) DESC, s.createdAt DESC")
     List<Song> findVideosPopular(@Param("genre") String genre, @Param("language") String language, Pageable pageable);
 

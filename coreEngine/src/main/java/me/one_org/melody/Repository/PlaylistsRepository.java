@@ -31,17 +31,23 @@ public interface PlaylistsRepository extends JpaRepository<Playlist, String> {
         return findAllPaginatedQuery(PageRequest.of(page, size));
     }
 
-    /** User ke listening history + favourite songs ke match score se ranked ACTIVE playlist ids. */
+    /** User ke favourite songs + recent listening taste (user_taste) ke match score se ranked ACTIVE playlist ids. */
     @Query(value = """
         SELECT p.id
         FROM playlists p
         LEFT JOIN playlist_songs ps ON ps.playlist_id = p.id
-        LEFT JOIN user_history uh ON uh.song_id = ps.song_id AND uh.user_id = :userId
         LEFT JOIN user_favourite_songs ufs ON ufs.song_id = ps.song_id AND ufs.user_id = :userId
+        LEFT JOIN user_taste ut ON ut.user_id = :userId
         WHERE p.status = 'ACTIVE' AND p.total_songs > 0
         GROUP BY p.id, p.total_songs, p.created_at
-        HAVING (COUNT(DISTINCT uh.song_id) > 0 OR COUNT(DISTINCT ufs.song_id) > 0)
-        ORDER BY (COUNT(DISTINCT ufs.song_id) * 5 + COUNT(DISTINCT uh.song_id) * 3) DESC,
+        HAVING (
+            COUNT(DISTINCT ufs.song_id) > 0
+            OR COUNT(DISTINCT CASE WHEN ps.song_id = ANY(COALESCE(ut.recent_song_ids, ARRAY[]::text[])) THEN ps.song_id END) > 0
+        )
+        ORDER BY (
+            COUNT(DISTINCT ufs.song_id) * 5
+            + COUNT(DISTINCT CASE WHEN ps.song_id = ANY(COALESCE(ut.recent_song_ids, ARRAY[]::text[])) THEN ps.song_id END) * 3
+        ) DESC,
                  p.total_songs DESC,
                  p.created_at DESC
         """, nativeQuery = true)
