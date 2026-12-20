@@ -1,0 +1,20 @@
+# Reverse proxy with automatic HTTPS (Let's Encrypt) for One Melody EC2 deployment.
+# Point DNS A records for these domains to your EC2 Elastic IP.
+
+api-one-melody.one-org.me, api-admin-one-melody.one-org.me {
+	encode zstd gzip
+
+	# Disable response buffering so SSE (/api/home/stream) delivers events immediately
+	reverse_proxy core:9090 {
+		flush_interval -1
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+processing-one-melody.one-org.me {
+	encode zstd gzip
+
+	reverse_proxy audioprocessing:5010 {
+		header_up X-Real-IP {remote_host}
+	}
+}

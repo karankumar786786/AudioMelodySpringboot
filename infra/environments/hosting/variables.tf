@@ -1,7 +1,7 @@
 # ---------- Git ----------
 variable "repo" {
   type        = string
-  description = "GitHub repository (owner/name) that Render and Vercel build from"
+  description = "GitHub repository (owner/name) that Vercel builds from"
   default     = "karankumar786786/AudioMelodySpringboot"
 }
 
@@ -33,36 +33,6 @@ variable "infisical_client_secret" {
   type        = string
   description = "Machine identity client secret. From TF_VAR_infisical_client_secret in Infisical prod /terraform"
   sensitive   = true
-}
-
-# ---------- Render (core + processing) ----------
-variable "kafka_ca_pem_b64" {
-  type        = string
-  description = "Aiven Kafka CA certificate (PEM, base64). From TF_VAR_kafka_ca_pem_b64 in Infisical prod /terraform"
-}
-
-variable "render_region" {
-  type        = string
-  description = "Render region. singapore is close to AWS S3 ap-south-1"
-  default     = "singapore"
-}
-
-variable "render_plan" {
-  type        = string
-  description = "Render instance type. free sleeps after 15 min without traffic and has 512 MB RAM"
-  default     = "free"
-}
-
-variable "core_domains" {
-  type        = list(string)
-  description = "Custom domains for coreEngine (app API and admin API both live here). Point a CNAME at the onrender.com URL"
-  default     = ["api-one-melody.one-org.me", "api-admin-one-melody.one-org.me"]
-}
-
-variable "processing_domains" {
-  type        = list(string)
-  description = "Custom domains for audioProcessing. Empty: Render's free workspace allows only 2 custom domains and core needs both (cookies); processing is only called by core and Inngest, so its onrender.com URL is enough"
-  default     = []
 }
 
 # ---------- Vercel (web + admin) ----------

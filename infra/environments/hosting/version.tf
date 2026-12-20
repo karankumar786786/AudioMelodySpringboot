@@ -3,10 +3,6 @@ terraform {
   required_version = ">= 1.12.0"
 
   required_providers {
-    render = {
-      source  = "render-oss/render"
-      version = "~> 1.9"
-    }
     vercel = {
       source  = "vercel/vercel"
       version = "~> 5.33"

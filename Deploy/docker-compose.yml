@@ -1,0 +1,77 @@
+name: one-melody
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - core
+      - audioprocessing
+    networks:
+      - app
+
+  core:
+    image: karankumar9955/core:latest
+    restart: unless-stopped
+    environment:
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_ID: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_ID:?set in .env}
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET:?set in .env}
+      INFISICAL_PROJECT_ID: ${INFISICAL_PROJECT_ID:-b8a8792b-fad7-4700-a23d-1e9babb1ca8a}
+      INFISICAL_DOMAIN: ${INFISICAL_DOMAIN:-https://eu.infisical.com}
+      INFISICAL_ENV: ${INFISICAL_ENV:-prod}
+      INFISICAL_PATH: /core
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=70}
+      KAFKA_SSL_TRUSTSTORE_TYPE: PEM
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/secrets/ca.pem
+    volumes:
+      # Place Aiven Kafka CA certificate at Deploy/ca.pem on the EC2 host
+      - ./ca.pem:/etc/secrets/ca.pem:ro
+    expose:
+      - "9090"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:9090/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    networks:
+      - app
+
+  audioprocessing:
+    image: karankumar9955/audioprocessing:latest
+    restart: unless-stopped
+    environment:
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_ID: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_ID:?set in .env}
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET:?set in .env}
+      INFISICAL_PROJECT_ID: ${INFISICAL_PROJECT_ID:-b8a8792b-fad7-4700-a23d-1e9babb1ca8a}
+      INFISICAL_DOMAIN: ${INFISICAL_DOMAIN:-https://eu.infisical.com}
+      INFISICAL_ENV: ${INFISICAL_ENV:-prod}
+      INFISICAL_PATH: /processing
+      NODE_ENV: production
+      INNGEST_DEV: "0"
+    expose:
+      - "5010"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:5010/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  app:
+    driver: bridge
