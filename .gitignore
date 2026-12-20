@@ -95,3 +95,4 @@ credentials.json
 # Python cache
 __pycache__/
 *.pyc
+*.pem
