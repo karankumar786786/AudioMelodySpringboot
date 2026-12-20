@@ -105,77 +105,38 @@ public class RecommendationApiService {
         this(recombee, songsRepository, tastes, usersRepository, rankingEngine, null, null);
     }
 
-    /** Is gaane jaise gaane: sound-first + artist/album affinity (Radio queue se alag algorithm). */
+    /**
+     * Right-panel "Similar songs": Recombee collaborative discovery + genre/language ranking
+     * (Queue ko pehle best sound-first similar songs milte hain; excludeIds bhejne par queue wale gaane skip hote hain).
+     */
     public List<SongDto> recommendSimilar(String songId, int count) {
         return recommendSimilar(songId, List.of(), count);
     }
 
-    /** Is gaane jaise gaane (optional excludeIds ke saath). */
+    /** Is gaane se milte-julte discovery gaane (optional excludeIds ke saath - queue ke gaane skip karne ke liye). */
     public List<SongDto> recommendSimilar(String songId, List<String> excludeIds, int count) {
         Song seedSong = null;
         if (songsRepository != null && songId != null && !songId.isBlank()) {
             seedSong = songsRepository.findById(songId).orElse(null);
         }
 
-        if (seedSong == null) {
-            return fallbackCatalog(count);
+        List<String> safeExcludeList = excludeIds != null ? excludeIds : List.of();
+        List<SongDto> recombeeHits = List.of();
+        if (songId != null && !songId.isBlank()) {
+            try {
+                recombeeHits = recombee.recommendRadioDetailed(songId, safeExcludeList, Math.max(count * 3, 20));
+            } catch (Exception e) {
+                log.warn("Recombee similar recommendation failed for seed {}: {}", songId, e.getMessage());
+            }
         }
 
         List<Song> dbCandidates = getDatabaseCandidates(seedSong, songId);
-        Set<String> excludes = new HashSet<>();
-        if (excludeIds != null) {
-            excludes.addAll(excludeIds);
-        }
+        Set<String> excludes = new HashSet<>(safeExcludeList);
         if (songId != null) {
             excludes.add(songId);
         }
 
-        List<SongDto> similar = rankingEngine.rankSimilarSongs(
-                seedSong,
-                seedAudioProfile(seedSong),
-                dbCandidates,
-                excludes,
-                count
-        );
-
-        if (!similar.isEmpty()) {
-            return similar;
-        }
-
-        return fallbackCatalog(count);
-    }
-
-    /** Seed gaane se radio queue: Recombee + DB candidates -> rank + variety -> fallback. */
-    public List<SongDto> recommendRadio(String seedSongId, List<String> excludeIds, int count) {
-        Song seedSong = null;
-        if (songsRepository != null && seedSongId != null && !seedSongId.isBlank()) {
-            seedSong = songsRepository.findById(seedSongId).orElse(null);
-        }
-
-        // 1. Recombee se suggestions lo (zaroorat se zyada maangte hain, taaki diversity filter ke baad bhi kaafi bachein)
-        List<SongDto> recombeeHits = List.of();
-        if (seedSongId != null && !seedSongId.isBlank()) {
-            try {
-                recombeeHits = recombee.recommendRadioDetailed(seedSongId, excludeIds, Math.max(count * 3, 20));
-            } catch (Exception e) {
-                log.warn("Recombee radio recommendation failed for seed {}: {}", seedSongId, e.getMessage());
-            }
-        }
-
-        // 2. Database se bhi candidates lo: same genre, language, artist, album
-        List<Song> dbCandidates = getDatabaseCandidates(seedSong, seedSongId);
-
-        // 3. Kaunse gaane nahi chahiye: seed song aur app ne jo excludeIds bheje
-        Set<String> excludes = new HashSet<>();
-        if (excludeIds != null) {
-            excludes.addAll(excludeIds);
-        }
-        if (seedSongId != null) {
-            excludes.add(seedSongId);
-        }
-
-        // 4. Score do, rank karo, aur ek artist/album ke zyada gaane na aane do
-        List<SongDto> diverseRecommendations = rankingEngine.rankAndDiversify(
+        List<SongDto> discovery = rankingEngine.rankAndDiversify(
                 seedSong,
                 seedAudioProfile(seedSong),
                 recombeeHits,
@@ -184,17 +145,84 @@ public class RecommendationApiService {
                 count
         );
 
-        if (!diverseRecommendations.isEmpty()) {
-            return diverseRecommendations;
+        if (!discovery.isEmpty()) {
+            return discovery;
         }
 
-        // 5. Kuch bhi na mile to catalog ke active songs
         return fallbackCatalog(count);
     }
 
     /**
-     * Session radio: recommRadio jaisa, par Recombee ka recommId bhi lautata hai
-     * taaki agla batch pichle ke aage se aaye.
+     * Seed gaane se radio queue: sabse pehle BEST sound-first similar songs (rankSimilarSongs),
+     * phir jagah bache to Recombee radio hits (rankAndDiversify) se top-up, aakhir me fallback.
+     */
+    public List<SongDto> recommendRadio(String seedSongId, List<String> excludeIds, int count) {
+        Song seedSong = null;
+        if (songsRepository != null && seedSongId != null && !seedSongId.isBlank()) {
+            seedSong = songsRepository.findById(seedSongId).orElse(null);
+        }
+
+        List<String> safeExcludeList = excludeIds != null ? excludeIds : List.of();
+        Set<String> excludes = new HashSet<>(safeExcludeList);
+        if (seedSongId != null) {
+            excludes.add(seedSongId);
+        }
+
+        // 1. Database se same genre, language, artist, album candidates
+        List<Song> dbCandidates = getDatabaseCandidates(seedSong, seedSongId);
+        AudioProfile seedAudio = seedAudioProfile(seedSong);
+
+        // 2. BEST similar songs pehle queue me (sound-first + artist/album/genre affinity)
+        List<SongDto> queueSongs = new ArrayList<>();
+        if (seedSong != null && !dbCandidates.isEmpty()) {
+            List<SongDto> bestSimilar = rankingEngine.rankSimilarSongs(
+                    seedSong,
+                    seedAudio,
+                    dbCandidates,
+                    excludes,
+                    count
+            );
+            for (SongDto dto : bestSimilar) {
+                if (dto != null && dto.id() != null && excludes.add(dto.id())) {
+                    queueSongs.add(dto);
+                }
+            }
+        }
+
+        // 3. Jagah bache (ya seed DB me na ho) to Recombee radio suggestions se top-up
+        if (queueSongs.size() < count) {
+            int remaining = count - queueSongs.size();
+            List<SongDto> recombeeHits = List.of();
+            if (seedSongId != null && !seedSongId.isBlank()) {
+                try {
+                    recombeeHits = recombee.recommendRadioDetailed(seedSongId, new ArrayList<>(excludes), Math.max(remaining * 3, 20));
+                } catch (Exception e) {
+                    log.warn("Recombee radio recommendation failed for seed {}: {}", seedSongId, e.getMessage());
+                }
+            }
+
+            List<SongDto> diverseRecommendations = rankingEngine.rankAndDiversify(
+                    seedSong,
+                    seedAudio,
+                    recombeeHits,
+                    dbCandidates,
+                    excludes,
+                    remaining
+            );
+            queueSongs.addAll(diverseRecommendations);
+        }
+
+        if (!queueSongs.isEmpty()) {
+            return queueSongs;
+        }
+
+        // 4. Kuch bhi na mile to catalog ke active songs
+        return fallbackCatalog(count);
+    }
+
+    /**
+     * Session radio: BEST similar songs pehle queue me, phir Recombee session hits se top-up
+     * (recommId bhi lautata hai taaki agla batch pichle ke aage se aaye).
      */
     public RadioResponseDto recommendRadioSession(String seedSongId, List<String> excludeIds, int count) {
         Song seedSong = null;
@@ -202,28 +230,56 @@ public class RecommendationApiService {
             seedSong = songsRepository.findById(seedSongId).orElse(null);
         }
 
-        RadioResponseDto recombeeResult = null;
-        if (seedSongId != null && !seedSongId.isBlank()) {
-            try {
-                recombeeResult = recombee.recommendRadioWithRecommId(seedSongId, excludeIds, Math.max(count * 3, 20));
-            } catch (Exception e) {
-                log.warn("Recombee radio session failed for seed {}: {}", seedSongId, e.getMessage());
+        List<String> safeExcludeList = excludeIds != null ? excludeIds : List.of();
+        Set<String> excludes = new HashSet<>(safeExcludeList);
+        if (seedSongId != null) {
+            excludes.add(seedSongId);
+        }
+
+        List<Song> dbCandidates = getDatabaseCandidates(seedSong, seedSongId);
+        AudioProfile seedAudio = seedAudioProfile(seedSong);
+
+        // 1. BEST similar songs pehle queue me
+        List<SongDto> queueSongs = new ArrayList<>();
+        if (seedSong != null && !dbCandidates.isEmpty()) {
+            List<SongDto> bestSimilar = rankingEngine.rankSimilarSongs(
+                    seedSong,
+                    seedAudio,
+                    dbCandidates,
+                    excludes,
+                    count
+            );
+            for (SongDto dto : bestSimilar) {
+                if (dto != null && dto.id() != null && excludes.add(dto.id())) {
+                    queueSongs.add(dto);
+                }
             }
         }
 
-        List<SongDto> recombeeSongs = recombeeResult != null ? recombeeResult.songs() : List.of();
-        String recommId = recombeeResult != null ? recombeeResult.recommId() : null;
+        // 2. Jagah bache (ya session token chahiye) to Recombee session se top-up
+        String recommId = null;
+        if (queueSongs.size() < count) {
+            int remaining = count - queueSongs.size();
+            RadioResponseDto recombeeResult = null;
+            if (seedSongId != null && !seedSongId.isBlank()) {
+                try {
+                    recombeeResult = recombee.recommendRadioWithRecommId(
+                            seedSongId, new ArrayList<>(excludes), Math.max(remaining * 3, 20));
+                } catch (Exception e) {
+                    log.warn("Recombee radio session failed for seed {}: {}", seedSongId, e.getMessage());
+                }
+            }
 
-        // Database candidates bhi, bilkul recommendRadio jaise
-        List<Song> dbCandidates = getDatabaseCandidates(seedSong, seedSongId);
+            List<SongDto> recombeeSongs = recombeeResult != null ? recombeeResult.songs() : List.of();
+            recommId = recombeeResult != null ? recombeeResult.recommId() : null;
 
-        Set<String> excludes = new HashSet<>(excludeIds != null ? excludeIds : List.of());
-        if (seedSongId != null) excludes.add(seedSongId);
+            List<SongDto> ranked = rankingEngine.rankAndDiversify(
+                    seedSong, seedAudio, recombeeSongs, dbCandidates, excludes, remaining);
+            queueSongs.addAll(ranked);
+        }
 
-        List<SongDto> ranked = rankingEngine.rankAndDiversify(
-                seedSong, seedAudioProfile(seedSong), recombeeSongs, dbCandidates, excludes, count);
-        if (!ranked.isEmpty()) {
-            return new RadioResponseDto(ranked, recommId);
+        if (!queueSongs.isEmpty()) {
+            return new RadioResponseDto(queueSongs, recommId);
         }
         return new RadioResponseDto(fallbackCatalog(count), null);
     }

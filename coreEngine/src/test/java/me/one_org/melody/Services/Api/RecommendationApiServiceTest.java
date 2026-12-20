@@ -54,38 +54,33 @@ class RecommendationApiServiceTest {
         SongDto s1 = new SongDto("song-1", "Song One", "Artist A", 180, "key1", "img1", null, null, null, null, false, "English", "Pop", "Album", "India", "lrc", null, 120L, null);
         SongDto s2 = new SongDto("song-2", "Song Two", "Artist B", 200, "key2", "img2", null, null, null, null, false, "English", "Rock", "Album", "India", "lrc", null, 340L, null);
 
-        when(recombee.recommendRadioDetailed(eq("seed-1"), eq(List.of("ex-1")), anyInt())).thenReturn(List.of(s1, s2));
+        when(recombee.recommendRadioDetailed(eq("seed-1"), argThat(l -> l.size() == 2 && l.containsAll(List.of("ex-1", "seed-1"))), anyInt())).thenReturn(List.of(s1, s2));
 
         List<SongDto> dtos = recommendationApiService.recommendRadio("seed-1", List.of("ex-1"), 5);
 
         assertThat(dtos).hasSize(2);
         assertThat(dtos.get(0).id()).isEqualTo("song-1");
         assertThat(dtos.get(1).id()).isEqualTo("song-2");
-        verify(recombee).recommendRadioDetailed(eq("seed-1"), eq(List.of("ex-1")), anyInt());
+        verify(recombee).recommendRadioDetailed(eq("seed-1"), argThat(l -> l.size() == 2 && l.containsAll(List.of("ex-1", "seed-1"))), anyInt());
     }
 
     @Test
-    @DisplayName("Should return similar recommendations via DB sound-first ranking without calling Recombee radio")
+    @DisplayName("Should return similar discovery recommendations via Recombee + DB ranking")
     void shouldRecommendSimilarDetailed() throws Exception {
-        SongsRepository mockSongsRepo = mock(SongsRepository.class);
-        RecommendationApiService service = new RecommendationApiService(recombee, mockSongsRepo);
-        Song seed = Song.builder().id("song-seed").title("Seed").artistName("Artist A").genre("Pop").status(StatusEnum.ACTIVE).build();
-        Song s1 = Song.builder().id("song-1").title("Song One").artistName("Artist A").genre("Pop").status(StatusEnum.ACTIVE).build();
+        SongDto s1 = new SongDto("song-1", "Song One", "Artist A", 180, "key1", "img1", null, null, null, null, false, "English", "Pop", "Album", "India", "lrc", null, 120L, null);
+        when(recombee.recommendRadioDetailed(eq("song-seed"), eq(List.of("ex-1")), anyInt())).thenReturn(List.of(s1));
 
-        when(mockSongsRepo.findById("song-seed")).thenReturn(Optional.of(seed));
-        when(mockSongsRepo.findActiveByGenre(eq("Pop"), any())).thenReturn(List.of(s1));
-
-        List<SongDto> dtos = service.recommendSimilar("song-seed", 5);
+        List<SongDto> dtos = recommendationApiService.recommendSimilar("song-seed", List.of("ex-1"), 5);
 
         assertThat(dtos).hasSize(1);
         assertThat(dtos.get(0).id()).isEqualTo("song-1");
-        verify(recombee, never()).recommendRadioDetailed(anyString(), anyList(), anyInt());
+        verify(recombee).recommendRadioDetailed(eq("song-seed"), eq(List.of("ex-1")), anyInt());
     }
 
     @Test
     @DisplayName("Should return empty list gracefully when Recombee fails and no songsRepository provided")
     void shouldHandleRecombeeFailureGracefully() throws Exception {
-        when(recombee.recommendRadioDetailed(eq("seed-1"), eq(List.of()), anyInt())).thenThrow(new RuntimeException("Connection timeout"));
+        when(recombee.recommendRadioDetailed(eq("seed-1"), eq(List.of("seed-1")), anyInt())).thenThrow(new RuntimeException("Connection timeout"));
 
         List<SongDto> dtos = recommendationApiService.recommendRadio("seed-1", List.of(), 5);
 
@@ -315,7 +310,7 @@ class RecommendationApiServiceTest {
         SongDto s1 = new SongDto("song-1", "Song One", "Artist A", 180, "key1", "img1", null, null, null, null, false, "English", "Pop", "Album", "India", "lrc", null, 120L, null);
         RadioResponseDto recombeeDto = new RadioResponseDto(List.of(s1), "rec-session-123");
 
-        when(recombee.recommendRadioWithRecommId(eq("seed-1"), eq(List.of()), anyInt())).thenReturn(recombeeDto);
+        when(recombee.recommendRadioWithRecommId(eq("seed-1"), eq(List.of("seed-1")), anyInt())).thenReturn(recombeeDto);
 
         RadioResponseDto result = recommendationApiService.recommendRadioSession("seed-1", List.of(), 5);
 
@@ -323,7 +318,7 @@ class RecommendationApiServiceTest {
         assertThat(result.recommId()).isEqualTo("rec-session-123");
         assertThat(result.songs()).hasSize(1);
         assertThat(result.songs().get(0).id()).isEqualTo("song-1");
-        verify(recombee).recommendRadioWithRecommId(eq("seed-1"), eq(List.of()), anyInt());
+        verify(recombee).recommendRadioWithRecommId(eq("seed-1"), eq(List.of("seed-1")), anyInt());
     }
 
     @Test
@@ -460,26 +455,52 @@ class RecommendationApiServiceTest {
     }
 
     @Test
-    @DisplayName("recommendSimilar uses sound-first rankSimilarSongs instead of Recombee radio flow")
-    void shouldUseRankSimilarSongsInsteadOfRadio() throws Exception {
+    @DisplayName("recommendRadio prioritizes best sound-first rankSimilarSongs for the queue and skips Recombee when full")
+    void shouldPrioritizeBestSimilarSongsForQueue() throws Exception {
         SongsRepository mockSongsRepo = mock(SongsRepository.class);
         RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
         RecommendationApiService service = new RecommendationApiService(
                 recombee, mockSongsRepo, null, null, mockRankingEngine);
 
         Song seed = Song.builder().id("seed-1").title("Seed").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
-        Song cand = Song.builder().id("cand-1").title("Cand").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
-        SongDto candDto = SongDto.fromEntity(cand);
+        Song c1 = Song.builder().id("cand-1").title("Cand 1").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
+        Song c2 = Song.builder().id("cand-2").title("Cand 2").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
 
         when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
-        when(mockSongsRepo.findActiveByGenre(eq("Bollywood"), any())).thenReturn(List.of(cand));
-        when(mockRankingEngine.rankSimilarSongs(eq(seed), any(), anyList(), eq(java.util.Set.of("seed-1", "ex-1")), eq(5)))
-                .thenReturn(List.of(candDto));
+        when(mockSongsRepo.findActiveByGenre(eq("Bollywood"), any())).thenReturn(List.of(c1, c2));
+        when(mockRankingEngine.rankSimilarSongs(eq(seed), any(), anyList(), eq(java.util.Set.of("seed-1", "ex-1")), eq(2)))
+                .thenReturn(List.of(SongDto.fromEntity(c1), SongDto.fromEntity(c2)));
 
-        List<SongDto> result = service.recommendSimilar("seed-1", List.of("ex-1"), 5);
+        List<SongDto> result = service.recommendRadio("seed-1", List.of("ex-1"), 2);
 
-        assertThat(result).extracting(SongDto::id).containsExactly("cand-1");
+        assertThat(result).extracting(SongDto::id).containsExactly("cand-1", "cand-2");
         verify(recombee, never()).recommendRadioDetailed(anyString(), anyList(), anyInt());
+    }
+
+    @Test
+    @DisplayName("recommendRadio tops up remaining queue slots from Recombee after best similar songs")
+    void shouldTopUpQueueWithRecombeeAfterBestSimilar() throws Exception {
+        SongsRepository mockSongsRepo = mock(SongsRepository.class);
+        RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
+        RecommendationApiService service = new RecommendationApiService(
+                recombee, mockSongsRepo, null, null, mockRankingEngine);
+
+        Song seed = Song.builder().id("seed-1").title("Seed").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
+        Song best = Song.builder().id("best-1").title("Best").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
+        SongDto recDto = SongDto.fromEntity(Song.builder().id("rec-2").title("Rec").artistName("Atif Aslam").genre("Bollywood").status(StatusEnum.ACTIVE).build());
+
+        when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
+        when(mockSongsRepo.findActiveByGenre(eq("Bollywood"), any())).thenReturn(List.of(best));
+        when(mockRankingEngine.rankSimilarSongs(eq(seed), any(), anyList(), anySet(), eq(2)))
+                .thenReturn(List.of(SongDto.fromEntity(best)));
+        when(recombee.recommendRadioDetailed(eq("seed-1"), anyList(), anyInt()))
+                .thenReturn(List.of(recDto));
+        when(mockRankingEngine.rankAndDiversify(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1", "best-1")), eq(1)))
+                .thenReturn(List.of(recDto));
+
+        List<SongDto> result = service.recommendRadio("seed-1", List.of(), 2);
+
+        assertThat(result).extracting(SongDto::id).containsExactly("best-1", "rec-2");
     }
 
     @Test

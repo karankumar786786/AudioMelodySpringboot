@@ -43,11 +43,15 @@ export const interactionsApi = {
       return { data: { data: [] } };
     }
   },
-  getSimilarSongs: async (songId: string, count = 10) => {
-    // 1. Seedha core API ka similar songs endpoint (DB se poora data)
+  getSimilarSongs: async (songId: string, count = 10, excludeIds: string[] = []) => {
+    // 1. Seedha core API ka similar songs endpoint (queue ke gaane excludeIds se skip)
     try {
+      const excludeParam =
+        excludeIds.length > 0
+          ? `&excludeIds=${encodeURIComponent(excludeIds.join(","))}`
+          : "";
       const res = await request<Song[]>(
-        `/api/recommendations/similar/${songId}?count=${count}`,
+        `/api/recommendations/similar/${songId}?count=${count}${excludeParam}`,
       );
       const list = Array.isArray(res) ? res : [];
       if (list.length > 0) {

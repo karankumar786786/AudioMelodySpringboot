@@ -20,6 +20,8 @@ import { RightInfoSongBioSection } from "./RightInfoSongBioSection";
 /** RightInfoPanel component (kaam upar file header me). */
 export function RightInfoPanel() {
   const currentSong = useStore(playerStore, (s) => s.currentSong);
+  const queue = useStore(playerStore, (s) => s.queue);
+  const lastQueueIndex = useStore(playerStore, (s) => s.lastQueueIndex);
   const systemUser = useStore(playerStore, (s) => s.systemUser);
   const favourites = useStore(playerStore, (s) => s.favourites);
 
@@ -72,20 +74,28 @@ export function RightInfoPanel() {
     staleTime: 1000 * 60 * 60,
   });
 
-  // 1. Milte-julte gaane (Recombee + Algolia, genre ko pehle)
+  // Queue ke agle gaano ke IDs (API ko bheje jaate hain taaki best similar songs queue me rahein aur right panel alag gaane de)
+  const upcomingQueueIds = (() => {
+    const start = lastQueueIndex >= 0 ? lastQueueIndex + 1 : 0;
+    return queue.slice(start, start + 15).map((s) => String(s.id)).filter(Boolean);
+  })();
+  const queueExcludeKey = upcomingQueueIds.join(",");
+
+  // 1. Milte-julte gaane (Recombee discovery API with queue excludeIds + Algolia)
   const { data: similarSongList = [], isLoading: isRelatedLoading } = useQuery({
     queryKey: [
       "similar-songs-unified",
       currentSong?.id,
       currentSong?.genre,
       currentSong?.artistName,
+      queueExcludeKey,
     ],
     queryFn: async () => {
       if (!currentSong?.id) return [];
 
-      // Recombee/backend acoustic similar songs aur Algolia ek saath
+      // Backend discovery similar songs (excluding queue) aur Algolia ek saath
       const [recombeeResult, algoliaResult] = await Promise.allSettled([
-        musicApi.interactions.getSimilarSongs(currentSong.id, 10),
+        musicApi.interactions.getSimilarSongs(currentSong.id, 10, upcomingQueueIds),
         musicApi.search.getSimilarSongs(currentSong, 10),
       ]);
 

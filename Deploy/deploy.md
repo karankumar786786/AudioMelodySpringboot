@@ -61,7 +61,8 @@ Verify the files arrived on EC2:
 ```bash
 ls -la ~/Deploy
 # Expected: Caddyfile, docker-compose.yml, .env, .env.example, ca.pem, deploy.md
-chmod 600 ~/Deploy/.env ~/Deploy/ca.pem
+chmod 600 ~/Deploy/.env
+chmod 644 ~/Deploy/ca.pem
 ```
 
 > If `~/Deploy/.env` or `~/Deploy/ca.pem` is missing, create `.env` from `.env.example` with your Infisical Universal Auth credentials and place your Aiven Kafka CA cert at `~/Deploy/ca.pem`.
