@@ -730,19 +730,22 @@ public class RecommendationRankingEngine {
             score += (35.0 / 15.0) * scoreAudioFeatures(candidate, seedAudio);
         }
 
-        // 5. Genre overlap (max 25 pts)
+        // 5. Genre overlap (max 30 pts - weighed higher than language!)
+        boolean genreMatched = false;
         Set<String> seedGenres = parseGenreSet(seedSong.getGenre());
         Set<String> candGenres = parseGenreSet(candidate.genre());
         if (!seedGenres.isEmpty() && !candGenres.isEmpty()) {
             if (seedGenres.equals(candGenres)) {
-                score += 25.0;
+                score += 30.0;
+                genreMatched = true;
             } else {
                 Set<String> inter = new HashSet<>(seedGenres);
                 inter.retainAll(candGenres);
                 if (!inter.isEmpty()) {
                     Set<String> union = new HashSet<>(seedGenres);
                     union.addAll(candGenres);
-                    score += 15.0 + 10.0 * ((double) inter.size() / union.size());
+                    score += 18.0 + 12.0 * ((double) inter.size() / union.size());
+                    genreMatched = true;
                 } else {
                     boolean submatch = false;
                     for (String sg : seedGenres) {
@@ -754,16 +757,26 @@ public class RecommendationRankingEngine {
                         }
                         if (submatch) break;
                     }
-                    if (submatch) score += 12.0;
+                    if (submatch) {
+                        score += 14.0;
+                        genreMatched = true;
+                    }
                 }
             }
         }
 
-        // 6. Language match (15 pts)
+        // 6. Language match (12 pts - lower than genre)
+        boolean langMatched = false;
         String seedLang = getNormalizedKey(seedSong.getLanguage());
         String candLang = getNormalizedKey(candidate.language());
         if (seedLang != null && candLang != null && seedLang.equals(candLang)) {
-            score += 15.0;
+            score += 12.0;
+            langMatched = true;
+        }
+
+        // 6b. Genre + Language synergy bonus (+10 pts when BOTH match)
+        if (genreMatched && langMatched) {
+            score += 10.0;
         }
 
         // 7. Artist overlap (small 5 pts bonus - prevents clustering!)

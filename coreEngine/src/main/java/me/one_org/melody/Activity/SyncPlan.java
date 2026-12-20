@@ -40,12 +40,39 @@ public final class SyncPlan {
     /** Jin songs ka total_streams badla; naye totals Postgres se padhte hain. */
     public final Set<String> streamedSongs = new LinkedHashSet<>();
 
-    /** Kitna suna -> rating: 90%+ = 0.7, 50%+ = 0.3, 25%+ = 0.1, warna -0.3. */
+    /**
+     * Context-aware play reward (clamped to Recombee's [-1.0, 1.0] scale):
+     * - Replay (>= 1.2x)      -> +1.0
+     * - Completion (>= 0.90)  -> +0.9
+     * - Majority (>= 0.50)    -> +0.6
+     * - Partial (>= 0.25)     -> +0.3
+     * - Short non-skip exit   ->  0.0  (interrupted != dislike)
+     */
     public static double playRating(double ratio) {
-        if (ratio >= 0.90) return 0.7;
-        if (ratio >= 0.50) return 0.3;
-        if (ratio >= 0.25) return 0.1;
-        return -0.3;
+        if (ratio >= 1.20) return 1.0;
+        if (ratio >= 0.90) return 0.9;
+        if (ratio >= 0.50) return 0.6;
+        if (ratio >= 0.25) return 0.3;
+        return 0.0;
+    }
+
+    /**
+     * Continuous skip reward based on how far into the song the user skipped:
+     * - Fast skip (<= 10s or unknown) -> -1.0 (strong mismatch)
+     * - Mid skip (10s - 30s)          -> -0.5 (mild mismatch)
+     * - Outro skip (>= 85%)           -> +0.6 (basically a completion)
+     * - Late skip (> 30s, < 85%)      -> +0.1 to +0.3 (enjoyed a good chunk)
+     */
+    public static double skipRating(Long positionMs, Long durationMs) {
+        if (positionMs == null || positionMs <= 10_000L) return -1.0;
+        if (durationMs != null && durationMs > 0) {
+            double ratio = (double) positionMs / durationMs;
+            if (ratio >= 0.85) return 0.6;
+            if (positionMs <= 30_000L) return -0.5;
+            double scaled = 0.1 + 0.2 * Math.min(1.0, Math.max(0.0, (ratio - 0.15) / 0.70));
+            return Math.round(scaled * 100.0) / 100.0;
+        }
+        return positionMs <= 30_000L ? -0.5 : 0.15;
     }
 
     /** Events ki list se plan banao. */
@@ -62,7 +89,7 @@ public final class SyncPlan {
                 ratings.add(new Rating(e.getUserId(), e.getSongId(), playRating(e.getListenedRatio())));
                 if (QualifiedStream.qualifies(e.getListenedRatio(), e.getDurationMs())) streamedSongs.add(e.getSongId());
             }
-            case SkipEvent e -> ratings.add(new Rating(e.getUserId(), e.getSongId(), -1.0));
+            case SkipEvent e -> ratings.add(new Rating(e.getUserId(), e.getSongId(), skipRating(e.getPositionMs(), null)));
             case SearchInteraction e -> {
                 searchCounts.merge(e.getEntityId(), 1L, Long::sum);
                 boolean songPlay = e.getAction() == SearchAction.PLAY || "SONG".equalsIgnoreCase(e.getEntityType());
@@ -78,9 +105,9 @@ public final class SyncPlan {
                 }
             }
             case SongFeedback e -> ratings.add(new Rating(e.getUserId(), e.getSongId(),
-                    switch (e.getAction()) { case DISLIKE -> -1.0; case SHARE -> 0.6; }));
+                    switch (e.getAction()) { case DISLIKE -> -1.0; case SHARE -> 0.8; }));
             case FavouriteChanged e -> ratings.add(new Rating(e.getUserId(), e.getSongId(), e.getAdded() ? 1.0 : -0.5));
-            case PlaylistSongChanged e -> ratings.add(new Rating(e.getUserId(), e.getSongId(), e.getAdded() ? 0.8 : -0.4));
+            case PlaylistSongChanged e -> ratings.add(new Rating(e.getUserId(), e.getSongId(), e.getAdded() ? 0.9 : -0.4));
             case ArtistFollowChanged e -> ratings.add(new Rating(e.getUserId(), e.getArtistId(), e.getFollowed() ? 1.0 : -0.5));
             default -> { }
         }

@@ -20,6 +20,7 @@ import me.one_org.melody.Entity.User;
 import me.one_org.melody.Enums.StatusEnum;
 import me.one_org.melody.Recommendation.AudioProfile;
 import me.one_org.melody.Recommendation.Recombee;
+import me.one_org.melody.Recommendation.RecommendationFeedbackService;
 import me.one_org.melody.Recommendation.RecommendationRankingEngine;
 import me.one_org.melody.Repository.SongsRepository;
 import me.one_org.melody.Lake.UserTaste;
@@ -53,6 +54,9 @@ public class RecommendationApiService {
     // Naye user ke chune hue genres (cold start)
     private final UserGenrePreferenceService genrePreferenceService;
 
+    // Closed-loop impression & outcome logger (Phase 1)
+    private final RecommendationFeedbackService feedbackService;
+
     // Metrics counters (Micrometer): kitni recommendations kahan se aayin
     private final Counter recServCounter;
     private final Counter recFallbackCounter;
@@ -66,13 +70,15 @@ public class RecommendationApiService {
             @Autowired(required = false) UsersRepository usersRepository,
             @Autowired(required = false) RecommendationRankingEngine rankingEngine,
             @Autowired(required = false) UserGenrePreferenceService genrePreferenceService,
-            @Autowired(required = false) MeterRegistry meterRegistry) {
+            @Autowired(required = false) MeterRegistry meterRegistry,
+            @Autowired(required = false) RecommendationFeedbackService feedbackService) {
         this.recombee = recombee;
         this.songsRepository = songsRepository;
         this.tastes = tastes;
         this.usersRepository = usersRepository;
         this.rankingEngine = (rankingEngine != null) ? rankingEngine : new RecommendationRankingEngine();
         this.genrePreferenceService = genrePreferenceService;
+        this.feedbackService = feedbackService;
         // Tests me MeterRegistry nahi hota - tab "kuch na karne wale" counters
         if (meterRegistry != null) {
             this.recServCounter    = meterRegistry.counter("recommendations.served",   "source", "recombee");
@@ -89,11 +95,11 @@ public class RecommendationApiService {
 
     /** Tests ke liye chhote constructors (kam dependencies ke saath). */
     public RecommendationApiService(Recombee recombee) {
-        this(recombee, null, null, null, null, null, null);
+        this(recombee, null, null, null, null, null, null, null);
     }
 
     public RecommendationApiService(Recombee recombee, SongsRepository songsRepository) {
-        this(recombee, songsRepository, null, null, null, null, null);
+        this(recombee, songsRepository, null, null, null, null, null, null);
     }
 
     public RecommendationApiService(
@@ -102,7 +108,18 @@ public class RecommendationApiService {
             UserTasteRepository tastes,
             UsersRepository usersRepository,
             RecommendationRankingEngine rankingEngine) {
-        this(recombee, songsRepository, tastes, usersRepository, rankingEngine, null, null);
+        this(recombee, songsRepository, tastes, usersRepository, rankingEngine, null, null, null);
+    }
+
+    public RecommendationApiService(
+            Recombee recombee,
+            SongsRepository songsRepository,
+            UserTasteRepository tastes,
+            UsersRepository usersRepository,
+            RecommendationRankingEngine rankingEngine,
+            UserGenrePreferenceService genrePreferenceService,
+            MeterRegistry meterRegistry) {
+        this(recombee, songsRepository, tastes, usersRepository, rankingEngine, genrePreferenceService, meterRegistry, null);
     }
 
     /**
@@ -146,10 +163,27 @@ public class RecommendationApiService {
         );
 
         if (!discovery.isEmpty()) {
+            logImpressions(null, RecommendationFeedbackService.SURFACE_SIMILAR_SONGS,
+                    RecommendationFeedbackService.ALGO_SIMILAR_DISCOVERY, null, songId, discovery, "hybrid");
             return discovery;
         }
 
         return fallbackCatalog(count);
+    }
+
+    /** Logs impressions asynchronously when feedbackService is wired (no-op in unit tests). */
+    private void logImpressions(String userId, String surface, String algorithmVersion,
+                                String recommId, String seedSongId, List<SongDto> songs, String source) {
+        logImpressions(RecommendationFeedbackService.newRequestId(), userId, surface, algorithmVersion,
+                recommId, seedSongId, songs, source);
+    }
+
+    private void logImpressions(String requestId, String userId, String surface, String algorithmVersion,
+                                String recommId, String seedSongId, List<SongDto> songs, String source) {
+        if (feedbackService != null && songs != null && !songs.isEmpty()) {
+            feedbackService.recordImpressionsAsync(
+                    requestId, userId, surface, algorithmVersion, recommId, seedSongId, songs, source);
+        }
     }
 
     /**
@@ -192,6 +226,8 @@ public class RecommendationApiService {
         );
 
         if (!queueSongs.isEmpty()) {
+            logImpressions(null, RecommendationFeedbackService.SURFACE_RADIO_QUEUE,
+                    RecommendationFeedbackService.ALGO_RADIO_MMR, null, seedSongId, queueSongs, "mmr_hybrid");
             return queueSongs;
         }
 
@@ -239,10 +275,13 @@ public class RecommendationApiService {
                 count
         );
 
+        String requestId = RecommendationFeedbackService.newRequestId();
         if (!queueSongs.isEmpty()) {
-            return new RadioResponseDto(queueSongs, recommId);
+            logImpressions(requestId, null, RecommendationFeedbackService.SURFACE_RADIO_QUEUE,
+                    RecommendationFeedbackService.ALGO_RADIO_MMR, recommId, seedSongId, queueSongs, "mmr_hybrid");
+            return new RadioResponseDto(queueSongs, recommId, requestId);
         }
-        return new RadioResponseDto(fallbackCatalog(count), null);
+        return new RadioResponseDto(fallbackCatalog(count), null, requestId);
     }
 
     /**
@@ -411,12 +450,17 @@ public class RecommendationApiService {
 
         if (!diverseUserFeed.isEmpty()) {
             recServCounter.increment();
+            List<SongDto> finalFeed;
             if (diverseUserFeed.size() > count) {
                 List<SongDto> rotated = new ArrayList<>(diverseUserFeed);
                 Collections.shuffle(rotated);
-                return rotated.subList(0, count);
+                finalFeed = rotated.subList(0, count);
+            } else {
+                finalFeed = diverseUserFeed;
             }
-            return diverseUserFeed;
+            logImpressions(userId, RecommendationFeedbackService.SURFACE_MADE_FOR_YOU,
+                    RecommendationFeedbackService.ALGO_FOR_YOU, null, null, finalFeed, "hybrid");
+            return finalFeed;
         }
 
         recFallbackCounter.increment();

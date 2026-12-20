@@ -544,4 +544,21 @@ class RecommendationRankingEngineTest {
         List<SongDto> queue = engine.rankQueueWithMmr(seed, null, List.of(), List.of(s1, s2), Set.of(), 2);
         assertThat(queue).hasSize(2);
     }
+
+    @Test
+    @DisplayName("scoreQueueCandidate gives genre higher weight than language plus +10 synergy bonus when both match")
+    void shouldFavorGenreOverLanguageAndRewardBothMatching() {
+        Song seed = buildSongEntity("seed", "Seed", "Artist S", "Romantic", "A0", "Hindi");
+        SongDto both = buildSongDto("both", "Both", "Artist A", "Romantic", "A1", "Hindi", 0L);
+        SongDto genreOnly = buildSongDto("genre", "Genre", "Artist B", "Romantic", "A2", "English", 0L);
+        SongDto langOnly = buildSongDto("lang", "Lang", "Artist C", "Hip-Hop", "A3", "Hindi", 0L);
+
+        double bothScore = engine.scoreQueueCandidate(both, seed, null, null);
+        double genreScore = engine.scoreQueueCandidate(genreOnly, seed, null, null);
+        double langScore = engine.scoreQueueCandidate(langOnly, seed, null, null);
+
+        // Even with 0..4 jitter, exact expected bands are: both [52..56], genre [30..34], lang [12..16]
+        assertThat(bothScore).isGreaterThan(genreScore + 15.0);
+        assertThat(genreScore).isGreaterThan(langScore + 12.0);
+    }
 }

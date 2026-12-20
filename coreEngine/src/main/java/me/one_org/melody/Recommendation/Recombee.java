@@ -276,23 +276,32 @@ public class Recombee {
      * User ke liye recommendations, Recombee ke order me, har song id ke saath uske audio features
      * (na hon to null). Recombee se sirf audio properties maangte hain (response chhota rahe).
      */
+    /** User recommendation result with Recombee's recommId for exact attribution. */
+    public record UserRecsResult(Map<String, AudioProfile> items, String recommId) {}
+
     public Map<String, AudioProfile> recommendForUserWithAudio(String userId, int count) throws Exception {
+        UserRecsResult res = recommendForUserWithAudioAndId(userId, count);
+        return res.items();
+    }
+
+    public UserRecsResult recommendForUserWithAudioAndId(String userId, int count) throws Exception {
         RecommendationResponse response;
         try {
             response = recombeeClient.send(
                     withTimeout(new RecommendItemsToUser(userId, count)
+                            .setScenario("home_for_you")
                             .setCascadeCreate(true)
                             .setReturnProperties(true)
-                            .setIncludedProperties(AudioProfile.PROPERTY_NAMES)
-                            .setBooster(TOTAL_STREAMS_BOOSTER)));
+                            .setIncludedProperties(AudioProfile.PROPERTY_NAMES)));
         } catch (Exception e) {
-            log.warn("Recombee recommendForUser with booster failed, retrying without booster: {}", e.getMessage());
+            log.warn("Recombee recommendForUser with scenario failed, retrying plain: {}", e.getMessage());
             response = recombeeClient.send(
                     withTimeout(new RecommendItemsToUser(userId, count)
                             .setCascadeCreate(true)
                             .setReturnProperties(true)
                             .setIncludedProperties(AudioProfile.PROPERTY_NAMES)));
         }
+        String recommId = response != null ? response.getRecommId() : null;
         Map<String, AudioProfile> result = new java.util.LinkedHashMap<>();
         if (response != null) {
             for (Recommendation hit : response) {
@@ -301,7 +310,7 @@ public class Recombee {
                 }
             }
         }
-        return result;
+        return new UserRecsResult(result, recommId);
     }
 
     /**
@@ -374,8 +383,14 @@ public class Recombee {
         );
     }
 
-    /** Seed gaane se radio (poori details ke saath), excludeIds chhod ke. */
+    /** Seed gaane se radio (poori details ke saath), excludeIds chhod ke (no popularity double-boost). */
     public List<SongDto> recommendRadioDetailed(String seedSongId, List<String> excludeIds, int count) throws Exception {
+        return recommendRadioDetailed(seedSongId, null, "radio_queue", excludeIds, count);
+    }
+
+    /** Seed gaane se radio with userId + scenario attribution (no popularity double-boost). */
+    public List<SongDto> recommendRadioDetailed(String seedSongId, String userId, String scenario,
+                                                List<String> excludeIds, int count) throws Exception {
         java.util.Set<String> excludedSet = new java.util.HashSet<>();
         if (excludeIds != null) {
             for (String id : excludeIds) {
@@ -387,14 +402,16 @@ public class Recombee {
         }
 
         int fetchCount = Math.max(count * 2, 20);
+        String targetUser = (userId != null && !userId.isBlank()) ? userId : null;
         RecommendationResponse response;
         try {
-            response = recombeeClient.send(
-                    withTimeout(new RecommendItemsToItem(seedSongId, null, fetchCount)
-                            .setReturnProperties(true)
-                            .setBooster(TOTAL_STREAMS_BOOSTER)));
+            RecommendItemsToItem req = new RecommendItemsToItem(seedSongId, targetUser, fetchCount)
+                    .setReturnProperties(true);
+            if (scenario != null && !scenario.isBlank()) req.setScenario(scenario);
+            if (targetUser != null) req.setCascadeCreate(true);
+            response = recombeeClient.send(withTimeout(req));
         } catch (Exception e) {
-            log.warn("Recombee recommendRadioDetailed with booster failed, retrying without booster: {}", e.getMessage());
+            log.warn("Recombee recommendRadioDetailed with scenario failed, retrying plain: {}", e.getMessage());
             response = recombeeClient.send(
                     withTimeout(new RecommendItemsToItem(seedSongId, null, fetchCount)
                             .setReturnProperties(true)));
@@ -419,6 +436,12 @@ public class Recombee {
      * agle gaane pichle batch ke aage se aate hain (session yaad rehta hai).
      */
     public RadioResponseDto recommendRadioWithRecommId(String seedSongId, List<String> excludeIds, int count) throws Exception {
+        return recommendRadioWithRecommId(seedSongId, null, "radio_queue", excludeIds, count);
+    }
+
+    /** Radio recommendations + recommId with userId + scenario attribution. */
+    public RadioResponseDto recommendRadioWithRecommId(String seedSongId, String userId, String scenario,
+                                                       List<String> excludeIds, int count) throws Exception {
         java.util.Set<String> excludedSet = new java.util.HashSet<>();
         if (excludeIds != null) {
             for (String id : excludeIds) {
@@ -428,14 +451,16 @@ public class Recombee {
         if (seedSongId != null) excludedSet.add(seedSongId.trim());
 
         int fetchCount = Math.max(count * 2, 20);
+        String targetUser = (userId != null && !userId.isBlank()) ? userId : null;
         RecommendationResponse response;
         try {
-            response = recombeeClient.send(
-                    withTimeout(new RecommendItemsToItem(seedSongId, null, fetchCount)
-                            .setReturnProperties(true)
-                            .setBooster(TOTAL_STREAMS_BOOSTER)));
+            RecommendItemsToItem req = new RecommendItemsToItem(seedSongId, targetUser, fetchCount)
+                    .setReturnProperties(true);
+            if (scenario != null && !scenario.isBlank()) req.setScenario(scenario);
+            if (targetUser != null) req.setCascadeCreate(true);
+            response = recombeeClient.send(withTimeout(req));
         } catch (Exception e) {
-            log.warn("Recombee recommendRadioWithRecommId booster failed, retrying: {}", e.getMessage());
+            log.warn("Recombee recommendRadioWithRecommId with scenario failed, retrying plain: {}", e.getMessage());
             response = recombeeClient.send(
                     withTimeout(new RecommendItemsToItem(seedSongId, null, fetchCount)
                             .setReturnProperties(true)));

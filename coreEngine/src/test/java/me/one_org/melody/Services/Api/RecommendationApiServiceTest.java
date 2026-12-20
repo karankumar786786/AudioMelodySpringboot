@@ -527,4 +527,41 @@ class RecommendationApiServiceTest {
 
         assertThat(seenOrders.size()).isGreaterThan(1);
     }
+
+    @Test
+    @DisplayName("recommendRadioSession and recommendSimilar record async impressions with exact metadata")
+    void shouldLogImpressionsForRadioSessionAndSimilar() throws Exception {
+        SongsRepository mockSongsRepo = mock(SongsRepository.class);
+        RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
+        me.one_org.melody.Recommendation.RecommendationFeedbackService mockFeedback =
+                mock(me.one_org.melody.Recommendation.RecommendationFeedbackService.class);
+        RecommendationApiService service = new RecommendationApiService(
+                recombee, mockSongsRepo, null, null, mockRankingEngine, null, null, mockFeedback);
+
+        Song seed = Song.builder().id("seed-1").title("Seed").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
+        SongDto recDto = SongDto.fromEntity(Song.builder().id("rec-1").title("Rec").artistName("Atif Aslam").genre("Bollywood").status(StatusEnum.ACTIVE).build());
+
+        when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
+        when(recombee.recommendRadioWithRecommId(eq("seed-1"), anyList(), anyInt()))
+                .thenReturn(new RadioResponseDto(List.of(recDto), "tok-abc"));
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), anySet(), eq(5)))
+                .thenReturn(List.of(recDto));
+
+        RadioResponseDto radioRes = service.recommendRadioSession("seed-1", List.of(), 5);
+        assertThat(radioRes.requestId()).isNotBlank();
+        assertThat(radioRes.recommId()).isEqualTo("tok-abc");
+        verify(mockFeedback).recordImpressionsAsync(
+                eq(radioRes.requestId()), isNull(), eq("radio_queue"), eq("mmr_v1"),
+                eq("tok-abc"), eq("seed-1"), eq(List.of(recDto)), eq("mmr_hybrid"));
+
+        when(recombee.recommendRadioDetailed(eq("seed-1"), anyList(), anyInt())).thenReturn(List.of(recDto));
+        when(mockRankingEngine.rankAndDiversify(eq(seed), any(), eq(List.of(recDto)), anyList(), anySet(), eq(5)))
+                .thenReturn(List.of(recDto));
+
+        List<SongDto> simRes = service.recommendSimilar("seed-1", List.of(), 5);
+        assertThat(simRes).hasSize(1);
+        verify(mockFeedback).recordImpressionsAsync(
+                anyString(), isNull(), eq("similar_songs"), eq("discovery_v1"),
+                isNull(), eq("seed-1"), eq(List.of(recDto)), eq("hybrid"));
+    }
 }
