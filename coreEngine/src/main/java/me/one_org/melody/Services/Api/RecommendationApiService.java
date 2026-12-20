@@ -153,8 +153,8 @@ public class RecommendationApiService {
     }
 
     /**
-     * Seed gaane se radio queue: sabse pehle BEST sound-first similar songs (rankSimilarSongs),
-     * phir jagah bache to Recombee radio hits (rankAndDiversify) se top-up, aakhir me fallback.
+     * Seed gaane se radio queue: Recombee + widened DB candidates ka single blended pool
+     * -> MMR reranking + collaborator-aware artist cooldown (no back-to-back same artist!).
      */
     public List<SongDto> recommendRadio(String seedSongId, List<String> excludeIds, int count) {
         Song seedSong = null;
@@ -168,60 +168,39 @@ public class RecommendationApiService {
             excludes.add(seedSongId);
         }
 
-        // 1. Database se same genre, language, artist, album candidates
+        // 1. Recombee collaborative hits + widened DB candidates into ONE pool
+        List<SongDto> recombeeHits = List.of();
+        if (seedSongId != null && !seedSongId.isBlank()) {
+            try {
+                recombeeHits = recombee.recommendRadioDetailed(
+                        seedSongId, new ArrayList<>(excludes), Math.max(count * 3, 25));
+            } catch (Exception e) {
+                log.warn("Recombee radio recommendation failed for seed {}: {}", seedSongId, e.getMessage());
+            }
+        }
         List<Song> dbCandidates = getDatabaseCandidates(seedSong, seedSongId);
         AudioProfile seedAudio = seedAudioProfile(seedSong);
 
-        // 2. BEST similar songs pehle queue me (sound-first + artist/album/genre affinity)
-        List<SongDto> queueSongs = new ArrayList<>();
-        if (seedSong != null && !dbCandidates.isEmpty()) {
-            List<SongDto> bestSimilar = rankingEngine.rankSimilarSongs(
-                    seedSong,
-                    seedAudio,
-                    dbCandidates,
-                    excludes,
-                    count
-            );
-            for (SongDto dto : bestSimilar) {
-                if (dto != null && dto.id() != null && excludes.add(dto.id())) {
-                    queueSongs.add(dto);
-                }
-            }
-        }
-
-        // 3. Jagah bache (ya seed DB me na ho) to Recombee radio suggestions se top-up
-        if (queueSongs.size() < count) {
-            int remaining = count - queueSongs.size();
-            List<SongDto> recombeeHits = List.of();
-            if (seedSongId != null && !seedSongId.isBlank()) {
-                try {
-                    recombeeHits = recombee.recommendRadioDetailed(seedSongId, new ArrayList<>(excludes), Math.max(remaining * 3, 20));
-                } catch (Exception e) {
-                    log.warn("Recombee radio recommendation failed for seed {}: {}", seedSongId, e.getMessage());
-                }
-            }
-
-            List<SongDto> diverseRecommendations = rankingEngine.rankAndDiversify(
-                    seedSong,
-                    seedAudio,
-                    recombeeHits,
-                    dbCandidates,
-                    excludes,
-                    remaining
-            );
-            queueSongs.addAll(diverseRecommendations);
-        }
+        // 2. MMR + collaborator-aware cooldown (W=3, seed cap=1, artist cap=2, album cap=1)
+        List<SongDto> queueSongs = rankingEngine.rankQueueWithMmr(
+                seedSong,
+                seedAudio,
+                recombeeHits,
+                dbCandidates,
+                excludes,
+                count
+        );
 
         if (!queueSongs.isEmpty()) {
             return queueSongs;
         }
 
-        // 4. Kuch bhi na mile to catalog ke active songs
+        // 3. Kuch bhi na mile to catalog ke active songs
         return fallbackCatalog(count);
     }
 
     /**
-     * Session radio: BEST similar songs pehle queue me, phir Recombee session hits se top-up
+     * Session radio: blended Recombee session + widened DB pool -> MMR + artist cooldown
      * (recommId bhi lautata hai taaki agla batch pichle ke aage se aaye).
      */
     public RadioResponseDto recommendRadioSession(String seedSongId, List<String> excludeIds, int count) {
@@ -236,47 +215,29 @@ public class RecommendationApiService {
             excludes.add(seedSongId);
         }
 
+        RadioResponseDto recombeeResult = null;
+        if (seedSongId != null && !seedSongId.isBlank()) {
+            try {
+                recombeeResult = recombee.recommendRadioWithRecommId(
+                        seedSongId, new ArrayList<>(excludes), Math.max(count * 3, 25));
+            } catch (Exception e) {
+                log.warn("Recombee radio session failed for seed {}: {}", seedSongId, e.getMessage());
+            }
+        }
+
+        List<SongDto> recombeeSongs = recombeeResult != null ? recombeeResult.songs() : List.of();
+        String recommId = recombeeResult != null ? recombeeResult.recommId() : null;
         List<Song> dbCandidates = getDatabaseCandidates(seedSong, seedSongId);
         AudioProfile seedAudio = seedAudioProfile(seedSong);
 
-        // 1. BEST similar songs pehle queue me
-        List<SongDto> queueSongs = new ArrayList<>();
-        if (seedSong != null && !dbCandidates.isEmpty()) {
-            List<SongDto> bestSimilar = rankingEngine.rankSimilarSongs(
-                    seedSong,
-                    seedAudio,
-                    dbCandidates,
-                    excludes,
-                    count
-            );
-            for (SongDto dto : bestSimilar) {
-                if (dto != null && dto.id() != null && excludes.add(dto.id())) {
-                    queueSongs.add(dto);
-                }
-            }
-        }
-
-        // 2. Jagah bache (ya session token chahiye) to Recombee session se top-up
-        String recommId = null;
-        if (queueSongs.size() < count) {
-            int remaining = count - queueSongs.size();
-            RadioResponseDto recombeeResult = null;
-            if (seedSongId != null && !seedSongId.isBlank()) {
-                try {
-                    recombeeResult = recombee.recommendRadioWithRecommId(
-                            seedSongId, new ArrayList<>(excludes), Math.max(remaining * 3, 20));
-                } catch (Exception e) {
-                    log.warn("Recombee radio session failed for seed {}: {}", seedSongId, e.getMessage());
-                }
-            }
-
-            List<SongDto> recombeeSongs = recombeeResult != null ? recombeeResult.songs() : List.of();
-            recommId = recombeeResult != null ? recombeeResult.recommId() : null;
-
-            List<SongDto> ranked = rankingEngine.rankAndDiversify(
-                    seedSong, seedAudio, recombeeSongs, dbCandidates, excludes, remaining);
-            queueSongs.addAll(ranked);
-        }
+        List<SongDto> queueSongs = rankingEngine.rankQueueWithMmr(
+                seedSong,
+                seedAudio,
+                recombeeSongs,
+                dbCandidates,
+                excludes,
+                count
+        );
 
         if (!queueSongs.isEmpty()) {
             return new RadioResponseDto(queueSongs, recommId);
@@ -301,7 +262,7 @@ public class RecommendationApiService {
         List<Song> dbCandidates = new ArrayList<>();
         if (songsRepository != null && seedSong != null) {
             try {
-                // Same genre ke gaane (sabse relevant)
+                // Same genre ke gaane (wide vibe pool - sabse zyada)
                 if (seedSong.getGenre() != null && !seedSong.getGenre().isBlank()) {
                     List<String> genreTokens = Arrays.stream(seedSong.getGenre().split(","))
                             .map(String::trim)
@@ -309,19 +270,19 @@ public class RecommendationApiService {
                             .distinct()
                             .toList();
                     if (genreTokens.size() <= 1) {
-                        dbCandidates.addAll(songsRepository.findActiveByGenre(seedSong.getGenre().trim(), PageRequest.of(0, 30)));
+                        dbCandidates.addAll(songsRepository.findActiveByGenre(seedSong.getGenre().trim(), PageRequest.of(0, 50)));
                     } else {
-                        int perGenre = Math.max(10, 30 / genreTokens.size());
+                        int perGenre = Math.max(15, 50 / genreTokens.size());
                         for (String g : genreTokens) {
                             dbCandidates.addAll(songsRepository.findActiveByGenre(g, PageRequest.of(0, perGenre)));
                         }
                     }
                 }
-                // Same language ke gaane
+                // Same language ke gaane (wide pool)
                 if (seedSong.getLanguage() != null && !seedSong.getLanguage().isBlank()) {
-                    dbCandidates.addAll(songsRepository.findActiveByLanguage(seedSong.getLanguage().trim(), PageRequest.of(0, 20)));
+                    dbCandidates.addAll(songsRepository.findActiveByLanguage(seedSong.getLanguage().trim(), PageRequest.of(0, 35)));
                 }
-                // Same artist(s) ke gaane (har artist se thode thode)
+                // Same artist(s) ke gaane (sirf thode - taaki seed artist queue flood na kare)
                 if (seedSong.getArtistName() != null && !seedSong.getArtistName().isBlank()) {
                     List<String> artistTokens = Arrays.stream(seedSong.getArtistName().split("[,/&]|\\b(?:ft|feat)(?:\\.|\\b)"))
                             .map(s -> s.replaceAll("^[.\\s]+|[.\\s]+$", "").trim())
@@ -329,24 +290,28 @@ public class RecommendationApiService {
                             .distinct()
                             .toList();
                     if (artistTokens.size() <= 1) {
-                        dbCandidates.addAll(songsRepository.findActiveByArtistName(seedSong.getArtistName().trim(), PageRequest.of(0, 10)));
+                        dbCandidates.addAll(songsRepository.findActiveByArtistName(seedSong.getArtistName().trim(), PageRequest.of(0, 4)));
                     } else {
-                        int perArtist = Math.max(5, 10 / artistTokens.size());
+                        int perArtist = Math.max(2, 4 / artistTokens.size());
                         for (String a : artistTokens) {
                             dbCandidates.addAll(songsRepository.findActiveByArtistName(a, PageRequest.of(0, perArtist)));
                         }
                     }
                 }
-                // Same album ke gaane
+                // Same album ke max 3 gaane (shuffled - poora album flood na kare)
                 if (seedSong.getAlbum() != null && !seedSong.getAlbum().isBlank()) {
-                    dbCandidates.addAll(songsRepository.findByAlbum(seedSong.getAlbum().trim()));
+                    List<Song> albumSongs = new ArrayList<>(songsRepository.findByAlbum(seedSong.getAlbum().trim()));
+                    Collections.shuffle(albumSongs);
+                    dbCandidates.addAll(albumSongs.subList(0, Math.min(3, albumSongs.size())));
                 }
                 // Same country ke gaane (local pasand)
                 if (seedSong.getCountry() != null && !seedSong.getCountry().isBlank()) {
-                    dbCandidates.addAll(songsRepository.findByCountry(seedSong.getCountry().trim(), PageRequest.of(0, 15)));
+                    dbCandidates.addAll(songsRepository.findByCountry(seedSong.getCountry().trim(), PageRequest.of(0, 20)));
                 }
                 // Koi bhi active gaane
-                dbCandidates.addAll(songsRepository.findActiveSongs(PageRequest.of(0, 20)));
+                dbCandidates.addAll(songsRepository.findActiveSongs(PageRequest.of(0, 25)));
+                // Shuffle tie order so repeated radio sessions feel fresh
+                Collections.shuffle(dbCandidates);
             } catch (Exception ex) {
                 log.warn("Error gathering DB candidates for seed {}: {}", seedSongId, ex.getMessage());
             }

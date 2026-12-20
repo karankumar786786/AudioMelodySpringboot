@@ -21,6 +21,8 @@ services:
   core:
     image: karankumar9955/core:latest
     restart: unless-stopped
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
     environment:
       INFISICAL_UNIVERSAL_AUTH_CLIENT_ID: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_ID:?set in .env}
       INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET:?set in .env}
@@ -48,6 +50,8 @@ services:
   audioprocessing:
     image: karankumar9955/audioprocessing:latest
     restart: unless-stopped
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
     environment:
       INFISICAL_UNIVERSAL_AUTH_CLIENT_ID: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_ID:?set in .env}
       INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET: ${INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET:?set in .env}
@@ -67,6 +71,17 @@ services:
       start_period: 20s
     networks:
       - app
+
+  watchtower:
+    image: nickfedor/watchtower:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_POLL_INTERVAL: "300"   # check every 5 minutes
+      WATCHTOWER_CLEANUP: "true"        # delete old unused images
+      WATCHTOWER_LABEL_ENABLE: "true"   # only update labeled services
+      WATCHTOWER_INCLUDE_STOPPED: "false"
 
 volumes:
   caddy_data:

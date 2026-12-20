@@ -469,4 +469,79 @@ class RecommendationRankingEngineTest {
         SongDto cand = withAudio("x", 120.0, 0.8, 0.6, 0.7);
         assertThat(engine.scoreCandidate(cand, null, null, 0)).isEqualTo(50.0);
     }
+
+    @Test
+    @DisplayName("rankQueueWithMmr keeps seed artist out of first 3 slots and caps seed artist at 1 per batch")
+    void shouldEnforceSeedArtistCooldownAndCapInQueue() {
+        Song seed = buildSongEntity("seed", "Seed", "Arijit Singh", "Bollywood", "Album Seed", "Hindi");
+        AudioProfile seedAudio = new AudioProfile(100.0, 0.5, 0.5, 0.5);
+
+        List<Song> pool = new java.util.ArrayList<>();
+        // 5 songs by the same seed artist (even on same album & identical audio)
+        for (int i = 1; i <= 5; i++) {
+            Song s = buildSongEntity("arijit-" + i, "Arijit " + i, "Arijit Singh", "Bollywood", "Album A" + i, "Hindi");
+            s.setTempo(100.0); s.setEnergy(0.5); s.setValence(0.5); s.setDanceability(0.5);
+            pool.add(s);
+        }
+        // 8 songs by different artists with matching vibe
+        for (int i = 1; i <= 8; i++) {
+            Song s = buildSongEntity("other-" + i, "Other " + i, "Artist " + i, "Bollywood", "Album O" + i, "Hindi");
+            s.setTempo(102.0); s.setEnergy(0.52); s.setValence(0.48); s.setDanceability(0.52);
+            pool.add(s);
+        }
+
+        List<SongDto> queue = engine.rankQueueWithMmr(seed, seedAudio, List.of(), pool, Set.of(), 8);
+
+        assertThat(queue).hasSize(8);
+        // Slots 0, 1, 2 (first 3 queued songs) must NOT be the seed artist
+        assertThat(queue.subList(0, 3)).extracting(SongDto::artistName).doesNotContain("Arijit Singh");
+        // Total seed-artist appearances in the batch must be <= 1
+        long seedCount = queue.stream().filter(s -> "Arijit Singh".equals(s.artistName())).count();
+        assertThat(seedCount).isLessThanOrEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("rankQueueWithMmr closes duet loophole by tracking every collaborator in parseArtistSet")
+    void shouldTrackAllCollaboratorsForCooldownAndCap() {
+        Song seed = buildSongEntity("seed", "Seed", "Alka Yagnik, Udit Narayan", "Bollywood", "Album S", "Hindi");
+        AudioProfile seedAudio = new AudioProfile(105.0, 0.55, 0.6, 0.55);
+
+        List<Song> pool = List.of(
+                buildSongEntity("duet-1", "D1", "Udit Narayan, Alka Yagnik", "Bollywood", "A1", "Hindi"),
+                buildSongEntity("duet-2", "D2", "Kumar Sanu, Alka Yagnik", "Bollywood", "A2", "Hindi"),
+                buildSongEntity("duet-3", "D3", "Sonu Nigam, Udit Narayan", "Bollywood", "A3", "Hindi"),
+                buildSongEntity("other-1", "O1", "Atif Aslam", "Bollywood", "B1", "Hindi"),
+                buildSongEntity("other-2", "O2", "Shreya Ghoshal", "Bollywood", "B2", "Hindi"),
+                buildSongEntity("other-3", "O3", "Javed Ali", "Bollywood", "B3", "Hindi"),
+                buildSongEntity("other-4", "O4", "Rahat Fateh Ali Khan", "Bollywood", "B4", "Hindi"),
+                buildSongEntity("other-5", "O5", "KK", "Bollywood", "B5", "Hindi")
+        );
+
+        List<SongDto> queue = engine.rankQueueWithMmr(seed, seedAudio, List.of(), pool, Set.of(), 6);
+
+        assertThat(queue).hasSize(6);
+        // None of the first 3 slots should share Alka Yagnik OR Udit Narayan (regardless of artist order)
+        for (int i = 0; i < 3; i++) {
+            Set<String> artists = RecommendationRankingEngine.parseArtistSet(queue.get(i).artistName());
+            assertThat(artists).doesNotContain("alka yagnik", "udit narayan");
+        }
+        // At most 1 song sharing either seed artist across the whole 6-track batch
+        long seedArtistOverlap = queue.stream()
+                .filter(s -> !java.util.Collections.disjoint(
+                        RecommendationRankingEngine.parseArtistSet(s.artistName()),
+                        Set.of("alka yagnik", "udit narayan")))
+                .count();
+        assertThat(seedArtistOverlap).isLessThanOrEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("rankQueueWithMmr relaxes gracefully when catalog is tiny so targetCount is still met")
+    void shouldRelaxConstraintsForTinyPool() {
+        Song seed = buildSongEntity("seed", "Seed", "Artist A", "Pop", "Album 1", "English");
+        Song s1 = buildSongEntity("s1", "S1", "Artist A", "Pop", "Album 1", "English");
+        Song s2 = buildSongEntity("s2", "S2", "Artist A", "Pop", "Album 1", "English");
+
+        List<SongDto> queue = engine.rankQueueWithMmr(seed, null, List.of(), List.of(s1, s2), Set.of(), 2);
+        assertThat(queue).hasSize(2);
+    }
 }

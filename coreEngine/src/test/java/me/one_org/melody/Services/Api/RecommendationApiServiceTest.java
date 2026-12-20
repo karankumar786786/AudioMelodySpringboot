@@ -58,9 +58,7 @@ class RecommendationApiServiceTest {
 
         List<SongDto> dtos = recommendationApiService.recommendRadio("seed-1", List.of("ex-1"), 5);
 
-        assertThat(dtos).hasSize(2);
-        assertThat(dtos.get(0).id()).isEqualTo("song-1");
-        assertThat(dtos.get(1).id()).isEqualTo("song-2");
+        assertThat(dtos).extracting(SongDto::id).containsExactlyInAnyOrder("song-1", "song-2");
         verify(recombee).recommendRadioDetailed(eq("seed-1"), argThat(l -> l.size() == 2 && l.containsAll(List.of("ex-1", "seed-1"))), anyInt());
     }
 
@@ -404,14 +402,14 @@ class RecommendationApiServiceTest {
         Song seed = Song.builder().id("seed").genre("Rock").status(StatusEnum.ACTIVE)
                 .tempo(118.0).energy(0.7).valence(0.4).danceability(0.6).build();
         when(mockSongsRepo.findById("seed")).thenReturn(Optional.of(seed));
-        when(mockRankingEngine.rankAndDiversify(any(), any(), any(), any(), any(), anyInt()))
+        when(mockRankingEngine.rankQueueWithMmr(any(), any(), any(), any(), any(), anyInt()))
                 .thenReturn(List.of(SongDto.fromEntity(Song.builder().id("r1").build())));
 
         service.recommendRadio("seed", List.of(), 5);
         service.recommendRadioSession("seed", List.of(), 5);
 
         verify(recombee, never()).getAudioProfile(anyString());
-        verify(mockRankingEngine, times(2)).rankAndDiversify(
+        verify(mockRankingEngine, times(2)).rankQueueWithMmr(
                 eq(seed), eq(new AudioProfile(118.0, 0.7, 0.4, 0.6)), any(), any(), any(), eq(5));
     }
 
@@ -455,52 +453,50 @@ class RecommendationApiServiceTest {
     }
 
     @Test
-    @DisplayName("recommendRadio prioritizes best sound-first rankSimilarSongs for the queue and skips Recombee when full")
-    void shouldPrioritizeBestSimilarSongsForQueue() throws Exception {
+    @DisplayName("recommendRadio blends Recombee and DB candidates through rankQueueWithMmr")
+    void shouldBlendRecombeeAndDbThroughRankQueueWithMmr() throws Exception {
         SongsRepository mockSongsRepo = mock(SongsRepository.class);
         RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
         RecommendationApiService service = new RecommendationApiService(
                 recombee, mockSongsRepo, null, null, mockRankingEngine);
 
         Song seed = Song.builder().id("seed-1").title("Seed").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
-        Song c1 = Song.builder().id("cand-1").title("Cand 1").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
-        Song c2 = Song.builder().id("cand-2").title("Cand 2").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
+        Song dbCand = Song.builder().id("db-1").title("DB Track").artistName("Shreya Ghoshal").genre("Bollywood").status(StatusEnum.ACTIVE).build();
+        SongDto recDto = SongDto.fromEntity(Song.builder().id("rec-1").title("Rec Track").artistName("Atif Aslam").genre("Bollywood").status(StatusEnum.ACTIVE).build());
 
         when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
-        when(mockSongsRepo.findActiveByGenre(eq("Bollywood"), any())).thenReturn(List.of(c1, c2));
-        when(mockRankingEngine.rankSimilarSongs(eq(seed), any(), anyList(), eq(java.util.Set.of("seed-1", "ex-1")), eq(2)))
-                .thenReturn(List.of(SongDto.fromEntity(c1), SongDto.fromEntity(c2)));
+        when(mockSongsRepo.findActiveByGenre(eq("Bollywood"), any())).thenReturn(List.of(dbCand));
+        when(recombee.recommendRadioDetailed(eq("seed-1"), anyList(), anyInt())).thenReturn(List.of(recDto));
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1", "ex-1")), eq(2)))
+                .thenReturn(List.of(recDto, SongDto.fromEntity(dbCand)));
 
         List<SongDto> result = service.recommendRadio("seed-1", List.of("ex-1"), 2);
 
-        assertThat(result).extracting(SongDto::id).containsExactly("cand-1", "cand-2");
-        verify(recombee, never()).recommendRadioDetailed(anyString(), anyList(), anyInt());
+        assertThat(result).extracting(SongDto::id).containsExactly("rec-1", "db-1");
+        verify(mockRankingEngine).rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1", "ex-1")), eq(2));
     }
 
     @Test
-    @DisplayName("recommendRadio tops up remaining queue slots from Recombee after best similar songs")
-    void shouldTopUpQueueWithRecombeeAfterBestSimilar() throws Exception {
+    @DisplayName("recommendRadioSession preserves recommId while routing blended pool through rankQueueWithMmr")
+    void shouldRouteRadioSessionThroughRankQueueWithMmr() throws Exception {
         SongsRepository mockSongsRepo = mock(SongsRepository.class);
         RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
         RecommendationApiService service = new RecommendationApiService(
                 recombee, mockSongsRepo, null, null, mockRankingEngine);
 
         Song seed = Song.builder().id("seed-1").title("Seed").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
-        Song best = Song.builder().id("best-1").title("Best").artistName("Arijit Singh").genre("Bollywood").status(StatusEnum.ACTIVE).build();
         SongDto recDto = SongDto.fromEntity(Song.builder().id("rec-2").title("Rec").artistName("Atif Aslam").genre("Bollywood").status(StatusEnum.ACTIVE).build());
 
         when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
-        when(mockSongsRepo.findActiveByGenre(eq("Bollywood"), any())).thenReturn(List.of(best));
-        when(mockRankingEngine.rankSimilarSongs(eq(seed), any(), anyList(), anySet(), eq(2)))
-                .thenReturn(List.of(SongDto.fromEntity(best)));
-        when(recombee.recommendRadioDetailed(eq("seed-1"), anyList(), anyInt()))
-                .thenReturn(List.of(recDto));
-        when(mockRankingEngine.rankAndDiversify(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1", "best-1")), eq(1)))
+        when(recombee.recommendRadioWithRecommId(eq("seed-1"), anyList(), anyInt()))
+                .thenReturn(new RadioResponseDto(List.of(recDto), "tok-999"));
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1")), eq(2)))
                 .thenReturn(List.of(recDto));
 
-        List<SongDto> result = service.recommendRadio("seed-1", List.of(), 2);
+        RadioResponseDto result = service.recommendRadioSession("seed-1", List.of(), 2);
 
-        assertThat(result).extracting(SongDto::id).containsExactly("best-1", "rec-2");
+        assertThat(result.recommId()).isEqualTo("tok-999");
+        assertThat(result.songs()).extracting(SongDto::id).containsExactly("rec-2");
     }
 
     @Test

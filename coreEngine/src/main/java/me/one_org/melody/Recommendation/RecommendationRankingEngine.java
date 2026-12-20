@@ -454,6 +454,329 @@ public class RecommendationRankingEngine {
     }
 
     /**
+     * Queue / Radio ke liye MMR (Maximal Marginal Relevance) reranking + collaborator-aware
+     * artist cooldown window + seed-artist cap + album cap.
+     *
+     * Goal: seed gaane ke VIBE/SOUND/GENRE se match karne wale alag-alag artists ke gaane,
+     * kabhi back-to-back same artist ya same album nahi (duet/collab loopholes bhi band).
+     */
+    public List<SongDto> rankQueueWithMmr(
+            Song seedSong,
+            AudioProfile seedAudio,
+            List<SongDto> recombeeCandidates,
+            List<Song> dbCandidates,
+            Set<String> excludedIds,
+            int targetCount) {
+
+        if (targetCount <= 0) {
+            return List.of();
+        }
+
+        Set<String> excludes = new HashSet<>();
+        if (excludedIds != null) {
+            for (String ex : excludedIds) {
+                if (ex != null && !ex.isBlank()) excludes.add(ex.trim());
+            }
+        }
+        if (seedSong != null && seedSong.getId() != null) {
+            excludes.add(seedSong.getId().trim());
+        }
+
+        Map<String, Integer> recombeeRankMap = new HashMap<>();
+        Map<String, SongDto> candidatePool = new LinkedHashMap<>();
+
+        if (recombeeCandidates != null) {
+            for (int i = 0; i < recombeeCandidates.size(); i++) {
+                SongDto dto = recombeeCandidates.get(i);
+                if (dto != null && dto.id() != null && !excludes.contains(dto.id())) {
+                    if (dto.status() == null || dto.status() == StatusEnum.ACTIVE) {
+                        recombeeRankMap.putIfAbsent(dto.id(), i);
+                        candidatePool.putIfAbsent(dto.id(), dto);
+                    }
+                }
+            }
+        }
+
+        if (dbCandidates != null) {
+            for (Song s : dbCandidates) {
+                if (s != null && s.getId() != null && !excludes.contains(s.getId())) {
+                    if (s.getStatus() == null || s.getStatus() == StatusEnum.ACTIVE) {
+                        candidatePool.putIfAbsent(s.getId(), SongDto.fromEntity(s));
+                    }
+                }
+            }
+        }
+
+        if (candidatePool.isEmpty()) {
+            return List.of();
+        }
+
+        // Precompute relevance scores + normalized metadata
+        List<ScoredCandidate> remaining = new ArrayList<>(candidatePool.size());
+        Map<String, Set<String>> artistCache = new HashMap<>();
+        Map<String, Set<String>> genreCache = new HashMap<>();
+        Map<String, String> albumCache = new HashMap<>();
+        double maxRel = 1.0;
+
+        for (SongDto candidate : candidatePool.values()) {
+            double score = scoreQueueCandidate(candidate, seedSong, seedAudio, recombeeRankMap.get(candidate.id()));
+            remaining.add(new ScoredCandidate(candidate, score));
+            if (score > maxRel) maxRel = score;
+            artistCache.put(candidate.id(), parseArtistSet(candidate.artistName()));
+            genreCache.put(candidate.id(), parseGenreSet(candidate.genre()));
+            albumCache.put(candidate.id(), getNormalizedKey(candidate.album()));
+        }
+
+        // Highest relevance first (with small jitter already baked in)
+        remaining.sort((a, b) -> Double.compare(b.score(), a.score()));
+
+        Set<String> seedArtists = seedSong != null ? parseArtistSet(seedSong.getArtistName()) : Collections.emptySet();
+        String seedAlbum = seedSong != null ? getNormalizedKey(seedSong.getAlbum()) : null;
+
+        // Track every artist token's last queued position (seed song treated as pos -1)
+        Map<String, Integer> lastArtistPos = new HashMap<>();
+        for (String sa : seedArtists) {
+            lastArtistPos.put(sa, -1);
+        }
+        Map<String, Integer> artistCounts = new HashMap<>();
+        Map<String, Integer> albumCounts = new HashMap<>();
+        if (seedAlbum != null) {
+            albumCounts.put(seedAlbum, 1); // avoid immediately queueing another track from the same album
+        }
+
+        List<SongDto> selected = new ArrayList<>(Math.min(targetCount, remaining.size()));
+        int[] seedArtistSelected = {0};
+
+        // Pass 1: Strict MMR + cooldown W=3 + seed cap 1 + artist cap 2 + album cap 1
+        pickWithMmr(remaining, selected, targetCount, maxRel, seedArtists,
+                lastArtistPos, artistCounts, albumCounts, seedArtistSelected,
+                artistCache, genreCache, albumCache,
+                /* cooldown */ 3, /* seedCap */ 1, /* maxPerArtist */ 2, /* maxPerAlbum */ 1, /* lambda */ 0.72);
+
+        // Pass 2: Relax cooldown to W=1 (still no back-to-back same artist) if pool didn't fill targetCount
+        if (selected.size() < targetCount && !remaining.isEmpty()) {
+            pickWithMmr(remaining, selected, targetCount, maxRel, seedArtists,
+                    lastArtistPos, artistCounts, albumCounts, seedArtistSelected,
+                    artistCache, genreCache, albumCache,
+                    /* cooldown */ 1, /* seedCap */ 2, /* maxPerArtist */ 3, /* maxPerAlbum */ 2, /* lambda */ 0.75);
+        }
+
+        // Pass 3: Tiny catalog fallback - pick highest remaining relevance scores
+        while (selected.size() < targetCount && !remaining.isEmpty()) {
+            selected.add(remaining.remove(0).song());
+        }
+
+        return selected;
+    }
+
+    private void pickWithMmr(
+            List<ScoredCandidate> remaining,
+            List<SongDto> selected,
+            int targetCount,
+            double maxRel,
+            Set<String> seedArtists,
+            Map<String, Integer> lastArtistPos,
+            Map<String, Integer> artistCounts,
+            Map<String, Integer> albumCounts,
+            int[] seedArtistSelected,
+            Map<String, Set<String>> artistCache,
+            Map<String, Set<String>> genreCache,
+            Map<String, String> albumCache,
+            int cooldownWindow,
+            int seedArtistCap,
+            int maxPerArtist,
+            int maxPerAlbum,
+            double lambda) {
+
+        while (selected.size() < targetCount && !remaining.isEmpty()) {
+            int currentPos = selected.size();
+            int bestIdx = -1;
+            double bestMmr = Double.NEGATIVE_INFINITY;
+
+            for (int i = 0; i < remaining.size(); i++) {
+                ScoredCandidate sc = remaining.get(i);
+                SongDto cand = sc.song();
+                Set<String> candArtists = artistCache.getOrDefault(cand.id(), Collections.emptySet());
+                String candAlbum = albumCache.get(cand.id());
+
+                // Check seed-artist cap
+                boolean sharesSeedArtist = !seedArtists.isEmpty() && !Collections.disjoint(seedArtists, candArtists);
+                if (sharesSeedArtist && seedArtistSelected[0] >= seedArtistCap) {
+                    continue;
+                }
+
+                // Check collaborator-aware artist cooldown & total count cap
+                boolean blockedByArtist = false;
+                for (String a : candArtists) {
+                    Integer lastPos = lastArtistPos.get(a);
+                    if (lastPos != null && (currentPos - lastPos) <= cooldownWindow) {
+                        blockedByArtist = true;
+                        break;
+                    }
+                    if (artistCounts.getOrDefault(a, 0) >= maxPerArtist) {
+                        blockedByArtist = true;
+                        break;
+                    }
+                }
+                if (blockedByArtist) {
+                    continue;
+                }
+
+                // Check album cap
+                if (candAlbum != null && albumCounts.getOrDefault(candAlbum, 0) >= maxPerAlbum) {
+                    continue;
+                }
+
+                // Compute MMR = lambda * normalizedRelevance - (1 - lambda) * maxSimilarityToAlreadySelected
+                double normRel = maxRel > 0 ? sc.score() / maxRel : 0.0;
+                double maxSim = 0.0;
+                for (SongDto picked : selected) {
+                    double sim = pairSimilarity(cand, picked, artistCache, genreCache, albumCache);
+                    if (sim > maxSim) maxSim = sim;
+                }
+                double mmr = lambda * normRel - (1.0 - lambda) * maxSim;
+
+                if (mmr > bestMmr) {
+                    bestMmr = mmr;
+                    bestIdx = i;
+                }
+            }
+
+            if (bestIdx == -1) {
+                break; // No eligible candidate left under this pass's constraints
+            }
+
+            SongDto chosen = remaining.remove(bestIdx).song();
+            selected.add(chosen);
+
+            Set<String> chosenArtists = artistCache.getOrDefault(chosen.id(), Collections.emptySet());
+            for (String a : chosenArtists) {
+                lastArtistPos.put(a, currentPos);
+                artistCounts.put(a, artistCounts.getOrDefault(a, 0) + 1);
+            }
+            if (!seedArtists.isEmpty() && !Collections.disjoint(seedArtists, chosenArtists)) {
+                seedArtistSelected[0]++;
+            }
+            String chosenAlbum = albumCache.get(chosen.id());
+            if (chosenAlbum != null) {
+                albumCounts.put(chosenAlbum, albumCounts.getOrDefault(chosenAlbum, 0) + 1);
+            }
+        }
+    }
+
+    /** Pairwise similarity (0..1) between candidate and an already-queued song for MMR diversity penalty. */
+    private double pairSimilarity(
+            SongDto a,
+            SongDto b,
+            Map<String, Set<String>> artistCache,
+            Map<String, Set<String>> genreCache,
+            Map<String, String> albumCache) {
+        double sim = 0.0;
+        Set<String> aArtists = artistCache.getOrDefault(a.id(), Collections.emptySet());
+        Set<String> bArtists = artistCache.getOrDefault(b.id(), Collections.emptySet());
+        if (!aArtists.isEmpty() && !bArtists.isEmpty() && !Collections.disjoint(aArtists, bArtists)) {
+            sim += 0.65;
+        }
+        String aAlbum = albumCache.get(a.id());
+        String bAlbum = albumCache.get(b.id());
+        if (aAlbum != null && aAlbum.equals(bAlbum)) {
+            sim += 0.50;
+        }
+        Set<String> aGenres = genreCache.getOrDefault(a.id(), Collections.emptySet());
+        Set<String> bGenres = genreCache.getOrDefault(b.id(), Collections.emptySet());
+        if (!aGenres.isEmpty() && !bGenres.isEmpty()) {
+            Set<String> inter = new HashSet<>(aGenres);
+            inter.retainAll(bGenres);
+            if (!inter.isEmpty()) {
+                Set<String> union = new HashSet<>(aGenres);
+                union.addAll(bGenres);
+                sim += 0.35 * ((double) inter.size() / union.size());
+            }
+        }
+        AudioProfile profA = AudioProfile.of(a);
+        if (profA != null) {
+            sim += 0.25 * (scoreAudioFeatures(b, profA) / 15.0);
+        }
+        return Math.min(1.0, sim);
+    }
+
+    /**
+     * Queue candidate score: sound/audio (35) + genre (25) + Recombee co-listen (20)
+     * + language (15) + artist (5, intentionally small!) + popularity (5) + jitter (4). Album = 0.
+     */
+    double scoreQueueCandidate(SongDto candidate, Song seedSong, AudioProfile seedAudio, Integer recombeeRank) {
+        double score = 0.0;
+
+        // 1. Recombee collaborative signal (max 20 pts)
+        if (recombeeRank != null) {
+            score += Math.max(4.0, 20.0 - (recombeeRank * 1.0));
+        }
+
+        // 2. Popularity boost (log10 streams, max 5 pts)
+        score += computeStreamBoost(candidate.totalStreams()) * 0.5;
+
+        // 3. Freshness jitter (0..4 pts)
+        score += java.util.concurrent.ThreadLocalRandom.current().nextDouble(0.0, 4.0);
+
+        if (seedSong == null) {
+            if (seedAudio != null && seedAudio.hasAny()) {
+                score += (35.0 / 15.0) * scoreAudioFeatures(candidate, seedAudio);
+            }
+            return score;
+        }
+
+        // 4. Audio similarity (max 35 pts - strongest vibe signal!)
+        if (seedAudio != null && seedAudio.hasAny()) {
+            score += (35.0 / 15.0) * scoreAudioFeatures(candidate, seedAudio);
+        }
+
+        // 5. Genre overlap (max 25 pts)
+        Set<String> seedGenres = parseGenreSet(seedSong.getGenre());
+        Set<String> candGenres = parseGenreSet(candidate.genre());
+        if (!seedGenres.isEmpty() && !candGenres.isEmpty()) {
+            if (seedGenres.equals(candGenres)) {
+                score += 25.0;
+            } else {
+                Set<String> inter = new HashSet<>(seedGenres);
+                inter.retainAll(candGenres);
+                if (!inter.isEmpty()) {
+                    Set<String> union = new HashSet<>(seedGenres);
+                    union.addAll(candGenres);
+                    score += 15.0 + 10.0 * ((double) inter.size() / union.size());
+                } else {
+                    boolean submatch = false;
+                    for (String sg : seedGenres) {
+                        for (String cg : candGenres) {
+                            if (sg.contains(cg) || cg.contains(sg)) {
+                                submatch = true;
+                                break;
+                            }
+                        }
+                        if (submatch) break;
+                    }
+                    if (submatch) score += 12.0;
+                }
+            }
+        }
+
+        // 6. Language match (15 pts)
+        String seedLang = getNormalizedKey(seedSong.getLanguage());
+        String candLang = getNormalizedKey(candidate.language());
+        if (seedLang != null && candLang != null && seedLang.equals(candLang)) {
+            score += 15.0;
+        }
+
+        // 7. Artist overlap (small 5 pts bonus - prevents clustering!)
+        Set<String> seedArtists = parseArtistSet(seedSong.getArtistName());
+        Set<String> candArtists = parseArtistSet(candidate.artistName());
+        if (!seedArtists.isEmpty() && !candArtists.isEmpty() && !Collections.disjoint(seedArtists, candArtists)) {
+            score += 5.0;
+        }
+
+        return score;
+    }
+
+    /**
      * "Similar songs" shelf ke liye alag sound-first + artist/album affinity ranking
      * (Radio queue se bilkul alag strategy - popularity ya Recombee radio order bias nahi).
      */
