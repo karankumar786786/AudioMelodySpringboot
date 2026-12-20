@@ -272,9 +272,11 @@ public class JobWebhookService {
                         """
                                 INSERT INTO songs (id, title, artist_name, duration, song_key, image_key, video_key, full_video_key,
                                                    preview_start_time, preview_end_time, language, lrclib_id, genre, album, country,
-                                                   job_id, status, is_featured, tempo, energy, valence, danceability, created_at)
+                                                   job_id, status, is_featured, tempo, energy, valence, danceability,
+                                                   acousticness, instrumentalness, liveness, speechiness, loudness, "key", mode, created_at)
                                 VALUES (:id, :title, :artist, :duration, :songKey, :image, :video, :full, :pStart, :pEnd, :lang, :lrc,
-                                        :genre, :album, :country, :jobId, 'ACTIVE', false, :tempo, :energy, :valence, :dance, :now)
+                                        :genre, :album, :country, :jobId, 'ACTIVE', false, :tempo, :energy, :valence, :dance,
+                                        :acousticness, :instrumentalness, :liveness, :speechiness, :loudness, :key, :mode, :now)
                                 """)
                         .param("id", songId).param("title", j.get("title")).param("artist", j.get("artist_name"))
                         .param("duration", truthyInt(j.get("duration")) ? j.get("duration") : 0)
@@ -285,7 +287,15 @@ public class JobWebhookService {
                         .param("lrc", j.get("lrclib_id")).param("genre", j.get("genre")).param("album", j.get("album"))
                         .param("country", blank(j.get("country")) ? "India" : j.get("country"))
                         .param("jobId", id).param("tempo", j.get("tempo")).param("energy", j.get("energy"))
-                        .param("valence", j.get("valence")).param("dance", j.get("danceability")).param("now", now)
+                        .param("valence", j.get("valence")).param("dance", j.get("danceability"))
+                        .param("acousticness", j.get("acousticness"))
+                        .param("instrumentalness", j.get("instrumentalness"))
+                        .param("liveness", j.get("liveness"))
+                        .param("speechiness", j.get("speechiness"))
+                        .param("loudness", j.get("loudness"))
+                        .param("key", j.get("key"))
+                        .param("mode", j.get("mode"))
+                        .param("now", now)
                         .update();
                 created_ = true;
             } else {
