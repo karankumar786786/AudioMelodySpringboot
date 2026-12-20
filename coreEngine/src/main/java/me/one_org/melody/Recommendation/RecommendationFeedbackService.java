@@ -59,12 +59,29 @@ public class RecommendationFeedbackService {
             String seedSongId,
             List<SongDto> songs,
             String defaultSource) {
+        recordImpressionsWithSourcesAsync(
+                requestId, userId, surface, algorithmVersion, recommId, seedSongId, songs, null, defaultSource);
+    }
+
+    /** Asynchronously stores impressions with optional per-item source tags (e.g. {@code explore_bandit}). */
+    public void recordImpressionsWithSourcesAsync(
+            String requestId,
+            String userId,
+            String surface,
+            String algorithmVersion,
+            String recommId,
+            String seedSongId,
+            List<SongDto> songs,
+            List<String> perItemSources,
+            String defaultSource) {
         if (jdbc == null || songs == null || songs.isEmpty() || requestId == null || requestId.isBlank()) {
             return;
         }
         List<SongDto> snapshot = new ArrayList<>(songs);
+        List<String> sourcesSnapshot = perItemSources != null ? new ArrayList<>(perItemSources) : null;
         CompletableFuture.runAsync(
-                () -> writeImpressions(requestId, userId, surface, algorithmVersion, recommId, seedSongId, snapshot, defaultSource),
+                () -> writeImpressionsWithSources(requestId, userId, surface, algorithmVersion, recommId, seedSongId,
+                        snapshot, sourcesSnapshot, defaultSource),
                 executor
         );
     }
@@ -78,11 +95,30 @@ public class RecommendationFeedbackService {
             String seedSongId,
             List<SongDto> songs,
             String defaultSource) {
+        writeImpressionsWithSources(requestId, userId, surface, algorithmVersion, recommId, seedSongId,
+                songs, null, defaultSource);
+    }
+
+    void writeImpressionsWithSources(
+            String requestId,
+            String userId,
+            String surface,
+            String algorithmVersion,
+            String recommId,
+            String seedSongId,
+            List<SongDto> songs,
+            List<String> perItemSources,
+            String defaultSource) {
         try {
             List<Object[]> batchArgs = new ArrayList<>(songs.size());
+            String fallback = defaultSource != null ? defaultSource : "hybrid";
             for (int i = 0; i < songs.size(); i++) {
                 SongDto s = songs.get(i);
                 if (s == null || s.id() == null || s.id().isBlank()) continue;
+                String source = (perItemSources != null && i < perItemSources.size()
+                        && perItemSources.get(i) != null && !perItemSources.get(i).isBlank())
+                        ? perItemSources.get(i)
+                        : fallback;
                 batchArgs.add(new Object[]{
                         requestId,
                         userId,
@@ -93,7 +129,7 @@ public class RecommendationFeedbackService {
                         s.id(),
                         "SONG",
                         (short) i,
-                        defaultSource != null ? defaultSource : "hybrid"
+                        source
                 });
             }
             if (batchArgs.isEmpty()) return;

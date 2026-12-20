@@ -24,8 +24,14 @@ import me.one_org.melody.Services.Api.InteractionApiService;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import me.one_org.melody.Recommendation.AudioProfile;
+import me.one_org.melody.Recommendation.SessionTasteStore;
+import me.one_org.melody.Repository.SongsRepository;
 import me.oneorg.melody.events.FeedbackAction;
 import me.oneorg.melody.events.QueueAction;
 import me.oneorg.melody.events.SearchAction;
@@ -48,13 +54,40 @@ public class InteractionApiController {
     private final InteractionApiService interactionAppService;
     private final TelemetryProducer telemetry;
     private final TelemetryRateLimiter rateLimiter;
+    private final SessionTasteStore sessionTasteStore;
+    private final SongsRepository songsRepository;
+    private final Executor sessionExecutor;
 
+    @Autowired
+    public InteractionApiController(InteractionApiService interactionAppService,
+                                    TelemetryProducer telemetry,
+                                    TelemetryRateLimiter rateLimiter,
+                                    @Autowired(required = false) SessionTasteStore sessionTasteStore,
+                                    @Autowired(required = false) SongsRepository songsRepository) {
+        this(interactionAppService, telemetry, rateLimiter, sessionTasteStore, songsRepository,
+                Executors.newVirtualThreadPerTaskExecutor());
+    }
+
+    /** Backward-compatible 3-arg constructor (unit tests without live session store). */
     public InteractionApiController(InteractionApiService interactionAppService,
                                     TelemetryProducer telemetry,
                                     TelemetryRateLimiter rateLimiter) {
+        this(interactionAppService, telemetry, rateLimiter, null, null, Runnable::run);
+    }
+
+    /** Constructor allowing a deterministic executor in unit tests. */
+    public InteractionApiController(InteractionApiService interactionAppService,
+                                    TelemetryProducer telemetry,
+                                    TelemetryRateLimiter rateLimiter,
+                                    SessionTasteStore sessionTasteStore,
+                                    SongsRepository songsRepository,
+                                    Executor sessionExecutor) {
         this.interactionAppService = interactionAppService;
         this.telemetry = telemetry;
         this.rateLimiter = rateLimiter;
+        this.sessionTasteStore = sessionTasteStore;
+        this.songsRepository = songsRepository;
+        this.sessionExecutor = sessionExecutor != null ? sessionExecutor : Runnable::run;
     }
 
     // ── Telemetry endpoints: event Kafka pe, jawab 202 Accepted ──
@@ -70,6 +103,7 @@ public class InteractionApiController {
                 data.quality(), data.platform(), data.startupMs(), data.rebufferCount(), data.rebufferMs(),
                 data.durationMs());
         telemetry.play(userId, data.songId(), data.percentage(), data.durationMs(), detail);
+        recordSessionPlay(userId, data.songId(), data.percentage());
         return done();
     }
 
@@ -81,6 +115,7 @@ public class InteractionApiController {
         String userId = requireUser(currentUser);
         rateLimiter.consume(userId, 1);
         telemetry.skip(userId, data.songId(), data.positionMs());
+        recordSessionSkip(userId, data.songId(), data.positionMs());
         return done();
     }
 
@@ -139,6 +174,7 @@ public class InteractionApiController {
         if (currentUser != null) {
             rateLimiter.consume(currentUser.getId(), 1);
             telemetry.feedback(currentUser.getId(), data.songId(), FeedbackAction.DISLIKE);
+            recordSessionDislike(currentUser.getId(), data.songId());
         }
         return done();
     }
@@ -165,7 +201,45 @@ public class InteractionApiController {
         String userId = requireUser(currentUser);
         rateLimiter.consume(userId, data.events().size());
         int accepted = telemetry.batch(userId, data.events());
+        recordSessionBatch(userId, data.events());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("accepted", accepted));
+    }
+
+    private void recordSessionPlay(String userId, String songId, double ratio) {
+        if (sessionTasteStore == null || songsRepository == null || songId == null || songId.isBlank()) return;
+        sessionExecutor.execute(() -> {
+            songsRepository.findById(songId).ifPresent(song ->
+                    sessionTasteStore.recordPlay(userId, songId, song.getArtistName(), ratio, AudioProfile.of(song)));
+        });
+    }
+
+    private void recordSessionSkip(String userId, String songId, Long positionMs) {
+        if (sessionTasteStore == null || songsRepository == null || songId == null || songId.isBlank()) return;
+        sessionExecutor.execute(() -> {
+            songsRepository.findById(songId).ifPresent(song ->
+                    sessionTasteStore.recordSkip(userId, songId, song.getArtistName(), positionMs));
+        });
+    }
+
+    private void recordSessionDislike(String userId, String songId) {
+        if (sessionTasteStore == null || songsRepository == null || songId == null || songId.isBlank()) return;
+        sessionExecutor.execute(() -> {
+            songsRepository.findById(songId).ifPresent(song ->
+                    sessionTasteStore.recordDislike(userId, songId, song.getArtistName()));
+        });
+    }
+
+    private void recordSessionBatch(String userId, List<InteractionBatchRequestDto.Event> events) {
+        if (sessionTasteStore == null || songsRepository == null || events == null || events.isEmpty()) return;
+        for (InteractionBatchRequestDto.Event ev : events) {
+            if (ev == null || ev.type() == null || ev.songId() == null || ev.songId().isBlank()) continue;
+            switch (ev.type().trim().toLowerCase()) {
+                case "play" -> recordSessionPlay(userId, ev.songId(), ev.percentage() != null ? ev.percentage() : 0.0);
+                case "skip" -> recordSessionSkip(userId, ev.songId(), ev.positionMs());
+                case "dislike" -> recordSessionDislike(userId, ev.songId());
+                default -> { }
+            }
+        }
     }
 
     /** Telemetry ka jawab: 202 Accepted. */

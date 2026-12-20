@@ -182,3 +182,61 @@ export function useAnalyticsOverview(range: AnalyticsRange) {
     staleTime: 60_000,
   });
 }
+
+/** Recommendation metric bucket shared by summary, variants, sources, and daily trend. */
+export interface RecommendationMetricBucket {
+  impressions: number;
+  plays: number;
+  qualifiedStreams: number;
+  completions: number;
+  fastSkips10s: number;
+  likes: number;
+  dislikes: number;
+  shares: number;
+  rewardSum: number;
+  fastSkipRate: number;
+  qualifiedStreamRate: number;
+  completionRate: number;
+}
+
+/** RecommendationMetricsResponse returned by GET /admin/analytics/recommendations. */
+export interface RecommendationMetricsResponse {
+  range: { label: AnalyticsRange; start: string | null; end: string };
+  experiment: {
+    banditTrafficPct: number;
+    variants: string[];
+  };
+  summary: RecommendationMetricBucket & {
+    catalogCoveragePct: number;
+    activeSongs: number;
+    uniqueItemsShown: number;
+    ndcgAt10: number;
+    explorationWinRate: number;
+    exploitWinRate: number;
+  };
+  byVariant: (RecommendationMetricBucket & {
+    surface: string;
+    algorithmVersion: string;
+    ndcgAt10: number;
+  })[];
+  bySource: (RecommendationMetricBucket & {
+    source: string;
+  })[];
+  daily: (RecommendationMetricBucket & {
+    day: string;
+  })[];
+}
+
+/** useRecommendationMetrics hook. */
+export function useRecommendationMetrics(range: AnalyticsRange) {
+  return useQuery({
+    queryKey: queryKeys.analytics.recommendations(range),
+    queryFn: ({ signal }) =>
+      apiGet<RecommendationMetricsResponse>(
+        `/admin/analytics/recommendations?range=${range}`,
+        signal,
+      ),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+}

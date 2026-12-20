@@ -112,4 +112,43 @@ class RecommendationFeedbackServiceTest {
         svc.writeImpressions("req-empty", "u-1", "radio_queue", "mmr_v1", null, "seed-1", List.of(), "mmr_hybrid");
         verify(jdbc, org.mockito.Mockito.never()).batchUpdate(anyString(), any(List.class));
     }
+
+    @Test
+    @DisplayName("newRequestId generates unique IDs and DB failures are swallowed without throwing")
+    @SuppressWarnings("unchecked")
+    void handlesDbErrorsAndGeneratesUniqueRequestIds() {
+        String id1 = RecommendationFeedbackService.newRequestId();
+        String id2 = RecommendationFeedbackService.newRequestId();
+        assertThat(id1).isNotBlank().isNotEqualTo(id2);
+
+        RecommendationFeedbackService svc = new RecommendationFeedbackService(jdbc);
+        when(jdbc.batchUpdate(contains("INSERT INTO recommendation_impressions"), any(List.class)))
+                .thenThrow(new RuntimeException("DB down"));
+        when(jdbc.query(contains("SELECT id FROM recommendation_impressions"), any(ResultSetExtractor.class), eq("req-err"), eq("s1")))
+                .thenThrow(new RuntimeException("DB down"));
+
+        SongDto s1 = SongDto.fromEntity(Song.builder().id("s1").title("One").status(StatusEnum.ACTIVE).build());
+        svc.writeImpressions("req-err", "u-1", "radio_queue", "mmr_v1", null, "seed-1", List.of(s1), "mmr_hybrid");
+        svc.recordOutcome("req-err", "u-1", "s1", "play", null, null, null, null, 0.3);
+    }
+
+    @Test
+    @DisplayName("writeImpressionsWithSources persists per-item source tags (e.g. explore_bandit)")
+    @SuppressWarnings("unchecked")
+    void writeImpressionsWithSourcesTagsEachItem() {
+        RecommendationFeedbackService svc = new RecommendationFeedbackService(jdbc);
+        SongDto s1 = SongDto.fromEntity(Song.builder().id("s1").title("Exploit").status(StatusEnum.ACTIVE).build());
+        SongDto s2 = SongDto.fromEntity(Song.builder().id("s2").title("Explore").status(StatusEnum.ACTIVE).build());
+
+        svc.writeImpressionsWithSources("req-b", "u-1", "radio_queue", "mmr_bandit_v2", "rec-1", "seed-1",
+                List.of(s1, s2), List.of("mmr_hybrid", "explore_bandit"), "mmr_hybrid");
+
+        ArgumentCaptor<List<Object[]>> captor = ArgumentCaptor.forClass(List.class);
+        verify(jdbc).batchUpdate(contains("INSERT INTO recommendation_impressions"), captor.capture());
+
+        List<Object[]> rows = captor.getValue();
+        assertThat(rows).hasSize(2);
+        assertThat(rows.get(0)[9]).isEqualTo("mmr_hybrid");
+        assertThat(rows.get(1)[9]).isEqualTo("explore_bandit");
+    }
 }

@@ -132,7 +132,7 @@ class PipelineWebhooksIT {
         assertThat(jobs.finalizeJob(id)).isNull();
         Map<String, Object> song = jdbc.queryForMap("SELECT * FROM songs WHERE id = 'song-1'");
         assertThat(song).containsEntry("status", "ACTIVE").containsEntry("job_id", id).containsEntry("duration", 245)
-                .containsEntry("tempo", 92.5).containsEntry("preview_start_time", 10);
+                .containsEntry("tempo", 92.5).containsEntry("key", 4).containsEntry("preview_start_time", 10);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM song_metadata WHERE song_id = 'song-1'", Long.class)).isEqualTo(1L);
         assertThat(jdbc.queryForObject("SELECT status FROM jobs WHERE id = ?", String.class, id)).isEqualTo("COMPLETED");
         assertThat(((S3FilesStub) s3).deleted).contains("temp:tmp/a.mp3");

@@ -7,14 +7,19 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import me.oneorg.melody.events.ArtistFollowChanged;
 import me.oneorg.melody.events.EventIds;
 import me.oneorg.melody.events.EventMeta;
+import me.oneorg.melody.events.FavouriteChanged;
+import me.oneorg.melody.events.FeedbackAction;
 import me.oneorg.melody.events.PlayEvent;
+import me.oneorg.melody.events.PlaylistSongChanged;
 import me.oneorg.melody.events.QueueAction;
 import me.oneorg.melody.events.QueueChange;
 import me.oneorg.melody.events.SearchAction;
 import me.oneorg.melody.events.SearchInteraction;
 import me.oneorg.melody.events.SkipEvent;
+import me.oneorg.melody.events.SongFeedback;
 
 /**
  * Unit test: SyncPlan reward shaping and Recombee/Algolia signal mapping.
@@ -62,5 +67,30 @@ class SyncPlanTest {
         assertThat(SyncPlan.playRating(0.60)).isEqualTo(0.6);
         assertThat(SyncPlan.playRating(0.30)).isEqualTo(0.3);
         assertThat(SyncPlan.playRating(0.10)).isEqualTo(0.0);
+    }
+
+    @Test
+    void feedbackPlaylistFavouriteFollowAndLateSkipNullDurationMapAccurately() {
+        SyncPlan plan = SyncPlan.of(List.of(
+                SkipEvent.newBuilder().setMeta(meta).setUserId("u").setSongId("s-late").setPositionMs(45_000L).build(),
+                SongFeedback.newBuilder().setMeta(meta).setUserId("u").setSongId("s-share").setAction(FeedbackAction.SHARE).build(),
+                SongFeedback.newBuilder().setMeta(meta).setUserId("u").setSongId("s-dislike").setAction(FeedbackAction.DISLIKE).build(),
+                PlaylistSongChanged.newBuilder().setMeta(meta).setUserId("u").setPlaylistId("p1").setSongId("s-pl-add").setAdded(true).build(),
+                PlaylistSongChanged.newBuilder().setMeta(meta).setUserId("u").setPlaylistId("p1").setSongId("s-pl-rem").setAdded(false).build(),
+                FavouriteChanged.newBuilder().setMeta(meta).setUserId("u").setSongId("s-fav-add").setAdded(true).build(),
+                FavouriteChanged.newBuilder().setMeta(meta).setUserId("u").setSongId("s-fav-rem").setAdded(false).build(),
+                ArtistFollowChanged.newBuilder().setMeta(meta).setUserId("u").setArtistId("a-follow").setFollowed(true).build(),
+                ArtistFollowChanged.newBuilder().setMeta(meta).setUserId("u").setArtistId("a-unfollow").setFollowed(false).build()));
+
+        assertThat(plan.ratings).contains(
+                new SyncPlan.Rating("u", "s-late", 0.15),
+                new SyncPlan.Rating("u", "s-share", 0.8),
+                new SyncPlan.Rating("u", "s-dislike", -1.0),
+                new SyncPlan.Rating("u", "s-pl-add", 0.9),
+                new SyncPlan.Rating("u", "s-pl-rem", -0.4),
+                new SyncPlan.Rating("u", "s-fav-add", 1.0),
+                new SyncPlan.Rating("u", "s-fav-rem", -0.5),
+                new SyncPlan.Rating("u", "a-follow", 1.0),
+                new SyncPlan.Rating("u", "a-unfollow", -0.5));
     }
 }

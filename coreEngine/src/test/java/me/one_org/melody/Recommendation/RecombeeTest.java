@@ -54,6 +54,9 @@ class RecombeeTest {
                 .language("English")
                 .genre("Rock")
                 .songMetadata(metadata)
+                .tempo(75.0).energy(0.25).valence(0.30).danceability(0.45)
+                .acousticness(0.88).instrumentalness(0.05).liveness(0.11)
+                .speechiness(0.03).loudness(-9.5).key(0).mode(1)
                 .build();
 
         recombee.saveSong(song);
@@ -64,6 +67,19 @@ class RecombeeTest {
         assertThat(captor.getValue()).isInstanceOf(SetItemValues.class);
         SetItemValues setItemValues = (SetItemValues) captor.getValue();
         assertThat(setItemValues.getItemId()).isEqualTo("song-10");
+        assertThat(setItemValues.getValues())
+                .containsEntry("totalStreams", 1200)
+                .containsEntry("tempo", 75.0)
+                .containsEntry("energy", 0.25)
+                .containsEntry("valence", 0.30)
+                .containsEntry("danceability", 0.45)
+                .containsEntry("acousticness", 0.88)
+                .containsEntry("instrumentalness", 0.05)
+                .containsEntry("liveness", 0.11)
+                .containsEntry("speechiness", 0.03)
+                .containsEntry("loudness", -9.5)
+                .containsEntry("key", 0)
+                .containsEntry("mode", 1);
     }
 
     @Test
@@ -115,5 +131,65 @@ class RecombeeTest {
         assertThat(captor.getValue().getTargetUserId()).isEqualTo("u-7");
         assertThat(captor.getValue().getScenario()).isEqualTo("radio_queue");
         assertThat(captor.getValue().getBooster()).isNull();
+    }
+
+    @Test
+    @DisplayName("recommendRadioWithRecommId parses all 11 audio features and retries without scenario on failure")
+    void shouldParseAll11AudioFeaturesAndRetryWithoutScenario() throws Exception {
+        Recommendation validHit = mock(Recommendation.class);
+        when(validHit.getId()).thenReturn("s-11");
+        when(validHit.getValues()).thenReturn(Map.ofEntries(
+                Map.entry("title", "Full Audio"),
+                Map.entry("status", "ACTIVE"),
+                Map.entry("tempo", 112.0),
+                Map.entry("energy", 0.65),
+                Map.entry("valence", 0.55),
+                Map.entry("danceability", 0.72),
+                Map.entry("acousticness", 0.22),
+                Map.entry("instrumentalness", 0.03),
+                Map.entry("liveness", 0.14),
+                Map.entry("speechiness", 0.05),
+                Map.entry("loudness", -6.2),
+                Map.entry("key", 9),
+                Map.entry("mode", 1)));
+
+        RecommendationResponse fallbackResp = new RecommendationResponse(
+                "rec-fallback", new Recommendation[]{validHit}, 1);
+        when(recombeeClient.send(any(RecommendItemsToItem.class)))
+                .thenThrow(new RuntimeException("Unknown scenario"))
+                .thenReturn(fallbackResp);
+
+        RadioResponseDto dto = recombee.recommendRadioWithRecommId("seed-1", "u-7", "radio_queue", List.of(), 5);
+
+        assertThat(dto.recommId()).isEqualTo("rec-fallback");
+        assertThat(dto.songs()).hasSize(1);
+        var s = dto.songs().get(0);
+        assertThat(s.acousticness()).isEqualTo(0.22);
+        assertThat(s.instrumentalness()).isEqualTo(0.03);
+        assertThat(s.liveness()).isEqualTo(0.14);
+        assertThat(s.speechiness()).isEqualTo(0.05);
+        assertThat(s.loudness()).isEqualTo(-6.2);
+        assertThat(s.key()).isEqualTo(9);
+        assertThat(s.mode()).isEqualTo(1);
+        verify(recombeeClient, times(2)).send(any(RecommendItemsToItem.class));
+    }
+
+    @Test
+    @DisplayName("recommendForUserWithAudioAndId retries without scenario if scenario call fails")
+    void shouldRetryRecommendForUserWithoutScenarioOnFailure() throws Exception {
+        Recommendation hit = mock(Recommendation.class);
+        when(hit.getId()).thenReturn("s-2");
+        when(hit.getValues()).thenReturn(Map.of("tempo", 98.0, "acousticness", 0.7));
+        RecommendationResponse resp = new RecommendationResponse("rec-retry", new Recommendation[]{hit}, 1);
+
+        when(recombeeClient.send(any(RecommendItemsToUser.class)))
+                .thenThrow(new RuntimeException("Scenario missing"))
+                .thenReturn(resp);
+
+        Recombee.UserRecsResult result = recombee.recommendForUserWithAudioAndId("u-1", 5);
+
+        assertThat(result.recommId()).isEqualTo("rec-retry");
+        assertThat(result.items().get("s-2").acousticness()).isEqualTo(0.7);
+        verify(recombeeClient, times(2)).send(any(RecommendItemsToUser.class));
     }
 }

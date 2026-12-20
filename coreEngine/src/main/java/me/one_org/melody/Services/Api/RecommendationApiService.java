@@ -19,9 +19,13 @@ import me.one_org.melody.Entity.Song;
 import me.one_org.melody.Entity.User;
 import me.one_org.melody.Enums.StatusEnum;
 import me.one_org.melody.Recommendation.AudioProfile;
+import me.one_org.melody.Recommendation.ExplorationBanditService;
 import me.one_org.melody.Recommendation.Recombee;
+import me.one_org.melody.Recommendation.RecommendationExperiment;
 import me.one_org.melody.Recommendation.RecommendationFeedbackService;
 import me.one_org.melody.Recommendation.RecommendationRankingEngine;
+import me.one_org.melody.Recommendation.SessionTasteStore;
+import me.one_org.melody.Recommendation.SessionTasteStore.SessionTaste;
 import me.one_org.melody.Repository.SongsRepository;
 import me.one_org.melody.Lake.UserTaste;
 import me.one_org.melody.Lake.UserTasteRepository;
@@ -57,6 +61,13 @@ public class RecommendationApiService {
     // Closed-loop impression & outcome logger (Phase 1)
     private final RecommendationFeedbackService feedbackService;
 
+    // Live Redis session taste (Phase 2)
+    private final SessionTasteStore sessionTasteStore;
+
+    // A/B experiment bucketing & Thompson Sampling exploration slots (Phase 3)
+    private final RecommendationExperiment experiment;
+    private final ExplorationBanditService banditService;
+
     // Metrics counters (Micrometer): kitni recommendations kahan se aayin
     private final Counter recServCounter;
     private final Counter recFallbackCounter;
@@ -71,7 +82,10 @@ public class RecommendationApiService {
             @Autowired(required = false) RecommendationRankingEngine rankingEngine,
             @Autowired(required = false) UserGenrePreferenceService genrePreferenceService,
             @Autowired(required = false) MeterRegistry meterRegistry,
-            @Autowired(required = false) RecommendationFeedbackService feedbackService) {
+            @Autowired(required = false) RecommendationFeedbackService feedbackService,
+            @Autowired(required = false) SessionTasteStore sessionTasteStore,
+            @Autowired(required = false) RecommendationExperiment experiment,
+            @Autowired(required = false) ExplorationBanditService banditService) {
         this.recombee = recombee;
         this.songsRepository = songsRepository;
         this.tastes = tastes;
@@ -79,6 +93,9 @@ public class RecommendationApiService {
         this.rankingEngine = (rankingEngine != null) ? rankingEngine : new RecommendationRankingEngine();
         this.genrePreferenceService = genrePreferenceService;
         this.feedbackService = feedbackService;
+        this.sessionTasteStore = sessionTasteStore;
+        this.experiment = experiment;
+        this.banditService = banditService;
         // Tests me MeterRegistry nahi hota - tab "kuch na karne wale" counters
         if (meterRegistry != null) {
             this.recServCounter    = meterRegistry.counter("recommendations.served",   "source", "recombee");
@@ -95,11 +112,11 @@ public class RecommendationApiService {
 
     /** Tests ke liye chhote constructors (kam dependencies ke saath). */
     public RecommendationApiService(Recombee recombee) {
-        this(recombee, null, null, null, null, null, null, null);
+        this(recombee, null, null, null, null, null, null, null, null, null, null);
     }
 
     public RecommendationApiService(Recombee recombee, SongsRepository songsRepository) {
-        this(recombee, songsRepository, null, null, null, null, null, null);
+        this(recombee, songsRepository, null, null, null, null, null, null, null, null, null);
     }
 
     public RecommendationApiService(
@@ -108,7 +125,7 @@ public class RecommendationApiService {
             UserTasteRepository tastes,
             UsersRepository usersRepository,
             RecommendationRankingEngine rankingEngine) {
-        this(recombee, songsRepository, tastes, usersRepository, rankingEngine, null, null, null);
+        this(recombee, songsRepository, tastes, usersRepository, rankingEngine, null, null, null, null, null, null);
     }
 
     public RecommendationApiService(
@@ -119,7 +136,34 @@ public class RecommendationApiService {
             RecommendationRankingEngine rankingEngine,
             UserGenrePreferenceService genrePreferenceService,
             MeterRegistry meterRegistry) {
-        this(recombee, songsRepository, tastes, usersRepository, rankingEngine, genrePreferenceService, meterRegistry, null);
+        this(recombee, songsRepository, tastes, usersRepository, rankingEngine, genrePreferenceService, meterRegistry, null, null, null, null);
+    }
+
+    public RecommendationApiService(
+            Recombee recombee,
+            SongsRepository songsRepository,
+            UserTasteRepository tastes,
+            UsersRepository usersRepository,
+            RecommendationRankingEngine rankingEngine,
+            UserGenrePreferenceService genrePreferenceService,
+            MeterRegistry meterRegistry,
+            RecommendationFeedbackService feedbackService) {
+        this(recombee, songsRepository, tastes, usersRepository, rankingEngine,
+                genrePreferenceService, meterRegistry, feedbackService, null, null, null);
+    }
+
+    public RecommendationApiService(
+            Recombee recombee,
+            SongsRepository songsRepository,
+            UserTasteRepository tastes,
+            UsersRepository usersRepository,
+            RecommendationRankingEngine rankingEngine,
+            UserGenrePreferenceService genrePreferenceService,
+            MeterRegistry meterRegistry,
+            RecommendationFeedbackService feedbackService,
+            SessionTasteStore sessionTasteStore) {
+        this(recombee, songsRepository, tastes, usersRepository, rankingEngine,
+                genrePreferenceService, meterRegistry, feedbackService, sessionTasteStore, null, null);
     }
 
     /**
@@ -132,26 +176,34 @@ public class RecommendationApiService {
 
     /** Is gaane se milte-julte discovery gaane (optional excludeIds ke saath - queue ke gaane skip karne ke liye). */
     public List<SongDto> recommendSimilar(String songId, List<String> excludeIds, int count) {
+        return recommendSimilar(songId, null, excludeIds, count);
+    }
+
+    /** Phase 2 user-aware similar discovery (suppresses dislikes and live fast-skips). */
+    public List<SongDto> recommendSimilar(String songId, String userId, List<String> excludeIds, int count) {
         Song seedSong = null;
         if (songsRepository != null && songId != null && !songId.isBlank()) {
             seedSong = songsRepository.findById(songId).orElse(null);
         }
 
+        UserTaste taste = loadTaste(userId);
+        SessionTaste session = loadSession(userId);
         List<String> safeExcludeList = excludeIds != null ? excludeIds : List.of();
+        Set<String> excludes = buildExcludes(safeExcludeList, songId, taste, session, false);
+
         List<SongDto> recombeeHits = List.of();
         if (songId != null && !songId.isBlank()) {
             try {
-                recombeeHits = recombee.recommendRadioDetailed(songId, safeExcludeList, Math.max(count * 3, 20));
+                recombeeHits = userId != null && !userId.isBlank()
+                        ? recombee.recommendRadioDetailed(songId, userId, RecommendationFeedbackService.SURFACE_SIMILAR_SONGS,
+                                new ArrayList<>(excludes), Math.max(count * 3, 20))
+                        : recombee.recommendRadioDetailed(songId, safeExcludeList, Math.max(count * 3, 20));
             } catch (Exception e) {
                 log.warn("Recombee similar recommendation failed for seed {}: {}", songId, e.getMessage());
             }
         }
 
         List<Song> dbCandidates = getDatabaseCandidates(seedSong, songId);
-        Set<String> excludes = new HashSet<>(safeExcludeList);
-        if (songId != null) {
-            excludes.add(songId);
-        }
 
         List<SongDto> discovery = rankingEngine.rankAndDiversify(
                 seedSong,
@@ -163,7 +215,7 @@ public class RecommendationApiService {
         );
 
         if (!discovery.isEmpty()) {
-            logImpressions(null, RecommendationFeedbackService.SURFACE_SIMILAR_SONGS,
+            logImpressions(userId, RecommendationFeedbackService.SURFACE_SIMILAR_SONGS,
                     RecommendationFeedbackService.ALGO_SIMILAR_DISCOVERY, null, songId, discovery, "hybrid");
             return discovery;
         }
@@ -191,43 +243,58 @@ public class RecommendationApiService {
      * -> MMR reranking + collaborator-aware artist cooldown (no back-to-back same artist!).
      */
     public List<SongDto> recommendRadio(String seedSongId, List<String> excludeIds, int count) {
+        return recommendRadio(seedSongId, null, excludeIds, count);
+    }
+
+    /** Phase 2 user-aware radio queue with live Redis cooldown, skip suppression, and mood drift. */
+    public List<SongDto> recommendRadio(String seedSongId, String userId, List<String> excludeIds, int count) {
         Song seedSong = null;
         if (songsRepository != null && seedSongId != null && !seedSongId.isBlank()) {
             seedSong = songsRepository.findById(seedSongId).orElse(null);
         }
 
+        UserTaste taste = loadTaste(userId);
+        SessionTaste session = loadSession(userId);
         List<String> safeExcludeList = excludeIds != null ? excludeIds : List.of();
-        Set<String> excludes = new HashSet<>(safeExcludeList);
-        if (seedSongId != null) {
-            excludes.add(seedSongId);
-        }
+        Set<String> excludes = buildExcludes(safeExcludeList, seedSongId, taste, session, true);
+        Set<String> hardExcludes = buildExcludes(safeExcludeList, seedSongId, taste, session, false);
 
         // 1. Recombee collaborative hits + widened DB candidates into ONE pool
         List<SongDto> recombeeHits = List.of();
         if (seedSongId != null && !seedSongId.isBlank()) {
             try {
-                recombeeHits = recombee.recommendRadioDetailed(
-                        seedSongId, new ArrayList<>(excludes), Math.max(count * 3, 25));
+                recombeeHits = userId != null && !userId.isBlank()
+                        ? recombee.recommendRadioDetailed(seedSongId, userId, RecommendationFeedbackService.SURFACE_RADIO_QUEUE,
+                                new ArrayList<>(excludes), Math.max(count * 3, 25))
+                        : recombee.recommendRadioDetailed(seedSongId, new ArrayList<>(excludes), Math.max(count * 3, 25));
             } catch (Exception e) {
                 log.warn("Recombee radio recommendation failed for seed {}: {}", seedSongId, e.getMessage());
             }
         }
         List<Song> dbCandidates = getDatabaseCandidates(seedSong, seedSongId);
-        AudioProfile seedAudio = seedAudioProfile(seedSong);
+        AudioProfile seedAudio = blendWithSessionDrift(seedAudioProfile(seedSong), session);
 
         // 2. MMR + collaborator-aware cooldown (W=3, seed cap=1, artist cap=2, album cap=1)
         List<SongDto> queueSongs = rankingEngine.rankQueueWithMmr(
-                seedSong,
-                seedAudio,
-                recombeeHits,
-                dbCandidates,
-                excludes,
-                count
-        );
+                seedSong, seedAudio, recombeeHits, dbCandidates, excludes, count, session, taste);
+        // Tiny catalog safety: retry without soft recent-songs exclusion if queue came back empty
+        if (queueSongs.isEmpty() && excludes.size() > hardExcludes.size()) {
+            queueSongs = rankingEngine.rankQueueWithMmr(
+                    seedSong, seedAudio, recombeeHits, dbCandidates, hardExcludes, count, session, taste);
+        }
 
         if (!queueSongs.isEmpty()) {
-            logImpressions(null, RecommendationFeedbackService.SURFACE_RADIO_QUEUE,
-                    RecommendationFeedbackService.ALGO_RADIO_MMR, null, seedSongId, queueSongs, "mmr_hybrid");
+            String variant = resolveRadioVariant(userId);
+            if (isBanditVariant(variant)) {
+                ExplorationBanditService.BanditInjection injected =
+                        banditService.injectExploration(seedSong, queueSongs, dbCandidates, excludes, count);
+                logImpressionsWithSources(RecommendationFeedbackService.newRequestId(), userId,
+                        RecommendationFeedbackService.SURFACE_RADIO_QUEUE, variant, null, seedSongId,
+                        injected.songs(), injected.sources(), RecommendationExperiment.SOURCE_MMR);
+                return injected.songs();
+            }
+            logImpressions(userId, RecommendationFeedbackService.SURFACE_RADIO_QUEUE,
+                    variant, null, seedSongId, queueSongs, RecommendationExperiment.SOURCE_MMR);
             return queueSongs;
         }
 
@@ -240,22 +307,29 @@ public class RecommendationApiService {
      * (recommId bhi lautata hai taaki agla batch pichle ke aage se aaye).
      */
     public RadioResponseDto recommendRadioSession(String seedSongId, List<String> excludeIds, int count) {
+        return recommendRadioSession(seedSongId, null, excludeIds, count);
+    }
+
+    /** Phase 2 user-aware session radio (includes live cooldown, skip suppression, mood drift, and userId attribution). */
+    public RadioResponseDto recommendRadioSession(String seedSongId, String userId, List<String> excludeIds, int count) {
         Song seedSong = null;
         if (songsRepository != null && seedSongId != null && !seedSongId.isBlank()) {
             seedSong = songsRepository.findById(seedSongId).orElse(null);
         }
 
+        UserTaste taste = loadTaste(userId);
+        SessionTaste session = loadSession(userId);
         List<String> safeExcludeList = excludeIds != null ? excludeIds : List.of();
-        Set<String> excludes = new HashSet<>(safeExcludeList);
-        if (seedSongId != null) {
-            excludes.add(seedSongId);
-        }
+        Set<String> excludes = buildExcludes(safeExcludeList, seedSongId, taste, session, true);
+        Set<String> hardExcludes = buildExcludes(safeExcludeList, seedSongId, taste, session, false);
 
         RadioResponseDto recombeeResult = null;
         if (seedSongId != null && !seedSongId.isBlank()) {
             try {
-                recombeeResult = recombee.recommendRadioWithRecommId(
-                        seedSongId, new ArrayList<>(excludes), Math.max(count * 3, 25));
+                recombeeResult = userId != null && !userId.isBlank()
+                        ? recombee.recommendRadioWithRecommId(seedSongId, userId, RecommendationFeedbackService.SURFACE_RADIO_QUEUE,
+                                new ArrayList<>(excludes), Math.max(count * 3, 25))
+                        : recombee.recommendRadioWithRecommId(seedSongId, new ArrayList<>(excludes), Math.max(count * 3, 25));
             } catch (Exception e) {
                 log.warn("Recombee radio session failed for seed {}: {}", seedSongId, e.getMessage());
             }
@@ -264,24 +338,91 @@ public class RecommendationApiService {
         List<SongDto> recombeeSongs = recombeeResult != null ? recombeeResult.songs() : List.of();
         String recommId = recombeeResult != null ? recombeeResult.recommId() : null;
         List<Song> dbCandidates = getDatabaseCandidates(seedSong, seedSongId);
-        AudioProfile seedAudio = seedAudioProfile(seedSong);
+        AudioProfile seedAudio = blendWithSessionDrift(seedAudioProfile(seedSong), session);
 
         List<SongDto> queueSongs = rankingEngine.rankQueueWithMmr(
-                seedSong,
-                seedAudio,
-                recombeeSongs,
-                dbCandidates,
-                excludes,
-                count
-        );
+                seedSong, seedAudio, recombeeSongs, dbCandidates, excludes, count, session, taste);
+        if (queueSongs.isEmpty() && excludes.size() > hardExcludes.size()) {
+            queueSongs = rankingEngine.rankQueueWithMmr(
+                    seedSong, seedAudio, recombeeSongs, dbCandidates, hardExcludes, count, session, taste);
+        }
 
         String requestId = RecommendationFeedbackService.newRequestId();
         if (!queueSongs.isEmpty()) {
-            logImpressions(requestId, null, RecommendationFeedbackService.SURFACE_RADIO_QUEUE,
-                    RecommendationFeedbackService.ALGO_RADIO_MMR, recommId, seedSongId, queueSongs, "mmr_hybrid");
+            String variant = resolveRadioVariant(userId);
+            if (isBanditVariant(variant)) {
+                ExplorationBanditService.BanditInjection injected =
+                        banditService.injectExploration(seedSong, queueSongs, dbCandidates, excludes, count);
+                logImpressionsWithSources(requestId, userId, RecommendationFeedbackService.SURFACE_RADIO_QUEUE,
+                        variant, recommId, seedSongId, injected.songs(), injected.sources(),
+                        RecommendationExperiment.SOURCE_MMR);
+                return new RadioResponseDto(injected.songs(), recommId, requestId);
+            }
+            logImpressions(requestId, userId, RecommendationFeedbackService.SURFACE_RADIO_QUEUE,
+                    variant, recommId, seedSongId, queueSongs, RecommendationExperiment.SOURCE_MMR);
             return new RadioResponseDto(queueSongs, recommId, requestId);
         }
         return new RadioResponseDto(fallbackCatalog(count), null, requestId);
+    }
+
+    private String resolveRadioVariant(String userId) {
+        return experiment != null ? experiment.radioVariant(userId) : RecommendationFeedbackService.ALGO_RADIO_MMR;
+    }
+
+    private boolean isBanditVariant(String variant) {
+        return experiment != null && banditService != null && experiment.isBanditEnabled(variant);
+    }
+
+    private void logImpressionsWithSources(String requestId, String userId, String surface, String algorithmVersion,
+                                           String recommId, String seedSongId, List<SongDto> songs,
+                                           List<String> perItemSources, String defaultSource) {
+        if (feedbackService != null && songs != null && !songs.isEmpty()) {
+            feedbackService.recordImpressionsWithSourcesAsync(
+                    requestId, userId, surface, algorithmVersion, recommId, seedSongId,
+                    songs, perItemSources, defaultSource);
+        }
+    }
+
+    private UserTaste loadTaste(String userId) {
+        if (tastes == null || userId == null || userId.isBlank() || "anonymous".equalsIgnoreCase(userId.trim())) {
+            return null;
+        }
+        try {
+            return tastes.find(userId).orElse(null);
+        } catch (Exception e) {
+            log.debug("UserTaste lookup failed for {}: {}", userId, e.getMessage());
+            return null;
+        }
+    }
+
+    private SessionTaste loadSession(String userId) {
+        if (sessionTasteStore == null || userId == null || userId.isBlank() || "anonymous".equalsIgnoreCase(userId.trim())) {
+            return null;
+        }
+        return sessionTasteStore.get(userId);
+    }
+
+    private static Set<String> buildExcludes(List<String> baseExcludes, String seedSongId,
+                                             UserTaste taste, SessionTaste session, boolean includeRecent) {
+        Set<String> excludes = new HashSet<>();
+        if (baseExcludes != null) excludes.addAll(baseExcludes);
+        if (seedSongId != null && !seedSongId.isBlank()) excludes.add(seedSongId);
+        if (taste != null) excludes.addAll(taste.dislikedSongSet());
+        if (session != null) {
+            if (session.skippedSongs() != null) excludes.addAll(session.skippedSongs());
+            if (includeRecent && session.recentSongs() != null) excludes.addAll(session.recentSongs());
+        }
+        return excludes;
+    }
+
+    private static AudioProfile blendWithSessionDrift(AudioProfile seedAudio, SessionTaste session) {
+        if (session == null || session.audioDrift() == null || !session.audioDrift().hasAny()) {
+            return seedAudio;
+        }
+        if (seedAudio == null || !seedAudio.hasAny()) {
+            return session.audioDrift();
+        }
+        return seedAudio.blend(session.audioDrift(), 0.30);
     }
 
     /**
@@ -394,12 +535,14 @@ public class RecommendationApiService {
             log.warn("Recombee user recommendation failed for user {}: {}", userId, e.getMessage());
         }
 
-        // 2. User ka "vibe" user_taste se (hourly lake job har ghante bharta hai): top genres + seed gaana
+        // 2. User ka "vibe" user_taste v2 + live Redis session se
         List<Song> dbCandidates = new ArrayList<>();
         Song vibeSeed = null;
+        UserTaste taste = null;
+        SessionTaste session = loadSession(userId);
         if (songsRepository != null) {
             try {
-                UserTaste taste = tastes != null ? tastes.find(userId).orElse(null) : null;
+                taste = tastes != null ? tastes.find(userId).orElse(null) : null;
                 List<String> topGenres = taste != null ? taste.topGenres(3) : List.of();
                 if (topGenres.isEmpty()) {
                     // Cold start: abhi kuch suna nahi, onboarding me chune genres use karo
@@ -419,7 +562,7 @@ public class RecommendationApiService {
                     }
                 } else {
                     // Sabse poora suna haal ka gaana = vibe seed (ranking engine iske sound ke paas wale upar rakhta hai)
-                    if (taste.seedSongId() != null) {
+                    if (taste != null &&taste.seedSongId() != null) {
                         vibeSeed = songsRepository.findById(taste.seedSongId()).orElse(null);
                     }
                     int fetchLimit = Math.max(5, 15 / topGenres.size());
@@ -436,27 +579,35 @@ public class RecommendationApiService {
             dbCandidates.addAll(songsRepository.findActiveSongs(PageRequest.of(0, 20)));
         }
 
-        // 3. Kai factors se bada diverse pool rank karo, aur pool count se bada ho to shuffle karke alag mix do
+        // 3. Rank diverse pool (suppress dislikes + fast-skips, fall back to audio_centroid if seed lacks features)
+        Set<String> feedExcludes = buildExcludes(List.of(), null, taste, session, false);
+        AudioProfile feedAudio = seedAudioProfile(vibeSeed);
+        if ((feedAudio == null || !feedAudio.hasAny()) && taste != null) {
+            feedAudio = taste.centroidProfile();
+        }
         int poolTarget = Math.max(count * 3, 24);
         Collections.shuffle(dbCandidates);
         List<SongDto> diverseUserFeed = rankingEngine.rankAndDiversify(
                 vibeSeed,
-                seedAudioProfile(vibeSeed),
+                feedAudio,
                 recombeeUserSongs,
                 dbCandidates,
-                Set.of(),
+                feedExcludes,
                 poolTarget
         );
 
         if (!diverseUserFeed.isEmpty()) {
+            List<SongDto> personalized = rankingEngine.applyTasteAdjustments(diverseUserFeed, taste, session);
             recServCounter.increment();
             List<SongDto> finalFeed;
-            if (diverseUserFeed.size() > count) {
-                List<SongDto> rotated = new ArrayList<>(diverseUserFeed);
+            if (personalized.size() > count) {
+                // Keep top personalized tier (favorites / centroid match, non-skipped), shuffle inside it for freshness
+                int topPoolSize = Math.min(personalized.size(), Math.max(count + 6, (int) Math.ceil(count * 1.5)));
+                List<SongDto> rotated = new ArrayList<>(personalized.subList(0, topPoolSize));
                 Collections.shuffle(rotated);
                 finalFeed = rotated.subList(0, count);
             } else {
-                finalFeed = diverseUserFeed;
+                finalFeed = personalized;
             }
             logImpressions(userId, RecommendationFeedbackService.SURFACE_MADE_FOR_YOU,
                     RecommendationFeedbackService.ALGO_FOR_YOU, null, null, finalFeed, "hybrid");

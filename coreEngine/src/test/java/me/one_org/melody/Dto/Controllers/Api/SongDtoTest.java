@@ -105,6 +105,40 @@ class SongDtoTest {
         assertThat(dto.energy()).isNull();
         assertThat(dto.valence()).isNull();
         assertThat(dto.danceability()).isNull();
+        assertThat(dto.acousticness()).isNull();
+        assertThat(dto.instrumentalness()).isNull();
+        assertThat(dto.liveness()).isNull();
+        assertThat(dto.speechiness()).isNull();
+        assertThat(dto.loudness()).isNull();
+        assertThat(dto.key()).isNull();
+        assertThat(dto.mode()).isNull();
         assertThat(dto.hasAudioFeatures()).isFalse();
+    }
+
+    @Test
+    @DisplayName("fromEntity and withAudioFeatures(AudioProfile) map all 7 extended V31 audio features")
+    void shouldMapAll11AudioFeaturesFromEntityAndProfile() {
+        Song song = Song.builder().id("song-c").title("T").artistName("A").status(StatusEnum.ACTIVE)
+                .tempo(120.0).energy(0.7).valence(0.5).danceability(0.6)
+                .acousticness(0.3).instrumentalness(0.02).liveness(0.15)
+                .speechiness(0.04).loudness(-6.8).key(5).mode(0).build();
+
+        SongDto dto = SongDto.fromEntity(song);
+        assertThat(dto.acousticness()).isEqualTo(0.3);
+        assertThat(dto.instrumentalness()).isEqualTo(0.02);
+        assertThat(dto.liveness()).isEqualTo(0.15);
+        assertThat(dto.speechiness()).isEqualTo(0.04);
+        assertThat(dto.loudness()).isEqualTo(-6.8);
+        assertThat(dto.key()).isEqualTo(5);
+        assertThat(dto.mode()).isEqualTo(0);
+
+        me.one_org.melody.Recommendation.AudioProfile updated = new me.one_org.melody.Recommendation.AudioProfile(
+                100.0, 0.4, 0.3, 0.5, 0.85, 0.1, 0.08, 0.03, -11.0, 2, 1);
+        SongDto copied = dto.withAudioFeatures(updated);
+        assertThat(copied.tempo()).isEqualTo(100.0);
+        assertThat(copied.acousticness()).isEqualTo(0.85);
+        assertThat(copied.loudness()).isEqualTo(-11.0);
+        assertThat(copied.key()).isEqualTo(2);
+        assertThat(copied.mode()).isEqualTo(1);
     }
 }

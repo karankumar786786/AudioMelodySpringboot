@@ -36,8 +36,8 @@ public class JobWebhookService {
     /** Pipeline jo audio features bhejti hai, is order me jobs table me. */
     static final List<String> FEATURES = List.of("tempo", "danceability", "energy", "valence", "acousticness",
             "instrumentalness", "liveness", "speechiness", "loudness", "key", "mode");
-    /** Jin features pe app ranking karta hai - job se song pe copy hote hain. */
-    static final List<String> SONG_FEATURES = List.of("tempo", "energy", "valence", "danceability");
+    /** Jin features pe app ranking karta hai (V15 + V31: all 11) - job se song pe copy hote hain. */
+    static final List<String> SONG_FEATURES = FEATURES;
     private static final List<String> INT_FEATURES = List.of("key", "mode");
 
     private final JdbcClient jdbc;
@@ -386,6 +386,13 @@ public class JobWebhookService {
         s.setEnergy(dbl(j.get("energy")));
         s.setValence(dbl(j.get("valence")));
         s.setDanceability(dbl(j.get("danceability")));
+        s.setAcousticness(dbl(j.get("acousticness")));
+        s.setInstrumentalness(dbl(j.get("instrumentalness")));
+        s.setLiveness(dbl(j.get("liveness")));
+        s.setSpeechiness(dbl(j.get("speechiness")));
+        s.setLoudness(dbl(j.get("loudness")));
+        s.setKey(j.get("key") instanceof Number n ? n.intValue() : null);
+        s.setMode(j.get("mode") instanceof Number n ? n.intValue() : null);
         return s;
     }
 
@@ -452,7 +459,7 @@ public class JobWebhookService {
         int i = 0;
         for (Map.Entry<String, Object> e : set.entrySet()) {
             String p = "v" + i++;
-            parts.add(e.getKey() + " = :" + p);
+            parts.add(quote(e.getKey()) + " = :" + p);
             params.put(p, e.getValue());
         }
         jdbc.sql("UPDATE songs SET " + String.join(", ", parts) + " WHERE id = :id").params(params).param("id", songId)

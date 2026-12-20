@@ -44,6 +44,11 @@ const ICONS: Record<string, ReactNode> = {
       <path d="m8 12 3 3 5-6" />
     </>
   ),
+  "/recommendations": (
+    <>
+      <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+    </>
+  ),
 };
 
 /** Ek nav item. */
@@ -96,6 +101,10 @@ export function Sidebar() {
       name: "Catalog health",
       href: "/catalog-health",
       count: stats?.catalogIssueCount,
+    },
+    {
+      name: "Recommendations",
+      href: "/recommendations",
     },
   ];
 

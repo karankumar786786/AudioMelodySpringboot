@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import me.one_org.melody.Dto.Controllers.Api.SongDto;
 import me.one_org.melody.Entity.Song;
 import me.one_org.melody.Enums.StatusEnum;
+import me.one_org.melody.Lake.UserTaste;
+import me.one_org.melody.Recommendation.SessionTasteStore.SessionTaste;
 
 /**
  * Recommendations ko rank (order) karne wala engine.
@@ -278,7 +280,8 @@ public class RecommendationRankingEngine {
             // isliye awaaz ke points double (30 tak) taaki popularity (10 tak) se zyada rahein,
             // aur thoda random, taaki same mood pe har baar bilkul same queue na aaye.
             if (seedAudio != null && seedAudio.hasAny()) {
-                score += AUDIO_ONLY_SEED_MULTIPLIER * scoreAudioFeatures(candidate, seedAudio);
+                score += AUDIO_ONLY_SEED_MULTIPLIER * 15.0
+                        * (scoreAudioFeatures(candidate, seedAudio) / maxAudioScore(seedAudio));
                 score += java.util.concurrent.ThreadLocalRandom.current().nextDouble(0.0, 3.0);
             }
             return score;
@@ -404,18 +407,32 @@ public class RecommendationRankingEngine {
         double jitter = java.util.concurrent.ThreadLocalRandom.current().nextDouble(0.0, 3.0);
         score += jitter;
 
-        // 9. Awaaz ki similarity: tempo, energy, valence, danceability (15 tak)
-        score += scoreAudioFeatures(candidate, seedAudio);
+        // 9. Awaaz ki similarity: all 11 features normalized to max 15 pts
+        if (seedAudio != null && seedAudio.hasAny()) {
+            score += 15.0 * (scoreAudioFeatures(candidate, seedAudio) / maxAudioScore(seedAudio));
+        }
 
         return score;
     }
 
     static final double TEMPO_WEIGHT = 3.0;
     static final double FEATURE_WEIGHT = 4.0;
+    // Extended 7 audio feature weights (Phase 2 — total bonus max 10.0, core 4 stay 15.0)
+    static final double ACOUSTICNESS_WEIGHT = 2.5;
+    static final double INSTRUMENTALNESS_WEIGHT = 2.0;
+    static final double SPEECHINESS_WEIGHT = 1.5;
+    static final double LOUDNESS_WEIGHT = 1.5;
+    static final double LIVENESS_WEIGHT = 1.0;
+    static final double MODE_WEIGHT = 0.75;
+    static final double KEY_WEIGHT = 0.75;
     /** Itne BPM ka fark ho to tempo ke 0 points. */
     static final double TEMPO_TOLERANCE = 40.0;
     /** Itna fark (0..1 scale pe) ho to us feature ke 0 points. */
     static final double FEATURE_TOLERANCE = 0.4;
+    /** Speechiness tighter tolerance (rap vs sung vocals differ sharply). */
+    static final double SPEECHINESS_TOLERANCE = 0.35;
+    /** Loudness tolerance in dBFS. */
+    static final double LOUDNESS_TOLERANCE = 10.0;
     /** Candidate ka feature pata na ho to aadhe points (na fayda, na nuksaan). */
     static final double UNKNOWN_CREDIT = 0.5;
     /** Sirf awaaz wala seed ho (mood radio) to awaaz ke points kitne guna. */
@@ -431,18 +448,47 @@ public class RecommendationRankingEngine {
     }
 
     /**
-     * Candidate seed jaisa kitna sunai deta hai (max 15 points):
-     * tempo 3 tak; energy, valence, danceability 4-4 tak.
-     * Har feature: bilkul same = poore points, fark tolerance jitna ya zyada = 0, beech me seedhi line.
-     * Seed ka feature na ho to skip. Candidate ka na ho (analyse nahi hua) to aadhe points -
-     * taaki sirf "data hone" ki wajah se koi gaana upar na aaye.
+     * Candidate seed jaisa kitna sunai deta hai (all 11 features):
+     * Core 4 (exact Phase 0/1 scale, max 15.0): tempo 3, energy 4, valence 4, danceability 4.
+     * Extended 7 (Phase 2, only scored when present on seed, max +10.0):
+     * acousticness 2.5, instrumentalness 2.0, speechiness 1.5, loudness 1.5, liveness 1.0, mode 0.75, key 0.75.
+     * Seed ka feature na ho to skip; candidate ka na ho to aadhe points (neutral credit).
      */
     double scoreAudioFeatures(SongDto candidate, AudioProfile seed) {
         if (candidate == null || seed == null || !seed.hasAny()) return 0.0;
-        return featureScore(seed.tempo(), candidate.tempo(), TEMPO_TOLERANCE, TEMPO_WEIGHT)
+        double score = featureScore(seed.tempo(), candidate.tempo(), TEMPO_TOLERANCE, TEMPO_WEIGHT)
                 + featureScore(seed.energy(), candidate.energy(), FEATURE_TOLERANCE, FEATURE_WEIGHT)
                 + featureScore(seed.valence(), candidate.valence(), FEATURE_TOLERANCE, FEATURE_WEIGHT)
                 + featureScore(seed.danceability(), candidate.danceability(), FEATURE_TOLERANCE, FEATURE_WEIGHT);
+
+        if (seed.hasExtended()) {
+            score += featureScore(seed.acousticness(), candidate.acousticness(), FEATURE_TOLERANCE, ACOUSTICNESS_WEIGHT)
+                    + featureScore(seed.instrumentalness(), candidate.instrumentalness(), FEATURE_TOLERANCE, INSTRUMENTALNESS_WEIGHT)
+                    + featureScore(seed.speechiness(), candidate.speechiness(), SPEECHINESS_TOLERANCE, SPEECHINESS_WEIGHT)
+                    + featureScore(seed.loudness(), candidate.loudness(), LOUDNESS_TOLERANCE, LOUDNESS_WEIGHT)
+                    + featureScore(seed.liveness(), candidate.liveness(), FEATURE_TOLERANCE, LIVENESS_WEIGHT)
+                    + modeScore(seed.mode(), candidate.mode())
+                    + keyScore(seed.key(), candidate.key());
+        }
+        return score;
+    }
+
+    /** Normalization denominator: exact sum of non-null seed feature weights (avoids div-by-zero). */
+    static double maxAudioScore(AudioProfile seed) {
+        if (seed == null || !seed.hasAny()) return 1.0;
+        double max = 0.0;
+        if (seed.tempo() != null) max += TEMPO_WEIGHT;
+        if (seed.energy() != null) max += FEATURE_WEIGHT;
+        if (seed.valence() != null) max += FEATURE_WEIGHT;
+        if (seed.danceability() != null) max += FEATURE_WEIGHT;
+        if (seed.acousticness() != null) max += ACOUSTICNESS_WEIGHT;
+        if (seed.instrumentalness() != null) max += INSTRUMENTALNESS_WEIGHT;
+        if (seed.speechiness() != null) max += SPEECHINESS_WEIGHT;
+        if (seed.loudness() != null) max += LOUDNESS_WEIGHT;
+        if (seed.liveness() != null) max += LIVENESS_WEIGHT;
+        if (seed.mode() != null) max += MODE_WEIGHT;
+        if (seed.key() != null) max += KEY_WEIGHT;
+        return max > 0.0 ? max : 1.0;
     }
 
     /** Ek feature ke points: weight * (1 - fark/tolerance), 0 se kam nahi; candidate ka value na ho to aadha weight. */
@@ -451,6 +497,24 @@ public class RecommendationRankingEngine {
         if (candValue == null) return weight * UNKNOWN_CREDIT;
         double similarity = Math.max(0.0, 1.0 - Math.abs(seedValue - candValue) / tolerance);
         return weight * similarity;
+    }
+
+    /** Mode match: major(1) vs minor(0). */
+    private static double modeScore(Integer seedMode, Integer candMode) {
+        if (seedMode == null) return 0.0;
+        if (candMode == null) return MODE_WEIGHT * UNKNOWN_CREDIT;
+        return seedMode.equals(candMode) ? MODE_WEIGHT : 0.0;
+    }
+
+    /** Pitch-class harmonic compatibility (same key = 1.0, adjacent semitone or fifth = 0.6). */
+    private static double keyScore(Integer seedKey, Integer candKey) {
+        if (seedKey == null) return 0.0;
+        if (candKey == null) return KEY_WEIGHT * UNKNOWN_CREDIT;
+        int diff = Math.abs(Math.floorMod(seedKey, 12) - Math.floorMod(candKey, 12));
+        int circ = Math.min(diff, 12 - diff);
+        if (circ == 0) return KEY_WEIGHT;
+        if (circ == 1 || circ == 5) return KEY_WEIGHT * 0.6;
+        return 0.0;
     }
 
     /**
@@ -467,6 +531,22 @@ public class RecommendationRankingEngine {
             List<Song> dbCandidates,
             Set<String> excludedIds,
             int targetCount) {
+        return rankQueueWithMmr(seedSong, seedAudio, recombeeCandidates, dbCandidates, excludedIds, targetCount, null, null);
+    }
+
+    /**
+     * Phase 2 overload: adds cross-batch artist cooldown from {@code sessionTaste}
+     * and temporary skip-artist penalties from both {@code sessionTaste} and {@code userTaste}.
+     */
+    public List<SongDto> rankQueueWithMmr(
+            Song seedSong,
+            AudioProfile seedAudio,
+            List<SongDto> recombeeCandidates,
+            List<Song> dbCandidates,
+            Set<String> excludedIds,
+            int targetCount,
+            SessionTaste sessionTaste,
+            UserTaste userTaste) {
 
         if (targetCount <= 0) {
             return List.of();
@@ -520,6 +600,7 @@ public class RecommendationRankingEngine {
 
         for (SongDto candidate : candidatePool.values()) {
             double score = scoreQueueCandidate(candidate, seedSong, seedAudio, recombeeRankMap.get(candidate.id()));
+            score -= skipArtistPenalty(candidate.artistName(), sessionTaste, userTaste);
             remaining.add(new ScoredCandidate(candidate, score));
             if (score > maxRel) maxRel = score;
             artistCache.put(candidate.id(), parseArtistSet(candidate.artistName()));
@@ -537,6 +618,19 @@ public class RecommendationRankingEngine {
         Map<String, Integer> lastArtistPos = new HashMap<>();
         for (String sa : seedArtists) {
             lastArtistPos.put(sa, -1);
+        }
+        // Cross-batch cooldown from live Redis session (most recent artists sit at -1, -2, -3)
+        if (sessionTaste != null && sessionTaste.recentArtists() != null) {
+            int offset = 0;
+            for (String ra : sessionTaste.recentArtists()) {
+                if (ra == null || ra.isBlank()) continue;
+                String key = ra.trim().toLowerCase();
+                if (!lastArtistPos.containsKey(key)) {
+                    lastArtistPos.put(key, -(offset + 1));
+                    offset++;
+                    if (offset >= 3) break;
+                }
+            }
         }
         Map<String, Integer> artistCounts = new HashMap<>();
         Map<String, Integer> albumCounts = new HashMap<>();
@@ -695,9 +789,64 @@ public class RecommendationRankingEngine {
         }
         AudioProfile profA = AudioProfile.of(a);
         if (profA != null) {
-            sim += 0.25 * (scoreAudioFeatures(b, profA) / 15.0);
+            sim += 0.25 * (scoreAudioFeatures(b, profA) / maxAudioScore(profA));
         }
         return Math.min(1.0, sim);
+    }
+
+    /** Temporary penalty for artists fast-skipped or disliked recently (live Redis session + UserTaste). */
+    static double skipArtistPenalty(String artistName, SessionTaste sessionTaste, UserTaste userTaste) {
+        Set<String> artists = parseArtistSet(artistName);
+        if (artists.isEmpty()) return 0.0;
+        double penalty = 0.0;
+        if (sessionTaste != null && sessionTaste.skippedArtists() != null && !sessionTaste.skippedArtists().isEmpty()) {
+            for (String a : artists) {
+                Double w = sessionTaste.skippedArtists().get(a);
+                if (w != null && w > 0.0) penalty += 6.0 * Math.min(3.0, w);
+            }
+        }
+        if (userTaste != null && userTaste.skippedArtists() != null && !userTaste.skippedArtists().isEmpty()) {
+            for (String a : artists) {
+                Double w = userTaste.skippedArtists().get(a);
+                if (w != null && w > 0.0) penalty += 3.0 * Math.min(3.0, w);
+            }
+        }
+        return Math.min(24.0, penalty);
+    }
+
+    /**
+     * Phase 2 personalization reranker for home "Made for you" feeds:
+     * boosts favourite artists ({@code artist_weights}), penalizes skipped artists,
+     * and nudges tracks closer to the listener's {@code audio_centroid} (keeping input diversity).
+     */
+    public List<SongDto> applyTasteAdjustments(List<SongDto> candidates, UserTaste userTaste, SessionTaste sessionTaste) {
+        if (candidates == null || candidates.isEmpty()) return List.of();
+        if (userTaste == null && sessionTaste == null) return candidates;
+
+        AudioProfile centroid = userTaste != null ? userTaste.centroidProfile() : null;
+        double maxCentroid = maxAudioScore(centroid);
+        Map<String, Double> favArtists = userTaste != null && userTaste.artistWeights() != null
+                ? userTaste.artistWeights() : Map.of();
+
+        List<ScoredCandidate> scored = new ArrayList<>(candidates.size());
+        for (int i = 0; i < candidates.size(); i++) {
+            SongDto dto = candidates.get(i);
+            double base = Math.max(0.0, 20.0 - (i * 0.5));
+            double artistBoost = 0.0;
+            for (String a : parseArtistSet(dto.artistName())) {
+                Double w = favArtists.get(a);
+                if (w != null && w > 0.0) {
+                    artistBoost = Math.max(artistBoost, Math.min(12.0, Math.log1p(w) * 5.0));
+                }
+            }
+            double audioBoost = (centroid != null && centroid.hasAny())
+                    ? 10.0 * (scoreAudioFeatures(dto, centroid) / maxCentroid)
+                    : 0.0;
+            double penalty = skipArtistPenalty(dto.artistName(), sessionTaste, userTaste);
+            scored.add(new ScoredCandidate(dto, base + artistBoost + audioBoost - penalty));
+        }
+        scored.sort((a, b) -> Double.compare(b.score(), a.score()));
+        return scored.stream().map(ScoredCandidate::song).toList();
     }
 
     /**
@@ -720,14 +869,14 @@ public class RecommendationRankingEngine {
 
         if (seedSong == null) {
             if (seedAudio != null && seedAudio.hasAny()) {
-                score += (35.0 / 15.0) * scoreAudioFeatures(candidate, seedAudio);
+                score += 35.0 * (scoreAudioFeatures(candidate, seedAudio) / maxAudioScore(seedAudio));
             }
             return score;
         }
 
-        // 4. Audio similarity (max 35 pts - strongest vibe signal!)
+        // 4. Audio similarity (max 35 pts - strongest vibe signal, normalized for 4 or 11 features!)
         if (seedAudio != null && seedAudio.hasAny()) {
-            score += (35.0 / 15.0) * scoreAudioFeatures(candidate, seedAudio);
+            score += 35.0 * (scoreAudioFeatures(candidate, seedAudio) / maxAudioScore(seedAudio));
         }
 
         // 5. Genre overlap (max 30 pts - weighed higher than language!)
@@ -863,9 +1012,9 @@ public class RecommendationRankingEngine {
     double scoreSimilarCandidate(SongDto candidate, Song seedSong, AudioProfile seedAudio) {
         double score = 0.0;
 
-        // 1. Acoustic similarity (3x weight -> max 45 pts)
+        // 1. Acoustic similarity (normalized -> max 45 pts across 4 or 11 features)
         if (seedAudio != null && seedAudio.hasAny()) {
-            score += 3.0 * scoreAudioFeatures(candidate, seedAudio);
+            score += 45.0 * (scoreAudioFeatures(candidate, seedAudio) / maxAudioScore(seedAudio));
         }
 
         // 2. Artist / collaborator overlap (max 25 pts)

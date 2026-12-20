@@ -72,5 +72,7 @@ export const queryKeys = {
     song: (id: string, range: string) =>
       ["analytics", "song", id, range] as const,
     overview: (range: string) => ["analytics", "overview", range] as const,
+    recommendations: (range: string) =>
+      ["analytics", "recommendations", range] as const,
   },
 } as const;

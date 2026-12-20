@@ -74,9 +74,9 @@ public class Song{
     @Column(name = "job_id")
     private String jobId;
 
-    // Audio features (Flyway V15): media pipeline gaane ko analyse karke ye values deta hai.
-    // Analyse hone tak null rehte hain. tempo = BPM (beats per minute);
-    // energy, valence (khushi/udaasi), danceability = 0 se 1 ke beech.
+    // Audio features (Flyway V15 + V31): media pipeline gaane ko analyse karke saare 11 values deta hai.
+    // Analyse hone tak null rehte hain. tempo = BPM; energy/valence/danceability/acousticness/
+    // instrumentalness/liveness/speechiness = 0..1; loudness = dBFS; key = 0..11; mode = 0/1.
     private Double tempo;
 
     private Double energy;
@@ -84,6 +84,21 @@ public class Song{
     private Double valence;
 
     private Double danceability;
+
+    private Double acousticness;
+
+    private Double instrumentalness;
+
+    private Double liveness;
+
+    private Double speechiness;
+
+    private Double loudness;
+
+    @Column(name = "\"key\"")
+    private Integer key;
+
+    private Integer mode;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -104,7 +119,9 @@ public class Song{
                 String videoKey, String fullVideoKey, Integer previewStartTime, Integer previewEndTime,
                 Boolean isFeatured, String language, String genre, String album, String country, String lrclibId, String jobId,
                 StatusEnum status, SongMetadata songMetadata, LocalDateTime createdAt,
-                Double tempo, Double energy, Double valence, Double danceability) {
+                Double tempo, Double energy, Double valence, Double danceability,
+                Double acousticness, Double instrumentalness, Double liveness,
+                Double speechiness, Double loudness, Integer key, Integer mode) {
         super();
         this.id = id;
         this.title = title;
@@ -130,5 +147,12 @@ public class Song{
         this.energy = energy;
         this.valence = valence;
         this.danceability = danceability;
+        this.acousticness = acousticness;
+        this.instrumentalness = instrumentalness;
+        this.liveness = liveness;
+        this.speechiness = speechiness;
+        this.loudness = loudness;
+        this.key = key;
+        this.mode = mode;
     }
 }

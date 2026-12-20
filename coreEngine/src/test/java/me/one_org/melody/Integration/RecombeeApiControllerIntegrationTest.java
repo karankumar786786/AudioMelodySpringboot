@@ -119,4 +119,39 @@ class RecombeeApiControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("s-mood-1"));
     }
+
+    @Test
+    @DisplayName("Authenticated requests forward userId on similar/radio/session and return requestId")
+    void shouldForwardUserIdAndReturnRequestIdWhenAuthenticated() throws Exception {
+        SongDto song = new SongDto("s-auth-1", "Auth Song", "Artist A", 200, "key", "img", null, null, null, null, false, "Hindi", "Pop", "Album", "India", "lrc", null, 10L, null);
+        when(recommendationApiService.recommendSimilar("seed-1", "u-42", List.of("ex-1"), 5)).thenReturn(List.of(song));
+        when(recommendationApiService.recommendRadio("seed-1", "u-42", List.of("ex-1"), 6)).thenReturn(List.of(song));
+        when(recommendationApiService.recommendRadioSession("seed-1", "u-42", List.of("ex-1"), 7))
+                .thenReturn(new RadioResponseDto(List.of(song), "tok-auth", "req-auth-1"));
+
+        mockMvc.perform(get("/api/recommendations/similar/seed-1")
+                        .requestAttr("userId", "u-42")
+                        .param("excludeIds", "ex-1")
+                        .param("count", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("s-auth-1"));
+
+        mockMvc.perform(get("/api/recommendations/radio")
+                        .requestAttr("userId", "u-42")
+                        .param("seedSongId", "seed-1")
+                        .param("excludeIds", "ex-1")
+                        .param("count", "6"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("s-auth-1"));
+
+        mockMvc.perform(get("/api/recommendations/radio/session")
+                        .requestAttr("userId", "u-42")
+                        .param("seedSongId", "seed-1")
+                        .param("excludeIds", "ex-1")
+                        .param("count", "7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recommId").value("tok-auth"))
+                .andExpect(jsonPath("$.requestId").value("req-auth-1"))
+                .andExpect(jsonPath("$.songs[0].id").value("s-auth-1"));
+    }
 }

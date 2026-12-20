@@ -56,25 +56,33 @@ public class RecombeeApiController {
     /** GET /api/recommendations/similar/{songId} - is gaane jaise gaane (sound-first + artist/album affinity). */
     @GetMapping("/similar/{songId}")
     public ResponseEntity<List<SongDto>> recommendSimilar(
+            @CurrentUser CustomUserDetails currentUser,
             @PathVariable @NotBlank(message = "Song ID is required") String songId,
             @RequestParam(required = false) String excludeIds,
             @RequestParam(defaultValue = "10") int count) {
+        String userId = (currentUser != null) ? currentUser.getId() : null;
         List<String> excludedList = (excludeIds != null && !excludeIds.isBlank())
                 ? List.of(excludeIds.split(","))
                 : List.of();
-        return ResponseEntity.ok(recommendationApiService.recommendSimilar(songId, excludedList, count));
+        return ResponseEntity.ok(userId != null
+                ? recommendationApiService.recommendSimilar(songId, userId, excludedList, count)
+                : recommendationApiService.recommendSimilar(songId, excludedList, count));
     }
 
     /** GET /api/recommendations/radio?seedSongId= - ek gaane se radio (queue bharne ke liye). */
     @GetMapping("/radio")
     public ResponseEntity<List<SongDto>> recommendRadio(
+            @CurrentUser CustomUserDetails currentUser,
             @RequestParam @NotBlank(message = "Seed song ID is required") String seedSongId,
             @RequestParam(required = false) String excludeIds,
             @RequestParam(defaultValue = "10") int count) {
+        String userId = (currentUser != null) ? currentUser.getId() : null;
         List<String> excludedList = (excludeIds != null && !excludeIds.isBlank())
                 ? List.of(excludeIds.split(","))
                 : List.of();
-        return ResponseEntity.ok(recommendationApiService.recommendRadio(seedSongId, excludedList, count));
+        return ResponseEntity.ok(userId != null
+                ? recommendationApiService.recommendRadio(seedSongId, userId, excludedList, count)
+                : recommendationApiService.recommendRadio(seedSongId, excludedList, count));
     }
 
     /**
@@ -83,12 +91,16 @@ public class RecombeeApiController {
      */
     @GetMapping("/radio/session")
     public ResponseEntity<RadioResponseDto> recommendRadioSession(
+            @CurrentUser CustomUserDetails currentUser,
             @RequestParam @NotBlank(message = "Seed song ID is required") String seedSongId,
             @RequestParam(required = false) String excludeIds,
             @RequestParam(defaultValue = "10") int count) {
+        String userId = (currentUser != null) ? currentUser.getId() : null;
         List<String> excludedList = (excludeIds != null && !excludeIds.isBlank())
                 ? List.of(excludeIds.split(","))
                 : List.of();
-        return ResponseEntity.ok(recommendationApiService.recommendRadioSession(seedSongId, excludedList, count));
+        return ResponseEntity.ok(userId != null
+                ? recommendationApiService.recommendRadioSession(seedSongId, userId, excludedList, count)
+                : recommendationApiService.recommendRadioSession(seedSongId, excludedList, count));
     }
 }

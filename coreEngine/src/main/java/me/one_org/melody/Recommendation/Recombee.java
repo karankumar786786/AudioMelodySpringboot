@@ -193,6 +193,17 @@ public class Recombee {
                 : 0L;
         int streams = (int) Math.min(totalStreams, Integer.MAX_VALUE);
         values.put("totalStreams", streams);
+        if (song.getTempo() != null) values.put("tempo", song.getTempo());
+        if (song.getEnergy() != null) values.put("energy", song.getEnergy());
+        if (song.getValence() != null) values.put("valence", song.getValence());
+        if (song.getDanceability() != null) values.put("danceability", song.getDanceability());
+        if (song.getAcousticness() != null) values.put("acousticness", song.getAcousticness());
+        if (song.getInstrumentalness() != null) values.put("instrumentalness", song.getInstrumentalness());
+        if (song.getLiveness() != null) values.put("liveness", song.getLiveness());
+        if (song.getSpeechiness() != null) values.put("speechiness", song.getSpeechiness());
+        if (song.getLoudness() != null) values.put("loudness", song.getLoudness());
+        if (song.getKey() != null) values.put("key", song.getKey());
+        if (song.getMode() != null) values.put("mode", song.getMode());
         return values;
     }
 
@@ -373,13 +384,21 @@ public class Recombee {
         Double energy = values.get("energy") instanceof Number n ? n.doubleValue() : null;
         Double valence = values.get("valence") instanceof Number n ? n.doubleValue() : null;
         Double danceability = values.get("danceability") instanceof Number n ? n.doubleValue() : null;
+        Double acousticness = values.get("acousticness") instanceof Number n ? n.doubleValue() : null;
+        Double instrumentalness = values.get("instrumentalness") instanceof Number n ? n.doubleValue() : null;
+        Double liveness = values.get("liveness") instanceof Number n ? n.doubleValue() : null;
+        Double speechiness = values.get("speechiness") instanceof Number n ? n.doubleValue() : null;
+        Double loudness = values.get("loudness") instanceof Number n ? n.doubleValue() : null;
+        Integer key = values.get("key") instanceof Number n ? n.intValue() : null;
+        Integer mode = values.get("mode") instanceof Number n ? n.intValue() : null;
 
         return new SongDto(
             id, title, artistName, duration, songKey, imageKey,
             videoKey, fullVideoKey, previewStartTime, previewEndTime,
             isFeatured, language, genre, album, country, lrclibId,
             status, jobId, totalStreams, createdAt,
-            tempo, energy, valence, danceability
+            tempo, energy, valence, danceability,
+            acousticness, instrumentalness, liveness, speechiness, loudness, key, mode
         );
     }
 

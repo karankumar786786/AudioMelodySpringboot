@@ -561,4 +561,117 @@ class RecommendationRankingEngineTest {
         assertThat(bothScore).isGreaterThan(genreScore + 15.0);
         assertThat(genreScore).isGreaterThan(langScore + 12.0);
     }
+
+    @Test
+    @DisplayName("Phase 2: 11-feature audio scoring rewards extended features and harmonic key compatibility")
+    void shouldScoreExtended11AudioFeaturesAndNormalizeMaxScore() {
+        AudioProfile seed = new AudioProfile(
+                120.0, 0.7, 0.6, 0.7,
+                0.8, 0.05, 0.1, 0.04, -7.0, 0, 1);
+
+        SongDto fullMatch = withAudio("m", 120.0, 0.7, 0.6, 0.7).withAudioFeatures(seed);
+        SongDto harmonicMatch = withAudio("h", 120.0, 0.7, 0.6, 0.7).withAudioFeatures(
+                new AudioProfile(120.0, 0.7, 0.6, 0.7, 0.8, 0.05, 0.1, 0.04, -7.0, 7, 1)); // fifth (circ = 5)
+        SongDto mismatchedExtended = withAudio("x", 120.0, 0.7, 0.6, 0.7).withAudioFeatures(
+                new AudioProfile(120.0, 0.7, 0.6, 0.7, 0.0, 0.9, 0.9, 0.8, -25.0, 3, 0));
+
+        assertThat(RecommendationRankingEngine.maxAudioScore(seed)).isEqualTo(25.0);
+        assertThat(engine.scoreAudioFeatures(fullMatch, seed)).isEqualTo(25.0);
+        assertThat(engine.scoreAudioFeatures(harmonicMatch, seed))
+                .isLessThan(25.0)
+                .isGreaterThan(24.5);
+        assertThat(engine.scoreAudioFeatures(mismatchedExtended, seed)).isEqualTo(15.0);
+    }
+
+    @Test
+    @DisplayName("Phase 2: rankQueueWithMmr enforces cross-batch SessionTaste cooldown and skip-artist penalty")
+    void shouldApplySessionCooldownAndSkipPenaltyInQueue() {
+        Song seed = buildSongEntity("seed", "Seed", "Artist Seed", "Bollywood", "A0", "Hindi");
+        List<Song> pool = List.of(
+                buildSongEntity("recent-1", "Recent 1", "Artist Recent", "Bollywood", "A1", "Hindi"),
+                buildSongEntity("skip-1", "Skip 1", "Artist Skipped", "Bollywood", "A2", "Hindi"),
+                buildSongEntity("fresh-1", "Fresh 1", "Artist Fresh 1", "Bollywood", "A3", "Hindi"),
+                buildSongEntity("fresh-2", "Fresh 2", "Artist Fresh 2", "Bollywood", "A4", "Hindi"),
+                buildSongEntity("fresh-3", "Fresh 3", "Artist Fresh 3", "Bollywood", "A5", "Hindi"),
+                buildSongEntity("fresh-4", "Fresh 4", "Artist Fresh 4", "Bollywood", "A6", "Hindi")
+        );
+        SessionTasteStore.SessionTaste session = new SessionTasteStore.SessionTaste(
+                List.of("artist recent"),
+                List.of(),
+                Set.of(),
+                Map.of("artist skipped", 2.0),
+                null);
+
+        List<SongDto> queue = engine.rankQueueWithMmr(seed, null, List.of(), pool, Set.of(), 5, session, null);
+
+        assertThat(queue.subList(0, 3)).extracting(SongDto::artistName)
+                .doesNotContain("Artist Recent", "Artist Skipped");
+    }
+
+    @Test
+    @DisplayName("Phase 2: applyTasteAdjustments boosts favourite artists, centroid match, and demotes skipped artists")
+    void shouldAdjustFeedRankingWithUserTasteAndSessionSkips() {
+        AudioProfile calmCentroid = new AudioProfile(90.0, 0.3, 0.4, 0.4);
+        me.one_org.melody.Lake.UserTaste taste = new me.one_org.melody.Lake.UserTaste(
+                Map.of(), List.of(), null, null,
+                Map.of("fav artist", 12.0),
+                Map.of("skip artist", 1.5),
+                List.of(),
+                calmCentroid.toMap());
+        SessionTasteStore.SessionTaste session = new SessionTasteStore.SessionTaste(
+                List.of(), List.of(), Set.of(), Map.of("skip artist", 1.5), null);
+
+        SongDto skippedDto = new SongDto("s-skip", "Skipped", "Skip Artist", 200, "k", "i", null, null, null, null,
+                false, "Hindi", "Pop", "C", "India", "0", StatusEnum.ACTIVE, null, 0L, null,
+                90.0, 0.3, 0.4, 0.4);
+        SongDto favDto = new SongDto("s-fav", "Fav", "Fav Artist", 200, "k", "i", null, null, null, null,
+                false, "Hindi", "Pop", "A", "India", "0", StatusEnum.ACTIVE, null, 0L, null,
+                92.0, 0.32, 0.42, 0.42);
+        SongDto neutralLoud = new SongDto("s-loud", "Loud", "Other Artist", 200, "k", "i", null, null, null, null,
+                false, "Hindi", "Pop", "B", "India", "0", StatusEnum.ACTIVE, null, 0L, null,
+                160.0, 0.95, 0.95, 0.95);
+
+        List<SongDto> adjusted = engine.applyTasteAdjustments(List.of(skippedDto, neutralLoud, favDto), taste, session);
+
+        assertThat(adjusted).extracting(SongDto::id).containsExactly("s-fav", "s-loud", "s-skip");
+        // Null tastes leave input list untouched
+        List<SongDto> raw = List.of(skippedDto, neutralLoud, favDto);
+        assertThat(engine.applyTasteAdjustments(raw, null, null)).isSameAs(raw);
+    }
+
+    @Test
+    @DisplayName("Phase 2: scoreQueueCandidate normalizes 11-feature audio similarity to the same 35-pt cap as 4-feature seeds")
+    void shouldNormalize11FeatureQueueScoreAndHandleKeyWrapAroundAndNullExtended() {
+        AudioProfile four = new AudioProfile(120.0, 0.7, 0.6, 0.7);
+        AudioProfile eleven = new AudioProfile(120.0, 0.7, 0.6, 0.7, 0.8, 0.05, 0.1, 0.04, -7.0, 0, 1);
+        Song seed = buildSongEntity("seed", "Seed", "Artist S", "Pop", "A0", "English");
+        SongDto cand = withAudio("c", 120.0, 0.7, 0.6, 0.7).withAudioFeatures(eleven);
+
+        double score4 = engine.scoreQueueCandidate(cand, seed, four, null);
+        double score11 = engine.scoreQueueCandidate(cand, seed, eleven, null);
+        // Both share identical normalized audio weight (35 pts) + genre (30) + lang (12) + synergy (10) = 87 + jitter [0..4]
+        assertThat(score4).isBetween(87.0, 91.0);
+        assertThat(score11).isBetween(87.0, 91.0);
+
+        // Key wrap-around (C=0 vs B=11 -> circular distance 1 -> 0.6 * 0.75 = 0.45)
+        SongDto wrapCand = withAudio("w", 120.0, 0.7, 0.6, 0.7).withAudioFeatures(
+                new AudioProfile(120.0, 0.7, 0.6, 0.7, 0.8, 0.05, 0.1, 0.04, -7.0, 11, 1));
+        assertThat(engine.scoreAudioFeatures(wrapCand, eleven)).isEqualTo(24.7);
+
+        // Candidate missing all 7 extended features gets neutral 0.5 credit on extended sum (5.0)
+        SongDto missingExt = withAudio("m", 120.0, 0.7, 0.6, 0.7);
+        assertThat(engine.scoreAudioFeatures(missingExt, eleven)).isEqualTo(20.0);
+
+        // Partial profiles use exact sum of non-null seed weights
+        assertThat(RecommendationRankingEngine.maxAudioScore(new AudioProfile(null, 0.8, null, null))).isEqualTo(4.0);
+        assertThat(RecommendationRankingEngine.maxAudioScore(
+                new AudioProfile(null, null, null, null, 0.5, null, null, null, null, null, null))).isEqualTo(2.5);
+        assertThat(RecommendationRankingEngine.maxAudioScore(null)).isEqualTo(1.0);
+
+        // scoreCandidate also normalizes 11-feature audio similarity to max 15 pts (+ 0..3 jitter)
+        Song otherSeed = buildSongEntity("os", "Other", "Diff Artist", "Jazz", "Z0", "Spanish");
+        otherSeed.setCountry("Spain");
+        double cand11Score = engine.scoreCandidate(cand, otherSeed, eleven, null);
+        assertThat(cand11Score).isBetween(15.0, 18.0);
+    }
 }

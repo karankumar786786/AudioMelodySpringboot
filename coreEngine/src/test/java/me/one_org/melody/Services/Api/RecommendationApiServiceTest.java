@@ -292,6 +292,8 @@ class RecommendationApiServiceTest {
 
         when(mockRankingEngine.rankAndDiversify(eq(songHighCompletion), any(), any(), any(), any(), anyInt()))
                 .thenReturn(List.of(SongDto.fromEntity(rockSong)));
+        when(mockRankingEngine.applyTasteAdjustments(anyList(), any(), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
 
         List<SongDto> result = service.recommendForUser("user-1", 5);
 
@@ -402,7 +404,7 @@ class RecommendationApiServiceTest {
         Song seed = Song.builder().id("seed").genre("Rock").status(StatusEnum.ACTIVE)
                 .tempo(118.0).energy(0.7).valence(0.4).danceability(0.6).build();
         when(mockSongsRepo.findById("seed")).thenReturn(Optional.of(seed));
-        when(mockRankingEngine.rankQueueWithMmr(any(), any(), any(), any(), any(), anyInt()))
+        when(mockRankingEngine.rankQueueWithMmr(any(), any(), any(), any(), any(), anyInt(), isNull(), isNull()))
                 .thenReturn(List.of(SongDto.fromEntity(Song.builder().id("r1").build())));
 
         service.recommendRadio("seed", List.of(), 5);
@@ -410,7 +412,7 @@ class RecommendationApiServiceTest {
 
         verify(recombee, never()).getAudioProfile(anyString());
         verify(mockRankingEngine, times(2)).rankQueueWithMmr(
-                eq(seed), eq(new AudioProfile(118.0, 0.7, 0.4, 0.6)), any(), any(), any(), eq(5));
+                eq(seed), eq(new AudioProfile(118.0, 0.7, 0.4, 0.6)), any(), any(), any(), eq(5), isNull(), isNull());
     }
 
     @Test
@@ -467,13 +469,13 @@ class RecommendationApiServiceTest {
         when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
         when(mockSongsRepo.findActiveByGenre(eq("Bollywood"), any())).thenReturn(List.of(dbCand));
         when(recombee.recommendRadioDetailed(eq("seed-1"), anyList(), anyInt())).thenReturn(List.of(recDto));
-        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1", "ex-1")), eq(2)))
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1", "ex-1")), eq(2), isNull(), isNull()))
                 .thenReturn(List.of(recDto, SongDto.fromEntity(dbCand)));
 
         List<SongDto> result = service.recommendRadio("seed-1", List.of("ex-1"), 2);
 
         assertThat(result).extracting(SongDto::id).containsExactly("rec-1", "db-1");
-        verify(mockRankingEngine).rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1", "ex-1")), eq(2));
+        verify(mockRankingEngine).rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1", "ex-1")), eq(2), isNull(), isNull());
     }
 
     @Test
@@ -490,7 +492,7 @@ class RecommendationApiServiceTest {
         when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
         when(recombee.recommendRadioWithRecommId(eq("seed-1"), anyList(), anyInt()))
                 .thenReturn(new RadioResponseDto(List.of(recDto), "tok-999"));
-        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1")), eq(2)))
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), eq(java.util.Set.of("seed-1")), eq(2), isNull(), isNull()))
                 .thenReturn(List.of(recDto));
 
         RadioResponseDto result = service.recommendRadioSession("seed-1", List.of(), 2);
@@ -516,6 +518,7 @@ class RecommendationApiServiceTest {
         when(recombee.recommendForUserWithAudio(eq("user-1"), anyInt())).thenReturn(Map.of());
         when(mockSongsRepo.findActiveSongs(any())).thenReturn(List.of());
         when(mockRankingEngine.rankAndDiversify(any(), any(), any(), any(), any(), eq(24))).thenReturn(pool);
+        when(mockRankingEngine.applyTasteAdjustments(anyList(), any(), any())).thenAnswer(inv -> inv.getArgument(0));
 
         java.util.Set<List<String>> seenOrders = new java.util.HashSet<>();
         for (int i = 0; i < 15; i++) {
@@ -544,7 +547,7 @@ class RecommendationApiServiceTest {
         when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
         when(recombee.recommendRadioWithRecommId(eq("seed-1"), anyList(), anyInt()))
                 .thenReturn(new RadioResponseDto(List.of(recDto), "tok-abc"));
-        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), anySet(), eq(5)))
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), eq(List.of(recDto)), anyList(), anySet(), eq(5), isNull(), isNull()))
                 .thenReturn(List.of(recDto));
 
         RadioResponseDto radioRes = service.recommendRadioSession("seed-1", List.of(), 5);
@@ -563,5 +566,161 @@ class RecommendationApiServiceTest {
         verify(mockFeedback).recordImpressionsAsync(
                 anyString(), isNull(), eq("similar_songs"), eq("discovery_v1"),
                 isNull(), eq("seed-1"), eq(List.of(recDto)), eq("hybrid"));
+    }
+
+    @Test
+    @DisplayName("Phase 2: user-aware radio suppresses dislikes, live skips, and recent songs, and forwards userId to Recombee")
+    void shouldApplyUserTasteAndSessionInUserAwareRadio() throws Exception {
+        SongsRepository mockSongsRepo = mock(SongsRepository.class);
+        UserTasteRepository mockTastes = mock(UserTasteRepository.class);
+        RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
+        me.one_org.melody.Recommendation.SessionTasteStore mockSessionStore =
+                mock(me.one_org.melody.Recommendation.SessionTasteStore.class);
+        RecommendationApiService service = new RecommendationApiService(
+                recombee, mockSongsRepo, mockTastes, null, mockRankingEngine, null, null, null, mockSessionStore);
+
+        Song seed = Song.builder().id("seed-1").title("Seed").artistName("Arijit Singh").genre("Bollywood")
+                .tempo(100.0).energy(0.4).valence(0.5).danceability(0.5).status(StatusEnum.ACTIVE).build();
+        SongDto recDto = SongDto.fromEntity(Song.builder().id("ok-1").title("OK").artistName("Shreya").genre("Bollywood").status(StatusEnum.ACTIVE).build());
+        me.one_org.melody.Lake.UserTaste taste = new me.one_org.melody.Lake.UserTaste(
+                Map.of("Bollywood", 3.0), List.of(), "seed-1", null,
+                Map.of(), Map.of(), List.of("disliked-1"), Map.of());
+        me.one_org.melody.Recommendation.SessionTasteStore.SessionTaste session =
+                new me.one_org.melody.Recommendation.SessionTasteStore.SessionTaste(
+                        List.of("recent artist"), List.of("recent-1"), java.util.Set.of("skipped-1"),
+                        Map.of("bad artist", 1.0), new AudioProfile(140.0, 0.8, 0.9, 0.8));
+
+        when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
+        when(mockTastes.find("u-1")).thenReturn(Optional.of(taste));
+        when(mockSessionStore.get("u-1")).thenReturn(session);
+        when(recombee.recommendRadioWithRecommId(eq("seed-1"), eq("u-1"), eq("radio_queue"), anyList(), anyInt()))
+                .thenReturn(new RadioResponseDto(List.of(recDto), "tok-u1"));
+
+        java.util.Set<String> expectedExcludes = java.util.Set.of("seed-1", "disliked-1", "skipped-1", "recent-1");
+        // seed (100, 0.4, 0.5, 0.5) blended with drift (140, 0.8, 0.9, 0.8) at alpha = 0.30
+        AudioProfile expectedBlended = new AudioProfile(112.0, 0.52, 0.62, 0.59);
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), eq(expectedBlended), eq(List.of(recDto)), anyList(),
+                eq(expectedExcludes), eq(3), eq(session), eq(taste)))
+                .thenReturn(List.of(recDto));
+
+        RadioResponseDto res = service.recommendRadioSession("seed-1", "u-1", List.of(), 3);
+
+        assertThat(res.songs()).extracting(SongDto::id).containsExactly("ok-1");
+        verify(recombee).recommendRadioWithRecommId(eq("seed-1"), eq("u-1"), eq("radio_queue"), anyList(), anyInt());
+    }
+
+    @Test
+    @DisplayName("Phase 2: radio retries without soft recent-songs exclusion on tiny catalogs")
+    void shouldRetryWithoutRecentSongsWhenPoolIsEmpty() throws Exception {
+        SongsRepository mockSongsRepo = mock(SongsRepository.class);
+        RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
+        me.one_org.melody.Recommendation.SessionTasteStore mockSessionStore =
+                mock(me.one_org.melody.Recommendation.SessionTasteStore.class);
+        RecommendationApiService service = new RecommendationApiService(
+                recombee, mockSongsRepo, null, null, mockRankingEngine, null, null, null, mockSessionStore);
+
+        Song seed = Song.builder().id("seed-1").title("Seed").genre("Pop").status(StatusEnum.ACTIVE).build();
+        SongDto fallback = SongDto.fromEntity(Song.builder().id("recent-1").title("R").status(StatusEnum.ACTIVE).build());
+        me.one_org.melody.Recommendation.SessionTasteStore.SessionTaste session =
+                new me.one_org.melody.Recommendation.SessionTasteStore.SessionTaste(
+                        List.of(), List.of("recent-1"), java.util.Set.of("skipped-1"), Map.of(), null);
+
+        when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
+        when(mockSessionStore.get("u-1")).thenReturn(session);
+        when(recombee.recommendRadioDetailed(eq("seed-1"), eq("u-1"), eq("radio_queue"), anyList(), anyInt()))
+                .thenReturn(List.of());
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), anyList(), anyList(),
+                eq(java.util.Set.of("seed-1", "skipped-1", "recent-1")), eq(2), eq(session), isNull()))
+                .thenReturn(List.of());
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), anyList(), anyList(),
+                eq(java.util.Set.of("seed-1", "skipped-1")), eq(2), eq(session), isNull()))
+                .thenReturn(List.of(fallback));
+
+        List<SongDto> res = service.recommendRadio("seed-1", "u-1", List.of(), 2);
+
+        assertThat(res).extracting(SongDto::id).containsExactly("recent-1");
+    }
+
+    @Test
+    @DisplayName("Phase 2: user-aware recommendSimilar and recommendForUser exclude dislikes/skips and use audio_centroid fallback")
+    void shouldUseCentroidFallbackAndSuppressDislikesAcrossSimilarAndForUser() throws Exception {
+        SongsRepository mockSongsRepo = mock(SongsRepository.class);
+        UserTasteRepository mockTastes = mock(UserTasteRepository.class);
+        RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
+        me.one_org.melody.Recommendation.SessionTasteStore mockSessionStore =
+                mock(me.one_org.melody.Recommendation.SessionTasteStore.class);
+        RecommendationApiService service = new RecommendationApiService(
+                recombee, mockSongsRepo, mockTastes, null, mockRankingEngine, null, null, null, mockSessionStore);
+
+        AudioProfile centroid = new AudioProfile(95.0, 0.35, 0.45, 0.50);
+        me.one_org.melody.Lake.UserTaste taste = new me.one_org.melody.Lake.UserTaste(
+                Map.of("Bollywood", 2.0), List.of(), "seed-no-audio", null,
+                Map.of("fav", 5.0), Map.of(), List.of("disliked-1"), centroid.toMap());
+        me.one_org.melody.Recommendation.SessionTasteStore.SessionTaste session =
+                new me.one_org.melody.Recommendation.SessionTasteStore.SessionTaste(
+                        List.of(), List.of(), java.util.Set.of("skipped-1"), Map.of(), null);
+        Song seedNoAudio = Song.builder().id("seed-no-audio").genre("Bollywood").status(StatusEnum.ACTIVE).build();
+        SongDto ok = SongDto.fromEntity(Song.builder().id("ok-1").title("OK").status(StatusEnum.ACTIVE).build());
+
+        when(mockTastes.find("u-1")).thenReturn(Optional.of(taste));
+        when(mockSessionStore.get("u-1")).thenReturn(session);
+        when(mockSongsRepo.findById("seed-no-audio")).thenReturn(Optional.of(seedNoAudio));
+        when(mockSongsRepo.findActiveByGenre(eq("Bollywood"), any())).thenReturn(List.of());
+        when(mockSongsRepo.findActiveSongs(any())).thenReturn(List.of());
+        when(recombee.recommendRadioDetailed(eq("seed-no-audio"), eq("u-1"), eq("similar_songs"), anyList(), anyInt()))
+                .thenReturn(List.of(ok));
+        when(mockRankingEngine.rankAndDiversify(eq(seedNoAudio), isNull(), eq(List.of(ok)), anyList(),
+                eq(java.util.Set.of("seed-no-audio", "disliked-1", "skipped-1")), eq(4)))
+                .thenReturn(List.of(ok));
+
+        assertThat(service.recommendSimilar("seed-no-audio", "u-1", List.of(), 4))
+                .extracting(SongDto::id).containsExactly("ok-1");
+
+        when(recombee.recommendForUserWithAudio(eq("u-1"), anyInt())).thenReturn(Map.of());
+        when(mockRankingEngine.rankAndDiversify(eq(seedNoAudio), eq(centroid), anyList(), anyList(),
+                eq(java.util.Set.of("disliked-1", "skipped-1")), eq(24)))
+                .thenReturn(List.of(ok));
+        when(mockRankingEngine.applyTasteAdjustments(eq(List.of(ok)), eq(taste), eq(session)))
+                .thenReturn(List.of(ok));
+
+        assertThat(service.recommendForUser("u-1", 4))
+                .extracting(SongDto::id).containsExactly("ok-1");
+    }
+
+    @Test
+    @DisplayName("Phase 3: mmr_bandit_v2 injects exploration slots and logs per-item sources")
+    void shouldInjectBanditSlotsWhenUserBucketedIntoTreatment() throws Exception {
+        SongsRepository mockSongsRepo = mock(SongsRepository.class);
+        RecommendationRankingEngine mockRankingEngine = mock(RecommendationRankingEngine.class);
+        me.one_org.melody.Recommendation.RecommendationFeedbackService mockFeedback =
+                mock(me.one_org.melody.Recommendation.RecommendationFeedbackService.class);
+        me.one_org.melody.Recommendation.RecommendationExperiment exp =
+                new me.one_org.melody.Recommendation.RecommendationExperiment(100);
+        me.one_org.melody.Recommendation.ExplorationBanditService mockBandit =
+                mock(me.one_org.melody.Recommendation.ExplorationBanditService.class);
+
+        RecommendationApiService service = new RecommendationApiService(
+                recombee, mockSongsRepo, null, null, mockRankingEngine, null, null, mockFeedback, null, exp, mockBandit);
+
+        Song seed = Song.builder().id("seed-1").title("Seed").genre("Pop").status(StatusEnum.ACTIVE).build();
+        SongDto base = SongDto.fromEntity(Song.builder().id("e-1").title("E1").status(StatusEnum.ACTIVE).build());
+        SongDto explore = SongDto.fromEntity(Song.builder().id("x-1").title("X1").status(StatusEnum.ACTIVE).build());
+
+        when(mockSongsRepo.findById("seed-1")).thenReturn(Optional.of(seed));
+        when(recombee.recommendRadioWithRecommId(eq("seed-1"), eq("u-1"), eq("radio_queue"), anyList(), anyInt()))
+                .thenReturn(new RadioResponseDto(List.of(base), "tok-b"));
+        when(mockRankingEngine.rankQueueWithMmr(eq(seed), any(), anyList(), anyList(), anySet(), eq(5), isNull(), isNull()))
+                .thenReturn(List.of(base));
+        when(mockBandit.injectExploration(eq(seed), eq(List.of(base)), anyList(), anySet(), eq(5)))
+                .thenReturn(new me.one_org.melody.Recommendation.ExplorationBanditService.BanditInjection(
+                        List.of(base, explore), List.of("mmr_hybrid", "explore_bandit")));
+
+        RadioResponseDto res = service.recommendRadioSession("seed-1", "u-1", List.of(), 5);
+
+        assertThat(res.songs()).extracting(SongDto::id).containsExactly("e-1", "x-1");
+        verify(mockFeedback).recordImpressionsWithSourcesAsync(
+                eq(res.requestId()), eq("u-1"), eq("radio_queue"), eq("mmr_bandit_v2"),
+                eq("tok-b"), eq("seed-1"), eq(List.of(base, explore)),
+                eq(List.of("mmr_hybrid", "explore_bandit")), eq("mmr_hybrid"));
     }
 }

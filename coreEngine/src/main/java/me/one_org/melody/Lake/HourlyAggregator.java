@@ -24,8 +24,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import lombok.extern.slf4j.Slf4j;
 import me.one_org.melody.Activity.ActivityTotals;
 import me.one_org.melody.Activity.SyncPlan;
+import me.one_org.melody.Recommendation.AudioProfile;
 import me.oneorg.melody.events.PlayEvent;
 import me.oneorg.melody.events.SkipEvent;
+import me.oneorg.melody.events.SongFeedback;
 
 /**
  * Har ghante (Inngest cron -> POST /webhook/lake/aggregate): lake bucket ki nayi files padho aur Postgres ke
@@ -144,20 +146,30 @@ public class HourlyAggregator {
         // (Retry seconds me hota hai, to lagbhag hamesha usi run me padta hai; ghante ki seema pe pada to do baar gina jaayega.)
         List<PlayEvent> plays = new ArrayList<>();
         List<SkipEvent> skips = new ArrayList<>();
+        List<SongFeedback> feedbacks = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (SpecificRecord e : fresh) {
             if (e instanceof PlayEvent p && firstTime(seen, p.getMeta().getEventId())) plays.add(p);
             else if (e instanceof SkipEvent s && firstTime(seen, s.getMeta().getEventId())) skips.add(s);
+            else if (e instanceof SongFeedback f && firstTime(seen, f.getMeta().getEventId())) feedbacks.add(f);
         }
         // Delete ho chuke songs / users ke events chhod do (foreign keys)
-        Set<String> songs = existing("songs", ids(plays, skips));
-        Set<String> users = existing("users", plays.stream().map(PlayEvent::getUserId).toList());
+        List<String> allSongIds = new ArrayList<>(ids(plays, skips));
+        feedbacks.forEach(f -> { if (f.getSongId() != null) allSongIds.add(f.getSongId()); });
+        Set<String> songs = existing("songs", allSongIds);
+        List<String> allUserIds = new ArrayList<>();
+        plays.forEach(p -> { if (p.getUserId() != null) allUserIds.add(p.getUserId()); });
+        skips.forEach(s -> { if (s.getUserId() != null) allUserIds.add(s.getUserId()); });
+        feedbacks.forEach(f -> { if (f.getUserId() != null) allUserIds.add(f.getUserId()); });
+        Set<String> users = existing("users", allUserIds);
         plays = plays.stream().filter(p -> songs.contains(p.getSongId()) && users.contains(p.getUserId())).toList();
         skips = skips.stream().filter(s -> songs.contains(s.getSongId())).toList();
+        feedbacks = feedbacks.stream().filter(f -> songs.contains(f.getSongId()) && users.contains(f.getUserId())).toList();
 
         totals.addStreams(plays);
         totals.writeAnalytics(plays, skips);
-        int tasteUsers = updateTastes(plays);
+        List<SkipEvent> userSkips = skips.stream().filter(s -> s.getUserId() != null && users.contains(s.getUserId())).toList();
+        int tasteUsers = updateTastes(plays, userSkips, feedbacks);
         saveMarks(next);
 
         Result result = new Result(true, keys.size(), fresh.size(), plays.size(), skips.size(), tasteUsers, more);
@@ -186,18 +198,81 @@ public class HourlyAggregator {
         return eventId == null || seen.add(eventId.toString());
     }
 
-    private int updateTastes(List<PlayEvent> plays) {
-        if (plays.isEmpty()) return 0;
-        Map<String, List<PlayEvent>> byUser = new LinkedHashMap<>();
-        plays.forEach(p -> byUser.computeIfAbsent(p.getUserId(), u -> new ArrayList<>()).add(p));
-        Map<String, String> genres = new HashMap<>();
-        named.query("SELECT id, genre FROM songs WHERE id IN (:ids) AND genre IS NOT NULL",
-                Map.of("ids", plays.stream().map(PlayEvent::getSongId).distinct().toList()),
-                rs -> { genres.put(rs.getString(1), rs.getString(2)); });
+    private int updateTastes(List<PlayEvent> plays, List<SkipEvent> skips, List<SongFeedback> feedbacks) {
+        if (plays.isEmpty() && skips.isEmpty() && feedbacks.isEmpty()) return 0;
+
+        Set<String> userIds = new java.util.LinkedHashSet<>();
+        Map<String, List<PlayEvent>> playsByUser = new LinkedHashMap<>();
+        Map<String, List<SkipEvent>> skipsByUser = new LinkedHashMap<>();
+        Map<String, List<SongFeedback>> feedbackByUser = new LinkedHashMap<>();
+
+        plays.forEach(p -> {
+            userIds.add(p.getUserId());
+            playsByUser.computeIfAbsent(p.getUserId(), u -> new ArrayList<>()).add(p);
+        });
+        skips.forEach(s -> {
+            userIds.add(s.getUserId());
+            skipsByUser.computeIfAbsent(s.getUserId(), u -> new ArrayList<>()).add(s);
+        });
+        feedbacks.forEach(f -> {
+            userIds.add(f.getUserId());
+            feedbackByUser.computeIfAbsent(f.getUserId(), u -> new ArrayList<>()).add(f);
+        });
+
+        List<String> songIds = new ArrayList<>();
+        plays.forEach(p -> songIds.add(p.getSongId()));
+        skips.forEach(s -> songIds.add(s.getSongId()));
+        feedbacks.forEach(f -> songIds.add(f.getSongId()));
+
+        Map<String, UserTaste.SongMeta> metas = new HashMap<>();
+        if (!songIds.isEmpty()) {
+            named.query("""
+                    SELECT id, genre, artist_name, tempo, energy, valence, danceability,
+                           acousticness, instrumentalness, liveness, speechiness, loudness, "key", mode
+                    FROM songs WHERE id IN (:ids)
+                    """,
+                    Map.of("ids", songIds.stream().distinct().toList()),
+                    rs -> {
+                        AudioProfile audio = new AudioProfile(
+                                nullableDouble(rs, "tempo"),
+                                nullableDouble(rs, "energy"),
+                                nullableDouble(rs, "valence"),
+                                nullableDouble(rs, "danceability"),
+                                nullableDouble(rs, "acousticness"),
+                                nullableDouble(rs, "instrumentalness"),
+                                nullableDouble(rs, "liveness"),
+                                nullableDouble(rs, "speechiness"),
+                                nullableDouble(rs, "loudness"),
+                                nullableInt(rs, "key"),
+                                nullableInt(rs, "mode"));
+                        metas.put(rs.getString("id"), new UserTaste.SongMeta(
+                                rs.getString("genre"),
+                                rs.getString("artist_name"),
+                                audio.hasAny() ? audio : null));
+                    });
+        }
+
         Instant now = clock.instant();
-        byUser.forEach((userId, userPlays) -> tastes.save(userId,
-                tastes.find(userId).orElse(UserTaste.empty()).with(userPlays, genres, now)));
-        return byUser.size();
+        for (String userId : userIds) {
+            UserTaste updated = tastes.find(userId).orElse(UserTaste.empty()).withSignals(
+                    playsByUser.getOrDefault(userId, List.of()),
+                    skipsByUser.getOrDefault(userId, List.of()),
+                    feedbackByUser.getOrDefault(userId, List.of()),
+                    metas,
+                    now);
+            tastes.save(userId, updated);
+        }
+        return userIds.size();
+    }
+
+    private static Double nullableDouble(java.sql.ResultSet rs, String col) throws java.sql.SQLException {
+        double v = rs.getDouble(col);
+        return rs.wasNull() ? null : v;
+    }
+
+    private static Integer nullableInt(java.sql.ResultSet rs, String col) throws java.sql.SQLException {
+        int v = rs.getInt(col);
+        return rs.wasNull() ? null : v;
     }
 
     private Set<String> existing(String table, List<String> ids) {
