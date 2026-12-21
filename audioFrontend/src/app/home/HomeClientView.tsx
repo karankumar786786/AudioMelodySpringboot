@@ -31,22 +31,29 @@ import {
   TopArtistsSection,
 } from "./components";
 
-const HOME_CACHE_TTL_MS = 5 * 60 * 1000;
+// Session-level memory so navigating away and returning to Home never refetches until full reload or logout
+const homeLoadedForUsers = new Set<string>();
+const lastEnqueuedRecsByUser = new Map<string, string>();
+let homeSessionListenerBound = false;
+
+if (typeof window !== "undefined" && !homeSessionListenerBound) {
+  homeSessionListenerBound = true;
+  window.addEventListener("session:cleared", () => {
+    homeLoadedForUsers.clear();
+    lastEnqueuedRecsByUser.clear();
+  });
+}
 
 /** HomeClientView component (kaam upar file header me). */
 export function HomeClientView() {
   const queryClient = useQueryClient();
   const systemUser = useAppSelector((s) => s.auth.systemUser);
+  const userKey = systemUser?.id ?? "guest";
   const hasCachedHome = () => {
+    if (homeLoadedForUsers.has(userKey)) return true;
     const artistsState = queryClient.getQueryState(["home-artists", systemUser?.id]);
     const playlistsState = queryClient.getQueryState(["home-playlists", systemUser?.id]);
-    const now = Date.now();
-    return Boolean(
-      artistsState?.data &&
-        playlistsState?.data &&
-        now - artistsState.dataUpdatedAt < HOME_CACHE_TTL_MS &&
-        now - playlistsState.dataUpdatedAt < HOME_CACHE_TTL_MS,
-    );
+    return Boolean(artistsState?.data && playlistsState?.data);
   };
   const [streamActive, setStreamActive] = useState(() => !hasCachedHome());
   const [useFallback, setUseFallback] = useState(false);
@@ -59,16 +66,34 @@ export function HomeClientView() {
   };
 
   // 0. Pehle: ek SSE stream - saare home sections ek connection pe ek-ek karke
-  //    (agar cache abhi fresh hai to wapas aane pe dobara refetch nahi karna)
+  //    (session me ek baar load hone ke baad wapas aane pe dobara refetch nahi karna)
   useEffect(() => {
     if (hasCachedHome()) {
       setStreamActive(false);
+      // Sirf wahi sections refresh karo jo kisi mutation ne explicitly invalidate kiye hon
+      const playlistsState = queryClient.getQueryState(["home-playlists", systemUser?.id]);
+      if (playlistsState?.isInvalidated) {
+        queryClient.fetchQuery({
+          queryKey: ["home-playlists", systemUser?.id],
+          queryFn: () => musicApi.playlists.home(8),
+        });
+      }
+      if (systemUser?.id) {
+        const recsState = queryClient.getQueryState(["recommendations", systemUser.id]);
+        if (recsState?.isInvalidated) {
+          queryClient.fetchQuery({
+            queryKey: ["recommendations", systemUser.id],
+            queryFn: () => musicApi.interactions.getRecommendations(10),
+          });
+        }
+      }
       return;
     }
 
     setStreamActive(true);
     const timer: NodeJS.Timeout | null = setTimeout(() => {
       // 3.5 second me stream poora na ho to alag queries (fallback)
+      homeLoadedForUsers.add(userKey);
       setUseFallback(true);
       setStreamActive(false);
     }, 3500);
@@ -98,10 +123,12 @@ export function HomeClientView() {
       },
       onComplete: () => {
         if (timer) clearTimeout(timer);
+        homeLoadedForUsers.add(userKey);
         setStreamActive(false);
       },
       onError: () => {
         if (timer) clearTimeout(timer);
+        homeLoadedForUsers.add(userKey);
         setUseFallback(true);
         setStreamActive(false);
       },
@@ -111,14 +138,18 @@ export function HomeClientView() {
       if (timer) clearTimeout(timer);
       unsubscribe();
     };
-  }, [systemUser?.id, queryClient]);
+  }, [systemUser?.id, userKey, queryClient]);
 
   // 1. Featured gaane (fallback)
   const { data: featuredSongs } = useQuery({
     queryKey: ["featured-songs"],
     queryFn: () => musicApi.songs.getFeatured(),
     enabled: useFallback,
-    staleTime: 5 * 60 * 1000,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // 2. Trending gaane - apni shelf nahi, bas baaki shelves khaali hon to kaam aate hain
@@ -126,7 +157,11 @@ export function HomeClientView() {
     queryKey: ["trending-songs"],
     queryFn: () => musicApi.interactions.getTrending(15),
     enabled: useFallback,
-    staleTime: 5 * 60 * 1000,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // 3. Home artists (user ke followed + popular, max 8)
@@ -138,7 +173,11 @@ export function HomeClientView() {
     queryKey: ["home-artists", systemUser?.id],
     queryFn: () => musicApi.artists.home(8),
     enabled: useFallback,
-    staleTime: 5 * 60 * 1000,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // 3b. Home playlists (user ke hisaab se personalized, max 8; reload pe fresh mix, navigation pe cache reuse)
@@ -146,8 +185,11 @@ export function HomeClientView() {
     queryKey: ["home-playlists", systemUser?.id],
     queryFn: () => musicApi.playlists.home(8),
     enabled: useFallback,
-    staleTime: HOME_CACHE_TTL_MS,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    refetchOnMount: false,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // 3c. Home videos (stream ke "videos" section se, warna personalized /api/videos/for-you; reload pe fresh mix)
@@ -155,8 +197,11 @@ export function HomeClientView() {
     queryKey: ["home-videos", systemUser?.id],
     queryFn: () => musicApi.videos.getForYou(12),
     enabled: useFallback,
-    staleTime: HOME_CACHE_TTL_MS,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    refetchOnMount: false,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // 4. Personal recommendations (Recombee; reload pe fresh mix, navigation pe cache reuse)
@@ -164,17 +209,22 @@ export function HomeClientView() {
     queryKey: ["recommendations", systemUser?.id],
     queryFn: () => musicApi.interactions.getRecommendations(10),
     enabled: useFallback && !!systemUser?.id,
-    staleTime: HOME_CACHE_TTL_MS,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    refetchOnMount: false,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
-  // Recommendations aate hi queue me jodo
+  // Recommendations aate hi queue me ek hi baar jodo (navigation pe duplicate na ho aur right panel refetch na ho)
   useEffect(() => {
     const songs = recommendations?.data?.data || recommendations?.data;
-    if (Array.isArray(songs) && songs.length > 0) {
-      playerActions.enqueue(mapListToPlayerSongs(songs));
-    }
-  }, [recommendations]);
+    if (!Array.isArray(songs) || songs.length === 0) return;
+    const signature = songs.map((s: Song) => s?.id).filter(Boolean).join(",");
+    if (!signature || lastEnqueuedRecsByUser.get(userKey) === signature) return;
+    lastEnqueuedRecsByUser.set(userKey, signature);
+    playerActions.enqueue(mapListToPlayerSongs(songs));
+  }, [recommendations, userKey]);
 
   // 5. Haal me sune - sirf is device ki list (localStorage)
   const [effectiveRecentlyPlayed, setRecentlyPlayed] = useState<Song[]>(() => {

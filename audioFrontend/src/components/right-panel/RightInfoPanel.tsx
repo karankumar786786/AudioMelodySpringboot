@@ -20,8 +20,6 @@ import { RightInfoSongBioSection } from "./RightInfoSongBioSection";
 /** RightInfoPanel component (kaam upar file header me). */
 export function RightInfoPanel() {
   const currentSong = useStore(playerStore, (s) => s.currentSong);
-  const queue = useStore(playerStore, (s) => s.queue);
-  const lastQueueIndex = useStore(playerStore, (s) => s.lastQueueIndex);
   const systemUser = useStore(playerStore, (s) => s.systemUser);
   const favourites = useStore(playerStore, (s) => s.favourites);
 
@@ -32,6 +30,9 @@ export function RightInfoPanel() {
   const queryClient = useQueryClient();
   const relatedSongsRef = useRef<HTMLDivElement>(null);
   const relatedVideosRef = useRef<HTMLDivElement>(null);
+  const currentSongRef = useRef(currentSong);
+  currentSongRef.current = currentSong;
+  const excludeIdsRef = useRef<{ songId: string; ids: string[] } | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -72,38 +73,46 @@ export function RightInfoPanel() {
       getSongInfo(currentSong?.title || "", currentSong?.artistName || ""),
     enabled: !!currentSong,
     staleTime: 1000 * 60 * 60,
+    gcTime: 1000 * 60 * 60,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
-  // Queue ke agle gaano ke IDs (API ko bheje jaate hain taaki best similar songs queue me rahein aur right panel alag gaane de)
-  const upcomingQueueIds = (() => {
+  // Queue ke agle gaano ke IDs sirf currentSong.id badalne pe snapshot karo,
+  // taaki queue updates / page navigation pe right panel dobara refetch na kare.
+  if (currentSong?.id && excludeIdsRef.current?.songId !== currentSong.id) {
+    const { queue, lastQueueIndex } = playerStore.state;
     const start = lastQueueIndex >= 0 ? lastQueueIndex + 1 : 0;
-    return queue.slice(start, start + 15).map((s) => String(s.id)).filter(Boolean);
-  })();
-  const queueExcludeKey = upcomingQueueIds.join(",");
+    const ids = queue
+      .slice(start, start + 15)
+      .map((s) => String(s.id))
+      .filter(Boolean);
+    excludeIdsRef.current = { songId: currentSong.id, ids };
+  }
 
   // 1. Milte-julte gaane (Recombee discovery API with queue excludeIds + Algolia)
   const { data: similarSongList = [], isLoading: isRelatedLoading } = useQuery({
-    queryKey: [
-      "similar-songs-unified",
-      currentSong?.id,
-      currentSong?.genre,
-      currentSong?.artistName,
-      queueExcludeKey,
-    ],
+    queryKey: ["similar-songs-unified", currentSong?.id],
     queryFn: async () => {
-      if (!currentSong?.id) return [];
+      const song = currentSongRef.current;
+      if (!song?.id) return [];
+      const upcomingQueueIds =
+        excludeIdsRef.current?.songId === song.id
+          ? excludeIdsRef.current.ids
+          : [];
 
       // Backend discovery similar songs (excluding queue) aur Algolia ek saath
       const [recombeeResult, algoliaResult] = await Promise.allSettled([
-        musicApi.interactions.getSimilarSongs(currentSong.id, 10, upcomingQueueIds),
-        musicApi.search.getSimilarSongs(currentSong, 10),
+        musicApi.interactions.getSimilarSongs(song.id, 10, upcomingQueueIds),
+        musicApi.search.getSimilarSongs(song, 10),
       ]);
 
       const recombeeTracks: Song[] =
         recombeeResult.status === "fulfilled"
           ? (recombeeResult.value?.data?.data || []).filter(
               (s: Song) =>
-                s && s.id && s.id !== currentSong.id && s.title && s.title.trim().length > 0,
+                s && s.id && s.id !== song.id && s.title && s.title.trim().length > 0,
             )
           : [];
 
@@ -111,7 +120,7 @@ export function RightInfoPanel() {
         algoliaResult.status === "fulfilled"
           ? (algoliaResult.value || []).filter(
               (s: Song) =>
-                s && s.id && s.id !== currentSong.id && s.title && s.title.trim().length > 0,
+                s && s.id && s.id !== song.id && s.title && s.title.trim().length > 0,
             )
           : [];
 
@@ -137,8 +146,8 @@ export function RightInfoPanel() {
         );
       };
 
-      const targetGenres = parseGenres(currentSong.genre);
-      const targetArtists = parseArtists(currentSong.artistName);
+      const targetGenres = parseGenres(song.genre);
+      const targetArtists = parseArtists(song.artistName);
 
       // Genre mile to zyada points, artist mile to thode (kai artists sambhalta hai)
       const scoreSong = (s: Song) => {
@@ -184,7 +193,7 @@ export function RightInfoPanel() {
         return score;
       };
 
-      const seen = new Set<string>([currentSong.id]);
+      const seen = new Set<string>([song.id]);
       const pool: Song[] = [];
 
       for (const s of recombeeTracks) {
@@ -238,7 +247,11 @@ export function RightInfoPanel() {
       return diversePool.slice(0, 10);
     },
     enabled: !!currentSong?.id,
-    staleTime: 1000 * 60 * 5,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // 2. Similar music videos (dedicated backend /api/videos/{id}/similar - sound-first + artist/album affinity)
@@ -246,7 +259,11 @@ export function RightInfoPanel() {
     queryKey: ["similar-videos", currentSong?.id],
     queryFn: () => musicApi.videos.getSimilar(currentSong!.id, 10),
     enabled: !!currentSong?.id,
-    staleTime: 1000 * 60 * 5,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // 3. Artist follow status / followers
@@ -254,7 +271,11 @@ export function RightInfoPanel() {
     queryKey: ["artist-follow-status", currentSong?.artistName],
     queryFn: () => musicApi.artists.getFollowStatus(currentSong!.artistName),
     enabled: !!currentSong?.artistName,
-    staleTime: 1000 * 60 * 5,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   if (!isMounted || !currentSong) {

@@ -16,7 +16,9 @@ export function Provider({ children }: { children: React.ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 1000 * 60 * 5, // 5 minute
+            gcTime: 1000 * 60 * 60, // 60 minute cache retention
             refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
             networkMode: "online",
             retry: (failureCount) => {
               if (typeof navigator !== "undefined" && !navigator.onLine) {

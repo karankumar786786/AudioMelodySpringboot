@@ -22,7 +22,11 @@ export function useFeaturedArtist() {
   return useQuery({
     queryKey: queryKeys.artists.featured(),
     queryFn: () => musicApi.artists.featured(),
-    staleTime: 1000 * 60 * 5,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 
@@ -77,7 +81,11 @@ export function useArtistFollowStatus(id?: string) {
       return res.data || { isFollowing: false };
     },
     enabled: Boolean(id),
-    staleTime: 1000 * 60 * 5,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 

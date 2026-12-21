@@ -83,5 +83,9 @@ export const shortsFeedQuery = {
     shortsApi.feed(pageParam, 10),
   initialPageParam: null as string | null,
   getNextPageParam: (last: ShortsPage) => last?.nextCursor ?? undefined,
-  staleTime: 1000 * 60,
+  staleTime: Infinity,
+  gcTime: Infinity,
+  refetchOnMount: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
 };
