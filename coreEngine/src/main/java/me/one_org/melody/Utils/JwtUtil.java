@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -32,12 +34,25 @@ import me.one_org.melody.Security.CustomUserDetails;
 @Component
 public class JwtUtil {
 
+    public static final long DEFAULT_REFRESH_TOKEN_DAYS = 30;
+
     private final JwtEncoder jwtEncoder;
     private final JwtDecoder jwtDecoder;
+    private final Duration refreshTokenDuration;
 
-    public JwtUtil(JwtEncoder jwtEncoder, JwtDecoder jwtDecoder) {
+    @Autowired
+    public JwtUtil(
+            JwtEncoder jwtEncoder,
+            JwtDecoder jwtDecoder,
+            @Value("${auth.refresh-token-days:30}") long refreshTokenDays) {
         this.jwtEncoder = jwtEncoder;
         this.jwtDecoder = jwtDecoder;
+        this.refreshTokenDuration = Duration.ofDays(refreshTokenDays > 0 ? refreshTokenDays : DEFAULT_REFRESH_TOKEN_DAYS);
+    }
+
+    /** Backward-compatible 2-arg constructor (defaults to 30 days). */
+    public JwtUtil(JwtEncoder jwtEncoder, JwtDecoder jwtDecoder) {
+        this(jwtEncoder, jwtDecoder, DEFAULT_REFRESH_TOKEN_DAYS);
     }
 
     /** 1 ghante wala access token. */
@@ -45,9 +60,9 @@ public class JwtUtil {
         return generateToken(authentication, Duration.ofHours(1));
     }
 
-    /** 7 din wala refresh token. */
+    /** Sliding refresh token (default 30 days, configurable via auth.refresh-token-days). */
     public String generateRefreshToken(Authentication authentication) {
-        return generateToken(authentication, Duration.ofDays(7));
+        return generateToken(authentication, refreshTokenDuration);
     }
 
     /**

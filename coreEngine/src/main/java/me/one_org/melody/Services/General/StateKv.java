@@ -35,6 +35,12 @@ public class StateKv {
         redis.opsForValue().set(PREFIX + key, json.writeValueAsString(value), ttl);
     }
 
+    /** Atomic SET NX PX lock helper; returns true if the key was newly set. */
+    public boolean putIfAbsent(String key, String value, Duration ttl) {
+        if (ttl.isNegative() || ttl.isZero()) return false;
+        return Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(PREFIX + key, value, ttl));
+    }
+
     public <T> Optional<T> get(String key, Class<T> type) {
         String raw = redis.opsForValue().get(PREFIX + key);
         return raw == null ? Optional.empty() : Optional.of(json.readValue(raw, type));

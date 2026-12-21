@@ -59,6 +59,22 @@ public class UserSessionStore {
         return kv.get(key(userId, deviceId), UserSession.class);
     }
 
+    /** Short atomic lock to serialize concurrent refreshes for the same (userId, deviceId). */
+    public boolean tryLockRefresh(String userId, String deviceId, Duration ttl) {
+        try {
+            return kv.putIfAbsent("refresh-lock:" + userId + ":" + deviceId, "1", ttl);
+        } catch (Exception e) {
+            return true; // fail open if lock cannot be acquired due to transient issue
+        }
+    }
+
+    public void unlockRefresh(String userId, String deviceId) {
+        try {
+            kv.delete("refresh-lock:" + userId + ":" + deviceId);
+        } catch (Exception ignored) {
+        }
+    }
+
     /** Naya session ya purane ki jagah (same device). Purane token ka index hat jaata hai. */
     public void save(UserSession s) {
         Duration ttl = Duration.between(LocalDateTime.now(), s.expiresAt());

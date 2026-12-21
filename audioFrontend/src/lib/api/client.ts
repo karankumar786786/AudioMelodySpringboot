@@ -11,10 +11,25 @@ export function getStoredItem(key: string): string | null {
   return localStorage.getItem(key);
 }
 
-/** Browser ka device id - localStorage me, na ho to naya UUID. */
+function readCookieValue(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${escaped}=([^;]+)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+/** Browser ka device id - .one-org.me cookie ko prefer karo (www vs apex sync), warna localStorage / UUID. */
 export function getDeviceId(): string {
   if (typeof window === "undefined") {
     return "server-device";
+  }
+  const cookieDeviceId = readCookieValue("melody_device_id");
+  if (cookieDeviceId && cookieDeviceId.trim()) {
+    const clean = cookieDeviceId.trim();
+    if (localStorage.getItem("melody_device_id") !== clean) {
+      localStorage.setItem("melody_device_id", clean);
+    }
+    return clean;
   }
   let deviceId = localStorage.getItem("melody_device_id");
   if (!deviceId) {
@@ -195,12 +210,58 @@ apiClient.interceptors.response.use(
   },
 );
 
+const LAST_REFRESH_KEY = "melody_last_refresh_at";
+const CROSS_TAB_FRESH_MS = 5000;
+let inFlightRefresh: Promise<RefreshResult> | null = null;
+
+function recentlyRefreshedByAnotherTab(): boolean {
+  if (typeof window === "undefined") return false;
+  const raw = localStorage.getItem(LAST_REFRESH_KEY);
+  const ts = raw ? Number(raw) : 0;
+  return Number.isFinite(ts) && ts > 0 && Date.now() - ts < CROSS_TAB_FRESH_MS;
+}
+
+function markRefreshedNow(): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(LAST_REFRESH_KEY, String(Date.now()));
+}
+
 /**
- * Backend se session refresh. Refresh token HttpOnly cookie me jaata hai
- * aur API jawab me dono cookies badal deta hai.
- * Network jhatkon me session nahi mitata.
+ * Backend se session refresh (single-flight per tab + Web Locks across tabs).
+ * Refresh token HttpOnly cookie me jaata hai aur API jawab me dono cookies badal deta hai.
+ * Network jhatkon me session nahi mitata; session clearing caller centrally karta hai.
  */
 export async function refreshAccessToken(): Promise<RefreshResult> {
+  if (inFlightRefresh) {
+    return inFlightRefresh;
+  }
+
+  const executeLocked = async (): Promise<RefreshResult> => {
+    const run = async (): Promise<RefreshResult> => {
+      // If another tab just finished refreshing while we waited for the lock, reuse the fresh cookie
+      if (recentlyRefreshedByAnotherTab()) {
+        return { success: true, isAuthError: false, isNetworkError: false };
+      }
+      return performRefreshRequest();
+    };
+
+    if (
+      typeof navigator !== "undefined" &&
+      navigator.locks &&
+      typeof navigator.locks.request === "function"
+    ) {
+      return navigator.locks.request("melody-auth-refresh", run);
+    }
+    return run();
+  };
+
+  inFlightRefresh = executeLocked().finally(() => {
+    inFlightRefresh = null;
+  });
+  return inFlightRefresh;
+}
+
+async function performRefreshRequest(): Promise<RefreshResult> {
   try {
     const deviceId = getDeviceId();
 
@@ -221,18 +282,17 @@ export async function refreshAccessToken(): Promise<RefreshResult> {
             headers: { "Content-Type": "application/json", ...WEB_CLIENT_HEADERS },
           },
         );
+        markRefreshedNow();
         return { success: true, isAuthError: false, isNetworkError: false };
       } catch (err: any) {
         const status = err.response?.status;
         const isExplicitAuthFailure =
           status === 401 ||
-          status === 403 ||
           (status === 400 &&
             err.response?.data?.message?.toLowerCase().includes("token"));
 
         if (isExplicitAuthFailure) {
-          // Backend ne saaf kaha refresh token galat / expire
-          tokenStorage.clearTokens();
+          // Do not clear tokens directly inside helper; let centralized caller handle logout
           return {
             success: false,
             isAuthError: true,

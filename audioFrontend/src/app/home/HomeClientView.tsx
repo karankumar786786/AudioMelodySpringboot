@@ -286,12 +286,7 @@ export function HomeClientView() {
   if (hasCriticalError) {
     const anyError = artistsError as any;
     const isAuthError =
-      anyError?.response?.status === 401 ||
-      anyError?.response?.status === 403 ||
-      anyError?.status === 401 ||
-      anyError?.status === 403 ||
-      anyError?.message?.toLowerCase()?.includes("authentication") ||
-      anyError?.message?.toLowerCase()?.includes("unauthorized");
+      anyError?.response?.status === 401 || anyError?.status === 401;
 
     if (isAuthError) {
       if (typeof window !== "undefined") {

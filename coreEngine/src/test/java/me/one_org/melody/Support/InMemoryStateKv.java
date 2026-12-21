@@ -32,6 +32,14 @@ public class InMemoryStateKv extends StateKv {
     }
 
     @Override
+    public boolean putIfAbsent(String key, String value, Duration ttl) {
+        if (ttl.isNegative() || ttl.isZero()) return false;
+        if (exists(key)) return false;
+        values.put(key, new Entry(value, Instant.now().plus(ttl)));
+        return true;
+    }
+
+    @Override
     public <T> Optional<T> get(String key, Class<T> type) {
         Entry e = values.get(key);
         if (e == null || e.expiresAt().isBefore(Instant.now())) return Optional.empty();

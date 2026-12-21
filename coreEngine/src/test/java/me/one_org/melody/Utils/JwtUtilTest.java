@@ -79,8 +79,8 @@ class JwtUtilTest {
     }
 
     @Test
-    @DisplayName("Should generate refresh token with ~7 day lifetime")
-    void shouldGenerateRefreshTokenWithSevenDayLifetime() {
+    @DisplayName("Should generate refresh token with ~30 day lifetime by default")
+    void shouldGenerateRefreshTokenWithThirtyDayLifetime() {
         JwtPayloadDto payloadDto = new JwtPayloadDto("user-456", "admin", "admin@melody.com", RoleEnum.ADMIN);
         Authentication authentication = new UsernamePasswordAuthenticationToken(payloadDto, null);
 
@@ -92,8 +92,8 @@ class JwtUtilTest {
         assertThat(extracted.role()).isEqualTo(RoleEnum.ADMIN);
 
         long remaining = jwtUtil.getRemainingSeconds(refreshToken);
-        long sevenDaysInSeconds = Duration.ofDays(7).toSeconds();
-        assertThat(remaining).isBetween(sevenDaysInSeconds - 30, sevenDaysInSeconds + 5);
+        long thirtyDaysInSeconds = Duration.ofDays(30).toSeconds();
+        assertThat(remaining).isBetween(thirtyDaysInSeconds - 30, thirtyDaysInSeconds + 5);
     }
 
     @Test

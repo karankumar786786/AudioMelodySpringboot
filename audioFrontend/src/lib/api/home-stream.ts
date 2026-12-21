@@ -1,5 +1,5 @@
 /** Home page ka SSE stream (saare sections ek connection pe). */
-import { API_BASE_URL, WEB_CLIENT_HEADERS, getDeviceId, refreshAccessToken } from "./client";
+import { API_BASE_URL, WEB_CLIENT_HEADERS, refreshAccessToken, tokenStorage } from "./client";
 
 export interface HomeStreamOptions {
   userId?: string;
@@ -47,7 +47,7 @@ export function subscribeHomeStream({
         signal: activeSignal,
       });
 
-      // Token refresh chahiye to ek baar try
+      // Token refresh chahiye to ek baar try (shared single-flight + Web Lock)
       if (response.status === 401) {
         try {
           const refreshed = await refreshAccessToken();
@@ -58,6 +58,8 @@ export function subscribeHomeStream({
               credentials: "include",
               signal: activeSignal,
             });
+          } else if (refreshed?.isAuthError) {
+            tokenStorage.clearTokens();
           }
         } catch {
           // Refresh fail; neeche error handling pe chalo
@@ -65,7 +67,9 @@ export function subscribeHomeStream({
       }
 
       if (!response.ok || !response.body) {
-        throw new Error(`Failed to connect to home stream (HTTP ${response.status})`);
+        const err = new Error(`Failed to connect to home stream (HTTP ${response.status})`) as Error & { status?: number };
+        err.status = response.status;
+        throw err;
       }
 
       const reader = response.body.getReader();

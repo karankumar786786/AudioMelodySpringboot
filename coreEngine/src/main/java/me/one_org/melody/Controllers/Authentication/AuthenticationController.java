@@ -87,6 +87,7 @@ public class AuthenticationController {
         if (AuthCookies.isWebClient(httpRequest)) {
             // Website: tokens sirf HttpOnly cookies me, JSON me nahi (JavaScript unhe padh na sake).
             authCookies.writeTokens(httpResponse, response.accessToken(), response.refreshToken());
+            authCookies.writeDeviceId(httpResponse, verifyRequest.deviceId());
             return ResponseEntity.ok(new VerifyOtpResponse(null, null, response.isNewUser()));
         }
         return ResponseEntity.status(HttpStatus.OK).body(response);
@@ -125,16 +126,25 @@ public class AuthenticationController {
         String clientIp = clientInfo != null ? clientInfo.ipAddress() : null;
         boolean web = AuthCookies.isWebClient(httpRequest);
         String refreshToken = request.refreshToken();
-        if ((refreshToken == null || refreshToken.isBlank()) && web) {
-            refreshToken = AuthCookies.readCookie(httpRequest, AuthCookies.REFRESH_COOKIE);
+        String deviceId = request.deviceId();
+        if (web) {
+            if (refreshToken == null || refreshToken.isBlank()) {
+                refreshToken = AuthCookies.readCookie(httpRequest, AuthCookies.REFRESH_COOKIE);
+            }
+            // Prefer parent-domain cookie so www. and apex share one deviceId.
+            String cookieDeviceId = AuthCookies.readCookie(httpRequest, AuthCookies.DEVICE_COOKIE);
+            if (cookieDeviceId != null && !cookieDeviceId.isBlank()) {
+                deviceId = cookieDeviceId;
+            }
         }
         RefreshTokenResponseDto response = authenticationService.refreshToken(
                 refreshToken,
-                request.deviceId(),
+                deviceId,
                 clientIp
         );
         if (web) {
             authCookies.writeTokens(httpResponse, response.accessToken(), response.refreshToken());
+            authCookies.writeDeviceId(httpResponse, deviceId);
             return ResponseEntity.ok(new RefreshTokenResponseDto(null, null));
         }
         return ResponseEntity.status(HttpStatus.OK).body(response);
@@ -156,9 +166,11 @@ public class AuthenticationController {
         }
         String accessToken = AuthCookies.readCookie(httpRequest, AuthCookies.ACCESS_COOKIE);
         String refreshToken = AuthCookies.readCookie(httpRequest, AuthCookies.REFRESH_COOKIE);
+        String cookieDeviceId = AuthCookies.readCookie(httpRequest, AuthCookies.DEVICE_COOKIE);
+        String deviceId = (cookieDeviceId != null && !cookieDeviceId.isBlank()) ? cookieDeviceId : request.deviceId();
         try {
             if (accessToken != null || refreshToken != null) {
-                authenticationService.logout(accessToken, refreshToken, request.deviceId(), request.isAllDevices());
+                authenticationService.logout(accessToken, refreshToken, deviceId, request.isAllDevices());
             }
         } finally {
             authCookies.clear(httpResponse);

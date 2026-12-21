@@ -148,11 +148,7 @@ export const SomethingWentWrongPage: React.FC<{
 }> = ({ error, reset }) => {
   const isAuthError =
     (error as any)?.response?.status === 401 ||
-    (error as any)?.response?.status === 403 ||
-    (error as any)?.status === 401 ||
-    (error as any)?.status === 403 ||
-    error?.message?.toLowerCase().includes("authentication") ||
-    error?.message?.toLowerCase().includes("unauthorized");
+    (error as any)?.status === 401;
 
   useEffect(() => {
     if (isAuthError && typeof window !== "undefined") {

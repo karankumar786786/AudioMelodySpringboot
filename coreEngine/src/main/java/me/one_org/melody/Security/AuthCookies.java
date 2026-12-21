@@ -30,10 +30,13 @@ public class AuthCookies {
 
     public static final String ACCESS_COOKIE = "melody_access";
     public static final String REFRESH_COOKIE = "melody_refresh";
+    /** Non-HttpOnly device ID cookie scoped to parent domain so www. and apex share one deviceId. */
+    public static final String DEVICE_COOKIE = "melody_device_id";
     public static final String CLIENT_HEADER = "X-Melody-Client";
     public static final String WEB_CLIENT = "web";
     /** Refresh cookie sirf /auth wale endpoints pe chahiye, isliye uska path /auth hai. */
     static final String REFRESH_PATH = "/auth";
+    private static final Duration DEVICE_COOKIE_MAX_AGE = Duration.ofDays(365);
 
     private final String domain;
     private final boolean secure;
@@ -47,7 +50,7 @@ public class AuthCookies {
             @Value("${auth.cookie.secure:true}") boolean secure,
             @Value("${auth.cookie.same-site:Lax}") String sameSite,
             @Value("${auth.cookie.access-max-age:3600}") long accessMaxAgeSeconds,
-            @Value("${auth.cookie.refresh-max-age:604800}") long refreshMaxAgeSeconds) {
+            @Value("${auth.cookie.refresh-max-age:2592000}") long refreshMaxAgeSeconds) {
         this.domain = domain == null ? "" : domain.trim();
         this.secure = secure;
         this.sameSite = sameSite == null || sameSite.isBlank() ? "Lax" : sameSite.trim();
@@ -63,17 +66,25 @@ public class AuthCookies {
     /** Response me access aur refresh token ki cookies set karta hai (jo token khaali hai use skip). */
     public void writeTokens(HttpServletResponse response, String accessToken, String refreshToken) {
         if (accessToken != null && !accessToken.isBlank()) {
-            response.addHeader(HttpHeaders.SET_COOKIE, build(ACCESS_COOKIE, accessToken, "/", accessMaxAge).toString());
+            response.addHeader(HttpHeaders.SET_COOKIE, build(ACCESS_COOKIE, accessToken, "/", accessMaxAge, true).toString());
         }
         if (refreshToken != null && !refreshToken.isBlank()) {
-            response.addHeader(HttpHeaders.SET_COOKIE, build(REFRESH_COOKIE, refreshToken, REFRESH_PATH, refreshMaxAge).toString());
+            response.addHeader(HttpHeaders.SET_COOKIE, build(REFRESH_COOKIE, refreshToken, REFRESH_PATH, refreshMaxAge, true).toString());
+        }
+    }
+
+    /** Shares deviceId across subdomains (e.g. www.one-melody.one-org.me and one-melody.one-org.me). */
+    public void writeDeviceId(HttpServletResponse response, String deviceId) {
+        if (deviceId != null && !deviceId.isBlank()) {
+            response.addHeader(HttpHeaders.SET_COOKIE,
+                    build(DEVICE_COOKIE, deviceId.trim(), "/", DEVICE_COOKIE_MAX_AGE, false).toString());
         }
     }
 
     /** Logout: dono cookies ko khaali value aur 0 age ke saath bhejte hain, browser unhe delete kar deta hai. */
     public void clear(HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, build(ACCESS_COOKIE, "", "/", Duration.ZERO).toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, build(REFRESH_COOKIE, "", REFRESH_PATH, Duration.ZERO).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, build(ACCESS_COOKIE, "", "/", Duration.ZERO, true).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, build(REFRESH_COOKIE, "", REFRESH_PATH, Duration.ZERO, true).toString());
     }
 
     /** Request me se naam se cookie ki value padhta hai; na mile ya khaali ho to null. */
@@ -94,9 +105,9 @@ public class AuthCookies {
      * httpOnly = JS nahi padh sakta, secure = sirf HTTPS pe jaayegi,
      * sameSite = doosri sites se aane wali requests me cookie kab jaayegi.
      */
-    private ResponseCookie build(String name, String value, String path, Duration maxAge) {
+    private ResponseCookie build(String name, String value, String path, Duration maxAge, boolean httpOnly) {
         ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(name, value)
-                .httpOnly(true)
+                .httpOnly(httpOnly)
                 .secure(secure)
                 .sameSite(sameSite)
                 .path(path)

@@ -136,7 +136,27 @@ class AuthenticationControllerIntegrationTest {
                 .andExpect(jsonPath("$.isNewUser").value(true))
                 .andExpect(header().stringValues("Set-Cookie", hasItems(
                         allOf(startsWith("melody_access=access-token-123"), containsString("HttpOnly"), containsString("Secure"), containsString("Path=/;")),
-                        allOf(startsWith("melody_refresh=refresh-token-456"), containsString("HttpOnly"), containsString("Path=/auth")))));
+                        allOf(startsWith("melody_refresh=refresh-token-456"), containsString("HttpOnly"), containsString("Path=/auth")),
+                        allOf(startsWith("melody_device_id=web-device"), containsString("Secure"), containsString("Path=/;")))));
+    }
+
+    @Test
+    @DisplayName("Web refresh-token prefers melody_device_id cookie over body deviceId for www/apex consistency")
+    void webRefreshPrefersDeviceIdCookie() throws Exception {
+        when(authenticationService.refreshToken(eq("cookie-refresh"), eq("canonical-device"), any()))
+                .thenReturn(new RefreshTokenResponseDto("new-access", "new-refresh"));
+
+        mockMvc.perform(post("/auth/refresh-token")
+                        .header(AuthCookies.CLIENT_HEADER, AuthCookies.WEB_CLIENT)
+                        .cookie(new Cookie(AuthCookies.REFRESH_COOKIE, "cookie-refresh"))
+                        .cookie(new Cookie(AuthCookies.DEVICE_COOKIE, "canonical-device"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"deviceId\":\"other-subdomain-device\"}"))
+                .andExpect(status().isOk())
+                .andExpect(header().stringValues("Set-Cookie", hasItems(
+                        allOf(startsWith("melody_access=new-access"), containsString("HttpOnly")),
+                        allOf(startsWith("melody_refresh=new-refresh"), containsString("HttpOnly")),
+                        startsWith("melody_device_id=canonical-device"))));
     }
 
     @Test

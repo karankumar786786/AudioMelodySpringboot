@@ -152,7 +152,7 @@ class AuthenticationServiceSessionTest {
         UserSession after = sessions.find("user-100", deviceId).orElseThrow();
         assertThat(after.id()).isEqualTo("sess-1");
         assertThat(after.holds("new-refresh-token-7days")).isTrue();
-        assertThat(after.expiresAt()).isAfter(LocalDateTime.now().plusDays(6));
+        assertThat(after.expiresAt()).isAfter(LocalDateTime.now().plusDays(29));
     }
 
     @Test
@@ -270,5 +270,37 @@ class AuthenticationServiceSessionTest {
         assertThat(sessions.find("user-100", deviceId)).isEmpty();
         assertThat(sessions.findByRefreshToken(refreshToken)).isEmpty();
         assertThat(sessions.list("user-100")).extracting(UserSession::deviceId).containsExactly("other-device");
+    }
+
+    @Test
+    @DisplayName("Refresh lock is always released even when refresh fails so subsequent refreshes proceed")
+    void shouldReleaseRefreshLockAfterFailure() {
+        String badToken = "rt-bad";
+        String goodToken = "rt-good";
+        String deviceId = "dev-lock";
+
+        JwtPayloadDto payload = new JwtPayloadDto("user-100", "JohnDoe", "john@example.com", RoleEnum.USER);
+        when(jwtUtil.validateAndGetPayload(badToken)).thenReturn(payload);
+        when(jwtUtil.validateAndGetPayload(goodToken)).thenReturn(payload);
+
+        User user = User.builder().id("user-100").userName("JohnDoe").email("john@example.com").status(StatusEnum.ACTIVE).build();
+        when(usersRepository.findById("user-100")).thenReturn(Optional.of(user));
+        saved("sess-lock", deviceId, goodToken, LocalDateTime.now().plusDays(10));
+
+        // 1. Failure (stale token not in grace) must still release lock
+        assertThatThrownBy(() -> authenticationService.refreshToken(badToken, deviceId))
+                .isInstanceOf(UnauthorizedException.class);
+        assertThat(sessions.tryLockRefresh("user-100", deviceId, java.time.Duration.ofSeconds(2))).isTrue();
+        sessions.unlockRefresh("user-100", deviceId);
+
+        // 2. Re-save session and confirm refresh works cleanly and extends expiry to ~30 days
+        saved("sess-lock", deviceId, goodToken, LocalDateTime.now().plusDays(10));
+        when(jwtUtil.generateAccessToken(any(Authentication.class))).thenReturn("acc-ok");
+        when(jwtUtil.generateRefreshToken(any(Authentication.class))).thenReturn("rt-ok-2");
+
+        RefreshTokenResponseDto res = authenticationService.refreshToken(goodToken, deviceId);
+        assertThat(res.refreshToken()).isEqualTo("rt-ok-2");
+        assertThat(sessions.find("user-100", deviceId).orElseThrow().expiresAt())
+                .isAfter(LocalDateTime.now().plusDays(29));
     }
 }
