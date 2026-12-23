@@ -73,7 +73,7 @@ export function VideoCard({ song, className, priority = false }: VideoCardProps)
   return (
     <div
       className={cn(
-        "group relative flex flex-col cursor-pointer select-none rounded-2xl bg-zinc-900/40 hover:bg-zinc-800/70 p-3.5 transition-colors duration-200 border border-white/8 hover:border-white/15",
+        "group relative flex flex-col cursor-pointer select-none rounded-2xl bg-card hover:bg-zinc-800/70 p-3.5 transition-colors duration-200 border border-white/8 hover:border-white/15",
         className,
       )}
       onClick={handleWatchVideo}

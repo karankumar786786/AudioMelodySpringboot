@@ -204,7 +204,7 @@ export function SongCard({
               "h-full p-2 sm:p-2.5 rounded-xl group cursor-pointer relative transition-all duration-300 hover:bg-secondary border",
               isActiveSong
                 ? "bg-secondary border-primary/40 shadow-sm shadow-primary/10"
-                : "bg-black/90 border-white/10 hover:border-white/20",
+                : "bg-card border-white/10 hover:border-white/20",
               className
             )}
           >

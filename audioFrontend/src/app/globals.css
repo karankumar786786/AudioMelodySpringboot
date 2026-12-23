@@ -2,17 +2,17 @@
 
 /* One Melody redesign tokens: violet-black surfaces + safed accent (design/web/* dekho) */
 :root {
-  --background: #0b0a10;
+  --background: #000000;
   --foreground: #f5f3fa;
   --primary: #ffffff;
-  --primary-foreground: #0b0a10;
+  --primary-foreground: #000000;
   --accent: rgba(255, 255, 255, 0.1);
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --sidebar: #0b0a10;
+  --sidebar: #000000;
   --radius: 0.75rem;
 
-  --card: #15131c;
+  --card: #000000;
   --card-foreground: #f5f3fa;
   --popover: #1e1b28;
   --popover-foreground: #f5f3fa;

@@ -121,7 +121,7 @@ export function ArtistCard({ artist, className = "" }: ArtistCardProps) {
       <motion.div
         whileHover={{ scale: 1.03 }}
         transition={{ duration: 0.2 }}
-        className="bg-black/90 hover:bg-zinc-900/80 p-2 rounded-xl transition-all duration-300 space-y-2 relative"
+        className="bg-card hover:bg-zinc-900/80 p-2 rounded-xl transition-all duration-300 space-y-2 relative"
       >
         <div className="relative mx-auto w-24 h-24 sm:w-26 sm:h-26">
           <Avatar className="w-full h-full shadow-lg transition-colors">
