@@ -89,4 +89,31 @@ class ExplorationBanditServiceTest {
         assertThat(withErr.sources().get(3)).isEqualTo(RecommendationExperiment.SOURCE_BANDIT);
         assertThat(withErr.songs().get(3).id()).isEqualTo("niche");
     }
+
+    @Test
+    void exploresSameLanguageOnlyWhenQueueIsPureSeedLanguage() {
+        ExplorationBanditService service = new ExplorationBanditService(null, Clock.fixed(Instant.now(), ZoneOffset.UTC));
+        Song seed = Song.builder().id("seed").title("S").artistName("Seed").language("Hindi").status(StatusEnum.ACTIVE).build();
+        List<SongDto> pureHindiQueue = IntStream.range(0, 5)
+                .mapToObj(i -> SongDto.fromEntity(
+                        Song.builder().id("h-" + i).title("H" + i).artistName("Artist " + i)
+                                .language("Hindi").status(StatusEnum.ACTIVE).build()))
+                .toList();
+        Song englishCandidate = Song.builder().id("en-1").title("E1").artistName("Eng Artist")
+                .language("English").status(StatusEnum.ACTIVE).build();
+
+        // No Hindi candidate available -> must NOT replace a Hindi slot with an English song
+        ExplorationBanditService.BanditInjection kept = service.injectExploration(
+                seed, pureHindiQueue, List.of(englishCandidate), Set.of(), 5, new Random(7L));
+        assertThat(kept.songs()).isEqualTo(pureHindiQueue);
+        assertThat(kept.sources()).containsOnly(RecommendationExperiment.SOURCE_MMR);
+
+        // Once a Hindi candidate exists, it IS selected over the English candidate
+        Song hindiCandidate = Song.builder().id("hi-niche").title("HN").artistName("New Hindi Artist")
+                .language("hindi").status(StatusEnum.ACTIVE).build();
+        ExplorationBanditService.BanditInjection injected = service.injectExploration(
+                seed, pureHindiQueue, List.of(englishCandidate, hindiCandidate), Set.of(), 5, new Random(7L));
+        assertThat(injected.sources().get(3)).isEqualTo(RecommendationExperiment.SOURCE_BANDIT);
+        assertThat(injected.songs().get(3).id()).isEqualTo("hi-niche");
+    }
 }

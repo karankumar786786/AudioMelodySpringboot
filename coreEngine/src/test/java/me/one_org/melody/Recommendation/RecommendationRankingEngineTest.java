@@ -674,4 +674,44 @@ class RecommendationRankingEngineTest {
         double cand11Score = engine.scoreCandidate(cand, otherSeed, eleven, null);
         assertThat(cand11Score).isBetween(15.0, 18.0);
     }
+
+    @Test
+    @DisplayName("Radio and similar songs strictly select same-language tracks first and only spill over when insufficient")
+    void shouldSelectSameLanguageFirstAndFallbackOnlyWhenInsufficient() {
+        Song seed = buildSongEntity("seed-hi", "Seed Hindi", "Seed Artist", "Pop", "A0", "Hindi");
+
+        // Strong cross-language Recombee/genre matches that would outscore weaker Hindi tracks without tiering
+        SongDto eng1 = buildSongDto("en-1", "Eng 1", "Eng Artist 1", "Pop", "E1", "English", 500_000L);
+        SongDto eng2 = buildSongDto("en-2", "Eng 2", "Eng Artist 2", "Pop", "E2", "English", 400_000L);
+        SongDto eng3 = buildSongDto("en-3", "Eng 3", "Eng Artist 3", "Pop", "E3", "English", 300_000L);
+
+        // Only 3 same-language songs available (different genre/lower streams)
+        Song hi1 = buildSongEntity("hi-1", "Hi 1", "Hi Artist 1", "Classical", "H1", "hindi");
+        Song hi2 = buildSongEntity("hi-2", "Hi 2", "Hi Artist 2", "Folk", "H2", "Hindi");
+        Song hi3 = buildSongEntity("hi-3", "Hi 3", "Hi Artist 3", "Rock", "H3", "Hindi");
+        List<Song> dbPool = List.of(hi1, hi2, hi3);
+
+        // When targetCount <= same-language count (3), ZERO other-language songs appear
+        List<SongDto> exactQueue = engine.rankQueueWithMmr(seed, null, List.of(eng1, eng2, eng3), dbPool, Set.of(), 3);
+        assertThat(exactQueue).extracting(SongDto::id).containsExactlyInAnyOrder("hi-1", "hi-2", "hi-3");
+
+        // When targetCount > same-language count (5), all 3 Hindi come FIRST, then 2 English fill remaining slots
+        List<SongDto> spilloverQueue = engine.rankQueueWithMmr(seed, null, List.of(eng1, eng2, eng3), dbPool, Set.of(), 5);
+        assertThat(spilloverQueue).hasSize(5);
+        assertThat(spilloverQueue.subList(0, 3)).extracting(SongDto::id).containsExactlyInAnyOrder("hi-1", "hi-2", "hi-3");
+        assertThat(spilloverQueue.subList(3, 5)).extracting(SongDto::language).containsOnly("English");
+
+        // Same guarantee for rankAndDiversifyLanguageFirst (used by recommendSimilar)
+        List<SongDto> similar = engine.rankAndDiversifyLanguageFirst(seed, null, List.of(eng1, eng2, eng3), dbPool, Set.of(), 5);
+        assertThat(similar).hasSize(5);
+        assertThat(similar.subList(0, 3)).extracting(SongDto::id).containsExactlyInAnyOrder("hi-1", "hi-2", "hi-3");
+        assertThat(similar.subList(3, 5)).extracting(SongDto::language).containsOnly("English");
+
+        // Same guarantee for rankSimilarSongs
+        Song engEntity = buildSongEntity("en-db", "Eng DB", "Seed Artist", "Pop", "A0", "English");
+        List<SongDto> soundSimilar = engine.rankSimilarSongs(seed, null, List.of(engEntity, hi1, hi2, hi3), Set.of(), 4);
+        assertThat(soundSimilar).hasSize(4);
+        assertThat(soundSimilar.subList(0, 3)).extracting(SongDto::id).containsExactlyInAnyOrder("hi-1", "hi-2", "hi-3");
+        assertThat(soundSimilar.get(3).id()).isEqualTo("en-db");
+    }
 }

@@ -241,7 +241,14 @@ export async function searchDirectAlgolia(
  * Kai star: pehle genre + artist, phir dheere dheere dheela.
  */
 export async function getAlgoliaSimilarSongs(
-  song: { id?: string; title?: string; artistName?: string; genre?: string | null; album?: string | null },
+  song: {
+    id?: string;
+    title?: string;
+    artistName?: string;
+    genre?: string | null;
+    album?: string | null;
+    language?: string | null;
+  },
   limit = 10,
 ): Promise<Song[]> {
   if (!song?.id) return [];
@@ -281,75 +288,98 @@ export async function getAlgoliaSimilarSongs(
     queries.push(song.album);
   }
 
+  const targetLang = song.language?.trim().toLowerCase() || "";
+  const isSameLang = (s: Song) =>
+    !targetLang || (s.language?.trim().toLowerCase() || "") === targetLang;
+
   const seen = new Set<string>([song.id]);
-  const results: Song[] = [];
+  const sameLangResults: Song[] = [];
+  const otherLangResults: Song[] = [];
+  const pushResult = (s: Song) => {
+    if (!s?.id || seen.has(s.id)) return;
+    seen.add(s.id);
+    if (isSameLang(s)) {
+      sameLangResults.push(s);
+    } else {
+      otherLangResults.push(s);
+    }
+  };
 
   const algolia = getAlgoliaClient();
   let algoliaIsAvailable = Boolean(algolia);
 
   if (algoliaIsAvailable && algolia) {
     const { client, indexName } = algolia;
+    const baseFilter = `type:song AND NOT objectID:${song.id}`;
+    const safeLang = song.language?.trim().replace(/"/g, '\\"') || "";
+    const filterPasses = targetLang
+      ? [`${baseFilter} AND language:"${safeLang}"`, baseFilter]
+      : [baseFilter];
 
-    for (const q of queries) {
-      if (results.length >= limit) break;
-      try {
-        const res = await client.searchSingleIndex({
-          indexName,
-          searchParams: {
-            query: q,
-            filters: `type:song AND NOT objectID:${song.id}`,
-            removeWordsIfNoResults: "allOptional",
-            hitsPerPage: limit,
-          },
-        });
-        for (const h of (res.hits || []) as any[]) {
-          const id = h.objectID || h.id;
-          if (id && !seen.has(id)) {
-            seen.add(id);
-            results.push(mapSongHit(h));
-            if (results.length >= limit) break;
-          }
-        }
-      } catch (err: any) {
-        const isNetworkOrHostError =
-          err?.name === "RetryError" ||
-          err?.message?.includes("Unreachable hosts") ||
-          err?.message?.includes("Failed to fetch") ||
-          err?.message?.includes("NetworkError");
+    for (const activeFilter of filterPasses) {
+      if (sameLangResults.length >= limit) break;
+      if (activeFilter === baseFilter && sameLangResults.length + otherLangResults.length >= limit) {
+        break;
+      }
 
-        if (isNetworkOrHostError) {
-          // Na pahunchne wale host ko baar baar try mat karo
-          algoliaIsAvailable = false;
+      for (const q of queries) {
+        if (sameLangResults.length >= limit) break;
+        if (activeFilter === baseFilter && sameLangResults.length + otherLangResults.length >= limit) {
           break;
         }
-      }
-    }
+        try {
+          const res = await client.searchSingleIndex({
+            indexName,
+            searchParams: {
+              query: q,
+              filters: activeFilter,
+              removeWordsIfNoResults: "allOptional",
+              hitsPerPage: limit,
+            },
+          });
+          for (const h of (res.hits || []) as any[]) {
+            pushResult(mapSongHit(h));
+          }
+        } catch (err: any) {
+          const isNetworkOrHostError =
+            err?.name === "RetryError" ||
+            err?.message?.includes("Unreachable hosts") ||
+            err?.message?.includes("Failed to fetch") ||
+            err?.message?.includes("NetworkError");
 
-    // 4 se kam mile aur Algolia chal raha ho to bada catalog fallback
-    if (algoliaIsAvailable && results.length < 4) {
-      try {
-        const res = await client.searchSingleIndex({
-          indexName,
-          searchParams: {
-            query: "",
-            filters: `type:song AND NOT objectID:${song.id}`,
-            hitsPerPage: limit,
-          },
-        });
-        for (const h of (res.hits || []) as any[]) {
-          const id = h.objectID || h.id;
-          if (id && !seen.has(id)) {
-            seen.add(id);
-            results.push(mapSongHit(h));
-            if (results.length >= limit) break;
+          if (isNetworkOrHostError) {
+            // Na pahunchne wale host ko baar baar try mat karo
+            algoliaIsAvailable = false;
+            break;
           }
         }
-      } catch {}
+      }
+      if (!algoliaIsAvailable) break;
+    }
+
+    // 4 se kam mile aur Algolia chal raha ho to bada catalog fallback (same-language pehle)
+    if (algoliaIsAvailable && sameLangResults.length + otherLangResults.length < 4) {
+      for (const activeFilter of filterPasses) {
+        if (sameLangResults.length >= limit) break;
+        try {
+          const res = await client.searchSingleIndex({
+            indexName,
+            searchParams: {
+              query: "",
+              filters: activeFilter,
+              hitsPerPage: limit,
+            },
+          });
+          for (const h of (res.hits || []) as any[]) {
+            pushResult(mapSongHit(h));
+          }
+        } catch {}
+      }
     }
   }
 
   // Algolia se kam mile to backend endpoints se
-  if (results.length < limit) {
+  if (sameLangResults.length < limit) {
     try {
       // 1. Gaane ka album ho to album ke gaane
       if (song.album) {
@@ -358,44 +388,32 @@ export async function getAlgoliaSimilarSongs(
         ).catch(() => []);
         if (Array.isArray(albumTracks)) {
           for (const s of albumTracks) {
-            if (s && s.id && !seen.has(s.id)) {
-              seen.add(s.id);
-              results.push(s);
-              if (results.length >= limit) break;
-            }
+            pushResult(s);
           }
         }
       }
 
       // 2. Backend search, pehle genre / artist se
-      if (results.length < limit && (primaryGenre || primaryArtist)) {
+      if (sameLangResults.length < limit && (primaryGenre || primaryArtist)) {
         const searchQ = primaryGenre || primaryArtist;
         const searchRes = await request<UnifiedSearchResult>(
           `/api/search?q=${encodeURIComponent(searchQ)}`,
         ).catch(() => null);
         if (searchRes?.songs) {
           for (const s of searchRes.songs) {
-            if (s && s.id && !seen.has(s.id)) {
-              seen.add(s.id);
-              results.push(s);
-              if (results.length >= limit) break;
-            }
+            pushResult(s);
           }
         }
       }
 
       // 3. Featured gaane - section khaali na rahe
-      if (results.length < 4) {
+      if (sameLangResults.length + otherLangResults.length < 4) {
         const featured = await request<Song[]>("/api/songs/featured").catch(
           () => [],
         );
         if (Array.isArray(featured)) {
           for (const s of featured) {
-            if (s && s.id && !seen.has(s.id)) {
-              seen.add(s.id);
-              results.push(s);
-              if (results.length >= limit) break;
-            }
+            pushResult(s);
           }
         }
       }
@@ -404,7 +422,7 @@ export async function getAlgoliaSimilarSongs(
     }
   }
 
-  return results;
+  return [...sameLangResults, ...otherLangResults].slice(0, limit);
 }
 
 export const searchApi = {

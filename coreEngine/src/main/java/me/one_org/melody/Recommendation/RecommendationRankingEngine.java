@@ -209,6 +209,84 @@ public class RecommendationRankingEngine {
     }
 
     /**
+     * Same as {@link #rankAndDiversify(Song, AudioProfile, List, List, Set, int, int, int)},
+     * but strictly prioritizes candidates matching {@code seedSong.getLanguage()} first and
+     * only fills remaining slots with other languages when same-language candidates are insufficient.
+     */
+    public List<SongDto> rankAndDiversifyLanguageFirst(
+            Song seedSong,
+            AudioProfile seedAudio,
+            List<SongDto> recombeeCandidates,
+            List<Song> dbCandidates,
+            Set<String> excludedIds,
+            int targetCount) {
+        if (!hasLanguage(seedSong) || targetCount <= 0) {
+            return rankAndDiversify(seedSong, seedAudio, recombeeCandidates, dbCandidates, excludedIds,
+                    targetCount, DEFAULT_MAX_PER_ARTIST, DEFAULT_MAX_PER_ALBUM);
+        }
+        String seedLang = seedSong.getLanguage();
+        List<SongDto> sameRecombee = new ArrayList<>();
+        List<SongDto> otherRecombee = new ArrayList<>();
+        partitionDtosByLanguage(recombeeCandidates, seedLang, sameRecombee, otherRecombee);
+
+        List<Song> sameDb = new ArrayList<>();
+        List<Song> otherDb = new ArrayList<>();
+        partitionEntitiesByLanguage(dbCandidates, seedLang, sameDb, otherDb);
+
+        List<SongDto> selected = new ArrayList<>(rankAndDiversify(
+                seedSong, seedAudio, sameRecombee, sameDb, excludedIds,
+                targetCount, DEFAULT_MAX_PER_ARTIST, DEFAULT_MAX_PER_ALBUM));
+        if (selected.size() < targetCount) {
+            selected.addAll(rankAndDiversify(
+                    seedSong, seedAudio, otherRecombee, otherDb, mergeExcludes(excludedIds, selected),
+                    targetCount - selected.size(), DEFAULT_MAX_PER_ARTIST, DEFAULT_MAX_PER_ALBUM));
+        }
+        return selected;
+    }
+
+    /** True when both languages are non-blank and match (case-insensitive, trimmed). */
+    public static boolean matchesLanguage(String seedLanguage, String candidateLanguage) {
+        String seedNorm = getNormalizedKey(seedLanguage);
+        String candNorm = getNormalizedKey(candidateLanguage);
+        return seedNorm != null && seedNorm.equals(candNorm);
+    }
+
+    private static boolean hasLanguage(Song seedSong) {
+        return seedSong != null && getNormalizedKey(seedSong.getLanguage()) != null;
+    }
+
+    private static void partitionDtosByLanguage(
+            List<SongDto> items, String seedLang, List<SongDto> same, List<SongDto> other) {
+        if (items == null) return;
+        for (SongDto dto : items) {
+            if (dto == null) continue;
+            if (matchesLanguage(seedLang, dto.language())) same.add(dto);
+            else other.add(dto);
+        }
+    }
+
+    private static void partitionEntitiesByLanguage(
+            List<Song> items, String seedLang, List<Song> same, List<Song> other) {
+        if (items == null) return;
+        for (Song s : items) {
+            if (s == null) continue;
+            if (matchesLanguage(seedLang, s.getLanguage())) same.add(s);
+            else other.add(s);
+        }
+    }
+
+    private static Set<String> mergeExcludes(Set<String> base, List<SongDto> picked) {
+        Set<String> merged = new HashSet<>();
+        if (base != null) merged.addAll(base);
+        if (picked != null) {
+            for (SongDto dto : picked) {
+                if (dto != null && dto.id() != null) merged.add(dto.id().trim());
+            }
+        }
+        return merged;
+    }
+
+    /**
      * Ek "nakli" seed gaana banata hai jisme sirf genres hain (DB me kabhi save nahi hota).
      * Naye user (cold start) ke liye: onboarding me genres chune par history nahi hai - to candidates ko
      * sirf popularity nahi, un genres se milan ke hisaab se points milte hain.
@@ -537,8 +615,49 @@ public class RecommendationRankingEngine {
     /**
      * Phase 2 overload: adds cross-batch artist cooldown from {@code sessionTaste}
      * and temporary skip-artist penalties from both {@code sessionTaste} and {@code userTaste}.
+     * When {@code seedSong} has a language, strictly fills from same-language tracks first and
+     * only uses other languages if same-language candidates are insufficient.
      */
     public List<SongDto> rankQueueWithMmr(
+            Song seedSong,
+            AudioProfile seedAudio,
+            List<SongDto> recombeeCandidates,
+            List<Song> dbCandidates,
+            Set<String> excludedIds,
+            int targetCount,
+            SessionTaste sessionTaste,
+            UserTaste userTaste) {
+
+        if (targetCount <= 0) {
+            return List.of();
+        }
+        if (!hasLanguage(seedSong)) {
+            return rankQueueWithMmrSingleTier(seedSong, seedAudio, recombeeCandidates, dbCandidates,
+                    excludedIds, targetCount, sessionTaste, userTaste);
+        }
+
+        String seedLang = seedSong.getLanguage();
+        List<SongDto> sameRecombee = new ArrayList<>();
+        List<SongDto> otherRecombee = new ArrayList<>();
+        partitionDtosByLanguage(recombeeCandidates, seedLang, sameRecombee, otherRecombee);
+
+        List<Song> sameDb = new ArrayList<>();
+        List<Song> otherDb = new ArrayList<>();
+        partitionEntitiesByLanguage(dbCandidates, seedLang, sameDb, otherDb);
+
+        List<SongDto> selected = new ArrayList<>(rankQueueWithMmrSingleTier(
+                seedSong, seedAudio, sameRecombee, sameDb,
+                excludedIds, targetCount, sessionTaste, userTaste));
+        if (selected.size() < targetCount) {
+            selected.addAll(rankQueueWithMmrSingleTier(
+                    seedSong, seedAudio, otherRecombee, otherDb,
+                    mergeExcludes(excludedIds, selected), targetCount - selected.size(),
+                    sessionTaste, userTaste));
+        }
+        return selected;
+    }
+
+    private List<SongDto> rankQueueWithMmrSingleTier(
             Song seedSong,
             AudioProfile seedAudio,
             List<SongDto> recombeeCandidates,
@@ -948,7 +1067,34 @@ public class RecommendationRankingEngine {
             List<Song> dbCandidates,
             Set<String> excludedIds,
             int targetCount) {
-        if (seedSong == null || dbCandidates == null || dbCandidates.isEmpty()) {
+        if (seedSong == null || dbCandidates == null || dbCandidates.isEmpty() || targetCount <= 0) {
+            return List.of();
+        }
+        if (!hasLanguage(seedSong)) {
+            return rankSimilarSongsSingleTier(seedSong, seedAudio, dbCandidates, excludedIds, targetCount);
+        }
+
+        List<Song> sameDb = new ArrayList<>();
+        List<Song> otherDb = new ArrayList<>();
+        partitionEntitiesByLanguage(dbCandidates, seedSong.getLanguage(), sameDb, otherDb);
+
+        List<SongDto> selected = new ArrayList<>(rankSimilarSongsSingleTier(
+                seedSong, seedAudio, sameDb, excludedIds, targetCount));
+        if (selected.size() < targetCount) {
+            selected.addAll(rankSimilarSongsSingleTier(
+                    seedSong, seedAudio, otherDb, mergeExcludes(excludedIds, selected),
+                    targetCount - selected.size()));
+        }
+        return selected;
+    }
+
+    private List<SongDto> rankSimilarSongsSingleTier(
+            Song seedSong,
+            AudioProfile seedAudio,
+            List<Song> dbCandidates,
+            Set<String> excludedIds,
+            int targetCount) {
+        if (seedSong == null || dbCandidates == null || dbCandidates.isEmpty() || targetCount <= 0) {
             return List.of();
         }
 

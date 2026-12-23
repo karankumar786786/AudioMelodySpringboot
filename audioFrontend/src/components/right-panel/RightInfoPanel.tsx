@@ -210,41 +210,62 @@ export function RightInfoPanel() {
         }
       }
 
-      if (targetGenres.size > 0 || targetArtists.size > 0) {
-        pool.sort((a, b) => scoreSong(b) - scoreSong(a));
-      }
+      const targetLang = song.language?.trim().toLowerCase() || "";
+      const diversifyTier = (tierPool: Song[], limit: number, artistCounts: Map<string, number>) => {
+        if (targetGenres.size > 0 || targetArtists.size > 0) {
+          tierPool.sort((a, b) => scoreSong(b) - scoreSong(a));
+        }
 
-      // Variety: ek artist ke max 2 gaane
-      const artistCounts = new Map<string, number>();
-      const diversePool: Song[] = [];
-      const deferred: Song[] = [];
+        // Variety: ek artist ke max 2 gaane
+        const out: Song[] = [];
+        const deferred: Song[] = [];
 
-      for (const s of pool) {
-        const sArtists = parseArtists(s.artistName);
-        let artistLimitReached = false;
-        for (const a of sArtists) {
-          if ((artistCounts.get(a) || 0) >= 2) {
-            artistLimitReached = true;
-            break;
+        for (const s of tierPool) {
+          const sArtists = parseArtists(s.artistName);
+          let artistLimitReached = false;
+          for (const a of sArtists) {
+            if ((artistCounts.get(a) || 0) >= 2) {
+              artistLimitReached = true;
+              break;
+            }
+          }
+          if (!artistLimitReached) {
+            out.push(s);
+            sArtists.forEach((a) => artistCounts.set(a, (artistCounts.get(a) || 0) + 1));
+          } else {
+            deferred.push(s);
+          }
+          if (out.length >= limit) break;
+        }
+
+        if (out.length < limit) {
+          for (const s of deferred) {
+            out.push(s);
+            if (out.length >= limit) break;
           }
         }
-        if (!artistLimitReached) {
-          diversePool.push(s);
-          sArtists.forEach((a) => artistCounts.set(a, (artistCounts.get(a) || 0) + 1));
-        } else {
-          deferred.push(s);
-        }
-        if (diversePool.length >= 10) break;
+        return out;
+      };
+
+      const artistCounts = new Map<string, number>();
+      if (!targetLang) {
+        return diversifyTier(pool, 10, artistCounts).slice(0, 10);
       }
 
-      if (diversePool.length < 10) {
-        for (const s of deferred) {
-          diversePool.push(s);
-          if (diversePool.length >= 10) break;
-        }
+      // Same language pehle; sirf kam padne par hi doosri language ke gaane
+      const sameLangPool = pool.filter(
+        (s) => (s.language?.trim().toLowerCase() || "") === targetLang,
+      );
+      const otherLangPool = pool.filter(
+        (s) => (s.language?.trim().toLowerCase() || "") !== targetLang,
+      );
+      const selected = diversifyTier(sameLangPool, 10, artistCounts);
+      if (selected.length < 10) {
+        selected.push(
+          ...diversifyTier(otherLangPool, 10 - selected.length, artistCounts),
+        );
       }
-
-      return diversePool.slice(0, 10);
+      return selected.slice(0, 10);
     },
     enabled: !!currentSong?.id,
     staleTime: Infinity,

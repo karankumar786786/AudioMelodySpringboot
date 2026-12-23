@@ -558,7 +558,7 @@ class RecommendationApiServiceTest {
                 eq("tok-abc"), eq("seed-1"), eq(List.of(recDto)), eq("mmr_hybrid"));
 
         when(recombee.recommendRadioDetailed(eq("seed-1"), anyList(), anyInt())).thenReturn(List.of(recDto));
-        when(mockRankingEngine.rankAndDiversify(eq(seed), any(), eq(List.of(recDto)), anyList(), anySet(), eq(5)))
+        when(mockRankingEngine.rankAndDiversifyLanguageFirst(eq(seed), any(), eq(List.of(recDto)), anyList(), anySet(), eq(5)))
                 .thenReturn(List.of(recDto));
 
         List<SongDto> simRes = service.recommendSimilar("seed-1", List.of(), 5);
@@ -669,7 +669,7 @@ class RecommendationApiServiceTest {
         when(mockSongsRepo.findActiveSongs(any())).thenReturn(List.of());
         when(recombee.recommendRadioDetailed(eq("seed-no-audio"), eq("u-1"), eq("similar_songs"), anyList(), anyInt()))
                 .thenReturn(List.of(ok));
-        when(mockRankingEngine.rankAndDiversify(eq(seedNoAudio), isNull(), eq(List.of(ok)), anyList(),
+        when(mockRankingEngine.rankAndDiversifyLanguageFirst(eq(seedNoAudio), isNull(), eq(List.of(ok)), anyList(),
                 eq(java.util.Set.of("seed-no-audio", "disliked-1", "skipped-1")), eq(4)))
                 .thenReturn(List.of(ok));
 

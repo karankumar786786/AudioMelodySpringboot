@@ -150,16 +150,31 @@ public class ExplorationBanditService {
                 ? RecommendationRankingEngine.parseArtistSet(seedSong.getArtistName())
                 : Set.of();
 
-        List<SongDto> eligible = new ArrayList<>();
+        String seedLang = seedSong != null && seedSong.getLanguage() != null && !seedSong.getLanguage().isBlank()
+                ? seedSong.getLanguage()
+                : null;
+        List<SongDto> sameLangEligible = new ArrayList<>();
+        List<SongDto> otherLangEligible = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (Song s : candidatePool) {
             if (s == null || s.getId() == null || blocked.contains(s.getId()) || !seen.add(s.getId())) continue;
             if (s.getStatus() != null && s.getStatus() != StatusEnum.ACTIVE) continue;
             Set<String> artists = RecommendationRankingEngine.parseArtistSet(s.getArtistName());
             if (!seedArtists.isEmpty() && !Collections.disjoint(seedArtists, artists)) continue;
-            eligible.add(SongDto.fromEntity(s));
+            SongDto dto = SongDto.fromEntity(s);
+            if (seedLang == null || RecommendationRankingEngine.matchesLanguage(seedLang, s.getLanguage())) {
+                sameLangEligible.add(dto);
+            } else {
+                otherLangEligible.add(dto);
+            }
         }
-        return eligible;
+        if (seedLang == null || !sameLangEligible.isEmpty()) {
+            return sameLangEligible;
+        }
+        // Only explore other languages if the queue itself already spilled past the seed language
+        boolean queueAlreadyMixed = exploitQueue != null && exploitQueue.stream()
+                .anyMatch(s -> s != null && !RecommendationRankingEngine.matchesLanguage(seedLang, s.language()));
+        return queueAlreadyMixed ? otherLangEligible : List.of();
     }
 
     private List<SongDto> scoreByThompsonSampling(List<SongDto> eligible, Map<String, ItemStats> stats, Random rng) {

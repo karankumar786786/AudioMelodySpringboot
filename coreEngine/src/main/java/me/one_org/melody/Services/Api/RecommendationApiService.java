@@ -205,7 +205,7 @@ public class RecommendationApiService {
 
         List<Song> dbCandidates = getDatabaseCandidates(seedSong, songId);
 
-        List<SongDto> discovery = rankingEngine.rankAndDiversify(
+        List<SongDto> discovery = rankingEngine.rankAndDiversifyLanguageFirst(
                 seedSong,
                 seedAudioProfile(seedSong),
                 recombeeHits,
@@ -458,9 +458,9 @@ public class RecommendationApiService {
                         }
                     }
                 }
-                // Same language ke gaane (wide pool)
+                // Same language ke gaane (wide pool so Tier 1 rarely spills into other languages)
                 if (seedSong.getLanguage() != null && !seedSong.getLanguage().isBlank()) {
-                    dbCandidates.addAll(songsRepository.findActiveByLanguage(seedSong.getLanguage().trim(), PageRequest.of(0, 35)));
+                    dbCandidates.addAll(songsRepository.findActiveByLanguage(seedSong.getLanguage().trim(), PageRequest.of(0, 100)));
                 }
                 // Same artist(s) ke gaane (sirf thode - taaki seed artist queue flood na kare)
                 if (seedSong.getArtistName() != null && !seedSong.getArtistName().isBlank()) {
