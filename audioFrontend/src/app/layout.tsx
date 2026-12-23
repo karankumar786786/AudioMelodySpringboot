@@ -17,14 +17,37 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_APP_URL || "https://one-melody.one-org.me"
+).replace(/\/$/, "");
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
   applicationName: "One Melody",
   title: {
     default: "One Melody",
     template: "%s - One Melody",
   },
   description: "Stream in lossless clarity. Every beat, everywhere.",
+  openGraph: {
+    type: "website",
+    siteName: "One Melody",
+    title: "One Melody — Lossless Audio & Music Streaming",
+    description: "Stream in lossless clarity. Every beat, everywhere.",
+    url: `${SITE_URL}/`,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "One Melody — Lossless Audio & Music Streaming",
+    description: "Stream in lossless clarity. Every beat, everywhere.",
+  },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? {
+        verification: {
+          google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+        },
+      }
+    : {}),
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

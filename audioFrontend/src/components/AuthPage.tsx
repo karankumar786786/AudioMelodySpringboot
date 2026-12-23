@@ -86,6 +86,17 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
           view === "onboarding" ? "max-w-3xl" : "max-w-105"
         }`}
       >
+        {view !== "onboarding" && (
+          <header className="text-center mb-6 space-y-2">
+            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+              One Melody
+            </h1>
+            <p className="text-sm text-zinc-400 leading-relaxed">
+              Stream music in lossless clarity—smart radio, synced lyrics, music
+              videos, and personal playlists on web and mobile.
+            </p>
+          </header>
+        )}
         <motion.div
           layout
           transition={{ duration: 0.25, ease: "easeInOut" }}
@@ -205,8 +216,16 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
       </main>
 
       {/* Footer Branding */}
-      <footer className="text-zinc-600 text-xs py-4 select-none">
-        &copy; {new Date().getFullYear()} One Melody. All rights reserved.
+      <footer className="text-zinc-500 text-xs py-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <span>&copy; {new Date().getFullYear()} One Melody. All rights reserved.</span>
+        <a
+          href="https://github.com/karankumar786786/AudioMelodySpringboot"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-zinc-300 transition-colors"
+        >
+          GitHub
+        </a>
       </footer>
     </div>
   );

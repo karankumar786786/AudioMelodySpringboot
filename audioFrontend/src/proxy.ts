@@ -10,6 +10,6 @@ export function proxy(_request: NextRequest) {
 /** Kin raaston pe chale (api, static files chhod ke). */
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|favicon.png|icon.png|apple-icon.png|icon-192.png|icon-512.png|opengraph-image|twitter-image|robots.txt|sitemap.xml|manifest.webmanifest|sw.js).*)",
   ],
 };

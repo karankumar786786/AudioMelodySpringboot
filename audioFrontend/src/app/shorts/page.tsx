@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { ShortsClientView } from "./ShortsClientView";
 
 export const metadata: Metadata = {
-  title: "Shorts - One Melody",
+  title: "Shorts",
   description: "Short vertical clips linked to songs on One Melody.",
+  robots: { index: false, follow: false },
 };
 
 /** ShortsPage component. ?start=<id> ho to wahi short sabse pehle (home ki line aur share link). */

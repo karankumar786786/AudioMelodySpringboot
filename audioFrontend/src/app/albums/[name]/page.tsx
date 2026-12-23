@@ -25,9 +25,11 @@ export async function generateMetadata({
   const albumName = safeDecode(resolvedParams?.name || "");
 
   return {
-    title: `${albumName || "Album"} - One Melody`,
+    title: albumName || "Album",
     description: `Listen to "${albumName}" on One Melody in high definition lossless audio.`,
+    robots: { index: false, follow: false },
     openGraph: {
+      siteName: "One Melody",
       title: `${albumName} on One Melody`,
       description: `Stream ${albumName} in high definition audio.`,
       images: [{ url: "/icon-512.png" }],

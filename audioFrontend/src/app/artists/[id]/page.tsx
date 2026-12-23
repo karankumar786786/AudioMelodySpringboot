@@ -10,9 +10,11 @@ interface ArtistPageProps {
 /** Page metadata. */
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: "Artist - One Melody",
+    title: "Artist",
     description: "Explore artists and top hits on One Melody. Lossless audio streaming.",
+    robots: { index: false, follow: false },
     openGraph: {
+      siteName: "One Melody",
       title: "Artist on One Melody",
       description: "Stream top hits in high definition audio.",
       images: [{ url: "/icon-512.png" }],

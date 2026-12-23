@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { LibraryClientView } from "./LibraryClientView";
 
 export const metadata: Metadata = {
-  title: "Your library - One Melody",
+  title: "Your library",
   description: "Your liked songs, playlists and the artists you follow.",
+  robots: { index: false, follow: false },
 };
 
 /** LibraryPage component (kaam upar file header me). */

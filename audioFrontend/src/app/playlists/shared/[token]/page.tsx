@@ -10,9 +10,11 @@ interface SharedPlaylistPageProps {
 /** Page metadata. */
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: "Shared Playlist - One Melody",
+    title: "Shared Playlist",
     description: "Listen to shared playlists on One Melody.",
+    robots: { index: false, follow: false },
     openGraph: {
+      siteName: "One Melody",
       title: "Shared Playlist on One Melody",
       description: "Listen to shared playlists on One Melody.",
       images: [{ url: "/icon-512.png" }],

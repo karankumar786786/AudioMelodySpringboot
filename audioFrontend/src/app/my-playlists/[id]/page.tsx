@@ -15,14 +15,16 @@ export async function generateMetadata({
 
   if (id === "favourites") {
     return {
-      title: "Favourites - One Melody",
+      title: "Favourites",
       description: "Your saved collection of favourite songs and tracks on One Melody.",
+      robots: { index: false, follow: false },
     };
   }
 
   return {
-    title: "Playlist - One Melody",
+    title: "Playlist",
     description: "Listen to this playlist on One Melody in high definition lossless audio.",
+    robots: { index: false, follow: false },
   };
 }
 

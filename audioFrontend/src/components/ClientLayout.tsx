@@ -24,9 +24,6 @@ export function ClientLayout({ children }: ClientLayoutProps) {
   const isLyricsOpen = useStore(playerStore, (s) => s.isLyricsOpen);
   const pathname = usePathname();
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
-  const [isReady, setIsReady] = useState(false);
-
   const isPublicRoute =
     pathname === "/" ||
     pathname === "/login" ||
@@ -37,6 +34,9 @@ export function ClientLayout({ children }: ClientLayoutProps) {
 
   const isAuthFormRoute =
     pathname === "/" || pathname === "/login" || pathname === "/signup";
+
+  const [mounted, setMounted] = useState(false);
+  const [isReady, setIsReady] = useState(isPublicRoute);
 
   // Shuru me localStorage se user lao
   useEffect(() => {
