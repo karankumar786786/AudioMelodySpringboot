@@ -8,7 +8,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 /** KeyboardShortcutsModal ke props. */
 interface KeyboardShortcutsModalProps {
@@ -83,10 +82,10 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         align="end"
         side="bottom"
         sideOffset={10}
-        className="w-80 sm:w-96 bg-zinc-950/95 border border-white/10 backdrop-blur-xl p-3 shadow-2xl rounded-xl"
+        className="flex flex-col w-80 sm:w-96 max-h-[min(70vh,calc(100vh-88px))] bg-zinc-950/95 border border-white/10 backdrop-blur-xl p-3 shadow-2xl rounded-xl"
       >
         {/* Header */}
-        <div className="flex items-center gap-2 pb-2.5 mb-1 border-b border-white/10">
+        <div className="flex items-center gap-2 pb-2.5 mb-1 border-b border-white/10 shrink-0">
           <Keyboard size={16} className="text-primary shrink-0" />
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-white tracking-tight leading-tight">
@@ -99,7 +98,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         </div>
 
         {/* Shortcuts ki list (scroll) */}
-        <ScrollArea className="max-h-[55vh] pr-2">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2">
           <div className="space-y-4 py-1.5">
             {SHORTCUT_GROUPS.map((group) => (
               <div key={group.category} className="space-y-1.5">
@@ -131,7 +130,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
               </div>
             ))}
           </div>
-        </ScrollArea>
+        </div>
       </PopoverContent>
     </Popover>
   );
