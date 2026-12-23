@@ -86,17 +86,7 @@ export function AuthPage({ initialMode = "signup" }: AuthPageProps) {
           view === "onboarding" ? "max-w-3xl" : "max-w-105"
         }`}
       >
-        {view !== "onboarding" && (
-          <header className="text-center mb-6 space-y-2">
-            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-              One Melody
-            </h1>
-            <p className="text-sm text-zinc-400 leading-relaxed">
-              Stream music in lossless clarity—smart radio, synced lyrics, music
-              videos, and personal playlists on web and mobile.
-            </p>
-          </header>
-        )}
+        {view !== "onboarding" && <h1 className="sr-only">One Melody</h1>}
         <motion.div
           layout
           transition={{ duration: 0.25, ease: "easeInOut" }}
