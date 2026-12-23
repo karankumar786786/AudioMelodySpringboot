@@ -107,8 +107,8 @@ export function VideoControlsOverlay(p: VideoControlsOverlayProps) {
       onClick={(e) => e.stopPropagation()}
     >
       {/* Upar aur neeche ka andhera - controls padhne layak rahein */}
-      <div className="absolute inset-x-0 top-0 h-44 bg-linear-to-b from-[#0B0A10]/90 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-72 bg-linear-to-t from-[#0B0A10]/95 via-[#0B0A10]/65 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-44 bg-linear-to-b from-black/90 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-72 bg-linear-to-t from-black/95 via-black/65 to-transparent" />
 
       {/* Upar: chhota karo, gaana, like / share / band */}
       <div className="absolute inset-x-0 top-0 flex items-center gap-3.5 px-6 sm:px-8 pt-6 pointer-events-auto">

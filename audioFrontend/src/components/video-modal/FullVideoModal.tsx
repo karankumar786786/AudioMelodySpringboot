@@ -699,16 +699,6 @@ export const FullVideoModal: FC<FullVideoModalProps> = ({
           else togglePlay();
         }}
       >
-        {/* 16:9 ke bahar ki kaali patti me poster ka halka rang. Apne clip wale dabbe me,
-            warna -inset-16 se container scroll hone lagta hai aur click pe player khisak jaata hai */}
-        {posterUrl && (
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div
-              className="absolute -inset-16 bg-cover bg-center opacity-35 blur-[80px] saturate-150"
-              style={{ backgroundImage: `url(${posterUrl})` }}
-            />
-          </div>
-        )}
         <video
           ref={videoRef}
           className="relative w-full h-full object-contain"
